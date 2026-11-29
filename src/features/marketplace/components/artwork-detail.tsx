@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { createPortal } from 'react-dom';
 import { localizeStyle } from '../utils/style-labels';
@@ -245,12 +245,28 @@ function ArtworkDetailContent({
 
   if (loading && !artwork) {
     return (
-      <div className="p-16 text-center text-sm text-[#5f574d]">Đang tải tác phẩm…</div>
+      <div
+        className={
+          mode === 'modal'
+            ? 'flex h-full min-h-[260px] w-full items-center justify-center p-8 text-center text-sm text-[#5f574d]'
+            : 'flex min-h-[calc(100dvh-4rem)] w-full items-center justify-center p-16 text-center text-sm text-[#5f574d]'
+        }
+      >
+        Đang tải tác phẩm…
+      </div>
     );
   }
   if (!artwork) {
     return (
-      <div className="p-16 text-center text-sm text-[#5f574d]">Không tìm thấy tác phẩm.</div>
+      <div
+        className={
+          mode === 'modal'
+            ? 'flex h-full min-h-[260px] w-full items-center justify-center p-8 text-center text-sm text-[#5f574d]'
+            : 'flex min-h-[calc(100dvh-4rem)] w-full items-center justify-center p-16 text-center text-sm text-[#5f574d]'
+        }
+      >
+        Không tìm thấy tác phẩm.
+      </div>
     );
   }
 
@@ -585,7 +601,7 @@ function ArtworkDetailContent({
                     type="button"
                     disabled={!canCommission}
                     onClick={() => setIsCommissionOpen(true)}
-                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#A8321C] px-3 text-[13px] font-semibold tabular-nums text-[#FFFCF6] transition-colors hover:bg-[#8C3718] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A8321C] disabled:cursor-not-allowed disabled:opacity-50 [html[data-theme=ink]_&]:text-[#f08a6e] [html[data-theme=ink]_&]:hover:brightness-125"
+                    className="commission-pkg-btn inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#A8321C] px-3 text-[13px] font-semibold tabular-nums text-[#FFFCF6] transition-colors hover:bg-[#8C3718] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A8321C] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <span>
                       {creatorProfile?.isAcceptingOrders === false
@@ -605,7 +621,7 @@ function ArtworkDetailContent({
                 type="button"
                 disabled={creatorProfile?.isAcceptingOrders === false}
                 onClick={() => setIsCommissionOpen(true)}
-                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#A8321C] px-4 text-[13px] font-semibold text-[#FFFCF6] transition-colors hover:bg-[#8C3718] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A8321C] disabled:cursor-not-allowed disabled:opacity-50 [html[data-theme=ink]_&]:text-[#f08a6e] [html[data-theme=ink]_&]:hover:brightness-125"
+                className="commission-pkg-btn inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#A8321C] px-4 text-[13px] font-semibold text-[#FFFCF6] transition-colors hover:bg-[#8C3718] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A8321C] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span>
                   {creatorProfile?.isAcceptingOrders === false

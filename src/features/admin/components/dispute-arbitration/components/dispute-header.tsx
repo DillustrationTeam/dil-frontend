@@ -75,7 +75,7 @@ export function DisputeHeader({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#A8321C]/20 border border-[#A8321C]/40 flex items-center justify-center text-[#A8321C] shadow-lg shadow-[#A8321C]">
+            <div className="dispute-header-badge w-10 h-10 rounded-2xl bg-[#A8321C]/20 border border-[#A8321C]/40 flex items-center justify-center text-[#A8321C] shadow-lg shadow-[#A8321C]">
               <Gavel className="w-5 h-5" />
             </div>
             <div>
@@ -184,8 +184,8 @@ export function DisputeHeader({
                 onClick={() => onStatusChange(tab.value)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#A8321C]/12 text-[#241F1A] shadow-md shadow-[#A8321C]'
-                    : 'text-[#6E6459] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
+                    ? 'dispute-nav-tab-active bg-[#A8321C]/12 text-[#241F1A] shadow-md shadow-[#A8321C]'
+                    : 'dispute-nav-tab text-[#6E6459] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
                 }`}
               >
                 {isVie ? tab.labelVi : tab.labelEn}
@@ -203,7 +203,7 @@ export function DisputeHeader({
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
             onKeyDown={handleKeyDown}
-            className="w-full pl-10 pr-4 py-2 bg-[#F0E7D8] border border-[#221E1A]/10 rounded-xl text-xs text-[#241F1A] placeholder-[#6E6459]/60 focus:outline-none focus:border-[#A8321C]/40 transition-colors"
+            className="dispute-search-input w-full pl-10 pr-4 py-2 bg-[#F0E7D8] border border-[#221E1A]/10 rounded-xl text-xs text-[#241F1A] placeholder-[#6E6459]/60 focus:outline-none focus:border-[#A8321C]/40 transition-colors"
           />
         </div>
       </div>

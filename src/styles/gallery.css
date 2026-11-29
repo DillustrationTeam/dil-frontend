@@ -1572,6 +1572,9 @@ select.input {
   padding-bottom: 0.1em;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M2 8c14-5 26 3 40-1s24-6 38 0 26 3 38-2' fill='none' stroke='%23B24A26' stroke-width='2.2' stroke-linecap='round' opacity='.55'/%3E%3C/svg%3E") repeat-x left bottom / 120px 10px;
 }
+html[data-theme="ink"] .hero__title em {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M2 8c14-5 26 3 40-1s24-6 38 0 26 3 38-2' fill='none' stroke='%23a7acd9' stroke-width='2.2' stroke-linecap='round' opacity='.75'/%3E%3C/svg%3E");
+}
 .hero__sub { color: var(--ash); font-size: 1rem; max-width: 44ch; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem; }
 .hero__foot {
@@ -4183,33 +4186,37 @@ html[data-theme="ink"] .creator-dir-cat-pill {
 }
 
 .creator-follow-btn {
-  background-color: var(--petrol);
+  background-color: #B24A26;
   border: 1px solid transparent;
   color: #F7F2E9 !important;
 }
 .creator-follow-btn:hover {
-  background-color: #25554E;
+  background-color: #8C3718;
 }
 .creator-follow-btn[aria-pressed="true"] {
-  background-color: var(--petrol-soft);
-  border-color: rgba(47, 107, 99, 0.35);
-  color: var(--petrol) !important;
+  background-color: rgba(138, 106, 31, 0.12);
+  border-color: rgba(138, 106, 31, 0.4);
+  color: #8A6A1F !important;
 }
 .creator-follow-btn[aria-pressed="true"]:hover {
-  background-color: rgba(47, 107, 99, 0.2);
+  background-color: rgba(138, 106, 31, 0.22);
 }
 html[data-theme="ink"] .creator-follow-btn {
-  background-color: var(--petrol-soft);
+  background-color: #1F3A4D;
   border: 1px solid rgba(127, 209, 190, 0.35);
-  color: var(--petrol) !important;
+  color: #E2F4F0 !important;
 }
 html[data-theme="ink"] .creator-follow-btn:hover {
-  background-color: rgba(127, 209, 190, 0.22);
+  background-color: #274A62;
+  border-color: rgba(127, 209, 190, 0.55);
 }
 html[data-theme="ink"] .creator-follow-btn[aria-pressed="true"] {
-  background-color: rgba(127, 209, 190, 0.08);
-  border-color: rgba(127, 209, 190, 0.25);
-  color: var(--petrol) !important;
+  background-color: rgba(127, 209, 190, 0.12);
+  border-color: rgba(127, 209, 190, 0.35);
+  color: #7FD1BE !important;
+}
+html[data-theme="ink"] .creator-follow-btn[aria-pressed="true"]:hover {
+  background-color: rgba(127, 209, 190, 0.22);
 }
 
 .creator-trade-btn {
@@ -5047,3 +5054,133 @@ html[data-theme="ink"] .badge--ok {
 }
 .risk-claim__title { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--ivory); }
 .risk-claim__meta { margin: 0.15rem 0 0; font-size: 0.7rem; color: var(--ash); }
+
+/* Dispute Arbitration cool-palette navbar selection & glow in night mode */
+html[data-theme="ink"] .dispute-header-badge {
+  background-color: var(--lumen-soft) !important;
+  border-color: rgba(167, 172, 217, 0.45) !important;
+  color: var(--lumen-hi) !important;
+  box-shadow: 0 0 18px rgba(167, 172, 217, 0.25) !important;
+}
+html[data-theme="ink"] .dispute-nav-tab {
+  color: var(--ash) !important;
+}
+html[data-theme="ink"] .dispute-nav-tab:hover {
+  background-color: rgba(167, 172, 217, 0.08) !important;
+  color: var(--ivory) !important;
+}
+html[data-theme="ink"] .dispute-nav-tab-active {
+  background-color: var(--lumen-soft) !important;
+  border: 1px solid rgba(167, 172, 217, 0.45) !important;
+  color: var(--lumen-hi) !important;
+  box-shadow: 0 0 14px rgba(167, 172, 217, 0.28) !important;
+}
+html[data-theme="ink"] .dispute-search-input:focus {
+  border-color: var(--lumen) !important;
+}
+html[data-theme="ink"] .dispute-row-selected {
+  background-color: var(--lumen-soft) !important;
+}
+html[data-theme="ink"] .dispute-row-selected:hover {
+  background-color: rgba(167, 172, 217, 0.22) !important;
+}
+html[data-theme="ink"] .dispute-ticket-id {
+  color: var(--lumen-hi) !important;
+}
+html[data-theme="ink"] .dispute-arbitrate-btn-active {
+  background-color: var(--lumen-soft) !important;
+  border-color: rgba(167, 172, 217, 0.45) !important;
+  color: var(--lumen-hi) !important;
+  box-shadow: 0 0 14px rgba(167, 172, 217, 0.28) !important;
+}
+html[data-theme="ink"] .dispute-dossier-glow {
+  background-color: rgba(167, 172, 217, 0.14) !important;
+}
+html[data-theme="ink"] .dispute-page-num {
+  color: var(--lumen-hi) !important;
+}
+
+/* Follow & Unfollow modals cool palette in night mode */
+html[data-theme="ink"] .follow-modal-backdrop {
+  background-color: rgba(10, 12, 22, 0.72) !important;
+}
+html[data-theme="ink"] .unfollow-modal-icon {
+  background-color: rgba(127, 209, 190, 0.14) !important;
+  color: #7FD1BE !important;
+}
+html[data-theme="ink"] .unfollow-modal-confirm {
+  background-color: #1B3B48 !important;
+  border: 1px solid rgba(127, 209, 190, 0.45) !important;
+  color: #D9F5EE !important;
+}
+html[data-theme="ink"] .unfollow-modal-confirm:hover:not(:disabled) {
+  background-color: #234D5E !important;
+  border-color: rgba(127, 209, 190, 0.65) !important;
+}
+html[data-theme="ink"] .follow-modal-unfollow {
+  color: #7FD1BE !important;
+}
+html[data-theme="ink"] .follow-modal-unfollow:hover {
+  background-color: rgba(127, 209, 190, 0.14) !important;
+}
+
+/* Commission this package CTA cool palette in night mode */
+html[data-theme="ink"] .commission-pkg-btn {
+  background-color: var(--lumen) !important;
+  border: 1px solid rgba(167, 172, 217, 0.45) !important;
+  color: #0F1221 !important;
+}
+html[data-theme="ink"] .commission-pkg-btn:hover:not(:disabled) {
+  background-color: var(--lumen-hi) !important;
+}
+
+/* Auth primary button (Sign in ->) lighter background, no glowdown */
+html[data-theme="ink"] .auth-primary-btn {
+  background-color: var(--lumen-hi) !important;
+  color: #0F1221 !important;
+  box-shadow: none !important;
+}
+html[data-theme="ink"] .auth-primary-btn:hover:not(:disabled) {
+  background-color: #DCDFF7 !important;
+}
+
+/* Account dropdown separator in night mode */
+html[data-theme="ink"] .account-menu-divider {
+  border-color: rgba(244, 241, 234, 0.16) !important;
+}
+
+/* Platform Revenue Trend active bar matching Sign in button in both modes */
+.revenue-active-bar {
+  background-color: #C95E38;
+  box-shadow: none;
+}
+.group:hover .revenue-active-bar {
+  background-color: #B24A26;
+}
+html[data-theme="ink"] .revenue-active-bar {
+  background-color: var(--lumen-hi) !important;
+  box-shadow: none !important;
+}
+html[data-theme="ink"] .group:hover .revenue-active-bar {
+  background-color: #DCDFF7 !important;
+}
+
+/* Platform Fee Policy Save Changes button (high contrast in both modes) */
+.policy-save-btn {
+  background-color: #B24A26;
+  color: #FFFCF6;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.policy-save-btn:hover:not(:disabled) {
+  background-color: #8C3718;
+}
+html[data-theme="ink"] .policy-save-btn {
+  background-color: var(--lumen-hi) !important;
+  border-color: rgba(167, 172, 217, 0.45) !important;
+  color: #0F1221 !important;
+  box-shadow: none !important;
+}
+html[data-theme="ink"] .policy-save-btn:hover:not(:disabled) {
+  background-color: #DCDFF7 !important;
+}

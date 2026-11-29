@@ -7,11 +7,11 @@ import { PencilLoader } from '@/components/feedback/loader';
  */
 export default function RootLoading() {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-24 sm:px-6" aria-busy="true" aria-live="polite">
+    <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-3xl flex-col items-center justify-center px-4 sm:px-6" aria-busy="true" aria-live="polite">
       <div className="flex justify-center">
         <PencilLoader label="Đang tải trang…" />
       </div>
-      <div className="mx-auto mt-8 max-w-md space-y-3">
+      <div className="mt-8 w-full max-w-md space-y-3">
         <div className="skeleton h-3 w-2/3" />
         <div className="skeleton h-3 w-1/2" />
       </div>

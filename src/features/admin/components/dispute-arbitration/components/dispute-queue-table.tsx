@@ -172,13 +172,13 @@ export function DisputeQueueTable({
                     onClick={() => onInspect(dispute.disputeId)}
                     className={`transition-colors cursor-pointer select-none ${
                       isSelected
-                        ? 'bg-[#A8321C]/10 hover:bg-[#A8321C]/15'
+                        ? 'dispute-row-selected bg-[#A8321C]/10 hover:bg-[#A8321C]/15'
                         : 'hover:bg-[#FFFCF6]'
                     }`}
                   >
                     {/* 1. Dispute Ticket ID */}
                     <td className="py-3.5 px-4">
-                      <div className="font-mono font-bold text-[#A8321C]">
+                      <div className="dispute-ticket-id font-mono font-bold text-[#A8321C]">
                         #DSP-{shortId}
                       </div>
                       <span className="text-[10px] text-[#6E6459]">
@@ -256,7 +256,7 @@ export function DisputeQueueTable({
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer ${
                           isSelected
-                            ? 'bg-[#A8321C]/12 text-[#241F1A] border-[#A8321C]/30 shadow-md shadow-[#A8321C]'
+                            ? 'dispute-arbitrate-btn-active bg-[#A8321C]/12 text-[#241F1A] border-[#A8321C]/30 shadow-md shadow-[#A8321C]'
                             : 'bg-[#FFFCF6] hover:bg-[#F0E7D8] text-[#241F1A]/90 border-[#221E1A]/10'
                         }`}
                       >
@@ -300,7 +300,7 @@ export function DisputeQueueTable({
           </button>
 
           <span className="px-3 py-1.5 rounded-lg bg-[#F0E7D8] border border-[#221E1A]/10 text-[#241F1A] font-semibold text-xs">
-            Page <span className="font-bold text-[#A8321C]">{meta.page}</span> of {Math.max(1, meta.totalPages)}
+            Page <span className="dispute-page-num font-bold text-[#A8321C]">{meta.page}</span> of {Math.max(1, meta.totalPages)}
           </span>
 
           <button

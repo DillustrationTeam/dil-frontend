@@ -72,12 +72,12 @@ export function DisputeArbitrationSection({
     <div id="arbitration-dossier" className="space-y-6 scroll-mt-6">
       {/* Dispute Ticket Banner */}
       <div className="glass-card p-6 space-y-3 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-[#A8321C]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+        <div className="dispute-dossier-glow absolute top-0 right-0 w-96 h-96 bg-[#A8321C]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
         
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 relative z-10">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono text-[#A8321C] font-bold tracking-wider">
+              <span className="dispute-ticket-id text-xs font-mono text-[#A8321C] font-bold tracking-wider">
                 DISPUTE TICKET #{dispute.disputeId.substring(0, 8).toUpperCase()}
               </span>
               <span className="text-[#4A423A]">•</span>

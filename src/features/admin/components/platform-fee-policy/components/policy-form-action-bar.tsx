@@ -56,16 +56,16 @@ export function PolicyFormActionBar({
         <button
           type="submit"
           disabled={updating || (!isDirty && policyExists)}
-          className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 bg-[#F0E7D8] hover:bg-[#8C3718] text-[#FFFCF6] font-extrabold rounded-xl text-xs transition-all shadow-xl disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
+          className="policy-save-btn w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3 font-extrabold rounded-xl text-xs transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer active:scale-[0.98]"
         >
           {updating ? (
             <>
-              <RefreshCw className="w-4 h-4 animate-spin text-[#FFFCF6]" />
+              <RefreshCw className="w-4 h-4 animate-spin" />
               <span>{isVie ? 'Đang lưu...' : 'Saving Changes...'}</span>
             </>
           ) : (
             <>
-              <Save className="w-4 h-4 text-[#FFFCF6]" />
+              <Save className="w-4 h-4" />
               <span>{isVie ? 'Lưu thay đổi' : 'Save Changes'}</span>
             </>
           )}

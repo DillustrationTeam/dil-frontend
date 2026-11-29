@@ -44,7 +44,11 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
       }
     } catch (err) {
       console.error('Failed to get dispute summary', err);
-      setAiError('Không thể tạo bản tóm tắt tranh chấp lúc này. Vui lòng thử lại sau.');
+      setAiError(
+        isVie
+          ? 'Không thể tạo bản tóm tắt tranh chấp lúc này. Vui lòng thử lại sau.'
+          : 'Unable to generate the dispute summary right now. Please try again later.'
+      );
     } finally {
       setLoadingAi(false);
     }
@@ -83,8 +87,14 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
               <Sparkles className="w-4 h-4 text-brand-periwinkle" />
             </div>
             <div>
-              <h4 className="text-xs font-bold text-[#241F1A] uppercase tracking-wider"> Trợ lý phân tích tranh chấp AI (Arbitration Assistant) </h4>
-              <p className="text-[11px] text-outline font-body"> Tự động tổng hợp hồ sơ, trích dẫn mốc tiến độ và lịch sử trao đổi giữa hai bên </p>
+              <h4 className="text-xs font-bold text-[#241F1A] uppercase tracking-wider">
+                {isVie ? 'Trợ lý phân tích tranh chấp AI (Arbitration Assistant)' : 'AI Dispute Arbitration Assistant'}
+              </h4>
+              <p className="text-[11px] text-outline font-body">
+                {isVie
+                  ? 'Tự động tổng hợp hồ sơ, trích dẫn mốc tiến độ và lịch sử trao đổi giữa hai bên'
+                  : 'Automatically summarizes the dossier, milestone progress, and workroom chat history between both parties'}
+              </p>
             </div>
           </div>
           <button
@@ -102,7 +112,19 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
             ) : (
               <Sparkles className="w-3.5 h-3.5" />
             )}
-            <span>{loadingAi ? 'Đang phân tích hồ sơ…' : aiSummary ? 'Phân tích lại' : 'Tóm tắt tranh chấp bằng AI'}</span>
+            <span>
+              {loadingAi
+                ? isVie
+                  ? 'Đang phân tích hồ sơ…'
+                  : 'Analyzing dossier…'
+                : aiSummary
+                  ? isVie
+                    ? 'Phân tích lại'
+                    : 'Re-analyze'
+                  : isVie
+                    ? 'Tóm tắt tranh chấp bằng AI'
+                    : 'Summarize Dispute with AI'}
+            </span>
           </button>
         </div>
 
@@ -119,7 +141,11 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
         ) : !loadingAi ? (
           <div className="flex items-center gap-2 rounded-xl bg-[#FFFCF6] border border-[#221E1A]/10 p-3 text-xs text-[#6E6459] font-body">
             <span className="w-1.5 h-1.5 rounded-full bg-brand-periwinkle shrink-0" />
-            <span>Bấm nút phía trên để AI tiến hành trích xuất bằng chứng khách quan, hỗ trợ kiểm duyệt viên ra phán quyết nhanh chóng.</span>
+            <span>
+              {isVie
+                ? 'Bấm nút phía trên để AI tiến hành trích xuất bằng chứng khách quan, hỗ trợ kiểm duyệt viên ra phán quyết nhanh chóng.'
+                : 'Click the button above to let AI extract objective evidence and help moderators issue a faster ruling.'}
+            </span>
           </div>
         ) : null}
       </div>

@@ -191,7 +191,7 @@ export function RevenueTrendChart({ revenueTrend }: RevenueTrendChartProps) {
             <span
               className={`text-[11px] font-h1 transition-colors ${
                 bar.active
-                  ? 'text-[#2F6B63] font-extrabold'
+                  ? 'text-[#B24A26] font-extrabold'
                   : 'text-[#6E6459] font-bold group-hover:text-[#241F1A]'
               }`}
             >
@@ -203,7 +203,7 @@ export function RevenueTrendChart({ revenueTrend }: RevenueTrendChartProps) {
               style={{ height: `${bar.heightPx}px` }}
               className={`w-10 sm:w-11 max-w-[46px] rounded-t-xl transition-all duration-300 ${
                 bar.active
-                  ? 'bg-gradient-to-t from-[#2F6B63] to-[#2F6B63] shadow-[0_0_15px_rgba(16,185,129,0.4)]'
+                  ? 'revenue-active-bar'
                   : 'bg-[#8C3718]/35 group-hover:bg-[#8C3718]'
               }`}
             />

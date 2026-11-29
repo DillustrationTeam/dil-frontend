@@ -6,9 +6,12 @@ import { BarLoader, PencilLoader } from '@/components/feedback/loader';
 
 export default function PublicLoading() {
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" aria-busy="true" aria-live="polite">
+    <div className="relative mx-auto min-h-[calc(100dvh-4rem)] w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" aria-busy="true" aria-live="polite">
       <span className="sr-only">Đang tải danh sách…</span>
-      <div className="mb-6 flex flex-col gap-3"><PencilLoader label="Đang tải danh sách…" /><BarLoader /></div>
+      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+        <PencilLoader label="Đang tải danh sách…" />
+      </div>
+      <div className="mb-6"><BarLoader /></div>
 
       <div className="skeleton h-3 w-28" />
       <div className="skeleton mt-4 h-10 w-2/3 max-w-lg" />

@@ -27,8 +27,11 @@ export default function MainLoading() {
           <div className="skeleton h-9 w-9 rounded-full" />
         </div>
 
-        <div className="p-4 sm:p-5 lg:p-8">
-          <div className="mb-6 flex flex-col gap-3"><PencilLoader label="Đang tải không gian làm việc…" /><BarLoader /></div>
+        <div className="relative min-h-[calc(100dvh-4rem)] p-4 sm:p-5 lg:p-8">
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <PencilLoader label="Đang tải không gian làm việc…" />
+          </div>
+          <div className="mb-6"><BarLoader /></div>
           <div className="skeleton h-3 w-24" />
           <div className="skeleton mt-4 h-8 w-1/2 max-w-sm" />
           <div className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
