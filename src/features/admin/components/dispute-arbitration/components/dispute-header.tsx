@@ -174,7 +174,7 @@ export function DisputeHeader({
       {/* 3. Filter Bar: Status Tabs + Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
         {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-[#F0E7D8] border border-[#221E1A]/10 overflow-x-auto">
+        <div className="glass-container rounded-2xl p-1.5 backdrop-blur-xl bg-[#FFFCF6]/90 flex items-center gap-1.5 overflow-x-auto">
           {STATUS_TABS.map((tab) => {
             const isActive = activeStatus === tab.value;
             return (
@@ -182,10 +182,10 @@ export function DisputeHeader({
                 key={tab.value}
                 type="button"
                 onClick={() => onStatusChange(tab.value)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'dispute-nav-tab-active bg-[#A8321C]/12 text-[#241F1A] shadow-md shadow-[#A8321C]'
-                    : 'dispute-nav-tab text-[#6E6459] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
+                    ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
+                    : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
                 }`}
               >
                 {isVie ? tab.labelVi : tab.labelEn}

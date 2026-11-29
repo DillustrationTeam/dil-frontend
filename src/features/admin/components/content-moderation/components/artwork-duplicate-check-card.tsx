@@ -79,7 +79,7 @@ export function ArtworkDuplicateCheckCard({ artworkId }: { artworkId: string }) 
           type="button"
           onClick={runCheck}
           disabled={loading}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] px-2.5 py-1 text-[11px] text-[#6E6459] transition hover:bg-[#F0E7D8] hover:text-[#241F1A] disabled:opacity-50"
+          className="mod-rescan-btn inline-flex items-center gap-1.5 rounded-lg border border-[#221E1A]/15 bg-[#F0E7D8] px-3 py-1.5 text-[11px] font-semibold text-[#241F1A] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E5D8C2] active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
           <span>Quét lại</span>

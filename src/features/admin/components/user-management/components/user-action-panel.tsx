@@ -397,14 +397,14 @@ export function UserActionPanel({
                     onClick={() => toggleRole(role.id)}
                     className={`p-3 rounded-2xl border transition-all duration-150 cursor-pointer flex items-start gap-2.5 select-none ${
                       isChecked
-                        ? 'bg-[#FFFCF6] border-[#A8321C]/40 shadow-sm'
+                        ? 'admin-role-card-selected bg-[#FFFCF6] border-[#A8321C]/40 shadow-sm'
                         : 'bg-[#F0E7D8] border-[#221E1A]/10 hover:border-[#221E1A]/10'
                     }`}
                   >
                     <div
                       className={`w-4 h-4 rounded-md border mt-0.5 flex items-center justify-center transition-colors shrink-0 ${
                         isChecked
-                          ? 'bg-[#A8321C]/12 border-[#A8321C]/30 text-[#241F1A]'
+                          ? 'admin-role-check-selected bg-[#A8321C]/12 border-[#A8321C]/30 text-[#241F1A]'
                           : 'border-[#221E1A]/20 bg-[#F0E7D8]'
                       }`}
                     >

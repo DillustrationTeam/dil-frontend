@@ -134,7 +134,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(completedComm, totalComm)}%` }}
-                className="bg-[#2F6B63]/10 h-full rounded-full shadow-[0_0_8px_rgba(52,211,153,0.3)] transition-all duration-500"
+                className="bg-[#2F6B63] [html[data-theme=ink]_&]:!bg-[#7fd1be] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -151,7 +151,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(inProgressComm, totalComm)}%` }}
-                className="bg-[#8A6A1F]/10 h-full rounded-full shadow-[0_0_8px_rgba(251,191,36,0.3)] transition-all duration-500"
+                className="bg-[#8A6A1F] [html[data-theme=ink]_&]:!bg-[#c9a96a] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -169,7 +169,7 @@ export function CommissionBreakdownCard({
               <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
                 <div
                   style={{ width: `${calcPct(pendingComm, totalComm)}%` }}
-                  className="bg-[#2C5A86]/10 h-full rounded-full shadow-[0_0_8px_rgba(96,165,250,0.3)] transition-all duration-500"
+                  className="bg-[#2C5A86] [html[data-theme=ink]_&]:!bg-[#7aa7e0] h-full rounded-full transition-all duration-500"
                 />
               </div>
             </div>
@@ -187,7 +187,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(disputedComm, totalComm)}%` }}
-                className="bg-[#A8321C]/12 h-full rounded-full shadow-[0_0_8px_rgba(239,68,68,0.3)] transition-all duration-500"
+                className="bg-[#A8321C] [html[data-theme=ink]_&]:!bg-[#f08a6e] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -209,7 +209,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(activeAuct, totalAuct)}%` }}
-                className="bg-[#2F6B63]/10 h-full rounded-full shadow-[0_0_8px_rgba(52,211,153,0.3)] transition-all duration-500"
+                className="bg-[#2F6B63] [html[data-theme=ink]_&]:!bg-[#7fd1be] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -226,7 +226,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(completedAuct, totalAuct)}%` }}
-                className="bg-[#5F3F86]/10 h-full rounded-full shadow-[0_0_8px_rgba(192,132,252,0.3)] transition-all duration-500"
+                className="bg-[#5F3F86] [html[data-theme=ink]_&]:!bg-[#a7acd9] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -243,7 +243,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(scheduledAuct, totalAuct)}%` }}
-                className="bg-[#2C5A86]/10 h-full rounded-full shadow-[0_0_8px_rgba(96,165,250,0.3)] transition-all duration-500"
+                className="bg-[#2C5A86] [html[data-theme=ink]_&]:!bg-[#7aa7e0] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -260,7 +260,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(disputedAuct, totalAuct)}%` }}
-                className="bg-[#A8321C]/12 h-full rounded-full shadow-[0_0_8px_rgba(239,68,68,0.3)] transition-all duration-500"
+                className="bg-[#A8321C] [html[data-theme=ink]_&]:!bg-[#f08a6e] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -301,7 +301,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(inProgressTr, totalTr)}%` }}
-                className="bg-[#2C6A86]/10 h-full rounded-full shadow-[0_0_8px_rgba(56,189,248,0.3)] transition-all duration-500"
+                className="bg-[#2C6A86] [html[data-theme=ink]_&]:!bg-[#67b8d6] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -318,7 +318,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(completedTr, totalTr)}%` }}
-                className="bg-[#2F6B63]/10 h-full rounded-full shadow-[0_0_8px_rgba(52,211,153,0.3)] transition-all duration-500"
+                className="bg-[#2F6B63] [html[data-theme=ink]_&]:!bg-[#7fd1be] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -335,7 +335,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(proposedTr, totalTr)}%` }}
-                className="bg-[#8A6A1F]/10 h-full rounded-full shadow-[0_0_8px_rgba(251,191,36,0.3)] transition-all duration-500"
+                className="bg-[#8A6A1F] [html[data-theme=ink]_&]:!bg-[#c9a96a] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
@@ -352,7 +352,7 @@ export function CommissionBreakdownCard({
             <div className="w-full h-2.5 bg-[#FFFCF6] rounded-full overflow-hidden border border-[#221E1A]/10">
               <div
                 style={{ width: `${calcPct(disputedTr, totalTr)}%` }}
-                className="bg-[#A8321C]/12 h-full rounded-full shadow-[0_0_8px_rgba(239,68,68,0.3)] transition-all duration-500"
+                className="bg-[#A8321C] [html[data-theme=ink]_&]:!bg-[#f08a6e] h-full rounded-full transition-all duration-500"
               />
             </div>
           </div>
