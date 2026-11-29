@@ -332,7 +332,7 @@ export function PersonalProfileScreen() {
       role="dialog"
       aria-modal="true"
       onClick={() => setShowFollowingModal(false)}
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#F0E7D8]/55 backdrop-blur-sm"
+      className="follow-modal-backdrop fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#F0E7D8]/55 backdrop-blur-sm"
     >
       <div
         onClick={(event) => event.stopPropagation()}
@@ -439,7 +439,7 @@ export function PersonalProfileScreen() {
                                   event.stopPropagation();
                                   void handleUnfollow(creator.creatorProfileId);
                                 }}
-                                className="block w-full px-3 py-2 text-left text-xs font-semibold text-[#A8321C] transition hover:bg-[#F0E7D8]"
+                                className="follow-modal-unfollow block w-full px-3 py-2 text-left text-xs font-semibold text-[#A8321C] transition hover:bg-[#F0E7D8]"
                               > Hủy theo dõi </button>
                             </div>
                           </>

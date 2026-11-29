@@ -22,6 +22,7 @@ function formatTimestamp(dateStr?: string | null) {
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { PencilLoader } from '@/components/feedback/loader';
 import { useEffect, useState } from 'react';
 import { Package, Sparkles, ChevronLeft, ChevronRight, X, Clock, Star, ArrowUpDown, Gavel, ArrowLeftRight, UserMinus } from 'lucide-react';
 import CreateCommissionModal from '@/components/modals/CreateCommissionModal';
@@ -174,8 +175,20 @@ export function CreatorProfileScreen({ id }: { id: string }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [unfollowConfirmOpen]);
 
-  if (loadedId !== id) return <div className="min-h-[70vh] bg-[#F7F2E9] p-12 text-center text-[#6E6459]">Đang tải hồ sơ nghệ sĩ…</div>;
-  if (!profile) return <div className="min-h-[70vh] bg-[#F7F2E9] p-12 text-center text-[#6E6459]">Không tìm thấy hồ sơ nghệ sĩ.</div>;
+  if (loadedId !== id) {
+    return (
+      <div className="flex min-h-[calc(100dvh-4rem)] w-full items-center justify-center bg-[#F7F2E9] p-6 text-[#6E6459]">
+        <PencilLoader label={isVie ? 'Đang tải hồ sơ họa sĩ…' : 'Loading creator profile…'} />
+      </div>
+    );
+  }
+  if (!profile) {
+    return (
+      <div className="flex min-h-[calc(100dvh-4rem)] w-full items-center justify-center bg-[#F7F2E9] p-6 text-center text-[#6E6459]">
+        {isVie ? 'Không tìm thấy hồ sơ họa sĩ.' : 'Creator profile not found.'}
+      </div>
+    );
+  }
 
   const isOwnProfile = currentUserId === profile.userId;
   const tabs: Array<{ id: Tab; label: string }> = [
@@ -234,7 +247,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
       {/* Hộp thoại xác nhận hủy theo dõi (Following → Follow) */}
       {unfollowConfirmOpen && (
         <div
-          className="fixed inset-0 z-[140] flex items-center justify-center bg-[#14110E]/50 p-4"
+          className="follow-modal-backdrop fixed inset-0 z-[140] flex items-center justify-center bg-[#14110E]/50 p-4 backdrop-blur-sm"
           role="presentation"
           onClick={() => setUnfollowConfirmOpen(false)}
         >
@@ -247,7 +260,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#A8321C]/10 text-[#A8321C]">
+              <span className="unfollow-modal-icon flex size-9 shrink-0 items-center justify-center rounded-full bg-[#A8321C]/10 text-[#A8321C]">
                 <UserMinus className="size-4" aria-hidden />
               </span>
               <div className="min-w-0">
@@ -273,7 +286,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void confirmUnfollow()}
-                className="rounded-xl bg-[#A8321C] px-4 py-2 text-xs font-bold text-[#FFFCF6] transition-colors hover:bg-[#8C3718] disabled:opacity-50 [html[data-theme=ink]_&]:text-[#f08a6e] [html[data-theme=ink]_&]:hover:brightness-125"
+                className="unfollow-modal-confirm rounded-xl bg-[#A8321C] px-4 py-2 text-xs font-bold text-[#FFFCF6] transition-colors hover:bg-[#8C3718] disabled:opacity-50"
               >
                 {busy ? (isVie ? 'Đang hủy…' : 'Unfollowing…') : (isVie ? 'Hủy theo dõi' : 'Unfollow')}
               </button>
@@ -457,7 +470,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                                 setSelectedCommissionPackageId(rate.id);
                                 setShowCommissionModal(true);
                               }}
-                              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#B24A26] px-5 py-2.5 text-xs font-bold text-[#F7F2E9] hover:bg-[#8C3718] transition disabled:opacity-45 disabled:cursor-not-allowed"
+                              className="commission-pkg-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#B24A26] px-5 py-2.5 text-xs font-bold text-[#F7F2E9] hover:bg-[#8C3718] transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                             >
                               <Sparkles className="h-3.5 w-3.5" />
                               {slot.isFull ? 'Gói đã hết lượt' : 'Đặt vẽ gói này'}

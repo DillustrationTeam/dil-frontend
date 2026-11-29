@@ -312,7 +312,7 @@ export default function AdminAuctionsPage() {
 
       {/* Filter Tabs & Search */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-1.5">
+        <div className="glass-container rounded-2xl p-1.5 backdrop-blur-xl bg-[#FFFCF6]/90 flex flex-wrap items-center gap-1.5">
           {statusTabs.map((tab) => {
             const active = statusFilter === tab.key;
             return (
@@ -320,9 +320,9 @@ export default function AdminAuctionsPage() {
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                className={`rounded-xl px-4 py-2 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#B24A26] text-[#F7F2E9] shadow-md shadow-[#B24A26]/20'
+                    ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
                     : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
                 }`}
               >

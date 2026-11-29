@@ -188,18 +188,18 @@ export function AccountMenu({ variant = 'app' }: { variant?: 'app' | 'public' })
             <Link
               href="/admin/creator-verifications"
               onClick={close}
-              className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-[#A8321C] transition-colors hover:bg-[#F0E7D8] focus-visible:bg-[#F0E7D8] focus-visible:outline-none"
+              className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-[#241F1A] transition-colors hover:bg-[#F0E7D8] focus-visible:bg-[#F0E7D8] focus-visible:outline-none"
             >
-              <UserCheck size={14} aria-hidden />
+              <UserCheck size={14} className="text-[#B24A26]" aria-hidden />
               {t('Duyệt đơn họa sĩ')}
             </Link>
           )}
 
-          <div className="border-t border-[#221E1A]/10 my-1" />
+          <div className="account-menu-divider border-t border-[#221E1A]/10 my-1" />
           <button
             type="button"
             onClick={handleSignOut}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs text-[#A8321C] transition-colors hover:bg-[#F0E7D8]"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold text-[#A8321C] transition-colors hover:bg-[#F0E7D8]"
           >
             <LogOut size={14} aria-hidden />
             {t('Sign Out')}

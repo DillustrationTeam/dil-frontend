@@ -15,7 +15,7 @@ export const AUTH_INPUT_CLASS =
   'h-12 w-full bg-transparent text-sm text-[#241F1A] placeholder:text-[#746A5F] focus:outline-none disabled:opacity-60';
 
 export const AUTH_PRIMARY_BTN_CLASS =
-  'flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#B24A26] px-5 text-[0.9375rem] font-semibold text-[#FFFCF6] shadow-[0_16px_28px_-18px_rgba(178,74,38,0.9)] transition-all duration-200 hover:bg-[#8C3718] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
+  'auth-primary-btn flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C95E38] px-5 text-[0.9375rem] font-semibold text-[#FFFCF6] shadow-none transition-all duration-200 hover:bg-[#B24A26] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50';
 
 export const AUTH_SECONDARY_BTN_CLASS =
   'flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-[#221E1A]/12 bg-[#FFFCF6] px-4 text-[0.9375rem] font-medium text-[#241F1A] transition-all hover:border-[#B24A26]/45 hover:text-[#8C3718] disabled:opacity-50';
