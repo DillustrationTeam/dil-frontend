@@ -26,10 +26,16 @@ export function ArtworkPreviewCard({ artwork }: ArtworkPreviewCardProps) {
   const [showLightbox, setShowLightbox] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [prevImageUrl, setPrevImageUrl] = useState(artwork.imageUrl);
+  const [avatarError, setAvatarError] = useState(false);
+  const [prevAvatarUrl, setPrevAvatarUrl] = useState(artwork.creatorAvatarUrl);
 
   if (artwork.imageUrl !== prevImageUrl) {
     setPrevImageUrl(artwork.imageUrl);
     setImageError(false);
+  }
+  if (artwork.creatorAvatarUrl !== prevAvatarUrl) {
+    setPrevAvatarUrl(artwork.creatorAvatarUrl);
+    setAvatarError(false);
   }
 
   const formatShortId = (id: string) => {
@@ -143,7 +149,7 @@ export function ArtworkPreviewCard({ artwork }: ArtworkPreviewCardProps) {
       <div className="flex items-center justify-between p-3 rounded-xl bg-[#F0E7D8] border border-[#221E1A]/10 text-xs">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-[#A8321C]/20 border border-[#A8321C]/40 overflow-hidden relative shrink-0 flex items-center justify-center text-[#A8321C]">
-            {artwork.creatorAvatarUrl ? (
+            {artwork.creatorAvatarUrl && !avatarError ? (
               <Image
                 src={artwork.creatorAvatarUrl}
                 alt={artwork.creatorName}
@@ -151,6 +157,7 @@ export function ArtworkPreviewCard({ artwork }: ArtworkPreviewCardProps) {
                 sizes="36px"
                 className="object-cover"
                 unoptimized
+                onError={() => setAvatarError(true)}
               />
             ) : (
               <User className="w-4 h-4" />
