@@ -144,7 +144,7 @@ export function ModerationQueueTable({
               <tr>
                 <td colSpan={6} className="py-12 text-center text-[#6E6459]">
                   <div className="flex flex-col items-center justify-center space-y-2">
-                    <div className="w-6 h-6 border-2 border-[#A8321C]/40 border-t-red-400 rounded-full animate-spin"></div>
+                    <div className="mod-spinner w-6 h-6 border-2 border-[#A8321C]/40 border-t-red-400 rounded-full animate-spin"></div>
                     <p className="text-xs">{isVie ? 'Đang tải hàng đợi kiểm duyệt...' : 'Loading moderation queue...'}</p>
                   </div>
                 </td>
@@ -173,7 +173,7 @@ export function ModerationQueueTable({
                     onClick={() => onInspect(item.artworkId)}
                     className={`cursor-pointer transition-colors duration-150 ${
                       isSelected
-                        ? 'bg-[#A8321C]/15 border-l-4 border-l-red-500'
+                        ? 'mod-row-selected bg-[#A8321C]/15 border-l-4 border-l-red-500'
                         : 'hover:bg-[#FFFCF6]'
                     }`}
                   >
@@ -255,8 +255,8 @@ export function ModerationQueueTable({
                         }}
                         className={`inline-flex items-center gap-1.5 px-3 py-1 font-bold rounded-lg transition-all text-xs cursor-pointer ${
                           isSelected
-                            ? 'bg-[#A8321C]/12 text-[#241F1A] shadow-[0_0_12px_rgba(239,68,68,0.4)]'
-                            : 'bg-[#A8321C]/20 text-[#A8321C] hover:bg-[#A8321C]/20 border border-[#A8321C]/40'
+                            ? 'mod-inspect-btn-active bg-[#A8321C]/12 text-[#241F1A] shadow-[0_0_12px_rgba(239,68,68,0.4)]'
+                            : 'mod-inspect-btn bg-[#A8321C]/20 text-[#A8321C] hover:bg-[#A8321C]/20 border border-[#A8321C]/40'
                         }`}
                       >
                         <Eye className="w-3.5 h-3.5" />

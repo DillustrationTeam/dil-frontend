@@ -115,7 +115,7 @@ export function ModerationDecisionForm({
             setConfirming(false);
           }}
           disabled={isSubmitting}
-          className="w-full px-4 py-3 rounded-xl bg-[#E5D8C2] border border-[#221E1A]/10 text-[#241F1A] font-bold text-xs focus:border-[#A8321C]/30 focus:outline-none transition-colors cursor-pointer"
+          className="mod-action-select w-full px-4 py-3 rounded-xl bg-[#E5D8C2] border border-[#221E1A]/10 text-[#241F1A] font-bold text-xs focus:border-[#A8321C]/30 focus:outline-none transition-colors cursor-pointer"
         >
           <option value="approve" className="bg-[#FFFCF6] text-[#2F6B63] py-2">
             {isVie ? '✓ Phê duyệt & Công khai lên Sàn' : '✓ Approve & Publish to Public Feed'}
@@ -204,7 +204,7 @@ export function ModerationDecisionForm({
               ? 'Ví dụ: Đã kiểm tra nội dung tranh đạt tiêu chuẩn cộng đồng...'
               : 'e.g. Verified image content meets community standards...'
           }
-          className={`w-full px-3.5 py-2.5 bg-[#F0E7D8] rounded-xl border text-[#241F1A] text-xs placeholder:text-[#6E6459] focus:outline-none transition-colors font-body ${
+          className={`mod-audit-note w-full px-3.5 py-2.5 bg-[#F0E7D8] rounded-xl border text-[#241F1A] text-xs placeholder:text-[#6E6459] focus:outline-none transition-colors font-body ${
             touched && isNoteInvalid
               ? 'border-[#A8321C]/30 bg-[#A8321C]/10'
               : 'border-[#221E1A]/10 focus:border-[#A8321C]/30'

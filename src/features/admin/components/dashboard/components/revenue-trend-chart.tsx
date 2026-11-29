@@ -203,8 +203,8 @@ export function RevenueTrendChart({ revenueTrend }: RevenueTrendChartProps) {
               style={{ height: `${bar.heightPx}px` }}
               className={`w-10 sm:w-11 max-w-[46px] rounded-t-xl transition-all duration-300 ${
                 bar.active
-                  ? 'revenue-active-bar'
-                  : 'bg-[#8C3718]/35 group-hover:bg-[#8C3718]'
+                  ? 'revenue-active-bar bg-[#C95E38] group-hover:bg-[#B24A26] [html[data-theme=ink]_&]:!bg-[#c8cbed] [html[data-theme=ink]_&]:group-hover:!bg-[#dcdff7]'
+                  : 'bg-[#B24A26]/65 group-hover:bg-[#B24A26] [html[data-theme=ink]_&]:!bg-[#a7acd9]/60 [html[data-theme=ink]_&]:group-hover:!bg-[#a7acd9]'
               }`}
             />
 

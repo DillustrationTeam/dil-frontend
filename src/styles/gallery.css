@@ -1567,13 +1567,24 @@ select.input {
   color: var(--ivory);
 }
 .hero__title em {
+  position: relative;
+  display: inline-block;
   font-style: italic;
   color: var(--lumen);
-  padding-bottom: 0.1em;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M2 8c14-5 26 3 40-1s24-6 38 0 26 3 38-2' fill='none' stroke='%23B24A26' stroke-width='2.2' stroke-linecap='round' opacity='.55'/%3E%3C/svg%3E") repeat-x left bottom / 120px 10px;
+  padding-bottom: 0.14em;
 }
-html[data-theme="ink"] .hero__title em {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M2 8c14-5 26 3 40-1s24-6 38 0 26 3 38-2' fill='none' stroke='%23a7acd9' stroke-width='2.2' stroke-linecap='round' opacity='.75'/%3E%3C/svg%3E");
+.hero__title em::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  background-color: currentColor;
+  opacity: 0.65;
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M2 8c14-5 26 3 40-1s24-6 38 0 26 3 38-2' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left center / 120px 10px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M2 8c14-5 26 3 40-1s24-6 38 0 26 3 38-2' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left center / 120px 10px;
 }
 .hero__sub { color: var(--ash); font-size: 1rem; max-width: 44ch; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem; }
@@ -5183,4 +5194,55 @@ html[data-theme="ink"] .policy-save-btn {
 }
 html[data-theme="ink"] .policy-save-btn:hover:not(:disabled) {
   background-color: #DCDFF7 !important;
+}
+
+/* Edit Role cool selection in night mode */
+html[data-theme="ink"] .admin-role-card-selected {
+  background-color: rgba(167, 172, 217, 0.1) !important;
+  border-color: rgba(167, 172, 217, 0.45) !important;
+}
+html[data-theme="ink"] .admin-role-check-selected {
+  background-color: var(--lumen-soft) !important;
+  border-color: rgba(167, 172, 217, 0.55) !important;
+  color: var(--lumen-hi) !important;
+}
+
+/* Flagged Artwork Queue & Moderation Decision cool palette in night mode */
+html[data-theme="ink"] .mod-spinner {
+  border-color: rgba(167, 172, 217, 0.25) !important;
+  border-top-color: var(--lumen-hi) !important;
+}
+html[data-theme="ink"] .mod-row-selected {
+  background-color: var(--lumen-soft) !important;
+  border-left-color: var(--lumen) !important;
+}
+html[data-theme="ink"] .mod-inspect-btn {
+  background-color: rgba(167, 172, 217, 0.12) !important;
+  border-color: rgba(167, 172, 217, 0.35) !important;
+  color: var(--lumen-hi) !important;
+}
+html[data-theme="ink"] .mod-inspect-btn:hover {
+  background-color: rgba(167, 172, 217, 0.22) !important;
+}
+html[data-theme="ink"] .mod-inspect-btn-active {
+  background-color: var(--lumen-soft) !important;
+  border: 1px solid rgba(167, 172, 217, 0.5) !important;
+  color: var(--ivory) !important;
+  box-shadow: 0 0 14px rgba(167, 172, 217, 0.28) !important;
+}
+html[data-theme="ink"] .mod-action-select:focus,
+html[data-theme="ink"] .mod-audit-note:focus {
+  border-color: var(--lumen) !important;
+}
+
+/* Duplicate Check Rescan button */
+html[data-theme="ink"] .mod-rescan-btn {
+  background-color: var(--lumen-soft) !important;
+  border-color: rgba(167, 172, 217, 0.35) !important;
+  color: var(--lumen-hi) !important;
+}
+html[data-theme="ink"] .mod-rescan-btn:hover:not(:disabled) {
+  background-color: rgba(167, 172, 217, 0.24) !important;
+  border-color: rgba(167, 172, 217, 0.55) !important;
+  color: var(--ivory) !important;
 }
