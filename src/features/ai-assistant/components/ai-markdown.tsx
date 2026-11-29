@@ -248,27 +248,45 @@ function renderRegularMarkdown(text: string): React.ReactNode[] {
 
 function renderInlineFormatting(text: string): React.ReactNode {
   // Biểu thức chính quy tách:
-  // 1. Link nội bộ Markdown: [label](/path)
+  // 1. Link Markdown: [label](/path) hoặc [label](https?://...)
   // 2. In đậm: **text**
   // 3. In nghiêng: *text*
   // 4. Inline code: `text`
-  const regex = /(\[[^[\]]+\]\(\/[^\s)]+\)|\*\*.*?\*\*|\*.*?\*|`.*?`)/g;
+  const regex = /(\[[^[\]]+\]\((?:\/|https?:\/\/)[^\s)]+\)|\*\*.*?\*\*|\*.*?\*|`.*?`)/g;
   const parts = text.split(regex);
 
   return parts.map((part, index) => {
-    const linkMatch = /^\[([^[\]]+)\]\((\/[^\s)]+)\)$/.exec(part);
+    const linkMatch = /^\[([^[\]]+)\]\(((?:\/|https?:\/\/)[^\s)]+)\)$/.exec(part);
     if (linkMatch) {
       const label = linkMatch[1].replace(/^\*\*|\*\*$/g, '');
-      const href = linkMatch[2];
+      const rawHref = linkMatch[2];
+      const internalMatch = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/.*)$/.exec(rawHref);
+      const href = internalMatch ? internalMatch[1] : rawHref;
+
+      if (href.startsWith('/')) {
+        return (
+          <Link
+            key={index}
+            href={href}
+            className="ai-link-pill inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold transition"
+          >
+            <span>{label}</span>
+            <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+          </Link>
+        );
+      }
+
       return (
-        <Link
+        <a
           key={index}
           href={href}
+          target="_blank"
+          rel="noopener noreferrer"
           className="ai-link-pill inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold transition"
         >
           <span>{label}</span>
           <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-        </Link>
+        </a>
       );
     }
     if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {

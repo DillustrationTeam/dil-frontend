@@ -442,7 +442,7 @@ export function UserActionPanel({
             <button
               type="submit"
               disabled={isRolesSubmitting || selectedRoles.length === 0}
-              className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#A8321C]/12 hover:bg-[#A8321C]/10 text-[#241F1A] shadow-lg shadow-[#A8321C] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full py-2.5 rounded-xl text-xs font-bold admin-save-roles-btn transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isRolesSubmitting
                 ? (isVie ? 'Đang lưu vai trò...' : 'Saving Roles...')

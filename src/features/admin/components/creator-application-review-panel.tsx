@@ -193,8 +193,8 @@ export function CreatorApplicationReviewPanel() {
               }}
               className={`rounded-full border px-4 py-2 text-xs font-bold transition ${
                 statusFilter === tab.key
-                  ? 'border-[#A8321C]/40 bg-[#A8321C]/20 text-[#A8321C]'
-                  : 'border-[#221E1A]/10 text-[#6E6459] hover:text-[#241F1A]'
+                  ? 'creator-verif-tab-active border-[#A8321C]/40 bg-[#A8321C]/20 text-[#A8321C]'
+                  : 'creator-verif-tab border-[#221E1A]/10 text-[#6E6459] hover:text-[#241F1A]'
               }`}
             >
               {tab.label}
@@ -209,7 +209,7 @@ export function CreatorApplicationReviewPanel() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={isVie ? 'Tìm theo tên ứng viên (Bùi Thị Lan...)' : 'Search by applicant name...'}
-            className="w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] py-2 pl-9 pr-8 text-xs text-[#241F1A] placeholder-[#6E6459] outline-none transition focus:border-[#A8321C]/40"
+            className="creator-verif-search w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] py-2 pl-9 pr-8 text-xs text-[#241F1A] placeholder-[#6E6459] outline-none transition focus:border-[#A8321C]/40"
           />
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#6E6459]" />
           {searchQuery && (
@@ -256,7 +256,7 @@ export function CreatorApplicationReviewPanel() {
                       onClick={() => handleSelect(application.id)}
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         selectedId === application.id
-                          ? 'border-[#A8321C]/40 bg-[#A8321C]/10'
+                          ? 'creator-verif-item-selected border-[#A8321C]/40 bg-[#A8321C]/10'
                           : 'border-[#221E1A]/10 bg-[#FFFCF6] hover:border-[#221E1A]/20'
                       }`}
                     >
@@ -283,7 +283,7 @@ export function CreatorApplicationReviewPanel() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="rounded-lg border border-[#221E1A]/10 px-3 py-1.5 disabled:opacity-40"
+                    className="creator-verif-page-btn rounded-lg border border-[#221E1A]/10 px-3 py-1.5 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                   >
                     {isVie ? 'Trước' : 'Previous'}
                   </button>
@@ -294,7 +294,7 @@ export function CreatorApplicationReviewPanel() {
                     type="button"
                     disabled={page >= meta.totalPages}
                     onClick={() => setPage((p) => p + 1)}
-                    className="rounded-lg border border-[#221E1A]/10 px-3 py-1.5 disabled:opacity-40"
+                    className="creator-verif-page-btn rounded-lg border border-[#221E1A]/10 px-3 py-1.5 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                   >
                     {isVie ? 'Sau' : 'Next'}
                   </button>
