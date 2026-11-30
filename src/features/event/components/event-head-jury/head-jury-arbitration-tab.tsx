@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import type { ArbitrationCase } from '../../types/jury.types';
+import type { ArbitrationCase, CombinedScoreItem, JuryProgressItem } from '../../types/jury.types';
 import { EventSearchFilterBar } from '../event/event-search-filter-bar';
 import { useLanguage } from '@/context/language-context';
 import { ComplianceArbitrationForm } from './arbitration/compliance-arbitration-form';
@@ -13,6 +13,9 @@ interface HeadJuryArbitrationTabProps {
   filteredArbitrationCases: ArbitrationCase[];
   selectedArbitrationCase: ArbitrationCase | null;
   setSelectedArbitrationId: (id: string | null) => void;
+  combinedScores?: CombinedScoreItem[];
+  juryProgressList?: JuryProgressItem[];
+  maxTotalScore?: number;
   arbitrationSearch: string;
   setArbitrationSearch: (s: string) => void;
   arbitrationStatusFilter: 'all' | 'pending' | 'resolved';
@@ -32,6 +35,9 @@ export function HeadJuryArbitrationTab({
   filteredArbitrationCases,
   selectedArbitrationCase,
   setSelectedArbitrationId,
+  combinedScores = [],
+  juryProgressList = [],
+  maxTotalScore = 100,
   arbitrationSearch,
   setArbitrationSearch,
   arbitrationStatusFilter,
@@ -59,6 +65,25 @@ export function HeadJuryArbitrationTab({
 
   useEffect(() => {
     if (!selectedArbitrationCase) return;
+    const savedDecision = selectedArbitrationCase.decision;
+    if (savedDecision) {
+      if (savedDecision === 'Dismiss' || savedDecision === 'Reject') {
+        setArbitrationDecision(isRuleOrAiDispute ? 'Dismiss' : 'Maintain Current Median Score');
+        return;
+      }
+      if (savedDecision === 'Disqualify') {
+        setArbitrationDecision('Disqualify');
+        return;
+      }
+      if (savedDecision === 'RequestReEvaluation' || savedDecision === 'Re-evaluation') {
+        setArbitrationDecision('Request Panel Re-evaluation');
+        return;
+      }
+      if (savedDecision === 'Other') {
+        setArbitrationDecision('Cast Head Jury Tie-Breaker');
+        return;
+      }
+    }
     if (isRuleOrAiDispute) {
       if (
         arbitrationDecision !== 'Disqualify' &&
@@ -75,7 +100,7 @@ export function HeadJuryArbitrationTab({
         setArbitrationDecision('Maintain Current Median Score');
       }
     }
-  }, [selectedArbitrationCase?.id, isRuleOrAiDispute]);
+  }, [selectedArbitrationCase?.id, selectedArbitrationCase?.decision, isRuleOrAiDispute]);
 
   return (
     <section className="space-y-6">
@@ -253,46 +278,64 @@ export function HeadJuryArbitrationTab({
                 </div>
 
                 {/* Select Resolution Action Form (Separated into specialized forms) */}
-                <div className="space-y-3">
-                  <label className="text-xs font-semibold text-[#A7ACD9] block uppercase tracking-wider">
-                    {isVie ? 'Chọn hành động tái thẩm định:' : 'Select Arbitration Action:'}
-                  </label>
+                {(() => {
+                  const isClosed =
+                    selectedArbitrationCase.status.toLowerCase() === 'resolved' ||
+                    selectedArbitrationCase.status.toLowerCase() === 'rejected';
+                  return (
+                    <>
+                      <div className={`space-y-3 ${isClosed ? 'opacity-75 pointer-events-none select-none' : ''}`}>
+                        <label className="text-xs font-semibold text-[#A7ACD9] block uppercase tracking-wider">
+                          {isVie ? 'Chọn hành động tái thẩm định:' : 'Select Arbitration Action:'}
+                        </label>
 
-                  {isRuleOrAiDispute ? (
-                    <ComplianceArbitrationForm
-                      decision={arbitrationDecision}
-                      onDecisionChange={setArbitrationDecision}
-                    />
-                  ) : (
-                    <ScoreArbitrationForm
-                      decision={arbitrationDecision}
-                      onDecisionChange={setArbitrationDecision}
-                      selectedCase={selectedArbitrationCase}
-                      tieBreakerWinnerId={tieBreakerWinnerId}
-                      onTieBreakerWinnerChange={setTieBreakerWinnerId}
-                    />
-                  )}
-                </div>
+                        {isRuleOrAiDispute ? (
+                          <ComplianceArbitrationForm
+                            decision={arbitrationDecision}
+                            onDecisionChange={setArbitrationDecision}
+                          />
+                        ) : (
+                          <ScoreArbitrationForm
+                            decision={arbitrationDecision}
+                            onDecisionChange={setArbitrationDecision}
+                            selectedCase={selectedArbitrationCase}
+                            combinedScores={combinedScores}
+                            juryProgressList={juryProgressList}
+                            maxTotalScore={maxTotalScore}
+                            tieBreakerWinnerId={tieBreakerWinnerId}
+                            onTieBreakerWinnerChange={setTieBreakerWinnerId}
+                          />
+                        )}
+                      </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[#A7ACD9] block">
-                    {isVie ? 'Ghi chú lý do kiểm toán của Trưởng ban GK:' : 'Head Jury Audit Rationale Notes:'}
-                  </label>
-                  <textarea
-                    value={arbitrationNotes}
-                    onChange={(e) => setArbitrationNotes(e.target.value)}
-                    placeholder={isVie ? 'Nêu rõ căn cứ và lý do quyết định kiểm toán...' : 'Provide formal audit rationale for this decision...'}
-                    className="w-full min-h-[88px] p-3 rounded-xl bg-[#090b12]/80 border border-white/10 text-xs text-white placeholder-[#9695a1] focus:outline-none focus:border-[#A7ACD9]"
-                  />
-                </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-[#A7ACD9] block">
+                          {isVie ? 'Ghi chú lý do kiểm toán của Trưởng ban GK:' : 'Head Jury Audit Rationale Notes:'}
+                        </label>
+                        <textarea
+                          value={arbitrationNotes}
+                          onChange={(e) => setArbitrationNotes(e.target.value)}
+                          disabled={isClosed}
+                          placeholder={isVie ? 'Nêu rõ căn cứ và lý do quyết định kiểm toán...' : 'Provide formal audit rationale for this decision...'}
+                          className={`w-full min-h-[88px] p-3 rounded-xl bg-[#090b12]/80 border border-white/10 text-xs text-white placeholder-[#9695a1] focus:outline-none focus:border-[#A7ACD9] ${
+                            isClosed ? 'opacity-60 cursor-not-allowed' : ''
+                          }`}
+                        />
+                      </div>
 
-                <button
-                  type="button"
-                  onClick={handleConfirmArbitration}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#A7ACD9] to-[#7FD5E8] text-[#1F2335] font-sora font-extrabold text-xs shadow-lg hover:brightness-110 transition-all cursor-pointer"
-                >
-                  {isVie ? 'Xác nhận Quyết định Tái thẩm định' : 'Confirm Arbitration Decision'}
-                </button>
+                      <button
+                        type="button"
+                        onClick={handleConfirmArbitration}
+                        disabled={isClosed}
+                        className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#A7ACD9] to-[#7FD5E8] text-[#1F2335] font-sora font-extrabold text-xs shadow-lg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
+                      >
+                        {isClosed
+                          ? (isVie ? 'Đã xác nhận Quyết định Tái thẩm định' : 'Arbitration Decision Confirmed')
+                          : (isVie ? 'Xác nhận Quyết định Tái thẩm định' : 'Confirm Arbitration Decision')}
+                      </button>
+                    </>
+                  );
+                })()}
 
                 <div className="p-3 rounded-xl border-l-4 border-[#A7ACD9] bg-[#A7ACD9]/10 text-xs text-[#c7c5cf] leading-relaxed">
                   {isVie

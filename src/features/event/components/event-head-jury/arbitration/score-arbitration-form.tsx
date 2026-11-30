@@ -1,14 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Scale, Lock, UserCheck, Award, Check } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
-import type { ArbitrationCase } from '../../../types/jury.types';
+import type { ArbitrationCase, CombinedScoreItem, JuryProgressItem } from '../../../types/jury.types';
 
 interface ScoreArbitrationFormProps {
   decision: string;
   onDecisionChange: (d: string) => void;
   selectedCase: ArbitrationCase;
+  combinedScores?: CombinedScoreItem[];
+  juryProgressList?: JuryProgressItem[];
+  maxTotalScore?: number;
   tieBreakerWinnerId: string;
   onTieBreakerWinnerChange: (id: string) => void;
 }
@@ -17,11 +20,59 @@ export function ScoreArbitrationForm({
   decision,
   onDecisionChange,
   selectedCase,
+  combinedScores = [],
+  juryProgressList = [],
+  maxTotalScore = 100,
   tieBreakerWinnerId,
   onTieBreakerWinnerChange,
 }: ScoreArbitrationFormProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
+  const [selectedOpponentId, setSelectedOpponentId] = useState<string>('');
+
+  const currentCandidate: CombinedScoreItem = useMemo(() => {
+    const found = combinedScores.find((c) => c.submissionId === selectedCase.submissionId);
+    if (found) return found;
+    return {
+      rank: 0,
+      submissionId: selectedCase.submissionId,
+      title: selectedCase.title,
+      code: selectedCase.code,
+      category: selectedCase.category,
+      artworkImageUrl: selectedCase.artworkImageUrl,
+      juryScoreAvg: 0,
+      headJuryScore: 0,
+      deviationPercent: selectedCase.deviationPercent,
+    };
+  }, [combinedScores, selectedCase]);
+
+  const otherCandidates = useMemo(() => {
+    const primaryScore = currentCandidate.headJuryScore || currentCandidate.juryScoreAvg;
+    return combinedScores
+      .filter((c) => c.submissionId !== selectedCase.submissionId)
+      .sort((a, b) => {
+        const diffA = Math.abs((a.headJuryScore || a.juryScoreAvg) - primaryScore);
+        const diffB = Math.abs((b.headJuryScore || b.juryScoreAvg) - primaryScore);
+        return diffA - diffB;
+      });
+  }, [combinedScores, selectedCase.submissionId, currentCandidate]);
+
+  const opponentCandidate = useMemo(() => {
+    if (otherCandidates.length === 0) return null;
+    if (selectedOpponentId) {
+      const explicit = otherCandidates.find((c) => c.submissionId === selectedOpponentId);
+      if (explicit) return explicit;
+    }
+    return otherCandidates[0];
+  }, [otherCandidates, selectedOpponentId]);
+
+  const primaryScore = currentCandidate.headJuryScore || currentCandidate.juryScoreAvg;
+  const opponentScore = opponentCandidate
+    ? (opponentCandidate.headJuryScore || opponentCandidate.juryScoreAvg)
+    : 0;
+  const scoreDiff = Math.abs(primaryScore - opponentScore);
+  const isTied = opponentCandidate !== null && scoreDiff < 0.05;
+  const effectiveMax = maxTotalScore > 0 ? maxTotalScore : 100;
 
   return (
     <div className="space-y-4">
@@ -142,157 +193,192 @@ export function ScoreArbitrationForm({
           <div className="flex items-center gap-2 font-sora font-bold text-amber-300">
             <UserCheck className="w-4 h-4 text-amber-400" />
             <span>
-              {isVie ? 'Chọn giám khảo cần mở khóa để chấm lại' : 'Select Target Outlier Jury Members for Re-evaluation'}
+              {isVie ? 'Mở khóa bảng điểm để chấm lại' : 'Unlock Scoresheet for Re-evaluation'}
             </span>
           </div>
           <p className="text-[#c7c5cf] leading-relaxed">
             {isVie
-              ? 'Bảng điểm của các giám khảo được chọn sẽ được mở khóa trong 24 giờ kèm theo ghi chú yêu cầu kiểm toán:'
-              : 'Scoresheets for the selected jury members will be unlocked for a 24-hour window with audit notes attached:'}
+              ? 'Khi xác nhận, bảng điểm của bài dự thi này sẽ được mở khóa lại để các giám khảo chỉnh sửa điểm số:'
+              : 'Upon confirmation, the scoresheet for this submission will be unlocked for jury members to revise their scores:'}
           </p>
-          <div className="space-y-2">
-            <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-black/40 border border-white/10 text-white cursor-pointer">
-              <input type="checkbox" defaultChecked className="rounded accent-amber-400" />
-              <div className="flex-1 flex items-center justify-between">
-                <span className="font-semibold">Thu Dinh Art (Jury #2)</span>
-                <span className="font-mono text-xs text-amber-400 font-bold">
-                  {isVie ? 'Chấm 96/100 (+15.3% độ lệch)' : 'Rated 96/100 (+15.3% variance)'}
-                </span>
+          {(() => {
+            const gradedJuries = juryProgressList.filter(
+              (j) => !j.gradedSubmissionIds || j.gradedSubmissionIds.includes(selectedCase.submissionId)
+            );
+            const displayJuries = gradedJuries.length > 0 ? gradedJuries : juryProgressList;
+            if (displayJuries.length === 0) {
+              return (
+                <div className="p-2.5 rounded-lg bg-black/40 border border-white/10 text-[#9695a1]">
+                  {isVie ? 'Chưa có giám khảo nào chấm bài dự thi này.' : 'No jury members have graded this submission yet.'}
+                </div>
+              );
+            }
+            return (
+              <div className="space-y-2">
+                {displayJuries.map((jury) => (
+                  <div
+                    key={jury.id}
+                    className="flex items-center justify-between p-2.5 rounded-lg bg-black/40 border border-white/10 text-white"
+                  >
+                    <span className="font-semibold">
+                      {jury.name}
+                      {jury.isHeadJury ? (isVie ? ' (Trưởng ban GK)' : ' (Head Jury)') : ''}
+                    </span>
+                    <span className="font-mono text-[11px] text-amber-300 font-bold">
+                      {jury.gradedSubmissionIds?.includes(selectedCase.submissionId)
+                        ? (isVie ? 'Sẽ mở khóa chấm lại' : 'Will unlock for re-grade')
+                        : (isVie ? 'Chờ chấm' : 'Pending')}
+                    </span>
+                  </div>
+                ))}
               </div>
-            </label>
-            <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-black/40 border border-white/10 text-white cursor-pointer">
-              <input type="checkbox" defaultChecked className="rounded accent-amber-400" />
-              <div className="flex-1 flex items-center justify-between">
-                <span className="font-semibold">Tung Ho Illustration (Jury #3)</span>
-                <span className="font-mono text-xs text-rose-400 font-bold">
-                  {isVie ? 'Chấm 58/100 (-22.7% độ lệch)' : 'Rated 58/100 (-22.7% variance)'}
-                </span>
-              </div>
-            </label>
-          </div>
+            );
+          })()}
         </div>
       )}
 
       {/* Sub-Panel 3: Cast Head Jury Tie-Breaker */}
       {decision === 'Cast Head Jury Tie-Breaker' && (
         <div className="p-4 rounded-xl border border-brand-periwinkle/30 bg-brand-periwinkle/10 space-y-4 text-xs">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-sora font-bold text-[#E4E1E5]">
               <Award className="w-4 h-4 text-brand-periwinkle" />
               <span>{isVie ? 'So sánh đối đầu trực tiếp' : 'Interactive Head-to-Head Comparison'}</span>
             </div>
-            <span className="px-2 py-0.5 rounded bg-brand-periwinkle/20 text-brand-periwinkle text-[10px] font-bold">
-              {isVie ? 'Đồng hạng 80.6 điểm' : 'Tied at 80.6 pts'}
-            </span>
+            {opponentCandidate && (
+              <span className="px-2 py-0.5 rounded bg-brand-periwinkle/20 text-brand-periwinkle text-[10px] font-bold">
+                {isTied
+                  ? (isVie ? `Đồng hạng ${primaryScore.toFixed(1)} điểm` : `Tied at ${primaryScore.toFixed(1)} pts`)
+                  : (isVie ? `Chênh lệch ${scoreDiff.toFixed(1)} điểm` : `${scoreDiff.toFixed(1)} pt difference`)}
+              </span>
+            )}
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/40">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5 text-[#9695a1] uppercase font-semibold text-[10px]">
-                  <th className="py-2 px-3">{isVie ? 'Tiêu chí / Ứng viên' : 'Metric / Candidate'}</th>
-                  <th className="py-2 px-3 text-center border-l border-white/10 text-white font-bold">
-                    {selectedCase.title} ({selectedCase.code})
-                  </th>
-                  <th className="py-2 px-3 text-center border-l border-white/10 text-white font-bold">
-                    Skyline (#SUB-D89B)
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/10 text-[#c7c5cf]">
-                <tr>
-                  <td className="py-2 px-3 text-[#9695a1] font-medium">
-                    {isVie ? 'Điểm TB Hội đồng' : 'Panel Avg Score'}
-                  </td>
-                  <td className="py-2 px-3 text-center font-mono font-bold text-[#A7ACD9] border-l border-white/10">
-                    80.7 / 100
-                  </td>
-                  <td className="py-2 px-3 text-center font-mono font-bold text-[#A7ACD9] border-l border-white/10">
-                    80.0 / 100
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 text-[#9695a1] font-medium">
-                    {isVie ? 'Điểm Trưởng ban GK' : 'Head Jury Score'}
-                  </td>
-                  <td className="py-2 px-3 text-center font-mono font-bold text-amber-300 border-l border-white/10">
-                    88.0 / 100
-                  </td>
-                  <td className="py-2 px-3 text-center font-mono font-bold text-amber-300 border-l border-white/10">
-                    85.0 / 100
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 text-[#9695a1] font-medium">
-                    {isVie ? 'Độ bám sát chủ đề' : 'Theme Adherence'}
-                  </td>
-                  <td className="py-2 px-3 text-center font-mono text-emerald-400 border-l border-white/10">
-                    22 / 25
-                  </td>
-                  <td className="py-2 px-3 text-center font-mono text-emerald-400 border-l border-white/10">
-                    20 / 25
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 text-[#9695a1] font-medium">
-                    {isVie ? 'Kỹ thuật & Bố cục' : 'Technical & Composition'}
-                  </td>
-                  <td className="py-2 px-3 text-center font-mono text-brand-periwinkle border-l border-white/10">
-                    31 / 35
-                  </td>
-                  <td className="py-2 px-3 text-center font-mono text-brand-periwinkle border-l border-white/10">
-                    30 / 35
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {/* Interactive Winner Selector */}
-          <div className="space-y-2 pt-1">
-            <label className="text-xs font-semibold text-[#E4E1E5] block">
-              {isVie ? 'Tuyên bố ứng viên thắng Tie-Breaker:' : 'Declare Official Tie-Breaker Winner:'}
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => onTieBreakerWinnerChange(selectedCase.submissionId)}
-                className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between cursor-pointer ${
-                  tieBreakerWinnerId === selectedCase.submissionId
-                    ? 'border-emerald-400 bg-emerald-500/20 text-white shadow-md shadow-emerald-500/10'
-                    : 'border-white/10 bg-white/5 text-[#c7c5cf] hover:bg-white/10'
-                }`}
-              >
-                <div>
-                  <span className="block text-xs font-bold">{selectedCase.title}</span>
-                  <span className="block text-[10px] text-[#9695a1] font-mono">
-                    {selectedCase.code}
-                  </span>
-                </div>
-                {tieBreakerWinnerId === selectedCase.submissionId && (
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onTieBreakerWinnerChange('sub-d89b')}
-                className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between cursor-pointer ${
-                  tieBreakerWinnerId === 'sub-d89b'
-                    ? 'border-emerald-400 bg-emerald-500/20 text-white shadow-md shadow-emerald-500/10'
-                    : 'border-white/10 bg-white/5 text-[#c7c5cf] hover:bg-white/10'
-                }`}
-              >
-                <div>
-                  <span className="block text-xs font-bold">Skyline</span>
-                  <span className="block text-[10px] text-[#9695a1] font-mono">#SUB-D89B</span>
-                </div>
-                {tieBreakerWinnerId === 'sub-d89b' && (
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                )}
-              </button>
+          {!opponentCandidate ? (
+            <div className="p-3 rounded-lg border border-white/10 bg-black/40 text-[#9695a1] text-xs">
+              {isVie
+                ? 'Chưa có bài dự thi khác trong bảng điểm để so sánh đối đầu.'
+                : 'No other scored submission is available for head-to-head comparison.'}
             </div>
-          </div>
+          ) : (
+            <>
+              {otherCandidates.length > 1 && (
+                <div className="flex items-center gap-2">
+                  <label className="text-[11px] font-semibold text-[#c7c5cf] shrink-0">
+                    {isVie ? 'Đối thủ so sánh:' : 'Compare against:'}
+                  </label>
+                  <select
+                    value={opponentCandidate.submissionId}
+                    onChange={(e) => setSelectedOpponentId(e.target.value)}
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-white/15 bg-[#090b12]/80 text-xs text-white focus:outline-none"
+                  >
+                    {otherCandidates.map((cand) => (
+                      <option key={cand.submissionId} value={cand.submissionId}>
+                        {cand.title} ({cand.code}) — {(cand.headJuryScore || cand.juryScoreAvg).toFixed(1)} / {effectiveMax}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="overflow-x-auto rounded-lg border border-white/10 bg-black/40">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-white/10 bg-white/5 text-[#9695a1] uppercase font-semibold text-[10px]">
+                      <th className="py-2 px-3">{isVie ? 'Tiêu chí / Ứng viên' : 'Metric / Candidate'}</th>
+                      <th className="py-2 px-3 text-center border-l border-white/10 text-white font-bold">
+                        {currentCandidate.title} ({currentCandidate.code})
+                      </th>
+                      <th className="py-2 px-3 text-center border-l border-white/10 text-white font-bold">
+                        {opponentCandidate.title} ({opponentCandidate.code})
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10 text-[#c7c5cf]">
+                    <tr>
+                      <td className="py-2 px-3 text-[#9695a1] font-medium">
+                        {isVie ? 'Điểm TB Hội đồng' : 'Panel Avg Score'}
+                      </td>
+                      <td className="py-2 px-3 text-center font-mono font-bold text-[#A7ACD9] border-l border-white/10">
+                        {currentCandidate.juryScoreAvg.toFixed(1)} / {effectiveMax}
+                      </td>
+                      <td className="py-2 px-3 text-center font-mono font-bold text-[#A7ACD9] border-l border-white/10">
+                        {opponentCandidate.juryScoreAvg.toFixed(1)} / {effectiveMax}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-3 text-[#9695a1] font-medium">
+                        {isVie ? 'Điểm Trưởng ban GK' : 'Head Jury Score'}
+                      </td>
+                      <td className="py-2 px-3 text-center font-mono font-bold text-amber-300 border-l border-white/10">
+                        {currentCandidate.headJuryScore.toFixed(1)} / {effectiveMax}
+                      </td>
+                      <td className="py-2 px-3 text-center font-mono font-bold text-amber-300 border-l border-white/10">
+                        {opponentCandidate.headJuryScore.toFixed(1)} / {effectiveMax}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-3 text-[#9695a1] font-medium">
+                        {isVie ? 'Độ lệch điểm' : 'Score Deviation'}
+                      </td>
+                      <td className="py-2 px-3 text-center font-mono text-emerald-400 border-l border-white/10">
+                        {currentCandidate.deviationPercent.toFixed(1)}%
+                      </td>
+                      <td className="py-2 px-3 text-center font-mono text-emerald-400 border-l border-white/10">
+                        {opponentCandidate.deviationPercent.toFixed(1)}%
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Interactive Winner Selector */}
+              <div className="space-y-2 pt-1">
+                <label className="text-xs font-semibold text-[#E4E1E5] block">
+                  {isVie ? 'Tuyên bố ứng viên thắng Tie-Breaker:' : 'Declare Official Tie-Breaker Winner:'}
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onTieBreakerWinnerChange(currentCandidate.submissionId)}
+                    className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between cursor-pointer ${
+                      tieBreakerWinnerId === currentCandidate.submissionId
+                        ? 'border-emerald-400 bg-emerald-500/20 text-white shadow-md shadow-emerald-500/10'
+                        : 'border-white/10 bg-white/5 text-[#c7c5cf] hover:bg-white/10'
+                    }`}
+                  >
+                    <div>
+                      <span className="block text-xs font-bold">{currentCandidate.title}</span>
+                      <span className="block text-[10px] text-[#9695a1] font-mono">
+                        {currentCandidate.code}
+                      </span>
+                    </div>
+                    {tieBreakerWinnerId === currentCandidate.submissionId && (
+                      <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onTieBreakerWinnerChange(opponentCandidate.submissionId)}
+                    className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between cursor-pointer ${
+                      tieBreakerWinnerId === opponentCandidate.submissionId
+                        ? 'border-emerald-400 bg-emerald-500/20 text-white shadow-md shadow-emerald-500/10'
+                        : 'border-white/10 bg-white/5 text-[#c7c5cf] hover:bg-white/10'
+                    }`}
+                  >
+                    <div>
+                      <span className="block text-xs font-bold">{opponentCandidate.title}</span>
+                      <span className="block text-[10px] text-[#9695a1] font-mono">{opponentCandidate.code}</span>
+                    </div>
+                    {tieBreakerWinnerId === opponentCandidate.submissionId && (
+                      <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
