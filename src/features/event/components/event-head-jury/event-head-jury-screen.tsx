@@ -466,16 +466,34 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
 
   const handleConfirmArbitration = async () => {
     if (!selectedArbitrationCase) return;
+    const statusLower = selectedArbitrationCase.status.toLowerCase();
+    if (statusLower === 'resolved' || statusLower === 'rejected') {
+      return;
+    }
+
+    let effectiveNotes = arbitrationNotes.trim();
+    if (arbitrationDecision === 'Cast Head Jury Tie-Breaker' && tieBreakerWinnerId) {
+      const winnerItem = headData?.combinedScores?.find((c) => c.submissionId === tieBreakerWinnerId);
+      const winnerLabel = winnerItem ? `${winnerItem.title} (${winnerItem.code})` : tieBreakerWinnerId;
+      effectiveNotes = effectiveNotes
+        ? `${effectiveNotes} [Tie-Breaker Winner: ${winnerLabel}]`
+        : `[Tie-Breaker Winner: ${winnerLabel}]`;
+    }
+
+    let persistedDisputeId = selectedArbitrationCase.id;
     const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedArbitrationCase.id);
     if (isGuid) {
       try {
-        await juryService.saveArbitrationDecision(
+        const res = await juryService.saveArbitrationDecision(
           eventId,
           selectedArbitrationCase.id,
           arbitrationDecision,
-          arbitrationNotes,
+          effectiveNotes,
           selectedArbitrationCase.submissionId
         );
+        if (res.disputeId) {
+          persistedDisputeId = res.disputeId;
+        }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'Failed to save arbitration decision to backend.';
         toast.error(msg);
@@ -483,18 +501,24 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
       }
     }
     const caseList = arbitrationCasesState.length > 0 ? arbitrationCasesState : arbitrationCasesList;
+    const isDismissDecision =
+      arbitrationDecision === 'Dismiss' || arbitrationDecision === 'Maintain Current Median Score';
     setArbitrationCasesState(
       caseList.map((item) =>
         item.id === selectedArbitrationCase.id
           ? {
             ...item,
-            status: 'Resolved',
+            id: persistedDisputeId,
+            status: isDismissDecision ? 'Rejected' : 'Resolved',
             decision: arbitrationDecision,
-            notes: arbitrationNotes,
+            notes: effectiveNotes || item.notes,
           }
           : item
       )
     );
+    if (persistedDisputeId !== selectedArbitrationCase.id) {
+      setSelectedArbitrationId(persistedDisputeId);
+    }
     toast.success(
       isVie
         ? `Đã lưu quyết định tái thẩm định cho ${selectedArbitrationCase.code}. Đã ghi nhận vào nhật ký kiểm toán.`
@@ -1038,6 +1062,9 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             filteredArbitrationCases={filteredArbitrationCases}
             selectedArbitrationCase={selectedArbitrationCase}
             setSelectedArbitrationId={setSelectedArbitrationId}
+            combinedScores={headData?.combinedScores || []}
+            juryProgressList={headData?.juryProgressList || []}
+            maxTotalScore={maxTotalScore}
             arbitrationSearch={arbitrationSearch}
             setArbitrationSearch={setArbitrationSearch}
             arbitrationStatusFilter={arbitrationStatusFilter}

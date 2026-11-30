@@ -143,6 +143,21 @@ export function ComplianceArbitrationForm({
           </p>
         </div>
       )}
+
+      {/* Request Inspection / Re-evaluation Details Note */}
+      {decision === 'Request Panel Re-evaluation' && (
+        <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-2 text-xs">
+          <div className="flex items-center gap-2 font-sora font-bold text-amber-300">
+            <UserCheck className="w-4 h-4 text-amber-400" />
+            <span>{isVie ? 'Yêu cầu thẩm định & chấm lại' : 'Request Panel Inspection & Re-evaluation'}</span>
+          </div>
+          <p className="text-[#c7c5cf] leading-relaxed">
+            {isVie
+              ? 'Ghi nhận yêu cầu kiểm tra lại và mở khóa bảng điểm để Ban Giám Khảo đánh giá lại tác phẩm trước khi chốt kết quả.'
+              : 'Records an inspection request and unlocks the scoresheet so the Jury Panel can re-evaluate this submission before finalization.'}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
