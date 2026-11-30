@@ -39,6 +39,7 @@ import { eventService } from '../../services/event.service';
 import { juryService } from '../../services/jury.service';
 import { computeIsJudgingPhase, getJudgingLockMessage, getRubricMaxTotal } from '../../utils/jury-phase';
 import { JuryArtworkLightbox } from '../event-jury/jury-artwork-lightbox';
+import { PrizeList } from '../event/prize-list';
 import { HeadJuryScoringTab } from './head-jury-scoring-tab';
 import { HeadJuryProgressTab } from './head-jury-progress-tab';
 import { HeadJuryLeaderboardTab } from './head-jury-leaderboard-tab';
@@ -718,7 +719,6 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
 
   const eventTitle = event.title;
   const statusStr = event.status != null ? normalizeEventStatus(event.status) : 'Judging';
-  const statusColor = eventStatusBadgeStyles[statusStr] || 'border-[#221E1A]/10 bg-[#FFFCF6] text-[#746A5F]';
   const statusLabel = getEventStatusLabel(statusStr, isVie);
   const deadlineFormatted = event.judgingEndAt
     ? new Date(event.judgingEndAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -783,33 +783,37 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
 
       {/* Hero Banner Section */}
       <section className="relative overflow-hidden rounded-[2.5rem] border border-[#221E1A]/10 bg-[#FFFCF6] shadow-2xl mb-8">
-        <div className="relative aspect-[21/9] w-full min-h-[220px] sm:min-h-[260px] max-h-[360px] overflow-hidden bg-[#E5D8C2]">
+        <div className="relative aspect-[21/9] w-full min-h-[220px] sm:min-h-[260px] max-h-[360px] overflow-hidden bg-[var(--ink-3)]">
           {event?.bannerUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={event.bannerUrl} alt={eventTitle} className="size-full object-cover" />
           ) : (
-            <div className="flex size-full items-center justify-center bg-gradient-to-r from-[#FFFCF6] to-[#FFFCF6]">
-              <Sparkles size={48} className="text-[#B24A26]/30" />
+            <div className="flex size-full items-center justify-center text-[var(--lumen)]/25">
+              <Sparkles size={48} aria-hidden />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#FFFCF6] via-[#FFFCF6]/60 to-[#F7F2E9]/85" />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#FFFCF6]/80 to-transparent [html[data-theme=ink]_&]:hidden" />
 
-          <div className="absolute left-6 top-6 flex flex-wrap items-center gap-2.5">
-            <span className={`rounded-full border px-3.5 py-1 text-xs font-bold backdrop-blur-md ${statusColor}`}>
+          <div className="ev-hero__badges">
+            <span
+              className={`badge ${
+                statusStr === 'Open' ? 'badge--live' : statusStr === 'Judging' ? 'badge--soon' : 'badge--done'
+              }`}
+            >
               {statusLabel}
             </span>
             {event?.isFeatured && (
-              <span className="flex items-center gap-1.5 rounded-full border border-[#8A6A1F]/40 bg-[#8A6A1F]/20 px-3.5 py-1 text-xs font-bold text-[#8A6A1F] backdrop-blur-md">
-                <Flame size={13} className="text-[#8A6A1F]" />
-                {isVie ? 'Cuộc thi Nổi bật' : 'Featured Contest'}
+              <span className="badge badge--soon">
+                <Flame size={12} aria-hidden />
+                {isVie ? 'Nổi bật' : 'Featured'}
               </span>
             )}
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 lg:p-10 space-y-6 -mt-14 relative z-10">
+        <div className="p-6 sm:p-8 lg:p-10 space-y-6 relative z-10">
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs text-[#6E6459]">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6459]">
               <span className="flex items-center gap-1 font-semibold text-[#241F1A]">
                 <CheckCircle2 size={15} className="text-[#B24A26]" />
                 {event?.createdByAdminName || (isVie ? 'Ban tổ chức Dillustration' : 'Dillustration Committee')}
@@ -818,7 +822,11 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
               <span className="flex items-center gap-1">
                 <Calendar size={14} /> {isVie ? 'Bắt đầu' : 'Started'}{' '}
                 {event?.submissionStartAt
-                  ? new Date(event.submissionStartAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                  ? new Date(event.submissionStartAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })
                   : '01/10/2026'}
               </span>
               <span>•</span>
@@ -827,33 +835,40 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
               </span>
             </div>
 
-            <h1 className="font-sora text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#241F1A] leading-tight">
+            <h1 className="font-h1 text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#241F1A] leading-tight">
               {eventTitle}
             </h1>
 
-            <p className="text-sm text-[#B24A26] leading-relaxed max-w-4xl">
-              {event?.description || (isVie ? 'Cuộc thi minh họa và nghệ thuật thị giác thường niên trên Dillustration.' : 'Annual visual arts and illustration competition on Dillustration.')}
+            <p className="text-sm text-[#6E6459] leading-relaxed max-w-4xl">
+              {event?.description ||
+                (isVie
+                  ? 'Cuộc thi minh họa và nghệ thuật thị giác thường niên trên Dillustration.'
+                  : 'Annual visual arts and illustration competition on Dillustration.')}
             </p>
           </div>
 
-          <div className="rounded-3xl border border-[#8A6A1F]/40 bg-gradient-to-r from-[#8A6A1F] via-[#8A6A1F] to-transparent p-5 sm:p-6 backdrop-blur-xl shadow-[0_4px_30px_rgba(251,191,36,0.1)]">
+          <div className="rounded-3xl border border-[#8A6A1F]/30 bg-[#8A6A1F]/10 p-5 sm:p-6 [html[data-theme=ink]_&]:border-[#c9a96a]/35 [html[data-theme=ink]_&]:bg-[#c9a96a]/12">
             <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-              <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8A6A1F] to-[#8A6A1F] text-[#241F1A] shadow-[0_0_30px_rgba(251,191,36,0.4)]">
-                <Trophy size={28} />
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#8A6A1F]/18 text-[#8A6A1F] [html[data-theme=ink]_&]:bg-[#c9a96a]/20 [html[data-theme=ink]_&]:text-[#c9a96a]">
+                <Trophy size={24} />
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-extrabold uppercase tracking-widest text-[#8A6A1F]">
                     {isVie ? 'Cơ cấu giải thưởng & Vinh danh' : 'Official Prize Pool & Honors'}
                   </span>
-                  <span className="size-1.5 rounded-full bg-[#8A6A1F]/10" />
+                  <span className="size-1.5 rounded-full bg-[#8A6A1F]/40" />
                   <span className="text-[11px] text-[#8A6A1F] font-medium">
                     {isVie ? 'Cam kết trao giải đầy đủ' : 'Guaranteed Distribution'}
                   </span>
                 </div>
-                <div className="font-sora text-xl sm:text-2xl font-extrabold text-[#241F1A] leading-relaxed break-words whitespace-pre-line">
-                  {event?.prize || (isVie ? '50.000.000 VNĐ + Kỷ niệm chương Vinh danh' : '50,000,000 VND + Certified Art Honor Trophy')}
-                </div>
+                {event?.prize ? (
+                  <PrizeList prize={event.prize} size="md" />
+                ) : (
+                  <p className="ev-hero__prize-value">
+                    {isVie ? '50.000.000 VNĐ + Kỷ niệm chương vinh danh' : '50,000,000 VND + certified honour trophy'}
+                  </p>
+                )}
               </div>
             </div>
           </div>

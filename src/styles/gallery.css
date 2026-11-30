@@ -457,13 +457,24 @@ html[data-theme="ink"] .btn--primary:hover { box-shadow: 0 20px 34px -18px rgba(
 /* legacy class kept alive across the app */
 .commission-primary {
   background: var(--lumen) !important;
-  color: var(--ink-2) !important;
+  color: #FFFCF6 !important;
   font-weight: 600;
   box-shadow: 0 16px 28px -18px rgba(178, 74, 38, 0.9);
   transition: background var(--dur-2), box-shadow var(--dur-2), transform var(--dur-1);
 }
+.commission-primary svg {
+  color: currentColor !important;
+}
 .commission-primary:hover:not(:disabled) { background: var(--lumen-hi) !important; }
 .commission-primary:active { transform: scale(0.98); }
+html[data-theme="ink"] .commission-primary {
+  background: #3F4774 !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+html[data-theme="ink"] .commission-primary:hover:not(:disabled) {
+  background: #4E588E !important;
+}
 
 /* ============================================================
    FORMS
