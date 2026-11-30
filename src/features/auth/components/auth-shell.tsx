@@ -58,8 +58,16 @@ export function AuthShell({ children }: AuthShellProps) {
           <img src={cover} alt="" aria-hidden="true" />
         ) : null}
         <div className="auth__panel-body">
-          <p className="eyebrow">Phòng tranh dilillustration</p>
-          <p className="auth__quote"> Một phòng tranh giữ <em>ánh sáng</em> cho tác phẩm của bạn. </p>
+          <p className="eyebrow">
+            {isEng ? 'dilillustration Gallery' : 'Phòng tranh dilillustration'}
+          </p>
+          <p className="auth__quote">
+            {isEng ? (
+              <>A gallery that keeps the <em>light</em> on your artwork.</>
+            ) : (
+              <>Một phòng tranh giữ <em>ánh sáng</em> cho tác phẩm của bạn.</>
+            )}
+          </p>
           <p className="auth__caption">
             {isEng
               ? 'Commissions, auctions and the workroom — one account.'
