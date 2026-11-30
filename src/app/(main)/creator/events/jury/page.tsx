@@ -329,9 +329,9 @@ export default function CreatorJuryEventsListPage() {
                       </div>
                     )}
 
-                    {/* Gradient Scrim */}
+                    {/* Gradient Scrim (light mode only) */}
                     <div
-                      className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFCF6] via-[#FFFCF6]/60 to-transparent"
+                      className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#FFFCF6] via-[#FFFCF6]/60 to-transparent [html[data-theme=ink]_&]:hidden"
                       aria-hidden="true"
                     />
 
@@ -407,7 +407,7 @@ export default function CreatorJuryEventsListPage() {
                     href={targetUrl}
                     className="commission-primary w-full py-2.5 rounded-xl text-xs font-sora flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
                   >
-                    {isHeadJury ? <Crown className="w-4 h-4 text-[#241F1A]" /> : <Gavel className="w-4 h-4" />}
+                    {isHeadJury ? <Crown className="w-4 h-4" /> : <Gavel className="w-4 h-4" />}
                     <span>
                       {isHeadJury
                         ? (isVie ? 'Vào phòng điều hành Trưởng BGK' : 'Enter Head Jury Control Room')

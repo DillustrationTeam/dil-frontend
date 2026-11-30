@@ -324,6 +324,7 @@ export function EventDetailScreen({ id, userId, isAdmin }: EventDetailScreenProp
 
   const statusStr = normalizeEventStatus(event.status);
   const statusLabel = getEventStatusLabel(statusStr, isVie);
+  const isEventEnded = statusStr === 'Ended' || countdown.phase === 'Ended';
 
   return (
     <div className="wrap page w-full text-[#241F1A]">
@@ -398,6 +399,7 @@ export function EventDetailScreen({ id, userId, isAdmin }: EventDetailScreenProp
             sortBy={sortBy}
             setSortBy={setSortBy}
             isSubmissionOpen={isSubmissionOpen}
+            isEventEnded={isEventEnded}
             setActiveTab={setActiveTab}
             effectiveUserId={effectiveUserId}
             votingId={votingId}

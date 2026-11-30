@@ -15,6 +15,7 @@ interface EventTabArtworksProps {
   sortBy: 'votes' | 'newest';
   setSortBy: (sort: 'votes' | 'newest') => void;
   isSubmissionOpen: boolean;
+  isEventEnded?: boolean;
   setActiveTab: (tab: TabType) => void;
   effectiveUserId: string | null;
   votingId: string | null;
@@ -29,6 +30,7 @@ export function EventTabArtworks({
   sortBy,
   setSortBy,
   isSubmissionOpen,
+  isEventEnded = false,
   setActiveTab,
   effectiveUserId,
   votingId,
@@ -177,12 +179,17 @@ export function EventTabArtworks({
                     {isCreatorOrClient && (
                       <button
                         type="button"
-                        onClick={() => handleVote(sub.id, sub.hasVoted)}
-                        disabled={votingId === sub.id}
-                        className={`flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-2 text-xs font-bold transition active:scale-95 cursor-pointer text-center ${
-                          sub.hasVoted
-                            ? 'border border-brand-periwinkle bg-brand-periwinkle/20 text-brand-periwinkle'
-                            : 'bg-[#F0E7D8] hover:bg-brand-periwinkle hover:text-[#FFFCF6] text-[#241F1A]'
+                        onClick={() => {
+                          if (!isEventEnded) handleVote(sub.id, sub.hasVoted);
+                        }}
+                        disabled={votingId === sub.id || isEventEnded}
+                        title={isEventEnded ? (isVie ? 'Cuộc thi đã kết thúc' : 'Event has ended') : undefined}
+                        className={`flex-1 flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-2 text-xs font-bold transition text-center ${
+                          isEventEnded
+                            ? 'bg-[#F0E7D8] text-[#6E6459] opacity-50 cursor-not-allowed'
+                            : sub.hasVoted
+                              ? 'border border-brand-periwinkle bg-brand-periwinkle/20 text-brand-periwinkle active:scale-95 cursor-pointer'
+                              : 'bg-[#F0E7D8] hover:bg-brand-periwinkle hover:text-[#FFFCF6] text-[#241F1A] active:scale-95 cursor-pointer'
                         }`}
                       >
                         <ThumbsUp size={14} className={sub.hasVoted ? 'fill-current' : ''} />
