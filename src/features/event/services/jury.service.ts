@@ -102,11 +102,22 @@ export const juryService = {
       if (rawItems.length > 0) {
         return rawItems.map((sub, index) => {
           const draft = drafts[sub.id];
-          const serverHasGraded =
-            typeof sub.currentJuryHasGraded === 'boolean'
-              ? sub.currentJuryHasGraded
-              : false;
-          const isGraded = Boolean(serverHasGraded || draft?.isLocked);
+          const hasServerStatus = typeof sub.currentJuryHasGraded === 'boolean';
+          const serverHasGraded = hasServerStatus ? Boolean(sub.currentJuryHasGraded) : false;
+
+          // If the server explicitly unlocked this submission (e.g. re-evaluation requested),
+          // clear any stale localStorage lock so the jury can edit their scores.
+          if (hasServerStatus && !serverHasGraded && draft?.isLocked && typeof window !== 'undefined') {
+            try {
+              const key = `${DRAFT_STORAGE_PREFIX}${eventId}_${sub.id}`;
+              window.localStorage.setItem(key, JSON.stringify({ ...draft, isLocked: false }));
+            } catch {
+              // Ignore localStorage errors
+            }
+          }
+
+          const isGraded = hasServerStatus ? serverHasGraded : Boolean(draft?.isLocked);
+          const isLocked = hasServerStatus ? serverHasGraded : Boolean(draft?.isLocked);
           const gradedScore =
             typeof sub.currentJuryScore === 'number'
               ? Number(sub.currentJuryScore)
@@ -140,7 +151,7 @@ export const juryService = {
             noConflictOfInterest: draft?.noConflictOfInterest ?? true,
             nominateSpecialAward: draft?.nominateSpecialAward ?? false,
             specialAwardCategory: draft?.specialAwardCategory,
-            isLocked: Boolean(serverHasGraded || draft?.isLocked),
+            isLocked,
           };
         });
       }
@@ -333,7 +344,7 @@ export const juryService = {
     decision: string,
     notes: string,
     submissionId?: string
-  ): Promise<{ success: boolean; message: string }> => {
+  ): Promise<{ success: boolean; message: string; disputeId?: string }> => {
     const resolutionMap: Record<string, 'Dismiss' | 'Disqualify' | 'RequestReEvaluation' | 'Other'> = {
       'Dismiss': 'Dismiss',
       'Reject': 'Dismiss',
@@ -348,9 +359,28 @@ export const juryService = {
     const resolution = resolutionMap[decision] || 'RequestReEvaluation';
     const isGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(caseId);
     const isPersistedDisputeId = isGuid && !/^0+$/.test(caseId.replace(/-/g, '')) && caseId !== submissionId;
-    if (isPersistedDisputeId) {
+    let targetDisputeId: string | undefined = isPersistedDisputeId ? caseId : undefined;
+
+    if (!targetDisputeId && submissionId) {
+      const subGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(submissionId);
+      if (subGuid) {
+        try {
+          const createRes = await apiClient.post<ApiResponse<{ disputeId?: string }>>('/jury/disputes', {
+            submissionId,
+            category: 'ScoreAppeal',
+            priority: 'High',
+            reason: '[Tự động] Phát hiện chênh lệch điểm chấm (> 25%) giữa các giám khảo.',
+          });
+          targetDisputeId = createRes.data?.data?.disputeId;
+        } catch (err) {
+          throw new Error(extractErrorMessage(err, 'Không thể khởi tạo hồ sơ khiếu nại điểm chấm.'));
+        }
+      }
+    }
+
+    if (targetDisputeId) {
       try {
-        await apiClient.post<ApiResponse<unknown>>(`/jury/disputes/${caseId}/resolve`, {
+        await apiClient.post<ApiResponse<unknown>>(`/jury/disputes/${targetDisputeId}/resolve`, {
           resolution,
           note: notes,
         });
@@ -358,7 +388,7 @@ export const juryService = {
         throw new Error(extractErrorMessage(err, 'Không thể lưu quyết định trọng tài.'));
       }
     }
-    return { success: true, message: 'Xác nhận phân xử thành công.' };
+    return { success: true, message: 'Xác nhận phân xử thành công.', disputeId: targetDisputeId };
   },
 
   /**
