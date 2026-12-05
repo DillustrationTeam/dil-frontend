@@ -507,7 +507,10 @@ export function EventAdminScreen() {
                       onViewDetails: () => router.push(`/events/${evt.id}`),
                       onUpdate: () => router.push(`/admin/events/edit/${evt.id}`),
                       onDelete: () => handleDeleteEventClick(evt),
-                      onAdvancePeriod: () => setEventToAdvance(evt),
+                      onAdvancePeriod:
+                        evt.status !== 'Ended' && evt.status !== '5' && evt.status !== 'Draft' && evt.status !== '1'
+                          ? () => setEventToAdvance(evt)
+                          : undefined,
                     }}
                   />
                 ))}

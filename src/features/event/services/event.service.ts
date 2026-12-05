@@ -333,7 +333,7 @@ export const eventService = {
   },
 
   /**
-   * [Demo/Testing] End current period or advance to specific period for an event
+   * Advance event incrementally to the next phase
    */
   advancePeriod: async (id: string, targetPeriod?: string): Promise<{ message: string; data: EventDetailDto }> => {
     try {
