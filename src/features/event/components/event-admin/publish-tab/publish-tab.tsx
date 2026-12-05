@@ -131,7 +131,7 @@ export function PublishTab() {
         setLeaderboardItems([]);
       }
     } catch {
-      toast.error('Failed to load contest data from backend.');
+      toast.error(isVie ? 'Không thể tải dữ liệu cuộc thi từ hệ thống.' : 'Failed to load contest data from backend.');
     } finally {
       setIsLoading(false);
     }

@@ -12,7 +12,8 @@ import {
   Scale,
   Vote,
   Trophy,
-  Sparkles,
+  ArrowRight,
+  ShieldCheck,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { EventListItemDto, EventDetailDto } from '../../types/event.types';
@@ -50,7 +51,7 @@ export function AdvancePeriodModal({
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
   const countdown = useEventCountdown(event);
-  const [loadingPeriod, setLoadingPeriod] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen || !event) return null;
 
@@ -58,70 +59,93 @@ export function AdvancePeriodModal({
   const statusColor = eventStatusBadgeStyles[statusStr] || 'border-[#221E1A]/10 bg-[#FFFCF6] text-outline';
   const statusLabel = getEventStatusLabel(statusStr, isVie);
 
-  const handleAdvance = async (targetPeriod?: string) => {
-    const key = targetPeriod || 'next';
-    setLoadingPeriod(key);
+  const currentPhaseName = countdown.phase;
+  const isDraft = statusStr === 'Draft';
+  const isEnded = statusStr === 'Ended' || currentPhaseName === 'Ended';
+
+  const nextPhaseMap: Record<string, { id: string; label: string; labelVie: string; note: string; noteVie: string } | null> = {
+    Upcoming: {
+      id: 'submission',
+      label: 'Submission Open',
+      labelVie: 'Nhận bài thi (Submission)',
+      note: 'Opens the submission window immediately so creators can submit entries.',
+      noteVie: 'Mở cổng nhận bài ngay để họa sĩ có thể bắt đầu nộp tác phẩm.',
+    },
+    Submission: {
+      id: 'judging',
+      label: 'Jury Evaluation',
+      labelVie: 'Giám khảo chấm điểm (Judging)',
+      note: 'Closes the submission window early and opens rubric scoring for assigned juries.',
+      noteVie: 'Đóng cổng nhận bài và chuyển ngay sang giai đoạn Ban giám khảo chấm điểm.',
+    },
+    Judging: {
+      id: 'voting',
+      label: 'Community Voting',
+      labelVie: 'Cộng đồng bình chọn (Voting)',
+      note: 'Requires all assigned juries to finish scoring (or Head Jury sign-off) before opening community voting.',
+      noteVie: 'Yêu cầu Ban giám khảo hoàn tất chấm toàn bộ bài thi (hoặc Trưởng ban đã ký duyệt) trước khi mở bình chọn.',
+    },
+    Voting: {
+      id: 'ended',
+      label: 'Results & Ended',
+      labelVie: 'Công bố & Kết thúc (Ended)',
+      note: 'Closes community voting and finalizes the public leaderboard and results.',
+      noteVie: 'Đóng bình chọn cộng đồng và cố định bảng xếp hạng công bố kết quả.',
+    },
+    Ended: null,
+  };
+
+  const nextPhase = isDraft || isEnded ? null : (nextPhaseMap[currentPhaseName] ?? null);
+
+  const handleAdvance = async () => {
+    if (!nextPhase) return;
+    setIsSubmitting(true);
     try {
-      const res = await eventService.advancePeriod(event.id, targetPeriod);
-      toast.success(res.message || (isVie ? 'Chuyển giai đoạn thành công!' : 'Period advanced successfully!'));
+      const res = await eventService.advancePeriod(event.id, nextPhase.id);
+      toast.success(res.message || (isVie ? 'Chuyển giai đoạn thành công!' : 'Phase advanced successfully!'));
       if (onSuccess) {
         onSuccess(res.data);
       }
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : (isVie ? 'Lỗi khi chuyển giai đoạn.' : 'Failed to advance period.');
+      const msg = err instanceof Error ? err.message : (isVie ? 'Lỗi khi chuyển giai đoạn.' : 'Failed to advance phase.');
       toast.error(msg);
     } finally {
-      setLoadingPeriod(null);
+      setIsSubmitting(false);
     }
   };
 
-  const currentPhaseName = countdown.phase;
+  const phaseOrder = ['Submission', 'Judging', 'Voting', 'Ended'] as const;
+  const currentIdx = currentPhaseName === 'Upcoming' ? -1 : phaseOrder.indexOf(currentPhaseName as (typeof phaseOrder)[number]);
 
   const periodsList = [
     {
       id: 'submission',
-      label: isVie ? 'Giai đoạn 1: Nộp bài thi (Submission)' : 'Period 1: Submission Open',
-      desc: isVie
-        ? 'Mở cổng nộp bài, cho phép họa sĩ tải tranh dự thi lên hệ thống.'
-        : 'Opens submission window for creators to submit entries.',
+      phaseKey: 'Submission',
+      label: isVie ? '1. Nộp bài thi (Submission)' : '1. Submission Open',
       icon: <FileText className="w-4 h-4 text-[#2F6B63]" />,
-      color: 'border-[#2F6B63]/40 bg-[#2F6B63]/10 text-[#2F6B63] hover:bg-[#2F6B63]/20 hover:border-[#2F6B63]/30',
-      activeBadge: currentPhaseName === 'Submission',
       range: `${formatDate(event.submissionStartAt)} → ${formatDate(event.submissionEndAt)}`,
     },
     {
       id: 'judging',
-      label: isVie ? 'Giai đoạn 2: Giám khảo chấm điểm' : 'Period 2: Jury Evaluation',
-      desc: isVie
-        ? 'Đóng nhận bài, Ban giám khảo và Trưởng ban chấm điểm theo các tiêu chí Rubric.'
-        : 'Closes submissions; panel and head jury evaluate entries based on rubric criteria.',
+      phaseKey: 'Judging',
+      label: isVie ? '2. Giám khảo chấm điểm' : '2. Jury Evaluation',
       icon: <Scale className="w-4 h-4 text-[#8A6A1F]" />,
-      color: 'border-[#8A6A1F]/40 bg-[#8A6A1F]/10 text-[#8A6A1F] hover:bg-[#8A6A1F]/20 hover:border-[#8A6A1F]/30',
-      activeBadge: currentPhaseName === 'Judging',
       range: `${formatDate(event.judgingStartAt)} → ${formatDate(event.judgingEndAt)}`,
     },
     {
       id: 'voting',
-      label: isVie ? 'Giai đoạn 3: Cộng đồng bình chọn' : 'Period 3: Community Voting',
-      desc: isVie
-        ? 'Khóa điểm chấm của hội đồng, mở cổng bình chọn cho người dùng trên sàn.'
-        : 'Locks jury scores; opens community voting for platform users.',
+      phaseKey: 'Voting',
+      label: isVie ? '3. Cộng đồng bình chọn' : '3. Community Voting',
       icon: <Vote className="w-4 h-4 text-[#2C6A86]" />,
-      color: 'border-[#2C6A86]/40 bg-[#2C6A86]/10 text-[#2C6A86] hover:bg-[#2C6A86]/20 hover:border-[#2C6A86]/30',
-      activeBadge: currentPhaseName === 'Voting',
       range: `${formatDate(event.votingStartAt)} → ${formatDate(event.votingEndAt)}`,
     },
     {
       id: 'ended',
-      label: isVie ? 'Giai đoạn 4: Công bố & Kết thúc' : 'Period 4: Results & Ended',
-      desc: isVie
-        ? 'Đóng toàn bộ bình chọn, cố định bảng xếp hạng chung cuộc và trao giải.'
-        : 'Concludes contest; finalizes leaderboard and award allocations.',
+      phaseKey: 'Ended',
+      label: isVie ? '4. Công bố & Kết thúc' : '4. Results & Ended',
       icon: <Trophy className="w-4 h-4 text-[#5F3F86]" />,
-      color: 'border-[#5F3F86]/40 bg-[#5F3F86]/10 text-[#5F3F86] hover:bg-[#5F3F86]/20 hover:border-[#5F3F86]/30',
-      activeBadge: currentPhaseName === 'Ended',
-      range: `Công bố lúc: ${formatDate(event.resultAnnouncementAt)}`,
+      range: `${isVie ? 'Công bố' : 'Announcement'}: ${formatDate(event.resultAnnouncementAt)}`,
     },
   ];
 
@@ -137,7 +161,7 @@ export function AdvancePeriodModal({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-[#5F3F86] bg-[#5F3F86]/15 border border-[#5F3F86]/40 px-2 py-0.5 rounded-full">
-                  DEMO TESTING TOOL
+                  {isVie ? 'TIẾN TRÌNH GIAI ĐOẠN' : 'PHASE PROGRESSION'}
                 </span>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusColor}`}>
                   {statusLabel}
@@ -152,7 +176,7 @@ export function AdvancePeriodModal({
           <button
             type="button"
             onClick={onClose}
-            disabled={loadingPeriod !== null}
+            disabled={isSubmitting}
             className="flex size-8 items-center justify-center rounded-xl bg-[#FFFCF6] text-[#B24A26] hover:bg-[#F0E7D8] hover:text-[#241F1A] transition cursor-pointer"
           >
             <X size={18} />
@@ -163,7 +187,7 @@ export function AdvancePeriodModal({
         <div className="p-4 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] flex items-center justify-between gap-3">
           <div className="space-y-0.5">
             <span className="text-[11px] text-[#6E6459] font-medium block">
-              {isVie ? 'Giai đoạn hiện tại:' : 'Current Active Period:'}
+              {isVie ? 'Giai đoạn hiện tại:' : 'Current Active Phase:'}
             </span>
             <div className="flex items-center gap-2">
               <span className="font-h1 font-bold text-base text-[#241F1A]">
@@ -178,95 +202,108 @@ export function AdvancePeriodModal({
           <Clock className="w-5 h-5 text-[#5F3F86] animate-pulse shrink-0" />
         </div>
 
-        {/* Primary Action Button: End Current Period & Advance to Next */}
-        <div>
-          <button
-            type="button"
-            disabled={loadingPeriod !== null}
-            onClick={() => handleAdvance()}
-            className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#5F3F86] via-[#3B4C86] to-[#2F6B63] text-[#241F1A] font-bold text-sm shadow-[0_0_25px_rgba(168,85,247,0.35)] hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {loadingPeriod === 'next' ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-[#241F1A]" />
-                <span>{isVie ? 'Đang chuyển giai đoạn...' : 'Advancing Period...'}</span>
-              </>
-            ) : (
-              <>
-                <FastForward className="w-4 h-4 text-[#5F3F86]" />
-                <span>
-                  {isVie
-                    ? '▶ Kết thúc giai đoạn hiện tại & Chuyển sang giai đoạn kế tiếp'
-                    : '▶ End Current Period & Advance to Next'}
-                </span>
-              </>
-            )}
-          </button>
-          <p className="text-[11px] text-[#6E6459] text-center mt-2">
-            {isVie
-              ? 'Tự động rút ngắn hạn chót hiện tại và mở ngay giai đoạn tiếp theo để kiểm thử.'
-              : 'Automatically shortens current deadline and opens the next phase for testing.'}
-          </p>
-        </div>
-
-        {/* Specific Period Selection Grid */}
-        <div className="space-y-2.5 pt-2 border-t border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#6E6459] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#5F3F86]" />
-              <span>{isVie ? 'Hoặc chọn trực tiếp giai đoạn cần test:' : 'Or jump directly to a period to test:'}</span>
-            </span>
-          </div>
-
+        {/* Read-Only Phase Stepper */}
+        <div className="space-y-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#6E6459] block">
+            {isVie ? 'Lộ trình sự kiện' : 'Event Timeline'}
+          </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {periodsList.map((p) => {
-              const isLoading = loadingPeriod === p.id;
+            {periodsList.map((p, idx) => {
+              const isCompleted = isEnded || idx < currentIdx;
+              const isActive = !isEnded && idx === currentIdx;
+              const isNext = nextPhase?.id === p.id;
               return (
-                <button
+                <div
                   key={p.id}
-                  type="button"
-                  disabled={loadingPeriod !== null}
-                  onClick={() => handleAdvance(p.id)}
-                  className={`p-3.5 rounded-2xl border transition-all text-left flex flex-col justify-between gap-2 cursor-pointer disabled:opacity-50 ${p.color} ${
-                    p.activeBadge ? 'ring-2 ring-[#5F3F86]/40 shadow-[0_0_15px_rgba(168,85,247,0.2)]' : ''
+                  className={`p-3 rounded-2xl border text-left flex flex-col justify-between gap-1.5 ${
+                    isActive
+                      ? 'border-[#5F3F86]/50 bg-[#5F3F86]/10 ring-1 ring-[#5F3F86]/30'
+                      : isNext
+                      ? 'border-[#2F6B63]/40 bg-[#2F6B63]/5'
+                      : isCompleted
+                      ? 'border-[#221E1A]/10 bg-[#F0E7D8]/40 opacity-75'
+                      : 'border-[#221E1A]/10 bg-[#FFFCF6] opacity-70'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       {p.icon}
                       <span className="font-h1 font-bold text-xs text-[#241F1A]">
                         {p.label}
                       </span>
                     </div>
-                    {isLoading ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#5F3F86]" />
-                    ) : p.activeBadge ? (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-[#2F6B63] bg-[#2F6B63]/20 border border-[#2F6B63]/40 px-1.5 py-0.5 rounded-md">
+                    {isCompleted ? (
+                      <span className="flex items-center gap-1 text-[10px] font-bold text-[#2F6B63] bg-[#2F6B63]/15 px-1.5 py-0.5 rounded-md">
                         <CheckCircle2 size={10} />
-                        {isVie ? 'Đang chạy' : 'Active'}
+                        {isVie ? 'Đã qua' : 'Done'}
+                      </span>
+                    ) : isActive ? (
+                      <span className="text-[10px] font-bold text-[#5F3F86] bg-[#5F3F86]/15 px-1.5 py-0.5 rounded-md">
+                        {isVie ? 'Hiện tại' : 'Active'}
+                      </span>
+                    ) : isNext ? (
+                      <span className="text-[10px] font-bold text-[#2F6B63] bg-[#2F6B63]/15 px-1.5 py-0.5 rounded-md">
+                        {isVie ? 'Kế tiếp' : 'Next'}
                       </span>
                     ) : null}
                   </div>
-
-                  <p className="text-[11px] text-[#746A5F] leading-snug line-clamp-2">
-                    {p.desc}
-                  </p>
-
-                  <div className="text-[10px] font-mono text-[#6E6459] pt-1 border-t border-[#221E1A]/10">
+                  <div className="text-[10px] font-mono text-[#6E6459]">
                     {p.range}
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
         </div>
 
+        {/* Next Phase Note & Single Incremental Action */}
+        {nextPhase ? (
+          <div className="space-y-3 pt-2 border-t border-[#221E1A]/10">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-[#2F6B63]/25 bg-[#2F6B63]/5 text-xs text-[#241F1A]">
+              <ShieldCheck className="w-4 h-4 text-[#2F6B63] shrink-0 mt-0.5" />
+              <p className="text-[11px] text-[#5C5349] leading-relaxed">
+                {isVie ? nextPhase.noteVie : nextPhase.note}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleAdvance}
+              className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#5F3F86] via-[#3B4C86] to-[#2F6B63] text-[#FFFCF6] font-bold text-sm shadow-[0_0_20px_rgba(95,63,134,0.25)] hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{isVie ? 'Đang chuyển giai đoạn...' : 'Advancing Phase...'}</span>
+                </>
+              ) : (
+                <>
+                  <FastForward className="w-4 h-4" />
+                  <span>
+                    {isVie
+                      ? `Chuyển sang: ${nextPhase.labelVie}`
+                      : `Advance to: ${nextPhase.label}`}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="p-3 rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/50 text-center text-xs text-[#6E6459]">
+            {isDraft
+              ? (isVie ? 'Sự kiện đang ở trạng thái Nháp. Hãy xuất bản trước khi chuyển giai đoạn.' : 'Event is in Draft. Publish it before advancing phases.')
+              : (isVie ? 'Sự kiện đã kết thúc và công bố kết quả.' : 'This event has already ended.')}
+          </div>
+        )}
+
         {/* Modal Footer */}
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end pt-1">
           <button
             type="button"
             onClick={onClose}
-            disabled={loadingPeriod !== null}
+            disabled={isSubmitting}
             className="px-4 py-2 rounded-xl border border-[#221E1A]/10 text-xs font-semibold text-[#746A5F] hover:bg-[#FFFCF6] transition-all cursor-pointer disabled:opacity-50"
           >
             {isVie ? 'Đóng' : 'Close'}

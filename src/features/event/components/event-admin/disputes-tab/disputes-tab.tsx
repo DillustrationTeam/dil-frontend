@@ -216,7 +216,11 @@ export function DisputesTab() {
         resolution === 'RequestReEvaluation'
           ? 'Re-evaluation Requested'
           : resolution;
-      toast.success(`Ruling executed: Case ${caseCode} marked as ${actionName}!`);
+      toast.success(
+        isVie
+          ? `Đã thực thi phán quyết: Hồ sơ ${caseCode} được đánh dấu là ${actionName}!`
+          : `Ruling executed: Case ${caseCode} marked as ${actionName}!`
+      );
 
       // Reload disputes from backend to ensure state is synchronized
       await loadDisputes(selectedEventId);

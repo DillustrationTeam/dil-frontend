@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { ImagePlus, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useLanguage } from '@/context/language-context';
 
 interface EventBannerAsideProps {
   bannerUrl?: string;
@@ -10,6 +11,8 @@ interface EventBannerAsideProps {
 }
 
 export function EventBannerAside({ bannerUrl, onBannerUrlChange }: EventBannerAsideProps) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -18,7 +21,7 @@ export function EventBannerAside({ bannerUrl, onBannerUrlChange }: EventBannerAs
       setSelectedFile(file);
       const fakeUrl = URL.createObjectURL(file);
       if (onBannerUrlChange) onBannerUrlChange(fakeUrl);
-      toast.success(`Banner image selected: ${file.name}`);
+      toast.success(isVie ? `Đã chọn ảnh bìa: ${file.name}` : `Banner image selected: ${file.name}`);
     }
   };
 
