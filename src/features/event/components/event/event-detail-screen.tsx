@@ -340,8 +340,8 @@ export function EventDetailScreen({ id, userId, isAdmin }: EventDetailScreenProp
         onCopyLink={handleCopyLink}
       />
 
-      {/* Demo Period Testing Bar for Admins */}
-      {effectiveIsAdmin && (
+      {/* Phase Progression Bar for Admins */}
+      {effectiveIsAdmin && !isEventEnded && statusStr !== 'Draft' && (
         <div className="mb-6 p-4 rounded-2xl border border-[#5F3F86]/40 bg-[#5F3F86]/10 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 shadow-[0_0_25px_rgba(168,85,247,0.15)]">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-xl bg-[#5F3F86]/20 text-[#5F3F86]">
@@ -350,10 +350,10 @@ export function EventDetailScreen({ id, userId, isAdmin }: EventDetailScreenProp
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-[#5F3F86] bg-[#5F3F86]/20 px-2 py-0.5 rounded-full border border-[#5F3F86]/40">
-                  DEMO CONTROLS
+                  {isVie ? 'QUẢN LÝ GIAI ĐOẠN' : 'PHASE MANAGEMENT'}
                 </span>
                 <span className="text-[11px] text-[#5F3F86]">
-                  {isVie ? 'Công cụ kiểm thử từng giai đoạn sự kiện' : 'Event Period Testing Tool'}
+                  {isVie ? 'Chuyển giai đoạn sự kiện theo tiến trình' : 'Incremental phase progression'}
                 </span>
               </div>
               <p className="text-xs font-semibold text-[#241F1A] mt-0.5">
@@ -369,10 +369,10 @@ export function EventDetailScreen({ id, userId, isAdmin }: EventDetailScreenProp
           <button
             type="button"
             onClick={() => setIsAdvanceModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5F3F86] to-[#3B4C86] hover:from-[#5F3F86] hover:to-[#3B4C86] text-[#241F1A] font-bold text-xs shadow-md shadow-[#5F3F86] transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#5F3F86] to-[#3B4C86] hover:from-[#5F3F86] hover:to-[#3B4C86] text-[#FFFCF6] font-bold text-xs shadow-md shadow-[#5F3F86]/30 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
           >
             <FastForward className="w-3.5 h-3.5" />
-            <span>{isVie ? 'Kết thúc / Chuyển giai đoạn' : 'End / Advance Period'}</span>
+            <span>{isVie ? 'Chuyển giai đoạn' : 'Advance Phase'}</span>
           </button>
         </div>
       )}
