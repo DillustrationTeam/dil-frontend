@@ -35,7 +35,11 @@ export function PermissionsTable({ members, onUpdateRole, onRemoveMember, isJudg
 
   const handleOpenEdit = (member: JuryPermissionMember) => {
     if (isJudgingPhaseActive) {
-      toast.error('Cannot edit jury role once the judging phase has started.');
+      toast.error(
+        isVie
+          ? 'Không thể chỉnh sửa vai trò giám khảo sau khi giai đoạn chấm thi đã bắt đầu.'
+          : 'Cannot edit jury role once the judging phase has started.'
+      );
       return;
     }
     setEditingMember(member);
@@ -44,7 +48,11 @@ export function PermissionsTable({ members, onUpdateRole, onRemoveMember, isJudg
 
   const handleOpenRemove = (member: JuryPermissionMember) => {
     if (isJudgingPhaseActive) {
-      toast.error('Cannot remove jury member once the judging phase has started.');
+      toast.error(
+        isVie
+          ? 'Không thể xóa thành viên ban giám khảo sau khi giai đoạn chấm thi đã bắt đầu.'
+          : 'Cannot remove jury member once the judging phase has started.'
+      );
       return;
     }
     setMemberToRemove(member);
