@@ -241,7 +241,11 @@ export function EventCreateForm({
 
   const handleAddCriterion = () => {
     if (isCriteriaLocked) {
-      toast.error('Scoring criteria cannot be added after the judging stage has started.');
+      toast.error(
+        isVie
+          ? 'Không thể thêm tiêu chí chấm điểm sau khi giai đoạn chấm thi đã bắt đầu.'
+          : 'Scoring criteria cannot be added after the judging stage has started.'
+      );
       return;
     }
     setCriteriaList((prev) => [
@@ -258,11 +262,19 @@ export function EventCreateForm({
 
   const handleRemoveCriterion = (index: number) => {
     if (isCriteriaLocked) {
-      toast.error('Scoring criteria cannot be removed after the judging stage has started.');
+      toast.error(
+        isVie
+          ? 'Không thể xóa tiêu chí chấm điểm sau khi giai đoạn chấm thi đã bắt đầu.'
+          : 'Scoring criteria cannot be removed after the judging stage has started.'
+      );
       return;
     }
     if (criteriaList.length <= 1) {
-      toast.error('Event must have at least one scoring criterion.');
+      toast.error(
+        isVie
+          ? 'Sự kiện phải có ít nhất một tiêu chí chấm điểm.'
+          : 'Event must have at least one scoring criterion.'
+      );
       return;
     }
     setCriteriaList((prev) => prev.filter((_, i) => i !== index));
@@ -284,12 +296,20 @@ export function EventCreateForm({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file (PNG, JPG, WEBP).');
+      toast.error(
+        isVie
+          ? 'Vui lòng chọn tệp hình ảnh (PNG, JPG, WEBP).'
+          : 'Please select an image file (PNG, JPG, WEBP).'
+      );
       return;
     }
 
     if (file.size > 25 * 1024 * 1024) {
-      toast.error('Image size must be less than 25MB.');
+      toast.error(
+        isVie
+          ? 'Kích thước hình ảnh phải nhỏ hơn 25MB.'
+          : 'Image size must be less than 25MB.'
+      );
       return;
     }
 
@@ -408,13 +428,13 @@ export function EventCreateForm({
 
   const performSave = async (isDraft = false) => {
     if (!title.trim()) {
-      toast.error('Event title is required!');
+      toast.error(isVie ? 'Tiêu đề sự kiện không được để trống!' : 'Event title is required!');
       return;
     }
 
     if (!isDraft) {
       if (maxVote <= 0) {
-        toast.error('Max vote must be greater than 0.');
+        toast.error(isVie ? 'Số lượt bình chọn tối đa phải lớn hơn 0.' : 'Max vote must be greater than 0.');
         return;
       }
 
@@ -522,7 +542,11 @@ export function EventCreateForm({
           createdAt: updated.createdAt || selectedEvent.createdAt,
           updatedAt: updated.updatedAt || new Date().toISOString(),
         };
-        toast.success(isDraft ? `Draft "${title}" saved successfully!` : `Event "${title}" updated successfully!`);
+        toast.success(
+          isDraft
+            ? (isVie ? `Đã lưu bản nháp "${title}" thành công!` : `Draft "${title}" saved successfully!`)
+            : (isVie ? `Đã cập nhật sự kiện "${title}" thành công!` : `Event "${title}" updated successfully!`)
+        );
       } else {
         const created = await eventService.create(payload as unknown as Record<string, unknown>);
         if (!created || !created.id) {
@@ -550,12 +574,16 @@ export function EventCreateForm({
           createdAt: created.createdAt || new Date().toISOString(),
           updatedAt: created.updatedAt,
         };
-        toast.success(isDraft ? `Draft "${title}" saved to backend!` : `New event "${title}" created successfully!`);
+        toast.success(
+          isDraft
+            ? (isVie ? `Đã lưu bản nháp "${title}" thành công!` : `Draft "${title}" saved to backend!`)
+            : (isVie ? `Đã tạo sự kiện mới "${title}" thành công!` : `New event "${title}" created successfully!`)
+        );
       }
 
       onSaveSuccess(savedData);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save event.');
+      toast.error(err instanceof Error ? err.message : (isVie ? 'Không thể lưu sự kiện.' : 'Failed to save event.'));
     } finally {
       setSubmitting(false);
     }
