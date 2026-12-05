@@ -110,8 +110,9 @@ export function useEventCountdown(event?: EventListItemDto | null): EventCountdo
 
     const subStart = new Date(event.submissionStartAt).getTime();
     const subEnd = new Date(event.submissionEndAt).getTime();
+    const judgingEnd = new Date(event.judgingEndAt).getTime();
     const votingEnd = new Date(event.votingEndAt || event.judgingEndAt).getTime();
-    const resultAnnounce = new Date(event.resultAnnouncementAt || event.judgingEndAt).getTime();
+    const resultAnnounce = new Date(event.resultAnnouncementAt || event.votingEndAt || event.judgingEndAt).getTime();
 
     let phase: EventCountdownResult['phase'] = 'Ended';
     let phaseLabel = 'Ended';
@@ -131,6 +132,12 @@ export function useEventCountdown(event?: EventListItemDto | null): EventCountdo
       phaseLabelVie = 'Hạn chót nộp bài sau';
       targetTimeMs = subEnd;
       targetDateStr = event.submissionEndAt;
+    } else if (!isNaN(judgingEnd) && now < judgingEnd) {
+      phase = 'Judging';
+      phaseLabel = 'Judging Ends in';
+      phaseLabelVie = 'Chấm điểm kết thúc sau';
+      targetTimeMs = judgingEnd;
+      targetDateStr = event.judgingEndAt;
     } else if (!isNaN(votingEnd) && now < votingEnd) {
       phase = 'Voting';
       phaseLabel = 'Voting Ends in';
@@ -144,9 +151,9 @@ export function useEventCountdown(event?: EventListItemDto | null): EventCountdo
       targetTimeMs = resultAnnounce;
       targetDateStr = event.resultAnnouncementAt;
     } else {
-      phase = 'Ended';
-      phaseLabel = 'Contest Concluded';
-      phaseLabelVie = 'Cuộc thi đã kết thúc';
+      phase = 'Voting';
+      phaseLabel = 'Awaiting Publication';
+      phaseLabelVie = 'Chờ công bố kết quả';
       targetTimeMs = 0;
       targetDateStr = null;
     }
@@ -173,13 +180,13 @@ export function useEventCountdown(event?: EventListItemDto | null): EventCountdo
       phaseLabelVie,
       targetDate: targetDateStr,
       remainingMs,
-      formatted: remainingMs <= 0 ? 'Time Expired' : formatted,
-      formattedVie: remainingMs <= 0 ? 'Đã hết hạn' : formattedVie,
+      formatted: remainingMs <= 0 ? 'Pending Publish' : formatted,
+      formattedVie: remainingMs <= 0 ? 'Chờ công bố' : formattedVie,
       days,
       hours,
       minutes,
       seconds,
-      isEnded: remainingMs <= 0 && phase === 'Ended',
+      isEnded: false,
     };
   }, [event, now]);
 }
