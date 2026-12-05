@@ -124,7 +124,7 @@ export function EventCard({ event, adminActions }: EventCardProps) {
           {adminActions.onAdvancePeriod && (
             <button
               type="button"
-              title={isVie ? 'Chuyển / kết thúc giai đoạn (demo)' : 'End / advance period (demo)'}
+              title={isVie ? 'Chuyển sang giai đoạn kế tiếp' : 'Advance to next phase'}
               onClick={() => adminActions.onAdvancePeriod?.()}
               className="flex size-9 cursor-pointer items-center justify-center rounded-[var(--r-sm)] border border-[var(--hair)] bg-[var(--ink-2)] text-[var(--petrol)] transition hover:border-[var(--petrol)] hover:bg-[var(--petrol-soft)]"
             >

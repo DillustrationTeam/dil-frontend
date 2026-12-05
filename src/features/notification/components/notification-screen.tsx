@@ -37,11 +37,22 @@ import { InvitationDetailModal } from './invitation-detail-modal';
 function getIcon(type: string) {
   switch (type) {
     case 'OutbidAlert':
+    case 'AuctionLifecycle':
       return <Gavel size={18} className="text-[#8A6A1F]" />;
     case 'AuctionEndingSoon':
       return <Clock size={18} className="text-[#8A6A1F]" />;
     case 'AuctionWon':
+    case 'AuctionRiskDismissed':
       return <Gavel size={18} className="text-[#2F6B63]" />;
+    case 'AuctionFraudAlert':
+    case 'AuctionFraudConfirmed':
+      return <ShieldAlert size={18} className="text-[#A8321C]" />;
+    case 'AuctionRiskFlagged':
+      return <ShieldAlert size={18} className="text-[#8A6A1F]" />;
+    case 'CreatorApplicationStatusChanged':
+      return <Award size={18} className="text-brand-periwinkle" />;
+    case 'SubmissionDisputeCreated':
+      return <Scale size={18} className="text-[#8A6A1F]" />;
     case 'DeadlineRiskWarning':
       return <Clock size={18} className="text-[#A8321C]" />;
     case 'PaymentSucceeded':
@@ -117,7 +128,7 @@ function getRefLink({ refType, refId, notificationType, notificationTitle, body 
 }
 
 export function NotificationScreen({ userId }: { userId: string | null }) {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const isEng = lang === 'ENG';
   const typeLabels = isEng ? notificationTypeLabelsEn : notificationTypeLabels;
   const [notifications, setNotifications] = useState<NotificationDto[]>([]);
@@ -364,13 +375,13 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold">{n.notificationTitle}</span>
+                    <span className="font-semibold">{t(n.notificationTitle)}</span>
                     <span className="flex items-center gap-1 font-mono text-[11px] text-outline">
                       <Clock size={12} /> {new Date(n.createdAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
                     </span>
                   </div>
 
-                  <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">{n.body}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">{t(n.body)}</p>
 
                   {/* Lời mời tham gia Ban giám khảo sự kiện (Invitation Event Reply) */}
                   {n.refType?.toLowerCase() === 'invitation' && n.refId && (

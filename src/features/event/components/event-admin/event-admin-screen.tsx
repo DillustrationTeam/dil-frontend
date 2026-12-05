@@ -194,12 +194,16 @@ export function EventAdminScreen() {
     setIsDeleting(true);
     try {
       await eventService.delete(eventToDelete.id);
-      toast.success(`Event "${eventToDelete.title}" deleted successfully.`);
+      toast.success(
+        isVie
+          ? `Đã xóa sự kiện "${eventToDelete.title}" thành công.`
+          : `Event "${eventToDelete.title}" deleted successfully.`
+      );
       setEvents((prev) => prev.filter((e) => e.id !== eventToDelete.id));
       void eventService.getStats().then((data) => setStats(data)).catch(() => {});
       setEventToDelete(null);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete event.');
+      toast.error(err instanceof Error ? err.message : (isVie ? 'Không thể xóa sự kiện.' : 'Failed to delete event.'));
     } finally {
       setIsDeleting(false);
     }
@@ -507,7 +511,10 @@ export function EventAdminScreen() {
                       onViewDetails: () => router.push(`/events/${evt.id}`),
                       onUpdate: () => router.push(`/admin/events/edit/${evt.id}`),
                       onDelete: () => handleDeleteEventClick(evt),
-                      onAdvancePeriod: () => setEventToAdvance(evt),
+                      onAdvancePeriod:
+                        evt.status !== 'Ended' && evt.status !== '5' && evt.status !== 'Draft' && evt.status !== '1'
+                          ? () => setEventToAdvance(evt)
+                          : undefined,
                     }}
                   />
                 ))}
