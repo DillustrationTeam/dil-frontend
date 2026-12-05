@@ -15,9 +15,19 @@ function getIcon(type: string, size = 15) {
   switch (type) {
     case 'OutbidAlert':
     case 'AuctionWon':
+    case 'AuctionLifecycle':
       return <Gavel size={size} className="text-[#8A6A1F]" />;
     case 'AuctionEndingSoon':
       return <Clock size={size} className="text-[#8A6A1F]" />;
+    case 'AuctionFraudAlert':
+    case 'AuctionFraudConfirmed':
+      return <ShieldAlert size={size} className="text-[#A8321C]" />;
+    case 'AuctionRiskFlagged':
+      return <ShieldAlert size={size} className="text-[#8A6A1F]" />;
+    case 'AuctionRiskDismissed':
+      return <Gavel size={size} className="text-[#2F6B63]" />;
+    case 'CreatorApplicationStatusChanged':
+      return <Award size={size} className="text-brand-periwinkle" />;
     case 'DeadlineRiskWarning':
       return <Clock size={size} className="text-[#A8321C]" />;
     case 'PaymentSucceeded':
@@ -122,7 +132,7 @@ export function NotificationBell({
   previewLimit = 6,
   align = 'right',
 }: NotificationBellProps) {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const isEng = lang === 'ENG';
   const typeLabels = isEng ? notificationTypeLabelsEn : notificationTypeLabels;
   const router = useRouter();
@@ -401,12 +411,12 @@ export function NotificationBell({
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
                             <span className={`truncate text-xs ${item.isRead ? 'font-medium text-on-surface-variant' : 'font-bold text-on-surface'}`}>
-                              {item.notificationTitle}
+                              {t(item.notificationTitle)}
                             </span>
                             {!item.isRead && <span className="size-1.5 shrink-0 rounded-full bg-brand-periwinkle" />}
                           </span>
                           <span className="mt-0.5 line-clamp-2 block text-[11px] leading-relaxed text-outline">
-                            {item.body}
+                            {t(item.body)}
                           </span>
 
                           {/* Phản hồi nhanh lời mời sự kiện trong dropdown */}
