@@ -95,7 +95,7 @@ function AssetEditor({ asset, type, onClose, onSaved }: {
             const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
             if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type) || file.size > 25 * 1024 * 1024) { setError('Chọn ảnh PNG, JPEG, WebP hoặc GIF tối đa 25 MB.'); return; }
             setUploading(true); setError('');
-            try { setValue('assetUrl', await creatorProfileService.uploadArtworkImage(file), { shouldValidate: true }); }
+            try { setValue('assetUrl', await creatorProfileService.uploadArtworkImage(file, 'Đang tải tài nguyên lên'), { shouldValidate: true }); }
             catch (err) { setError(getApiErrorMessage(err, 'Không thể tải ảnh.')); }
             finally { setUploading(false); }
           }} /></label>

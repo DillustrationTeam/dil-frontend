@@ -113,7 +113,7 @@ export function CreatorRateCardManager() {
 
     setUploadingPkgId(activeUploadPkgId);
     try {
-      const url = await creatorProfileService.uploadArtworkImage(file);
+      const url = await creatorProfileService.uploadArtworkImage(file, 'Đang tải ảnh mẫu lên');
       const targetPkg = packages.find((p) => p.id === activeUploadPkgId);
       const current = targetPkg?.sampleUrls ?? [];
       if (current.length >= 10) {

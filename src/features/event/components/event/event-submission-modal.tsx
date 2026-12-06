@@ -221,7 +221,7 @@ function EventSubmissionModalInner({
         finalArtworkId = selectedArtwork.id;
         finalImageUrl = selectedArtwork.imageUrl;
       } else if (localFile) {
-        finalImageUrl = await creatorProfileService.uploadArtworkImage(localFile);
+        finalImageUrl = await creatorProfileService.uploadArtworkImage(localFile, 'Đang tải bài dự thi lên');
       } else if (isEditing && existingSubmission) {
         finalArtworkId = existingSubmission.artworkId;
         finalImageUrl = existingSubmission.artworkImageUrl || '';

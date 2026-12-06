@@ -452,7 +452,7 @@ export function EventCreateForm({
       let finalBannerUrl = bannerPreviewUrl;
       if (bannerFile) {
         try {
-          finalBannerUrl = await creatorProfileService.uploadArtworkImage(bannerFile);
+          finalBannerUrl = await creatorProfileService.uploadArtworkImage(bannerFile, 'Đang tải ảnh bìa sự kiện lên');
         } catch {
           // Keep bannerPreviewUrl if upload endpoint fails in dev
         }
