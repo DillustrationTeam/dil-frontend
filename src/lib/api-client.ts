@@ -11,7 +11,7 @@ export const apiClient = axios.create({
 });
 
 // Request Interceptor: Attach JWT Bearer Token
-type TrackedConfig = InternalAxiosRequestConfig & { __uploadId?: string };
+type TrackedConfig = InternalAxiosRequestConfig & { __uploadId?: string; __uploadLabel?: string };
 
 /**
  * Mọi request gửi `FormData` (upload ảnh/tệp) được gắn `onUploadProgress` để hiện thanh
@@ -26,8 +26,9 @@ apiClient.interceptors.request.use(
     }
 
     if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
-      const tracker = trackUpload(config.url);
-      (config as TrackedConfig).__uploadId = tracker.id;
+      const tracked = config as TrackedConfig;
+      const tracker = trackUpload(config.url, tracked.__uploadLabel);
+      tracked.__uploadId = tracker.id;
       const previous = config.onUploadProgress;
       config.onUploadProgress = (event) => {
         tracker.onProgress({ loaded: event.loaded, total: event.total });

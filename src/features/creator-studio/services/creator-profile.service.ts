@@ -51,10 +51,11 @@ export const creatorProfileService = {
     return response.data.data;
   },
 
-  async uploadArtworkImage(file: File): Promise<string> {
+  async uploadArtworkImage(file: File, uploadLabel?: string): Promise<string> {
     const formData = new FormData();
     formData.append('file', file);
-    const response = await apiClient.post<ApiResponse<{ imageUrl: string }>>('/artworks/image', formData);
+    const config = uploadLabel ? ({ __uploadLabel: uploadLabel } as Record<string, unknown>) : undefined;
+    const response = await apiClient.post<ApiResponse<{ imageUrl: string }>>('/artworks/image', formData, config);
     if (response.data.error || !response.data.data?.imageUrl) {
       throw new Error(response.data.error?.details?.join(', ') || 'Failed to upload artwork image.');
     }

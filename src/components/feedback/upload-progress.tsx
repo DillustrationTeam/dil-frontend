@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { CloudUpload } from 'lucide-react';
+import { useLanguage } from '@/context/language-context';
 
 /**
  * Thanh tiến trình cho MỌI việc tải tệp lên (ảnh tác phẩm, avatar, bằng chứng khiếu nại,
@@ -95,11 +96,11 @@ type ProgressEventLike = { loaded: number; total?: number };
 /**
  * Gắn vào axios `onUploadProgress`. Trả về hàm huỷ để interceptor gọi khi request kết thúc.
  */
-export function trackUpload(url?: string): {
+export function trackUpload(url?: string, customLabel?: string): {
   id: string;
   onProgress: (event: ProgressEventLike) => void;
 } {
-  const id = beginUpload(labelFor(url));
+  const id = beginUpload(customLabel || labelFor(url));
   return {
     id,
     onProgress: (event) => {
@@ -118,6 +119,8 @@ export function useUploadTasks() {
 
 /** Stack hiển thị mọi upload đang chạy. Gắn một lần trong root layout. */
 export function UploadProgressStack() {
+  const { lang, t } = useLanguage();
+  const isEng = lang === 'ENG';
   const active = useUploadTasks();
   const total = active.length;
 
@@ -127,37 +130,40 @@ export function UploadProgressStack() {
     <div
       className="pointer-events-none fixed inset-x-3 bottom-24 z-[130] flex flex-col gap-2 sm:inset-x-auto sm:bottom-8 sm:left-6 sm:w-[21rem]"
       role="region"
-      aria-label="Tiến trình tải tệp lên"
+      aria-label={isEng ? 'File upload progress' : 'Tiến trình tải tệp lên'}
       aria-live="polite"
     >
-      {active.map((task) => (
-        <div
-          key={task.id}
-          data-testid="upload-progress"
-          className="pointer-events-auto rounded-2xl border border-[#221E1A]/12 bg-[#FFFCF6] px-4 py-3 shadow-[0_24px_50px_-30px_rgba(20,17,14,0.55)]"
-        >
-          <div className="flex items-center gap-2">
-            <CloudUpload className="h-4 w-4 shrink-0 text-[#B24A26]" aria-hidden="true" />
-            <p className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-[#241F1A]">{task.label}</p>
-            <span className="shrink-0 text-xs tabular-nums text-[#6E6459]">
-              {task.finishing ? 'Xong' : `${task.percent}%`}
-            </span>
-          </div>
+      {active.map((task) => {
+        const displayLabel = t(task.label);
+        return (
           <div
-            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#221E1A]/10"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={task.percent}
-            aria-label={task.label}
+            key={task.id}
+            data-testid="upload-progress"
+            className="pointer-events-auto rounded-2xl border border-[#221E1A]/12 bg-[#FFFCF6] px-4 py-3 shadow-[0_24px_50px_-30px_rgba(20,17,14,0.55)]"
           >
+            <div className="flex items-center gap-2">
+              <CloudUpload className="h-4 w-4 shrink-0 text-[#B24A26]" aria-hidden="true" />
+              <p className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-[#241F1A]">{displayLabel}</p>
+              <span className="shrink-0 text-xs tabular-nums text-[#6E6459]">
+                {task.finishing ? (isEng ? 'Done' : 'Xong') : `${task.percent}%`}
+              </span>
+            </div>
             <div
-              className="h-full rounded-full bg-[#B24A26] transition-[width] duration-200 ease-out"
-              style={{ width: `${task.percent}%` }}
-            />
+              className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#221E1A]/10"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={task.percent}
+              aria-label={displayLabel}
+            >
+              <div
+                className="h-full rounded-full bg-[#B24A26] transition-[width] duration-200 ease-out"
+                style={{ width: `${task.percent}%` }}
+              />
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
