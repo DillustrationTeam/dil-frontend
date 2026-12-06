@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr';
+import { signalRLogger } from '@/lib/signalr-logger';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ensureFreshAccessToken } from '@/lib/api-client';
 import type { NotificationDto } from '../types/notification.types';
@@ -58,7 +59,7 @@ export function useNotificationHub(
     const connection: HubConnection = new HubConnectionBuilder()
       .withUrl(hubUrl, { accessTokenFactory: () => ensureFreshAccessToken() })
       .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
+      .configureLogging(signalRLogger)
       .build();
 
     connection.on('ReceiveNotification', (notification: NotificationDto) => {
