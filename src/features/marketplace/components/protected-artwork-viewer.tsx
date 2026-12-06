@@ -14,7 +14,7 @@ import { ApiResponse } from '@/types/api.types';
  */
 const NO_IMAGE = '';
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1').replace(/\/api\/v1\/?$/, '');
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1').trim().replace(/\/api\/v1\/?$/, '');
 
 interface ViewReceipt {
   receiptId: string;
@@ -254,9 +254,13 @@ export function ProtectedArtworkViewer({
       if (isCancelled) return;
       if (img.crossOrigin && !retriedWithoutCors) {
         retriedWithoutCors = true;
-        img.removeAttribute('crossOrigin');
-        img.crossOrigin = null;
-        img.src = effectiveUrl;
+        const retryImg = new window.Image();
+        retryImg.onload = img.onload;
+        retryImg.onerror = () => {
+          if (isCancelled) return;
+          setError('Không tải được ảnh tác phẩm.');
+        };
+        retryImg.src = effectiveUrl;
         return;
       }
       setError('Không tải được ảnh tác phẩm.');
