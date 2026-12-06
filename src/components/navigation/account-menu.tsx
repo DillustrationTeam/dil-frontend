@@ -30,16 +30,18 @@ export function AccountMenu({ variant = 'app' }: { variant?: 'app' | 'public' })
   const studioLabel = isAdmin ? t('Trung tâm quản trị') : isCreator ? t('Creator Studio') : t('My Studio');
 
   // Nhãn vai trò hiển thị tiếng Việt; vai trò lạ thì giữ nguyên giá trị gốc.
+  // Moderator là role riêng, không được hiển thị thành Quản trị viên.
   const roleLabel =
-    roles
-      .map((role) => {
+    [...new Set(
+      roles.map((role) => {
         const key = role.toLowerCase();
         if (key === 'creator') return t('Họa sĩ');
         if (key === 'client') return t('Khách hàng');
-        if (['administrator', 'admin', 'moderator'].includes(key)) return t('Quản trị viên');
+        if (key === 'moderator') return t('Kiểm duyệt viên');
+        if (['administrator', 'admin'].includes(key)) return t('Quản trị viên');
         return role;
-      })
-      .join(', ') || '';
+      }),
+    )].join(', ') || '';
 
   const close = () => setIsOpen(false);
 
