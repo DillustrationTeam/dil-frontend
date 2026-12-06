@@ -102,28 +102,28 @@ function getIcon(type: string) {
 }
 
 /** RefType backend ghi theo tên entity (VD: "Auction", "PaymentOrder", "PayoutRequest", "Invitation"). */
-function getRefLink({ refType, refId, notificationType, notificationTitle, body }: NotificationDto) {
+function getRefLink({ refType, refId, notificationType, notificationTitle, body }: NotificationDto, isEng: boolean) {
   if (!refType) return null;
   const key = refType.toLowerCase();
-  if (key === 'auction' && refId) return { url: `/auctions/${refId}`, label: 'Xem phiên đấu giá' };
-  if (key === 'paymentorder') return { url: '/wallet', label: 'Xem ví cá nhân' };
-  if (key === 'payoutrequest') return { url: '/payout', label: 'Xem yêu cầu rút tiền' };
-  if (key === 'creatorcommissionrequests') return { url: '/creator/requests', label: 'Xem yêu cầu đặt vẽ' };
-  if (key === 'clientcommissionrequest' && refId) return { url: `/client/requests/${refId}`, label: 'Xem yêu cầu đặt vẽ' };
-  if (key === 'commissioncheckout' && refId) return { url: `/payment/checkout/${refId}`, label: 'Tiến hành ký quỹ' };
+  if (key === 'auction' && refId) return { url: `/auctions/${refId}`, label: isEng ? 'View auction' : 'Xem phiên đấu giá' };
+  if (key === 'paymentorder') return { url: '/wallet', label: isEng ? 'View wallet' : 'Xem ví cá nhân' };
+  if (key === 'payoutrequest') return { url: '/payout', label: isEng ? 'View payout request' : 'Xem yêu cầu rút tiền' };
+  if (key === 'creatorcommissionrequests') return { url: '/creator/requests', label: isEng ? 'View commission requests' : 'Xem yêu cầu đặt vẽ' };
+  if (key === 'clientcommissionrequest' && refId) return { url: `/client/requests/${refId}`, label: isEng ? 'View commission request' : 'Xem yêu cầu đặt vẽ' };
+  if (key === 'commissioncheckout' && refId) return { url: `/payment/checkout/${refId}`, label: isEng ? 'Proceed to escrow' : 'Tiến hành ký quỹ' };
   if (key === 'commission' && refId && notificationType === 'CommissionStatusChanged') {
     if (notificationTitle === 'Bạn có yêu cầu đặt vẽ mới' || notificationTitle === 'Khách hàng đã phản hồi đề nghị giá') {
-      return { url: '/creator/requests', label: 'Xem yêu cầu đặt vẽ' };
+      return { url: '/creator/requests', label: isEng ? 'View commission requests' : 'Xem yêu cầu đặt vẽ' };
     }
     return body.toLowerCase().includes('accept')
-      ? { url: `/payment/checkout/${refId}`, label: 'Tiến hành ký quỹ' }
-      : { url: `/client/requests/${refId}`, label: 'Xem yêu cầu đặt vẽ' };
+      ? { url: `/payment/checkout/${refId}`, label: isEng ? 'Proceed to escrow' : 'Tiến hành ký quỹ' }
+      : { url: `/client/requests/${refId}`, label: isEng ? 'View commission request' : 'Xem yêu cầu đặt vẽ' };
   }
-  if (key === 'commission' && refId) return { url: `/workroom/${refId}`, label: 'Mở phòng làm việc' };
-  if (key === 'chatroom' && refId) return { url: `/workroom/${refId}`, label: 'Mở cuộc trò chuyện' };
-  if (key === 'invitation' && refId) return { url: `/notifications?invitationId=${refId}`, label: 'Xem chi tiết lời mời' };
-  if (key === 'arttrade' && refId) return { url: `/art-trades/${refId}`, label: 'Xem chi tiết trao đổi' };
-  if (key === 'tradedispute' && refId) return { url: `/art-trades/${refId}`, label: 'Xem chi tiết trao đổi' };
+  if (key === 'commission' && refId) return { url: `/workroom/${refId}`, label: isEng ? 'Open workroom' : 'Mở phòng làm việc' };
+  if (key === 'chatroom' && refId) return { url: `/workroom/${refId}`, label: isEng ? 'Open chat' : 'Mở cuộc trò chuyện' };
+  if (key === 'invitation' && refId) return { url: `/notifications?invitationId=${refId}`, label: isEng ? 'View invitation details' : 'Xem chi tiết lời mời' };
+  if (key === 'arttrade' && refId) return { url: `/art-trades/${refId}`, label: isEng ? 'View art trade' : 'Xem chi tiết trao đổi' };
+  if (key === 'tradedispute' && refId) return { url: `/art-trades/${refId}`, label: isEng ? 'View art trade' : 'Xem chi tiết trao đổi' };
   return null;
 }
 
@@ -216,9 +216,9 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
       await notificationService.markAllRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true, readAt: new Date().toISOString() })));
       setUnreadCount(0);
-      toast.success('Đã đánh dấu tất cả là đã đọc.');
+      toast.success(isEng ? 'Marked all notifications as read.' : 'Đã đánh dấu tất cả là đã đọc.');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể đánh dấu tất cả đã đọc.';
+      const msg = err instanceof Error ? err.message : (isEng ? 'Unable to mark all as read.' : 'Không thể đánh dấu tất cả đã đọc.');
       setError(msg);
       toast.error(msg);
     }
@@ -240,11 +240,11 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
     setActionLoadingId(invitationId);
     try {
       await notificationService.acceptInvitation(invitationId);
-      toast.success('Bạn đã chấp nhận lời mời tham gia Ban giám khảo sự kiện!');
+      toast.success(isEng ? 'Event jury invitation accepted!' : 'Bạn đã chấp nhận lời mời tham gia Ban giám khảo sự kiện!');
       setRespondedInvitations((prev) => ({ ...prev, [invitationId]: 'Accepted' }));
       await handleMarkRead(notificationId);
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, 'Không thể chấp nhận lời mời.'));
+      toast.error(getApiErrorMessage(err, isEng ? 'Unable to accept invitation.' : 'Không thể chấp nhận lời mời.'));
     } finally {
       setActionLoadingId(null);
     }
@@ -254,12 +254,12 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
     setActionLoadingId(invitationId);
     try {
       await notificationService.declineInvitation(invitationId);
-      toast.success('Đã từ chối lời mời tham gia Ban giám khảo sự kiện.');
+      toast.success(isEng ? 'Event jury invitation declined.' : 'Đã từ chối lời mời tham gia Ban giám khảo sự kiện.');
       setRespondedInvitations((prev) => ({ ...prev, [invitationId]: 'Declined' }));
       setConfirmDeclineId(null);
       await handleMarkRead(notificationId);
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, 'Không thể từ chối lời mời.'));
+      toast.error(getApiErrorMessage(err, isEng ? 'Unable to decline invitation.' : 'Không thể từ chối lời mời.'));
     } finally {
       setActionLoadingId(null);
     }
@@ -297,7 +297,7 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
             onClick={() => loadData(true)}
             disabled={loading}
             className="rounded-full border border-[#221E1A]/10 bg-[#FFFCF6] p-2 text-outline hover:text-[#241F1A]"
-            title="Làm mới"
+            title={isEng ? 'Refresh' : 'Làm mới'}
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -359,7 +359,7 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
       ) : (
         <div className="space-y-3">
           {notifications.map((n) => {
-            const refLink = getRefLink(n);
+            const refLink = getRefLink(n, isEng);
             return (
               <div
                 key={n.notificationId}
@@ -389,34 +389,34 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
                       {respondedInvitations[n.refId] === 'Accepted' || n.notificationType === 'InvitationAccepted' ? (
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 font-semibold text-[#2F6B63]">
-                            <Check size={14} /> Bạn đã chấp nhận lời mời này </span>
+                            <Check size={14} /> {isEng ? 'You accepted this invitation' : 'Bạn đã chấp nhận lời mời này'} </span>
                           <button
                             type="button"
                             onClick={() => setSelectedInvitationId(n.refId!)}
                             className="inline-flex items-center gap-1 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-1 text-[11px] font-medium text-outline hover:text-[#241F1A] transition"
                           >
-                            <Eye size={12} /> Chi tiết sự kiện </button>
+                            <Eye size={12} /> {isEng ? 'Event details' : 'Chi tiết sự kiện'} </button>
                         </div>
                       ) : respondedInvitations[n.refId] === 'Declined' || n.notificationType === 'InvitationDeclined' ? (
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 font-semibold text-[#A8321C]">
-                            <X size={14} /> Bạn đã từ chối lời mời này </span>
+                            <X size={14} /> {isEng ? 'You declined this invitation' : 'Bạn đã từ chối lời mời này'} </span>
                           <button
                             type="button"
                             onClick={() => setSelectedInvitationId(n.refId!)}
                             className="inline-flex items-center gap-1 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-1 text-[11px] font-medium text-outline hover:text-[#241F1A] transition"
                           >
-                            <Eye size={12} /> Chi tiết </button>
+                            <Eye size={12} /> {isEng ? 'Details' : 'Chi tiết'} </button>
                         </div>
                       ) : n.notificationType === 'InvitationCanceled' ? (
-                        <span className="text-[11px] text-outline"> Lời mời đã bị Ban tổ chức hủy bỏ. </span>
+                        <span className="text-[11px] text-outline"> {isEng ? 'This invitation was canceled by the organizer.' : 'Lời mời đã bị Ban tổ chức hủy bỏ.'} </span>
                       ) : n.notificationType === 'InvitationExpired' ? (
-                        <span className="text-[11px] text-outline"> Lời mời đã hết hạn phản hồi. </span>
+                        <span className="text-[11px] text-outline"> {isEng ? 'This invitation has expired.' : 'Lời mời đã hết hạn phản hồi.'} </span>
                       ) : (
                         <div>
                           {confirmDeclineId === n.refId ? (
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[11px] font-medium text-[#A8321C]"> Xác nhận từ chối lời mời tham gia sự kiện? </span>
+                              <span className="text-[11px] font-medium text-[#A8321C]"> {isEng ? 'Confirm declining this event invitation?' : 'Xác nhận từ chối lời mời tham gia sự kiện?'} </span>
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
@@ -429,13 +429,13 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
                                   ) : (
                                     <X size={12} />
                                   )}
-                                  Xác nhận từ chối
+                                  {isEng ? 'Confirm decline' : 'Xác nhận từ chối'}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeclineId(null)}
                                   className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-2.5 py-1 text-[11px] text-on-surface-variant hover:text-[#241F1A]"
-                                > Hủy </button>
+                                > {isEng ? 'Cancel' : 'Hủy'} </button>
                               </div>
                             </div>
                           ) : (
@@ -451,7 +451,7 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
                                 ) : (
                                   <Check size={14} />
                                 )}
-                                Chấp nhận tham gia
+                                {isEng ? 'Accept invitation' : 'Chấp nhận tham gia'}
                               </button>
                               <button
                                 type="button"
@@ -459,13 +459,13 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
                                 onClick={() => setConfirmDeclineId(n.refId!)}
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 px-3 py-1.5 text-xs font-medium text-[#A8321C] transition hover:bg-[#A8321C]/20 active:scale-95 disabled:opacity-50"
                               >
-                                <X size={13} /> Từ chối </button>
+                                <X size={13} /> {isEng ? 'Decline' : 'Từ chối'} </button>
                               <button
                                 type="button"
                                 onClick={() => setSelectedInvitationId(n.refId!)}
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-1.5 text-xs font-medium text-on-surface-variant hover:bg-[#F0E7D8] hover:text-[#241F1A] transition"
                               >
-                                <Eye size={13} /> Chi tiết lời mời </button>
+                                <Eye size={13} /> {isEng ? 'Invitation details' : 'Chi tiết lời mời'} </button>
                             </div>
                           )}
                         </div>
@@ -501,7 +501,7 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
                 </div>
 
                 {!n.isRead && (
-                  <span className="size-2 shrink-0 rounded-full bg-brand-periwinkle" title="Chưa đọc" />
+                  <span className="size-2 shrink-0 rounded-full bg-brand-periwinkle" title={isEng ? 'Unread' : 'Chưa đọc'} />
                 )}
               </div>
             );

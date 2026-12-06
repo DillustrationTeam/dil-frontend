@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { notificationService } from '../services/notification.service';
 import type { EventInvitationDto } from '../types/notification.types';
+import { useLanguage } from '@/context/language-context';
 
 interface InvitationDetailModalProps {
   invitationId: string | null;
@@ -22,6 +23,8 @@ export function InvitationDetailModal({
   onClose,
   onResponded,
 }: InvitationDetailModalProps) {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
   const [invitation, setInvitation] = useState<EventInvitationDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,10 +88,10 @@ export function InvitationDetailModal({
     try {
       const updated = await notificationService.acceptInvitation(invitationId);
       setInvitation(updated);
-      toast.success('Bạn đã chấp nhận lời mời tham gia Ban giám khảo sự kiện!');
+      toast.success(isEng ? 'Event jury invitation accepted!' : 'Bạn đã chấp nhận lời mời tham gia Ban giám khảo sự kiện!');
       onResponded?.(invitationId, 'Accepted');
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, 'Không thể chấp nhận lời mời.'));
+      toast.error(getApiErrorMessage(err, isEng ? 'Unable to accept invitation.' : 'Không thể chấp nhận lời mời.'));
     } finally {
       setActionLoading(null);
     }
@@ -100,11 +103,11 @@ export function InvitationDetailModal({
     try {
       const updated = await notificationService.declineInvitation(invitationId);
       setInvitation(updated);
-      toast.success('Đã từ chối lời mời tham gia Ban giám khảo sự kiện.');
+      toast.success(isEng ? 'Event jury invitation declined.' : 'Đã từ chối lời mời tham gia Ban giám khảo sự kiện.');
       setConfirmDecline(false);
       onResponded?.(invitationId, 'Declined');
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, 'Không thể từ chối lời mời.'));
+      toast.error(getApiErrorMessage(err, isEng ? 'Unable to decline invitation.' : 'Không thể từ chối lời mời.'));
     } finally {
       setActionLoading(null);
     }
@@ -147,7 +150,7 @@ export function InvitationDetailModal({
             type="button"
             onClick={onClose}
             className="absolute right-4 top-4 rounded-full border border-[#221E1A]/20 bg-[#F0E7D8] p-1.5 text-[#241F1A]/80 transition hover:bg-[#E5D8C2] hover:text-[#241F1A]"
-            title="Đóng"
+            title={isEng ? 'Close' : 'Đóng'}
           >
             <X size={18} />
           </button>
@@ -163,27 +166,27 @@ export function InvitationDetailModal({
             >
               {invitation?.isHeadJury ? (
                 <>
-                  <Crown size={14} className="text-[#8A6A1F]" /> Trưởng ban giám khảo </>
+                  <Crown size={14} className="text-[#8A6A1F]" /> {isEng ? 'Head Jury' : 'Trưởng ban giám khảo'} </>
               ) : (
                 <>
-                  <Award size={14} /> Ban giám khảo </>
+                  <Award size={14} /> {isEng ? 'Jury' : 'Ban giám khảo'} </>
               )}
             </span>
 
             {/* Status badge */}
             {isPending && (
-              <span className="inline-flex items-center rounded-full border border-[#8A6A1F]/40 bg-[#8A6A1F]/15 px-2.5 py-0.5 text-xs font-semibold text-[#8A6A1F]"> Chờ phản hồi </span>
+              <span className="inline-flex items-center rounded-full border border-[#8A6A1F]/40 bg-[#8A6A1F]/15 px-2.5 py-0.5 text-xs font-semibold text-[#8A6A1F]"> {isEng ? 'Pending' : 'Chờ phản hồi'} </span>
             )}
             {isAccepted && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[#2F6B63]/40 bg-[#2F6B63]/15 px-2.5 py-0.5 text-xs font-semibold text-[#2F6B63]">
-                <Check size={12} /> Đã chấp nhận </span>
+                <Check size={12} /> {isEng ? 'Accepted' : 'Đã chấp nhận'} </span>
             )}
             {isDeclined && (
               <span className="inline-flex items-center gap-1 rounded-full border border-[#A8321C]/40 bg-[#A8321C]/15 px-2.5 py-0.5 text-xs font-semibold text-[#A8321C]">
-                <X size={12} /> Đã từ chối </span>
+                <X size={12} /> {isEng ? 'Declined' : 'Đã từ chối'} </span>
             )}
             {isCanceled && (
-              <span className="inline-flex items-center rounded-full border border-[#221E1A]/20 bg-[#F0E7D8] px-2.5 py-0.5 text-xs font-medium text-outline"> Đã hủy </span>
+              <span className="inline-flex items-center rounded-full border border-[#221E1A]/20 bg-[#F0E7D8] px-2.5 py-0.5 text-xs font-medium text-outline"> {isEng ? 'Canceled' : 'Đã hủy'} </span>
             )}
           </div>
         </div>
@@ -193,7 +196,7 @@ export function InvitationDetailModal({
           {loading ? (
             <div className="space-y-4 py-6 text-center">
               <Loader2 size={32} className="mx-auto animate-spin text-brand-periwinkle" />
-              <p className="text-xs text-outline">Đang tải thông tin lời mời...</p>
+              <p className="text-xs text-outline">{isEng ? 'Loading invitation details...' : 'Đang tải thông tin lời mời...'}</p>
             </div>
           ) : error ? (
             <div className="rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-sm text-[#A8321C]">
@@ -206,14 +209,14 @@ export function InvitationDetailModal({
             <div className="space-y-4">
               <div>
                 <h3 className="font-h1 text-xl font-bold text-[#241F1A]">
-                  {invitation.eventTitle || 'Lời mời tham gia sự kiện'}
+                  {invitation.eventTitle || (isEng ? 'Event Invitation' : 'Lời mời tham gia sự kiện')}
                 </h3>
                 <p className="mt-1 text-xs text-on-surface-variant">
-                  Bạn nhận được lời mời tham gia với vai trò{' '}
+                  {isEng ? 'You have been invited to join as ' : 'Bạn nhận được lời mời tham gia với vai trò '}
                   <span className="font-semibold text-[#241F1A]">
-                    {invitation.isHeadJury ? 'Trưởng ban giám khảo' : 'Giám khảo'}
-                  </span>{' '}
-                  cho sự kiện này.
+                    {invitation.isHeadJury ? (isEng ? 'Head Jury' : 'Trưởng ban giám khảo') : (isEng ? 'Jury' : 'Giám khảo')}
+                  </span>
+                  {isEng ? ' for this event.' : ' cho sự kiện này.'}
                 </p>
               </div>
 
@@ -221,24 +224,24 @@ export function InvitationDetailModal({
               <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 text-xs space-y-2.5">
                 <div className="flex items-center justify-between text-on-surface-variant">
                   <span className="flex items-center gap-1.5 text-outline">
-                    <User size={14} /> Người gửi: </span>
+                    <User size={14} /> {isEng ? 'Sent by:' : 'Người gửi:'} </span>
                   <span className="font-medium text-[#241F1A]">
-                    {invitation.sentFromAdminName || 'Ban tổ chức / quản trị viên'}
+                    {invitation.sentFromAdminName || (isEng ? 'Organizer / Admin' : 'Ban tổ chức / quản trị viên')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-on-surface-variant">
                   <span className="flex items-center gap-1.5 text-outline">
-                    <Calendar size={14} /> Ngày gửi: </span>
+                    <Calendar size={14} /> {isEng ? 'Sent at:' : 'Ngày gửi:'} </span>
                   <span className="font-medium text-[#241F1A]">
-                    {new Date(invitation.createdAt).toLocaleString('vi-VN')}
+                    {new Date(invitation.createdAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
                   </span>
                 </div>
                 {invitation.respondedAt && (
                   <div className="flex items-center justify-between text-on-surface-variant">
                     <span className="flex items-center gap-1.5 text-outline">
-                      <Check size={14} /> Thời gian phản hồi: </span>
+                      <Check size={14} /> {isEng ? 'Responded at:' : 'Thời gian phản hồi:'} </span>
                     <span className="font-medium text-[#241F1A]">
-                      {new Date(invitation.respondedAt).toLocaleString('vi-VN')}
+                      {new Date(invitation.respondedAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
                     </span>
                   </div>
                 )}
@@ -248,23 +251,27 @@ export function InvitationDetailModal({
               <div className="rounded-2xl border border-brand-periwinkle/20 bg-brand-periwinkle/5 p-3.5 text-xs leading-relaxed text-on-surface-variant">
                 {isPending && (
                   <p>
-                    📌 Khi chấp nhận, bạn sẽ chính thức tham gia Ban giám khảo và có quyền chấm điểm
-                    các bài dự thi trong giai đoạn chấm thi của cuộc thi.
+                    {isEng
+                      ? '📌 Once accepted, you will officially join the Jury panel and be able to score submissions during the judging phase.'
+                      : '📌 Khi chấp nhận, bạn sẽ chính thức tham gia Ban giám khảo và có quyền chấm điểm các bài dự thi trong giai đoạn chấm thi của cuộc thi.'}
                   </p>
                 )}
                 {isAccepted && (
                   <p className="text-[#2F6B63]">
-                    ✓ Bạn đã chấp nhận lời mời này. Bạn có thể vào xem trang sự kiện và các bài dự thi
-                    khi đến giai đoạn chấm bài.
+                    {isEng
+                      ? '✓ You accepted this invitation. You can view the event page and submissions once judging begins.'
+                      : '✓ Bạn đã chấp nhận lời mời này. Bạn có thể vào xem trang sự kiện và các bài dự thi khi đến giai đoạn chấm bài.'}
                   </p>
                 )}
                 {isDeclined && (
                   <p className="text-[#A8321C]">
-                    ✕ Bạn đã từ chối lời mời tham gia sự kiện này.
+                    {isEng
+                      ? '✕ You declined this event invitation.'
+                      : '✕ Bạn đã từ chối lời mời tham gia sự kiện này.'}
                   </p>
                 )}
                 {isCanceled && (
-                  <p className="text-outline"> Lời mời này đã được Ban tổ chức hủy bỏ. </p>
+                  <p className="text-outline"> {isEng ? 'This invitation was canceled by the organizer.' : 'Lời mời này đã được Ban tổ chức hủy bỏ.'} </p>
                 )}
               </div>
 
@@ -282,7 +289,7 @@ export function InvitationDetailModal({
                     ) : (
                       <Check size={16} />
                     )}
-                    Chấp nhận lời mời
+                    {isEng ? 'Accept Invitation' : 'Chấp nhận lời mời'}
                   </button>
 
                   <button
@@ -291,15 +298,15 @@ export function InvitationDetailModal({
                     onClick={() => setConfirmDecline(true)}
                     className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 px-4 py-2.5 text-xs font-semibold text-[#A8321C] transition hover:bg-[#A8321C]/20 disabled:opacity-50"
                   >
-                    <X size={15} /> Từ chối </button>
+                    <X size={15} /> {isEng ? 'Decline' : 'Từ chối'} </button>
                 </div>
               )}
 
               {/* Inline decline confirmation */}
               {isPending && confirmDecline && (
                 <div className="rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-3.5 text-xs animate-in fade-in">
-                  <p className="font-semibold text-[#A8321C]"> Bạn có chắc chắn muốn từ chối lời mời này? </p>
-                  <p className="mt-1 text-[11px] text-[#A8321C]"> Hành động này không thể hoàn tác sau khi xác nhận. </p>
+                  <p className="font-semibold text-[#A8321C]"> {isEng ? 'Are you sure you want to decline this invitation?' : 'Bạn có chắc chắn muốn từ chối lời mời này?'} </p>
+                  <p className="mt-1 text-[11px] text-[#A8321C]"> {isEng ? 'This action cannot be undone once confirmed.' : 'Hành động này không thể hoàn tác sau khi xác nhận.'} </p>
                   <div className="mt-3 flex items-center gap-2">
                     <button
                       type="button"
@@ -312,13 +319,13 @@ export function InvitationDetailModal({
                       ) : (
                         <X size={13} />
                       )}
-                      Xác nhận từ chối
+                      {isEng ? 'Confirm Decline' : 'Xác nhận từ chối'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDecline(false)}
                       className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-1.5 text-xs text-on-surface-variant hover:text-[#241F1A]"
-                    > Hủy </button>
+                    > {isEng ? 'Cancel' : 'Hủy'} </button>
                   </div>
                 </div>
               )}
@@ -330,7 +337,7 @@ export function InvitationDetailModal({
                     href={`/events/${invitation.eventId}`}
                     target="_blank"
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-periwinkle hover:underline"
-                  > Xem trang chi tiết cuộc thi <ExternalLink size={13} />
+                  > {isEng ? 'View event details' : 'Xem trang chi tiết cuộc thi'} <ExternalLink size={13} />
                   </Link>
                 </div>
               )}
