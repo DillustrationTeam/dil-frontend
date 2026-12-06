@@ -1317,6 +1317,7 @@ export const extraVieToEngMap: Record<string, string> = {
   'Huỷ phiên đấu giá': 'Cancel Auction',
   'Bạn đang sử dụng quyền': 'You are using',
   'Quản trị viên': 'Administrator',
+  'Kiểm duyệt viên': 'Moderator',
   'để kết thúc sớm phiên đấu giá cho tác phẩm': 'privileges to close this auction early for',
   'Mã phiên:': 'Auction ID:',
   'Số lượt đặt giá:': 'Bid Count:',
