@@ -797,7 +797,7 @@ export function ProfileSettingsForm() {
         <button
           type="submit"
           disabled={isSubmitting || !isDirty}
-          className="w-full rounded-xl bg-[#B24A26] py-3.5 text-sm font-bold text-[#F7F2E9] transition hover:bg-[#F0E7D8] disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-xl bg-[#B24A26] py-3.5 text-sm font-bold text-[#F7F2E9] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
         </button>

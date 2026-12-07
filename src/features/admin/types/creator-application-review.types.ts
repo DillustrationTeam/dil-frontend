@@ -5,6 +5,7 @@ export interface CreatorApplicationDto {
   applicantName: string;
   applicantUsername: string;
   applicantEmail: string;
+  applicantAvatarUrl?: string | null;
   primaryStyle?: string | null;
   portfolioLinks: string[];
   speedpaintVideoUrls?: string[] | null;
