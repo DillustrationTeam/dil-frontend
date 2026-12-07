@@ -124,6 +124,7 @@ function getRefLink({ refType, refId, notificationType, notificationTitle, body 
   if (key === 'invitation' && refId) return { url: `/notifications?invitationId=${refId}`, label: isEng ? 'View invitation details' : 'Xem chi tiết lời mời' };
   if (key === 'arttrade' && refId) return { url: `/art-trades/${refId}`, label: isEng ? 'View art trade' : 'Xem chi tiết trao đổi' };
   if (key === 'tradedispute' && refId) return { url: `/art-trades/${refId}`, label: isEng ? 'View art trade' : 'Xem chi tiết trao đổi' };
+  if (key === 'event' && refId) return { url: `/events/${refId}`, label: isEng ? 'View event' : 'Xem sự kiện' };
   return null;
 }
 
