@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import {
   AlertCircle,
   CheckCircle2,
@@ -268,9 +269,11 @@ export default function DisputeDetailsModal({
                             rel="noreferrer"
                             className="group relative overflow-hidden rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]"
                           >
-                            <img
+                            <Image
                               src={url}
                               alt="Bằng chứng tranh chấp"
+                              fill
+                              unoptimized
                               className="h-28 w-full object-cover transition group-hover:scale-105"
                             />
                             <span className="absolute bottom-1.5 right-1.5 rounded-md bg-[#E5D8C2] px-1.5 py-0.5 text-[10px] text-[#241F1A]"> Mở ảnh </span>

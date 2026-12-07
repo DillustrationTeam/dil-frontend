@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import toast from 'react-hot-toast';
 import {
   Gavel,
@@ -386,9 +387,11 @@ export default function AdminAuctionsPage() {
                         <div className="flex items-center gap-3.5">
                           <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]">
                             {auction.artwork?.thumbnailUrl || auction.artwork?.imageUrl ? (
-                              <img
+                              <Image
                                 src={auction.artwork.thumbnailUrl || auction.artwork.imageUrl || '/weblogo.png'}
                                 alt={auction.artwork?.artworkTitle || 'Artwork'}
+                                fill
+                                unoptimized
                                 className="h-full w-full object-cover"
                               />
                             ) : (

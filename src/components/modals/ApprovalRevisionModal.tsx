@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { ProtectedArtworkViewer } from '@/features/marketplace/components/protected-artwork-viewer';
 import {
   X,
@@ -397,9 +398,11 @@ export default function ApprovalRevisionModal({
 
               {/* Saved Redline Image Layer (for Creator or Historical view) */}
               {revisionFeedbackImageUrl && showRedlineLayer && (
-                <img
+                <Image
                   src={revisionFeedbackImageUrl}
                   alt="Client Redline Layer"
+                  fill
+                  unoptimized
                   className="absolute inset-0 w-full h-full object-contain pointer-events-none z-20"
                 />
               )}
