@@ -384,8 +384,8 @@ export function ProtectedArtworkViewer({
           Đặt pointer-events-none để trình duyệt và extension (AI Image Tools) KHÔNG thể chạm vào */}
       <canvas
         ref={canvasRef}
-        className={`pointer-events-none relative z-[5] block h-full w-full transition-all duration-75 ${
-          screenshotBlocked ? 'blur-2xl brightness-50 scale-105' : ''
+        className={`pointer-events-none relative z-[5] block h-full w-full ${
+          screenshotBlocked ? 'blur-2xl brightness-50 scale-105' : 'transition-all duration-150'
         }`}
       />
 
