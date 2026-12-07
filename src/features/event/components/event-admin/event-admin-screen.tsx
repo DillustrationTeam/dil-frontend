@@ -186,7 +186,7 @@ export function EventAdminScreen() {
     return () => {
       ignore = true;
     };
-  }, [status, sortBy, keyword, page, pageSize, activeTab, tabRefreshKey]);
+  }, [status, sortBy, keyword, page, pageSize, activeTab, tabRefreshKey, isVie]);
 
   const handleSelectTab = (tab: 'create' | 'permissions' | 'disputes' | 'publish') => {
     setActiveTab(tab);
