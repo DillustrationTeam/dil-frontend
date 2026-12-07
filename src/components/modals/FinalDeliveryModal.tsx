@@ -17,10 +17,12 @@ import {
   FolderOpen,
   Download,
   File,
+  Eye,
 } from 'lucide-react';
 import { commissionService } from '@/services/commission.service';
 import { getApiErrorMessage } from '@/lib/api-error';
 import type { Commission, CommissionStatus } from '@/types/commission.types';
+import { ProtectedArtworkViewer } from '@/features/marketplace/components/protected-artwork-viewer';
 import DigitalCertificateModal from './DigitalCertificateModal';
 
 export interface DriveFileItem {
@@ -31,6 +33,7 @@ export interface DriveFileItem {
   type: 'psd' | 'image' | 'zip' | 'pdf' | 'other';
   extension: string;
   updatedAt: string;
+  previewUrl?: string | null;
   isCertificate?: boolean;
 }
 
@@ -100,6 +103,7 @@ export default function FinalDeliveryModal({
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [, setUploaded] = useState(false);
   const [showCertPreview, setShowCertPreview] = useState(false);
+  const [previewLightboxFile, setPreviewLightboxFile] = useState<DriveFileItem | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -121,7 +125,7 @@ export default function FinalDeliveryModal({
   const applyManifestToDrive = React.useCallback(
     (manifest?: {
       version: string;
-      files: Array<{ id: string; name: string; sizeBytes: number; sha256: string; uploadedAt: string }>;
+      files: Array<{ id: string; name: string; sizeBytes: number; sha256: string; uploadedAt: string; previewUrl?: string | null }>;
     } | null) => {
       const list: DriveFileItem[] = (manifest?.files ?? []).map((f) => ({
         id: f.id,
@@ -131,6 +135,7 @@ export default function FinalDeliveryModal({
         type: getFileType(f.name),
         extension: f.name.split('.').pop()?.toLowerCase() || 'file',
         updatedAt: f.uploadedAt,
+        previewUrl: f.previewUrl ?? null,
       }));
       if (commissionStatus === 'Completed') {
         list.push({
@@ -665,6 +670,31 @@ export default function FinalDeliveryModal({
                       )}
                     </div>
 
+                    {/* Inline Artwork Preview (for image files) */}
+                    {fileItem.type === 'image' && fileItem.previewUrl && (
+                      <div
+                        onClick={() => setPreviewLightboxFile(fileItem)}
+                        className="group/thumb relative mb-3 w-full aspect-[4/3] rounded-xl overflow-hidden bg-[#F0E7D8]/60 border border-[#221E1A]/10 cursor-zoom-in"
+                        title="Bấm để xem ảnh lớn"
+                      >
+                        <ProtectedArtworkViewer
+                          artworkId={`${commissionId}-${fileItem.id}`}
+                          fallbackImageUrl={fileItem.previewUrl}
+                          alt={fileItem.name}
+                          fitMode="cover"
+                          skipViewSession={true}
+                          showWatermarkBadge={false}
+                          onOpenLightbox={() => setPreviewLightboxFile(fileItem)}
+                        />
+                        <span className="pointer-events-none absolute inset-0 z-20 bg-[#241F1A]/0 group-hover/thumb:bg-[#241F1A]/35 transition-colors flex items-center justify-center">
+                          <span className="opacity-0 group-hover/thumb:opacity-100 transition-opacity px-2.5 py-1 rounded-lg bg-[#FFFCF6]/95 text-[#241F1A] text-[11px] font-semibold flex items-center gap-1 shadow">
+                            <Eye className="w-3.5 h-3.5 text-[#B24A26]" />
+                            Xem trước
+                          </span>
+                        </span>
+                      </div>
+                    )}
+
                     {/* File Icon & Name */}
                     <div className="space-y-1.5 flex-1">
                       <h4
@@ -731,8 +761,19 @@ export default function FinalDeliveryModal({
 
                     return (
                       <tr key={fileItem.id} className="hover:bg-[#FFFCF6] transition-colors">
-                        <td className="py-3 px-4 font-medium text-[#241F1A] flex items-center gap-2">
-                          <File className="w-4 h-4 text-[#B24A26] shrink-0" />
+                        <td className="py-3 px-4 font-medium text-[#241F1A] flex items-center gap-2.5">
+                          {fileItem.type === 'image' && fileItem.previewUrl ? (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewLightboxFile(fileItem)}
+                              className="w-9 h-9 rounded-lg overflow-hidden border border-[#221E1A]/10 shrink-0 hover:opacity-90"
+                              title="Bấm để xem ảnh lớn"
+                            >
+                              <img src={fileItem.previewUrl} alt={fileItem.name} className="w-full h-full object-cover" />
+                            </button>
+                          ) : (
+                            <File className="w-4 h-4 text-[#B24A26] shrink-0" />
+                          )}
                           <span className="truncate max-w-[280px]" title={fileItem.name}>
                             {fileItem.name}
                           </span>
@@ -746,6 +787,15 @@ export default function FinalDeliveryModal({
                         </td>
                         <td className="py-3 px-4 text-right">
                           <div className="flex items-center justify-end gap-2">
+                            {fileItem.type === 'image' && fileItem.previewUrl && (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewLightboxFile(fileItem)}
+                                className="px-2.5 py-1 rounded-lg border border-[#221E1A]/15 bg-[#FFFCF6] hover:bg-[#F0E7D8] text-[#241F1A] text-xs font-semibold flex items-center gap-1"
+                              >
+                                <Eye className="w-3.5 h-3.5 text-[#B24A26]" /> Xem
+                              </button>
+                            )}
                             {fileItem.isCertificate ? (
                               <button
                                 type="button"
@@ -1006,6 +1056,59 @@ export default function FinalDeliveryModal({
         commission={commission ?? null}
         masterSha256={manifestVersion || files.find((f) => !f.isCertificate)?.sha256}
       />
+
+      {/* IMAGE PREVIEW LIGHTBOX */}
+      {previewLightboxFile?.previewUrl && (
+        <div
+          className="fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPreviewLightboxFile(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full bg-[#FFFCF6] rounded-2xl border border-[#221E1A]/15 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-[#221E1A]/10 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[#241F1A] truncate">{previewLightboxFile.name}</p>
+                <p className="text-[11px] text-[#746A5F]">
+                  {formatFileSize(previewLightboxFile.size)}
+                  {previewLightboxFile.sha256 ? ` • SHA-256: ${previewLightboxFile.sha256.slice(0, 12)}` : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadFile(previewLightboxFile)}
+                  disabled={downloadingFileId === previewLightboxFile.id}
+                  className="px-3 py-1.5 rounded-xl bg-[#B24A26] hover:bg-[#8C3718] text-[#F7F2E9] text-xs font-bold flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Tải xuống
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewLightboxFile(null)}
+                  className="p-1.5 rounded-xl text-[#746A5F] hover:text-[#241F1A] hover:bg-[#F0E7D8]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="p-4 bg-[#241F1A]/5 flex-1 overflow-hidden flex items-center justify-center">
+              <div className="w-full h-[70vh] rounded-lg overflow-hidden border border-[#221E1A]/10">
+                <ProtectedArtworkViewer
+                  artworkId={`${commissionId}-${previewLightboxFile.id}`}
+                  fallbackImageUrl={previewLightboxFile.previewUrl}
+                  alt={previewLightboxFile.name}
+                  fitMode="contain"
+                  skipViewSession={true}
+                  showWatermarkBadge={true}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
