@@ -304,15 +304,31 @@ export function ProtectedArtworkViewer({
     const onVisibilityChange = () => {
       setScreenshotBlocked(document.hidden);
     };
+    const clearClipboard = () => {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText('').catch(() => undefined);
+      }
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
-      const isPrintScreen = e.key === 'PrintScreen';
+      const isPrintScreen = e.key === 'PrintScreen' || e.code === 'PrintScreen';
       const isSnipShortcut = (e.ctrlKey || e.metaKey) && e.shiftKey && ['s', '3', '4', '5'].includes(key);
-      const isSaveOrPrint = (e.ctrlKey || e.metaKey) && ['p', 's'].includes(key);
-      if (isPrintScreen || isSnipShortcut || isSaveOrPrint) {
+      const isSaveOrInspect = ((e.ctrlKey || e.metaKey) && ['p', 's', 'u'].includes(key)) || e.key === 'F12';
+      if (isPrintScreen || isSnipShortcut || isSaveOrInspect) {
         e.preventDefault();
-        lockTemporarily(2500);
+        lockTemporarily(3000);
         triggerWarning();
+        if (isPrintScreen) {
+          clearClipboard();
+        }
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+        lockTemporarily(3000);
+        triggerWarning();
+        clearClipboard();
       }
     };
 
@@ -320,6 +336,7 @@ export function ProtectedArtworkViewer({
     window.addEventListener('focus', onWindowFocus);
     document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
 
     return () => {
       if (timer) clearTimeout(timer);
@@ -327,6 +344,7 @@ export function ProtectedArtworkViewer({
       window.removeEventListener('focus', onWindowFocus);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
     };
   }, [triggerWarning]);
 
@@ -366,7 +384,9 @@ export function ProtectedArtworkViewer({
           Đặt pointer-events-none để trình duyệt và extension (AI Image Tools) KHÔNG thể chạm vào */}
       <canvas
         ref={canvasRef}
-        className="pointer-events-none relative z-[5] block h-full w-full"
+        className={`pointer-events-none relative z-[5] block h-full w-full transition-all duration-75 ${
+          screenshotBlocked ? 'blur-2xl brightness-50 scale-105' : ''
+        }`}
       />
 
       {/* LỚP KÍNH CHẮN BẢO VỆ VÔ HÌNH (Glass Shield Overlay):
@@ -402,10 +422,13 @@ export function ProtectedArtworkViewer({
 
       {/* Lớp phủ phản xạ chống chụp màn hình khi mất focus / chuyển tab / nhấn PrintScreen */}
       {screenshotBlocked && effectiveUrl && !error && (
-        <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#241F1A]/90 text-[#F7F2E9] backdrop-blur-2xl p-4 text-center">
+        <div
+          onClick={() => setScreenshotBlocked(false)}
+          className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#241F1A]/90 text-[#F7F2E9] backdrop-blur-2xl p-4 text-center cursor-pointer select-none"
+        >
           <EyeOff className="h-7 w-7 text-[#F0E7D8]" />
           <p className="text-xs font-semibold">Đã kích hoạt lớp phủ chống chụp màn hình</p>
-          <p className="text-[11px] text-[#F0E7D8]/75">Quay lại cửa sổ trình duyệt để tiếp tục xem tác phẩm.</p>
+          <p className="text-[11px] text-[#F0E7D8]/75">Chạm vào màn chắn hoặc quay lại cửa sổ để tiếp tục xem tác phẩm.</p>
         </div>
       )}
 
