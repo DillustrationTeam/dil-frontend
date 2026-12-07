@@ -882,7 +882,11 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
                             value={currentScore}
                             disabled={Boolean(activeSubmission.isLocked) || !isJudgingPhase}
                             onChange={(e) => handleScoreChange(crit.id, parseFloat(e.target.value) || 0, crit.maxScore)}
-                            className={`w-full accent-[#B24A26] ${Boolean(activeSubmission.isLocked) || !isJudgingPhase ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                            style={{
+                              '--slider-pct': `${crit.maxScore > 0 ? Math.min(100, Math.max(0, (currentScore / crit.maxScore) * 100)) : 0}%`,
+                              '--slider-fill': '#B24A26',
+                            } as React.CSSProperties}
+                            className={`dil-slider w-full ${Boolean(activeSubmission.isLocked) || !isJudgingPhase ? 'cursor-not-allowed' : 'cursor-pointer'
                               }`}
                           />
                         </div>
