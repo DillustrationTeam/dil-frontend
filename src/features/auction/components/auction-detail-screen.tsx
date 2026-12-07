@@ -1255,19 +1255,19 @@ export function AuctionDetailScreen({ auctionId, userId }: { auctionId: string; 
                       } ${isNew ? 'scale-[1.01] ring-1 ring-[#2F6B63]/30 motion-reduce:transform-none' : ''}`}
                     >
                       <div className="flex items-center gap-2">
-                        <div className={`flex size-7 items-center justify-center rounded-full ${isMine ? 'bg-brand-navy/15 text-[#241F1A]' : 'bg-[#F0E7D8] text-brand-periwinkle'}`}>
+                        <div className={`flex size-7 items-center justify-center rounded-full ${isMine ? 'bg-white/20 text-[#FFFCF6]' : 'bg-[#F0E7D8] text-brand-periwinkle'}`}>
                           <User size={13} />
                         </div>
                         <div>
-                          <p className={`font-semibold ${isMine ? 'text-[#241F1A]' : 'text-on-surface'}`}>
+                          <p className={`font-semibold ${isMine ? 'text-[#FFFCF6]' : 'text-on-surface'}`}>
                             {isMine ? 'Bạn' : b.bidder?.fullName || 'Người đấu giá'} {b.bidStatus === 'Leading' ? '(Dẫn đầu)' : ''}
                           </p>
-                          <span className={`text-[10px] ${isMine ? 'text-[#241F1A]/70' : 'text-outline'}`}>
+                          <span className={`text-[10px] ${isMine ? 'text-[#FFFCF6]/80' : 'text-outline'}`}>
                             {new Date(b.placedAt).toLocaleTimeString('vi-VN')}
                           </span>
                         </div>
                       </div>
-                      <span className={`font-mono font-bold ${isMine ? 'text-[#241F1A]' : 'text-brand-periwinkle'}`}>
+                      <span className={`font-mono font-bold ${isMine ? 'text-[#FFFCF6]' : 'text-brand-periwinkle'}`}>
                         {formatVnd(b.amount)}
                       </span>
                     </div>
