@@ -5174,6 +5174,18 @@ html[data-theme="ink"] .auth-primary-btn:hover:not(:disabled) {
   background-color: #DCDFF7 !important;
 }
 
+/* Auth input focus border in night mode: blue ring + clean rounded clipping */
+html[data-theme="ink"] .auth-input-wrap:focus-within {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2) !important;
+}
+
+/* Sidebar & bottom dock active item: cool blue/periwinkle in night mode */
+html[data-theme="ink"] .side a[aria-current="page"],
+html[data-theme="ink"] .dock__item[aria-current="page"] {
+  background: rgba(155, 168, 255, 0.14);
+}
+
 /* Account dropdown separator in night mode */
 html[data-theme="ink"] .account-menu-divider {
   border-color: rgba(244, 241, 234, 0.16) !important;
