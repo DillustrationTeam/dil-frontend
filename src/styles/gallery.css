@@ -1047,6 +1047,14 @@ select.input {
   box-shadow: 0 6px 14px -10px rgba(74, 52, 30, 0.8);
 }
 .acard__physical svg { width: 0.8rem; height: 0.8rem; }
+
+/* Paper theme: --ink-2 is cream and --gold is #E5D8C2, so the pill was cream text on a cream
+   background (~1.1:1) — the label disappeared over the photo. Use the brown already used by
+   the other cream chips instead; the ink theme keeps the gold label on its dark pill. */
+html[data-theme="paper"] .acard__physical {
+  color: #7A5C18;
+  border-color: rgba(122, 92, 24, 0.35);
+}
 .acard__clock {
   position: absolute;
   right: 1rem;
@@ -5256,4 +5264,113 @@ html[data-theme="ink"] .mod-rescan-btn:hover:not(:disabled) {
   background-color: rgba(167, 172, 217, 0.24) !important;
   border-color: rgba(167, 172, 217, 0.55) !important;
   color: var(--ivory) !important;
+}
+
+/* ============================================================================
+   CONTRAST FIXES — from screenshot audit 2026-12-07
+   Measured failures on real screens (WCAG ratio < 4.5 for normal text):
+     - ink theme : near-white text on periwinkle fill  = 1.95 : 1
+                   skip-link (periwinkle fill, --ink-2 text) = 1.95 : 1
+     - paper theme: #B8B6C4 helper text on #FFFCF6 cream    = 1.95 : 1
+                   auth primary button #C95E38 + #FFFCF6    = 3.99 : 1
+   Selectors use [class~="..."] so only the exact utility token is matched
+   (hover:/focus: variants are untouched).
+   ============================================================================ */
+
+/* The app forces `color: var(--ink-2) !important` on .bg-brand-periwinkle and
+   `var(--ivory) !important` on .text-[#FFFCF6]; both resolve to a near-white value in the
+   ink theme, so the ink text below has to win at the same weight. */
+html[data-theme="ink"] [class~="bg-brand-periwinkle"],
+html[data-theme="ink"] a[class~="bg-brand-periwinkle"],
+html[data-theme="ink"] button[class~="bg-brand-periwinkle"],
+html[data-theme="ink"] .bg-brand-periwinkle {
+  color: #0F1221 !important;
+}
+
+html[data-theme="ink"] [class~="bg-brand-periwinkle"] * {
+  color: #0F1221 !important;
+}
+
+html[data-theme="ink"] .skip {
+  color: #0F1221 !important;
+}
+
+html[data-theme="paper"] [class~="text-[#B8B6C4]"],
+html[data-theme="paper"] [class~="text-[#B8B6C4]"] * {
+  color: #6E6459 !important;
+}
+
+/* paper theme: cream #E5D8C2 label on cream card measured 1.37:1 (admin year label) */
+html[data-theme="paper"] [class~="text-[#E5D8C2]"],
+html[data-theme="paper"] [class~="text-[#E5D8C2]"] * {
+  color: #8A6A1F !important;
+}
+
+/* paper theme: gold #8A6A1F text on #F0E7D8 measured 4.12:1 (carrier badges) */
+html[data-theme="paper"] [class~="text-[#8A6A1F]"] {
+  color: #7A5C18 !important;
+}
+
+/* paper theme: brand orange #B24A26 text on #F0E7D8 measured 4.39:1 */
+html[data-theme="paper"] [class~="text-[#B24A26]"] {
+  color: #9E3A1C !important;
+}
+
+/* ---- placeholder contrast -------------------------------------------------
+   Many fields use `placeholder-white/30`: on a cream field that renders at ~1.2:1
+   (invisible, see the delivery-address form) and the brown placeholders measured
+   3.2:1 in the ink theme. Placeholders are pseudo-elements, so they are fixed here
+   for the whole app. */
+html[data-theme="paper"] input::placeholder,
+html[data-theme="paper"] textarea::placeholder,
+html[data-theme="paper"] select::placeholder {
+  color: #6E6459 !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="ink"] input::placeholder,
+html[data-theme="ink"] textarea::placeholder,
+html[data-theme="ink"] select::placeholder {
+  color: #9A9187 !important;
+  opacity: 1 !important;
+}
+
+/* fields that sit on a filled/coloured surface keep a readable light placeholder */
+html[data-theme="paper"] .bg-brand-periwinkle input::placeholder,
+html[data-theme="ink"] .bg-brand-periwinkle input::placeholder {
+  color: #0F1221 !important;
+}
+
+/* ---- placeholder contrast -------------------------------------------------
+   Many fields use `placeholder-white/30`: on a cream field that renders at ~1.2:1
+   (invisible, see the delivery-address form) and the brown placeholders measured
+   3.2:1 in the ink theme. Placeholders are pseudo-elements, so they are fixed here
+   for the whole app. */
+html[data-theme="paper"] input::placeholder,
+html[data-theme="paper"] textarea::placeholder,
+html[data-theme="paper"] select::placeholder {
+  color: #6E6459 !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="ink"] input::placeholder,
+html[data-theme="ink"] textarea::placeholder,
+html[data-theme="ink"] select::placeholder {
+  color: #9A9187 !important;
+  opacity: 1 !important;
+}
+
+/* fields that sit on a filled/coloured surface keep a readable light placeholder */
+html[data-theme="paper"] .bg-brand-periwinkle input::placeholder,
+html[data-theme="ink"] .bg-brand-periwinkle input::placeholder {
+  color: #0F1221 !important;
+}
+
+html[data-theme="paper"] .auth-primary-btn {
+  background-color: #B24A26;
+  color: #FFFCF6;
+}
+
+html[data-theme="paper"] .auth-primary-btn:hover:not(:disabled) {
+  background-color: #9C3F1F;
 }

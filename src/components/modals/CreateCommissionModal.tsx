@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { addonService, addonAllows, addonStage, addonMoney, type CreatorAddon } from '@/services/addon.service';
 
@@ -1087,7 +1087,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
             <button type="button" disabled={busy} onClick={() => goToStep(1)} className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-5 py-3 text-xs font-semibold text-[#6E6459] transition hover:bg-[#F0E7D8] disabled:opacity-50">
               {isVie ? '← Quay lại đọc ToS' : '← Back to Terms of Service'}
             </button>
-            <button disabled={busy || !selectedPackage || !terms} className="rounded-xl bg-[#F0E7D8] px-8 py-3.5 text-xs font-extrabold text-[#FFFCF6] shadow-xl transition-all hover:bg-[#8C3718] disabled:opacity-50">
+            <button disabled={busy || !selectedPackage || !terms} className="rounded-xl bg-[#B24A26] px-8 py-3.5 text-xs font-extrabold text-[#FFFCF6] shadow-xl transition-all hover:bg-[#8C3718] disabled:opacity-50">
               {busy ? (isVie ? "Đang gửi…" : "Sending…") : (isVie ? "Gửi yêu cầu đặt vẽ" : "Send commission request")}
             </button>
           </div>
