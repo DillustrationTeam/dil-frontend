@@ -29,7 +29,7 @@ export type AdminEventsTab = 'create' | 'permissions' | 'disputes' | 'publish';
 
 
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 export function EventAdminScreen() {
   const { lang } = useLanguage();
@@ -94,6 +94,7 @@ export function EventAdminScreen() {
   const [keyword, setKeyword] = useState<string>('');
   const [page, setPage] = useState<number>(1);
   const [pageSize] = useState<number>(9);
+  const [tabRefreshKey, setTabRefreshKey] = useState<number>(0);
 
   const contestGridRef = useRef<HTMLDivElement>(null);
 
@@ -178,12 +179,19 @@ export function EventAdminScreen() {
       }
     }
 
-    void loadData();
+    if (activeTab === 'create') {
+      void loadData();
+    }
 
     return () => {
       ignore = true;
     };
-  }, [status, sortBy, keyword, page, pageSize]);
+  }, [status, sortBy, keyword, page, pageSize, activeTab, tabRefreshKey]);
+
+  const handleSelectTab = (tab: 'create' | 'permissions' | 'disputes' | 'publish') => {
+    setActiveTab(tab);
+    setTabRefreshKey((k) => k + 1);
+  };
 
   const handleDeleteEventClick = (evt: EventListItemDto) => {
     setEventToDelete(evt);
@@ -200,7 +208,7 @@ export function EventAdminScreen() {
           : `Event "${eventToDelete.title}" deleted successfully.`
       );
       setEvents((prev) => prev.filter((e) => e.id !== eventToDelete.id));
-      void eventService.getStats().then((data) => setStats(data)).catch(() => {});
+      void eventService.getStats().then((data) => setStats(data)).catch(() => { });
       setEventToDelete(null);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : (isVie ? 'Không thể xóa sự kiện.' : 'Failed to delete event.'));
@@ -331,41 +339,37 @@ export function EventAdminScreen() {
       {/* 3. Navigation Tabs Bar (Directly under Illustration Contests & Events title) */}
       <nav className="glass-container rounded-2xl p-1.5 backdrop-blur-xl bg-[#FFFCF6]/90 flex gap-1.5 overflow-x-auto mb-6">
         <button
-          onClick={() => setActiveTab('create')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-            activeTab === 'create'
+          onClick={() => handleSelectTab('create')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${activeTab === 'create'
               ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
               : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-          }`}
+            }`}
         >
           Event Management
         </button>
         <button
-          onClick={() => setActiveTab('permissions')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-            activeTab === 'permissions'
+          onClick={() => handleSelectTab('permissions')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${activeTab === 'permissions'
               ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
               : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-          }`}
+            }`}
         >
           Jury Permissions
         </button>
         <button
-          onClick={() => setActiveTab('disputes')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-            activeTab === 'disputes'
+          onClick={() => handleSelectTab('disputes')}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${activeTab === 'disputes'
               ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
               : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-          }`}
+            }`}
         >
           <span>Dispute Resolution</span>
           {openDisputesCount > 0 && (
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold leading-none ${
-                activeTab === 'disputes'
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold leading-none ${activeTab === 'disputes'
                   ? 'bg-brand-navy/20 text-[#241F1A] border border-brand-navy/30'
                   : 'bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 animate-pulse'
-              }`}
+                }`}
               title={`${openDisputesCount} open submission dispute(s) awaiting review`}
             >
               {openDisputesCount}
@@ -373,12 +377,11 @@ export function EventAdminScreen() {
           )}
         </button>
         <button
-          onClick={() => setActiveTab('publish')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-            activeTab === 'publish'
+          onClick={() => handleSelectTab('publish')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${activeTab === 'publish'
               ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
               : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-          }`}
+            }`}
         >
           Publish Results
         </button>
@@ -469,10 +472,10 @@ export function EventAdminScreen() {
                 <button
                   type="button"
                   onClick={() => router.push('/admin/events/create')}
-                  className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#B24A26] to-[#2F6B63] text-[#241F1A] font-bold text-xs hover:brightness-110 transition-all shadow-[0_0_20px_rgba(167,172,217,0.3)] flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#B24A26] to-[#2F6B63] text-[#FFFCF6] font-bold text-xs hover:brightness-110 transition-all shadow-[0_0_20px_rgba(167,172,217,0.3)] flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>{isVie ? '+ Tạo sự kiện' : '+ Create Event'}</span>
+                  <span>{isVie ? '+ Tạo cuộc thi' : '+ Create Event'}</span>
                 </button>
               </div>
             </div>
@@ -523,9 +526,9 @@ export function EventAdminScreen() {
           </div>
         )}
 
-        {activeTab === 'permissions' && <PermissionsTab />}
-        {activeTab === 'disputes' && <DisputesTab />}
-        {activeTab === 'publish' && <PublishTab />}
+        {activeTab === 'permissions' && <PermissionsTab key={`perm-${tabRefreshKey}`} />}
+        {activeTab === 'disputes' && <DisputesTab key={`disp-${tabRefreshKey}`} />}
+        {activeTab === 'publish' && <PublishTab key={`pub-${tabRefreshKey}`} />}
       </div>
 
       {/* Delete Event Confirmation Modal */}

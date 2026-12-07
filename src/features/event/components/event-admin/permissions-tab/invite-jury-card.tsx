@@ -28,8 +28,6 @@ interface InviteJuryCardProps {
   hasHeadJury?: boolean;
 }
 
-type CandidateFilter = 'All' | 'Creator' | 'Eligible';
-
 export function InviteJuryCard({
   eventId,
   onInviteSent,
@@ -44,7 +42,6 @@ export function InviteJuryCard({
   const [totalCount, setTotalCount] = useState(0);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<CandidateFilter>('All');
   const [page, setPage] = useState(1);
   const [inviteAsHeadJury, setInviteAsHeadJury] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -63,7 +60,7 @@ export function InviteJuryCard({
 
   useEffect(() => {
     setPage(1);
-  }, [eventId, roleFilter]);
+  }, [eventId]);
 
   const fetchCandidates = useCallback(async () => {
     if (!eventId) {
@@ -76,7 +73,7 @@ export function InviteJuryCard({
     try {
       const res = await juryService.getInvitationCandidates(eventId, {
         search: debouncedSearch,
-        roleFilter,
+        roleFilter: 'Creator',
         page,
         pageSize,
       });
@@ -89,7 +86,7 @@ export function InviteJuryCard({
     } finally {
       setIsLoading(false);
     }
-  }, [eventId, debouncedSearch, roleFilter, page, refreshKey, isVie]);
+  }, [eventId, debouncedSearch, page, refreshKey, isVie]);
 
   useEffect(() => {
     void fetchCandidates();
@@ -183,7 +180,7 @@ export function InviteJuryCard({
         </div>
       </div>
 
-      {/* Search + Role Filter Pills */}
+      {/* Search */}
       <div className="space-y-2.5">
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-[#746A5F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -205,27 +202,6 @@ export function InviteJuryCard({
             </button>
           )}
         </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {([
-            { id: 'All', label: isVie ? 'Tất cả' : 'All Users' },
-            { id: 'Creator', label: isVie ? 'Tác giả' : 'Creators' },
-            { id: 'Eligible', label: isVie ? 'Có thể mời' : 'Available to Invite' },
-          ] as const).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setRoleFilter(tab.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border ${
-                roleFilter === tab.id
-                  ? 'border-brand-periwinkle/50 bg-brand-periwinkle/20 text-[#241F1A]'
-                  : 'border-[#221E1A]/10 bg-[#FFFCF6] text-[#746A5F] hover:text-[#241F1A] hover:bg-[#F0E7D8]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Candidate Directory List */}
@@ -242,7 +218,7 @@ export function InviteJuryCard({
           </div>
         ) : candidates.length === 0 ? (
           <div className="py-10 text-center text-xs text-outline border border-dashed border-[#221E1A]/10 rounded-xl px-3">
-            {isVie ? 'Không tìm thấy người dùng phù hợp với bộ lọc này.' : 'No matching users found for this filter.'}
+            {isVie ? 'Không tìm thấy tác giả phù hợp.' : 'No matching creators found.'}
           </div>
         ) : (
           candidates.map((candidate) => {
@@ -295,7 +271,7 @@ export function InviteJuryCard({
                       title={candidate.ineligibleReason || (isVie ? 'Gửi lời mời tham gia Ban giám khảo' : 'Send jury invitation')}
                       className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                         candidate.canInvite
-                          ? 'bg-gradient-to-r from-[#B24A26] to-[#2F6B63] text-[#241F1A] hover:brightness-110 shadow-[0_0_12px_rgba(167,172,217,0.25)]'
+                          ? 'bg-gradient-to-r from-[#B24A26] to-[#2F6B63] text-[#FFFCF6] hover:brightness-110 shadow-[0_0_12px_rgba(167,172,217,0.25)]'
                           : 'border border-[#221E1A]/10 bg-[#FFFCF6] text-[#746A5F] hover:bg-[#F0E7D8]'
                       }`}
                     >
