@@ -334,7 +334,7 @@ export function DisputeSettlementForm({
             <button
               type="submit"
               disabled={isSubmitting || !adminNote.trim()}
-              className="w-full py-4 bg-gradient-to-r from-[#A8321C] via-[#5F3F86] to-[#3B4C86] hover:from-[#A8321C] hover:to-[#3B4C86] text-[#241F1A] font-extrabold rounded-2xl text-xs transition-all shadow-[0_4px_25px_rgba(239,68,68,0.25)] hover:shadow-[0_4px_30px_rgba(239,68,68,0.4)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-4 bg-gradient-to-r from-[#A8321C] via-[#5F3F86] to-[#3B4C86] hover:from-[#A8321C] hover:to-[#3B4C86] text-white font-extrabold rounded-2xl text-xs transition-all shadow-[0_4px_25px_rgba(239,68,68,0.25)] hover:shadow-[0_4px_30px_rgba(239,68,68,0.4)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? (
                 <>
