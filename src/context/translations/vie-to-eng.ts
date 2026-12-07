@@ -1971,6 +1971,7 @@ export const extraVieToEngMap: Record<string, string> = {
   'Tải xuống tranh gốc': 'Download the original artwork',
   'Tất cả': 'All',
   'Tất cả trạng thái': 'All statuses',
+  'Chờ mở nộp bài': 'Waiting to Open',
   'Tắt giá mua ngay': 'Turn off buy-now',
   'TỔNG CÁC PHIÊN': 'TOTAL AUCTIONS',
   'Tổng tiền đang khóa cọc': 'Total deposit on hold',
