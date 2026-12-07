@@ -172,9 +172,14 @@ export function EventCreateForm({
     }
   }
 
+  // Whether the parent already preloaded the criteria, so we skip the extra fetch.
+  // Derived as a boolean (not the array itself) to keep the effect stable when the
+  // parent re-creates the criteria arrays on every render.
+  const hasPreloadedCriteria = Boolean(selectedEvent?.criteria?.length || selectedEvent?.eventCriteria?.length);
+
   // Fetch criteria from backend if editing and criteria not preloaded
   useEffect(() => {
-    if (selectedEvent?.id && (!selectedEvent.criteria || selectedEvent.criteria.length === 0) && (!selectedEvent.eventCriteria || selectedEvent.eventCriteria.length === 0)) {
+    if (selectedEvent?.id && !hasPreloadedCriteria) {
       eventCriteriaService.getEventCriteria(selectedEvent.id)
         .then((data) => {
           if (data && data.length > 0) {
@@ -190,7 +195,7 @@ export function EventCreateForm({
         })
         .catch(() => {});
     }
-  }, [selectedEvent?.id]);
+  }, [selectedEvent?.id, hasPreloadedCriteria]);
 
   // Calculate backend milestone locks and active stages matching UpdateEventCommandValidator.cs
   const now = new Date();

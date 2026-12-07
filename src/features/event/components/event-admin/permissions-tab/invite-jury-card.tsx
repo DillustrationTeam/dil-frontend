@@ -86,11 +86,14 @@ export function InviteJuryCard({
     } finally {
       setIsLoading(false);
     }
-  }, [eventId, debouncedSearch, page, refreshKey, isVie]);
+  }, [eventId, debouncedSearch, page, isVie]);
 
   useEffect(() => {
+    // `refreshKey` is bumped by the parent to force a manual refresh of the candidate
+    // list. It is intentionally a dependency of this effect (not of `fetchCandidates`)
+    // so the fetch re-runs when the parent asks for it.
     void fetchCandidates();
-  }, [fetchCandidates]);
+  }, [fetchCandidates, refreshKey]);
 
   useEffect(() => {
     if (hasHeadJury && inviteAsHeadJury) {
