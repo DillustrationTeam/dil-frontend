@@ -134,8 +134,18 @@ export default function ApprovalRevisionModal({
   useEffect(() => {
     if (!isOpen) return;
     syncCanvasSize();
+    const container = containerRef.current;
+    const observer = typeof ResizeObserver !== 'undefined' && container
+      ? new ResizeObserver(() => syncCanvasSize())
+      : null;
+    if (observer && container) {
+      observer.observe(container);
+    }
     window.addEventListener('resize', syncCanvasSize);
-    return () => window.removeEventListener('resize', syncCanvasSize);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncCanvasSize);
+    };
   }, [isOpen, syncCanvasSize, mode]);
 
   if (!isOpen) return null;
@@ -450,13 +460,13 @@ export default function ApprovalRevisionModal({
 
           {/* Floating Toolbar when in Revise Mode */}
           {mode === 'revise' && (
-            <div className="absolute bottom-4 z-30 flex items-center gap-1.5 p-1.5 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-2xl backdrop-blur-md shadow-xl">
+            <div className="absolute bottom-4 z-50 flex items-center gap-1.5 p-1.5 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-2xl backdrop-blur-md shadow-xl">
               <button
                 type="button"
                 onClick={() => setActiveTool('pin')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                   activeTool === 'pin'
-                    ? 'bg-[#A8321C]/12 text-[#241F1A] shadow-lg shadow-[#A8321C]'
+                    ? 'bg-[#A8321C] text-[#FFFCF6] shadow-md'
                     : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
                 }`}
                 title="Bấm lên tranh để đánh dấu điểm cần chỉnh sửa"
@@ -470,7 +480,7 @@ export default function ApprovalRevisionModal({
                 onClick={() => setActiveTool('draw')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                   activeTool === 'draw'
-                    ? 'bg-[#A8321C]/12 text-[#241F1A] shadow-lg shadow-[#A8321C]'
+                    ? 'bg-[#A8321C] text-[#FFFCF6] shadow-md'
                     : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
                 }`}
                 title="Vẽ nét đỏ khoanh vùng lên tranh"
