@@ -32,6 +32,24 @@ export default function SubmitMilestoneModal({
   const [uploaded, setUploaded] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Reset form & success state whenever the modal opens or switches milestone
+  useEffect(() => {
+    if (isOpen) {
+      setUploaded(false);
+      setFile(null);
+      setCreatorNote('');
+      setError('');
+      setIsUploading(false);
+    }
+    return () => {
+      if (successTimerRef.current) {
+        clearTimeout(successTimerRef.current);
+        successTimerRef.current = null;
+      }
+    };
+  }, [isOpen, milestoneId]);
   // Ảnh xem trước: object URL chỉ sống trong phiên modal, thu hồi khi đổi tệp hoặc đóng.
   const previewUrl = useMemo(
     () => (file && file.type.startsWith('image/') ? URL.createObjectURL(file) : null),
@@ -66,9 +84,10 @@ export default function SubmitMilestoneModal({
     try {
       await commissionService.submitMilestone(commissionId, milestoneId, file, creatorNote);
       setUploaded(true);
-      setTimeout(() => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+      successTimerRef.current = setTimeout(() => {
         if (onSuccess) onSuccess(isRevision ? 'resubmitted' : 'submitted');
-      }, 1500);
+      }, 900);
     } catch (cause) {
       setError(extractErrorMessage(cause, 'Không thể tải bản phác thảo lên. Vui lòng thử lại.'));
     } finally {
