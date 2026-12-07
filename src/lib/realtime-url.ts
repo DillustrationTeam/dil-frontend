@@ -11,12 +11,12 @@ import { apiClient } from '@/lib/api-client';
  *   3. Còn lại: chuỗi rỗng → hook KHÔNG kết nối, tránh spam 404 `<html>`.
  */
 export function realtimeBaseUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_SIGNALR_URL;
+  const explicit = (process.env.NEXT_PUBLIC_SIGNALR_URL || '').trim();
   if (explicit && /^https?:\/\//i.test(explicit)) {
     return explicit.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
   }
 
-  const apiBase = String(process.env.NEXT_PUBLIC_API_URL || apiClient.defaults.baseURL || '');
+  const apiBase = String(process.env.NEXT_PUBLIC_API_URL || apiClient.defaults.baseURL || '').trim();
   if (/^https?:\/\//i.test(apiBase)) {
     return apiBase.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
   }
