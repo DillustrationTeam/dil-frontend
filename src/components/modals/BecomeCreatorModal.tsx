@@ -21,7 +21,7 @@ export function BecomeCreatorModal({ isOpen, onClose }: BecomeCreatorModalProps)
         <button
           type="button"
           onClick={onClose}
-          className="mt-5 rounded-xl bg-[#B24A26] px-4 py-2 text-sm font-bold text-[#F7F2E9] transition hover:bg-[#F0E7D8]"
+          className="mt-5 rounded-xl bg-[#B24A26] px-4 py-2 text-sm font-bold text-[#F7F2E9] transition hover:brightness-110"
         > Đóng </button>
       </div>
     </div>
