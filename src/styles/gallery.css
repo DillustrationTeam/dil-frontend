@@ -5188,6 +5188,21 @@ html[data-theme="ink"] .dock__item[aria-current="page"] {
   background: rgba(155, 168, 255, 0.14);
 }
 
+/* Event Create / Edit form: visible borders & focus rings in night mode */
+html[data-theme="ink"] .event-create-form,
+html[data-theme="ink"] .event-create-form input,
+html[data-theme="ink"] .event-create-form textarea,
+html[data-theme="ink"] .event-create-form select,
+html[data-theme="ink"] .event-create-form [class*="border-"] {
+  border-color: rgba(244, 241, 234, 0.22) !important;
+}
+html[data-theme="ink"] .event-create-form input:focus,
+html[data-theme="ink"] .event-create-form textarea:focus,
+html[data-theme="ink"] .event-create-form select:focus {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+}
+
 /* Account dropdown separator in night mode */
 html[data-theme="ink"] .account-menu-divider {
   border-color: rgba(244, 241, 234, 0.16) !important;
