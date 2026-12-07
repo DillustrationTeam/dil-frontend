@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useState, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ChevronDown, Check } from 'lucide-react';
+import { Search, ChevronDown, Check, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useLanguage } from '@/context/language-context';
+import { useNotificationHub } from '@/features/notification/hooks/use-notification-hub';
 import { PermissionsStats } from './permissions-stats';
 import { PermissionsTable, JuryPermissionMember } from './permissions-table';
 import { InviteJuryCard } from './invite-jury-card';
@@ -271,7 +272,7 @@ export function PermissionsTab() {
   const [events, setEvents] = useState<EventListItemDto[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [members, setMembers] = useState<JuryPermissionMember[]>([]);
-  const [, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [candidateRefreshKey, setCandidateRefreshKey] = useState(0);
 
   // Real backend events
@@ -346,6 +347,24 @@ export function PermissionsTab() {
   useEffect(() => {
     void loadEventMembers(selectedEventId);
   }, [selectedEventId, loadEventMembers]);
+
+  const handleManualRefresh = useCallback(async () => {
+    if (!selectedEventId) return;
+    await loadEventMembers(selectedEventId);
+    setCandidateRefreshKey((k) => k + 1);
+  }, [selectedEventId, loadEventMembers]);
+
+  useNotificationHub((incoming) => {
+    if (
+      selectedEventId &&
+      ['InvitationAccepted', 'InvitationDeclined', 'InvitationExpired', 'InvitationCanceled'].includes(
+        incoming.notificationType
+      )
+    ) {
+      void loadEventMembers(selectedEventId);
+      setCandidateRefreshKey((k) => k + 1);
+    }
+  });
 
   const handleInviteSent = async (email: string, isHeadJury = false): Promise<boolean> => {
     if (isJudgingPhaseActive) {
@@ -426,8 +445,8 @@ export function PermissionsTab() {
           />
         </div>
 
-        {/* Status Indicator */}
-        <div className="flex items-center gap-2">
+        {/* Status Indicator + Refresh */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <span className="text-xs text-outline">{isVie ? 'Trạng thái giai đoạn chấm:' : 'Judging Phase Status:'}</span>
           <span
             className={`px-3 py-1 rounded-full text-xs font-bold ${
@@ -440,6 +459,16 @@ export function PermissionsTab() {
               ? (isVie ? '🔒 Đã bắt đầu chấm (Đã khóa)' : '🔒 Judging Started (Locked)')
               : (isVie ? '🔓 Mở phân công giám khảo' : '🔓 Open for Jury Assignments')}
           </span>
+          <button
+            type="button"
+            onClick={() => void handleManualRefresh()}
+            disabled={loading || !selectedEventId}
+            title={isVie ? 'Làm mới danh sách giám khảo' : 'Refresh jury list'}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] px-3 py-1.5 text-xs font-semibold text-[#241F1A] hover:bg-[#E5D8C2] transition cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>{isVie ? 'Làm mới' : 'Refresh'}</span>
+          </button>
         </div>
       </div>
 
