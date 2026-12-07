@@ -803,7 +803,7 @@ export default function CreatorRequestsPage() {
                         />
                         <button
                           disabled={submitting}
-                          className="rounded-lg bg-[#A8321C]/10 px-4 py-2 text-xs font-bold text-[#FFFCF6] disabled:opacity-60"
+                          className="rounded-lg bg-[#A8321C] hover:bg-[#8E2816] px-4 py-2 text-xs font-bold text-[#FFFCF6] transition-colors disabled:opacity-60"
                         >
                           {isEng ? 'Confirm decline' : 'Xác nhận từ chối'}
                         </button>
