@@ -5201,6 +5201,18 @@ html[data-theme="ink"] .event-create-form select:focus {
   box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
 }
 
+/* Forensic Inspect Console & Trace Receipt History: visible borders in night mode */
+html[data-theme="ink"] .forensic-console header,
+html[data-theme="ink"] .forensic-console section,
+html[data-theme="ink"] .forensic-console input,
+html[data-theme="ink"] .forensic-console [class*="border-[#221E1A]"] {
+  border-color: rgba(244, 241, 234, 0.24) !important;
+}
+html[data-theme="ink"] .forensic-console input:focus {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+}
+
 /* Account dropdown separator in night mode */
 html[data-theme="ink"] .account-menu-divider {
   border-color: rgba(244, 241, 234, 0.16) !important;
