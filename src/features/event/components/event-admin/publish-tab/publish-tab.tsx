@@ -135,7 +135,7 @@ export function PublishTab() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isVie]);
 
   useEffect(() => {
     if (selectedEventId) {

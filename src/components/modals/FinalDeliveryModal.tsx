@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import Image from 'next/image';
 import {
   X,
   Upload,
@@ -766,10 +767,10 @@ export default function FinalDeliveryModal({
                             <button
                               type="button"
                               onClick={() => setPreviewLightboxFile(fileItem)}
-                              className="w-9 h-9 rounded-lg overflow-hidden border border-[#221E1A]/10 shrink-0 hover:opacity-90"
+                              className="relative w-9 h-9 rounded-lg overflow-hidden border border-[#221E1A]/10 shrink-0 hover:opacity-90"
                               title="Bấm để xem ảnh lớn"
                             >
-                              <img src={fileItem.previewUrl} alt={fileItem.name} className="w-full h-full object-cover" />
+                              <Image src={fileItem.previewUrl} alt={fileItem.name} fill unoptimized className="w-full h-full object-cover" />
                             </button>
                           ) : (
                             <File className="w-4 h-4 text-[#B24A26] shrink-0" />

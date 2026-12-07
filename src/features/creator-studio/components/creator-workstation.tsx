@@ -680,7 +680,7 @@ function Terms() {
     return () => {
       active = false;
     };
-  }, [loadState]);
+  }, [loadState, applyNormalized]);
 
   const canEdit = !loading && !loadError;
   const parsedMultiplier = Number(commercial);

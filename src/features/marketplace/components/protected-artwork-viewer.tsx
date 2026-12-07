@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import Image from 'next/image';
 import { ShieldCheck, RefreshCw, AlertTriangle, X, EyeOff } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import { ApiResponse } from '@/types/api.types';
@@ -370,11 +371,13 @@ export function ProtectedArtworkViewer({
     >
       {/* Nếu là ảnh động GIF, hiển thị lớp <img> khóa tương tác nằm dưới Canvas thuỷ vân & Kính chắn để giữ nguyên chuyển động */}
       {isAnimatedGif && (
-        <img
+        <Image
           src={effectiveUrl}
           alt=""
+          fill
+          unoptimized
           draggable={false}
-          className={`pointer-events-none absolute inset-0 z-0 h-full w-full select-none ${
+          className={`pointer-events-none z-0 h-full w-full select-none ${
             fitMode === 'contain' ? 'object-contain' : 'object-cover'
           }`}
         />
