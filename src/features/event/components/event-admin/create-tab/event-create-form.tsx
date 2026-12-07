@@ -597,7 +597,7 @@ export function EventCreateForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full max-w-4xl mx-auto rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 sm:p-8 shadow-2xl space-y-6 text-[#241F1A]"
+      className="event-create-form w-full max-w-4xl mx-auto rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 sm:p-8 shadow-2xl space-y-6 text-[#241F1A]"
     >
       {/* Form Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#221E1A]/10">
@@ -1138,7 +1138,7 @@ export function EventCreateForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-6 py-2.5 text-xs font-bold text-[#241F1A] shadow-lg transition hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-6 py-2.5 text-xs font-bold text-[#FFFCF6] shadow-lg transition hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
         >
           <CheckCircle size={16} />
           <span>
