@@ -2205,6 +2205,7 @@ export const extraVieToEngMap: Record<string, string> = {
   'Phiên đấu giá đã kết thúc': 'Auction Ended',
   'Bạn đã thắng phiên đấu giá': 'You Won the Auction',
   'Bạn nhận được tiền tip!': 'You Received a Tip!',
+  'Bài dự thi đã bị truất quyền thi đấu': 'Submission Disqualified',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [
@@ -2394,4 +2395,5 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^Lời mời tham gia Ban giám khảo sự kiện '(.+?)' đã bị hủy bởi Quản trị viên\.$/i, replacement: "Your jury invitation for event '$1' was canceled by an Administrator." },
   { pattern: /^Khiếu nại mới \((.+?)\) — (.+)$/i, replacement: 'New Dispute ($1) — $2' },
   { pattern: /^Bài dự thi "(.+?)" vừa nhận một khiếu nại mới \(Mức độ: (.+?)\): (.+)$/i, replacement: 'Submission "$1" received a new dispute (Priority: $2): $3' },
+  { pattern: /^Bài dự thi "(.+?)" trong sự kiện "(.+?)" đã bị truất quyền thi đấu\.(.*)$/i, replacement: 'Your submission "$1" in event "$2" has been disqualified.$3' },
 ];
