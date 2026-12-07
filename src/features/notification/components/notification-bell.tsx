@@ -71,6 +71,8 @@ function getIcon(type: string, size = 15) {
     case 'InvitationCanceled':
     case 'InvitationExpired':
       return <Award size={size} className="text-outline" />;
+    case 'JuryJudgingPhaseStarted':
+      return <Gavel size={size} className="text-[#B24A26]" />;
     default:
       return <Info size={size} className="text-outline" />;
   }
@@ -98,6 +100,7 @@ function getRefLink({ refType, refId, notificationType, notificationTitle, body 
   if ((key === 'arttrade' || key === 'tradedispute') && refId) return `/art-trades/${refId}`;
   if (key === 'submissiondispute') return '/admin/events?tab=disputes';
   if (key === 'event' && refId) return `/events/${refId}`;
+  if (key === 'eventjury' && refId) return `/creator/events/${refId}/jury`;
   if (key === 'bugreport') return '/notifications';
   return null;
 }
