@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Gavel,
@@ -106,12 +106,12 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
 
-  // Load workspace data
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadWorkspace() {
-      setLoading(true);
+  // Load (and reload) workspace data. `isInitial` controls the full-page loading
+  // spinner and the default-submission selection, so this can also be called
+  // silently to refresh progress numbers after a score is submitted.
+  const loadHeadJuryData = useCallback(
+    async (isInitial: boolean) => {
+      if (isInitial) setLoading(true);
       try {
         const eventData = await eventService.detail(eventId);
         const [criteriaData, headWorkspace, subItems, eventJuries, profileData] = await Promise.all([
@@ -121,8 +121,6 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
           juryService.getEventJuries(eventId).catch(() => []),
           effectiveUserId ? creatorProfileService.getMyProfile().catch(() => null) : Promise.resolve(null),
         ]);
-
-        if (!isMounted) return;
 
         setJuries(eventJuries || []);
         setMyCreatorProfile(profileData);
@@ -178,21 +176,23 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
         setHeadData(finalHeadWorkspace);
 
         setSubmissions(subItems);
-        if (subItems.length > 0) {
+        if (isInitial && subItems.length > 0) {
           setSelectedSubmissionId(subItems[0].id);
         }
+        return subItems;
       } catch (err: unknown) {
         toast.error(err instanceof Error ? err.message : 'Failed to load Head Jury Workspace data.');
+        return null;
       } finally {
-        if (isMounted) setLoading(false);
+        if (isInitial) setLoading(false);
       }
-    }
+    },
+    [eventId, effectiveUserId]
+  );
 
-    void loadWorkspace();
-    return () => {
-      isMounted = false;
-    };
-  }, [eventId, effectiveUserId]);
+  useEffect(() => {
+    void loadHeadJuryData(true);
+  }, [loadHeadJuryData]);
 
   const currentJury = useMemo(() => {
     if (!juries || juries.length === 0 || !effectiveUserId) return null;
@@ -350,20 +350,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
         })),
       });
 
-      setSubmissions((prev) =>
-        prev.map((s) =>
-          s.id === activeSubmission.id
-            ? {
-              ...s,
-              isGraded: true,
-              gradedScore: totalScore,
-              notes,
-              criteriaScores: scores,
-              isLocked: true,
-            }
-            : s
-        )
-      );
+      const refreshedSubmissions = await loadHeadJuryData(false);
 
       toast.success(
         isVie
@@ -371,7 +358,8 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
           : `Head Jury evaluation submitted: ${totalScore} / ${maxTotalScore} pts!`
       );
 
-      const nextPending = submissions.find((s, idx) => idx > activeIndex && !s.isGraded);
+      const subsForNext = refreshedSubmissions ?? submissions;
+      const nextPending = subsForNext.find((s, idx) => idx > activeIndex && !s.isGraded);
       if (nextPending) {
         setSelectedSubmissionId(nextPending.id);
       }
