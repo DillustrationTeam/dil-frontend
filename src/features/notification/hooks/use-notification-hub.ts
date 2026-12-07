@@ -70,6 +70,11 @@ export function useNotificationHub(
       workroomHandlerRef.current?.(payload);
     });
 
+    // Cùng group user-{userId} còn nhận cả sự kiện AiReferenceSketchProgress (xử lý bởi
+    // kết nối hub riêng trong CreateCommissionModal) — đăng ký no-op ở đây để tránh
+    // SignalR log "No client method with the name ... found" trên kết nối này.
+    connection.on('AiReferenceSketchProgress', () => {});
+
     connection.onreconnected(() => {
       setHubConnected(true);
       void connection.invoke('Subscribe').catch(() => undefined);

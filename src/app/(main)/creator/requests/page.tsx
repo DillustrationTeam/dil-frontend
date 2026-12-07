@@ -761,7 +761,7 @@ export default function CreatorRequestsPage() {
                                   negotiateNote: offer.note,
                                 });
                               }}
-                              className="rounded-lg bg-[#8A6A1F]/10 px-3 py-1.5 font-bold text-[#F7F2E9] disabled:opacity-60"
+                              className="rounded-lg bg-[#8A6A1F] px-3 py-1.5 font-bold text-[#F7F2E9] hover:brightness-110 disabled:opacity-60"
                             >
                               {isEng ? 'Confirm & send' : 'Xác nhận gửi đề xuất'}
                             </button>
@@ -803,7 +803,7 @@ export default function CreatorRequestsPage() {
                         />
                         <button
                           disabled={submitting}
-                          className="rounded-lg bg-[#A8321C]/10 px-4 py-2 text-xs font-bold text-[#FFFCF6] disabled:opacity-60"
+                          className="rounded-lg bg-[#A8321C] px-4 py-2 text-xs font-bold text-[#FFFCF6] hover:brightness-110 disabled:opacity-60"
                         >
                           {isEng ? 'Confirm decline' : 'Xác nhận từ chối'}
                         </button>
@@ -815,7 +815,7 @@ export default function CreatorRequestsPage() {
                     <button
                       disabled={submitting}
                       onClick={() => void respond({ action: 'Accept' })}
-                      className="order-1 flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#F0E7D8] px-5 py-3 text-sm font-bold text-[#FFFCF6] transition hover:bg-[#dfe2ff] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="order-1 flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#A8321C] px-5 py-3 text-sm font-bold text-[#FFFCF6] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <CheckCircle2 className="h-4 w-4" />{' '}
                       {submitting
