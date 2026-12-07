@@ -1047,6 +1047,14 @@ select.input {
   box-shadow: 0 6px 14px -10px rgba(74, 52, 30, 0.8);
 }
 .acard__physical svg { width: 0.8rem; height: 0.8rem; }
+
+/* Paper theme: --ink-2 is cream and --gold is #E5D8C2, so the pill was cream text on a cream
+   background (~1.1:1) — the label disappeared over the photo. Use the brown already used by
+   the other cream chips instead; the ink theme keeps the gold label on its dark pill. */
+html[data-theme="paper"] .acard__physical {
+  color: #7A5C18;
+  border-color: rgba(122, 92, 24, 0.35);
+}
 .acard__clock {
   position: absolute;
   right: 1rem;
