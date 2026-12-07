@@ -42,7 +42,7 @@ function resolveAttachmentUrl(url?: string | null): string {
   ) {
     return url;
   }
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1';
+  const baseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1').trim();
   const origin = baseUrl.replace(/\/api\/v1\/?$/, '');
   return `${origin}${url.startsWith('/') ? '' : '/'}${url}`;
 }

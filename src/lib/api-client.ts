@@ -4,7 +4,7 @@ import { ApiResponse } from '@/types/api.types';
 import { AuthResponseDto } from '@/types/auth.types';
 import { finishUpload, trackUpload } from '@/components/feedback/upload-progress';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1';
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1').trim();
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,

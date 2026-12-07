@@ -104,6 +104,18 @@ function ChipToggleGroup({
   );
 }
 
+/**
+ * Nút thao tác ảnh (đổi / chỉnh / xoá) ẩn mặc định, chỉ hiện khi rê chuột vào ô ảnh
+ * hoặc khi focus bàn phím vào trong ô. Thiết bị cảm ứng (không có hover) luôn hiện,
+ * nếu không người dùng điện thoại sẽ không bao giờ thấy nút.
+ */
+const REVEAL_ON_COVER_HOVER =
+  'opacity-0 transition-opacity duration-200 group-hover/cover:opacity-100 group-focus-within/cover:opacity-100 [@media(hover:none)]:opacity-100';
+const REVEAL_ON_AVATAR_HOVER =
+  'opacity-0 transition-opacity duration-200 group-hover/avatar:opacity-100 group-focus-within/avatar:opacity-100 [@media(hover:none)]:opacity-100';
+const imageActionButton =
+  'flex cursor-pointer items-center justify-center rounded-full bg-[#FFFCF6]/90 text-[#241F1A] shadow-sm backdrop-blur-sm transition-colors hover:bg-[#FFFCF6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B24A26]';
+
 function ImageUploadSlot({
   label,
   hideLabel,
@@ -131,7 +143,7 @@ function ImageUploadSlot({
     <div className="space-y-2">
       {!hideLabel && <label className="text-xs uppercase tracking-wider text-[#6E6459]">{label}</label>}
       <div
-        className={`relative flex ${sizeClassName} w-full items-center justify-center overflow-hidden ${rounded} border border-dashed border-[#221E1A]/20 bg-[#FFFCF6] transition ${
+        className={`group/cover relative flex ${sizeClassName} w-full items-center justify-center overflow-hidden ${rounded} border border-dashed border-[#221E1A]/20 bg-[#FFFCF6] transition ${
           !value ? 'hover:border-[#B24A26]' : ''
         }`}
       >
@@ -145,30 +157,32 @@ function ImageUploadSlot({
         )}
         {value && !isUploading && (
           <>
-            <button
-              type="button"
-              title="Chỉnh sửa vùng cắt"
-              onClick={onEditExisting}
-              className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-full bg-[#E5D8C2] px-3 py-1.5 text-[#241F1A]/80 opacity-80 backdrop-blur-sm transition hover:opacity-100"
-            >
-              <Pencil className="h-4 w-4" />
-              <span className="text-xs font-medium">Chỉnh sửa</span>
-            </button>
+            {/* Lớp tối nhẹ để nút nổi trên mọi ảnh bìa, chỉ hiện cùng lúc với nút. */}
+            <div aria-hidden className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/20 ${REVEAL_ON_COVER_HOVER}`} />
             <button
               type="button"
               title="Xóa ảnh, quay về mặc định"
+              aria-label="Xóa ảnh bìa"
               onClick={onRemove}
-              className="absolute left-2 top-2 flex items-center justify-center rounded-full bg-[#E5D8C2] p-1.5 text-[#241F1A]/80 opacity-80 backdrop-blur-sm transition hover:bg-[#A8321C]/20 hover:opacity-100"
+              className={`absolute right-2 top-2 h-8 w-8 ${imageActionButton} hover:text-[#A8321C] ${REVEAL_ON_COVER_HOVER}`}
             >
               <Trash2 className="h-4 w-4" />
             </button>
-            <label
-              htmlFor={inputId}
-              title="Chọn ảnh khác"
-              className="absolute bottom-2 left-2 flex cursor-pointer items-center justify-center rounded-full bg-[#E5D8C2] p-1.5 text-[#241F1A]/80 opacity-80 backdrop-blur-sm transition hover:opacity-100"
-            >
-              <Upload className="h-4 w-4" />
-            </label>
+            {/* Góc dưới-trái bị avatar che nên gom "đổi ảnh" và "chỉnh sửa" về góc dưới-phải. */}
+            <div className={`absolute bottom-2 right-2 flex items-center gap-2 ${REVEAL_ON_COVER_HOVER}`}>
+              <label htmlFor={inputId} title="Chọn ảnh khác" aria-label="Chọn ảnh bìa khác" className={`h-8 w-8 ${imageActionButton}`}>
+                <Upload className="h-4 w-4" />
+              </label>
+              <button
+                type="button"
+                title="Chỉnh sửa vùng cắt"
+                onClick={onEditExisting}
+                className={`h-8 gap-1.5 px-3 ${imageActionButton}`}
+              >
+                <Pencil className="h-4 w-4" />
+                <span className="text-xs font-medium">Chỉnh sửa</span>
+              </button>
+            </div>
           </>
         )}
         <input
@@ -204,7 +218,7 @@ function AvatarUploadSlot({
   const inputId = 'profile-upload-avatar-circle';
 
   return (
-    <div className="relative h-24 w-24 sm:h-32 sm:w-32">
+    <div className="group/avatar relative h-24 w-24 sm:h-32 sm:w-32">
       <div
         className={`relative h-full w-full overflow-hidden rounded-full border-4 border-[#F7F2E9] bg-[#F0E7D8] transition ${
           !value ? 'hover:border-[#B24A26]' : ''
@@ -232,27 +246,33 @@ function AvatarUploadSlot({
             event.target.value = '';
           }}
         />
+        {value && !isUploading && (
+          // Nút nằm gọn TRONG vòng tròn ảnh, trên lớp tối, chỉ hiện khi hover/focus.
+          <div className={`absolute inset-0 flex items-center justify-center gap-1 bg-black/40 sm:gap-1.5 ${REVEAL_ON_AVATAR_HOVER}`}>
+            <label htmlFor={inputId} title="Chọn ảnh khác" aria-label="Chọn ảnh đại diện khác" className={`h-7 w-7 sm:h-8 sm:w-8 ${imageActionButton}`}>
+              <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </label>
+            <button
+              type="button"
+              title="Chỉnh sửa vùng cắt"
+              aria-label="Chỉnh sửa vùng cắt ảnh đại diện"
+              onClick={onEditExisting}
+              className={`h-7 w-7 sm:h-8 sm:w-8 ${imageActionButton}`}
+            >
+              <Pencil className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </button>
+            <button
+              type="button"
+              title="Xóa ảnh, quay về mặc định"
+              aria-label="Xóa ảnh đại diện"
+              onClick={onRemove}
+              className={`h-7 w-7 sm:h-8 sm:w-8 ${imageActionButton} hover:text-[#A8321C]`}
+            >
+              <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            </button>
+          </div>
+        )}
       </div>
-      {value && !isUploading && (
-        <>
-          <button
-            type="button"
-            title="Chỉnh sửa vùng cắt"
-            onClick={onEditExisting}
-            className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#F7F2E9] bg-[#B24A26] text-[#F7F2E9] transition hover:bg-[#F0E7D8]"
-          >
-            <Pencil className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            title="Xóa ảnh, quay về mặc định"
-            onClick={onRemove}
-            className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#E5D8C2] text-[#241F1A]/80 opacity-80 backdrop-blur-sm transition hover:bg-[#A8321C]/20 hover:opacity-100"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </>
-      )}
     </div>
   );
 }
