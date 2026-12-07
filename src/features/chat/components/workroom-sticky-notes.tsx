@@ -694,7 +694,7 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
               > Huỷ </button>
               <button
                 type="submit"
-                className="rounded-xl bg-[#B24A26] px-4 py-2 text-xs font-bold text-[#FFFCF6] transition hover:bg-[#c0c4ea]"
+                className="rounded-xl bg-[#B24A26] px-4 py-2 text-xs font-bold text-[#FFFCF6] transition hover:brightness-110"
               >
                 {noteModal.mode === 'create' ? 'Dán ghi chú' : 'Lưu thay đổi'}
               </button>

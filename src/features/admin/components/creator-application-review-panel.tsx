@@ -38,6 +38,35 @@ const getStatusLabel = (status: ApplicationStatusName, isVie: boolean) => {
   }
 };
 
+function ApplicantAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
+  const [imgError, setImgError] = useState(false);
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase();
+
+  return (
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#221E1A]/10 bg-[#F0E7D8] text-xs font-bold text-[#241F1A]">
+      {avatarUrl && !imgError ? (
+        <Image
+          src={avatarUrl}
+          alt={name}
+          width={32}
+          height={32}
+          className="h-full w-full object-cover"
+          unoptimized
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        initials || '?'
+      )}
+    </div>
+  );
+}
+
 type PendingAction = 'reject' | 'more-proof' | null;
 
 export function CreatorApplicationReviewPanel() {
@@ -261,7 +290,10 @@ export function CreatorApplicationReviewPanel() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold text-[#241F1A]">{application.applicantName}</p>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <ApplicantAvatar name={application.applicantName} avatarUrl={application.applicantAvatarUrl} />
+                          <p className="truncate text-sm font-bold text-[#241F1A]">{application.applicantName}</p>
+                        </div>
                         <span
                           className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusBadgeClass[application.status]}`}
                         >

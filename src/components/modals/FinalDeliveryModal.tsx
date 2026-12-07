@@ -948,7 +948,7 @@ export default function FinalDeliveryModal({
                   type="button"
                   onClick={handleCompleteCommission}
                   disabled={isCompleting || !inspectedConfirmed}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#2F6B63]/12 hover:bg-[#2F6B63]/10 text-[#241F1A] font-bold text-xs md:text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-[#2F6B63] disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#2F6B63] hover:brightness-110 text-[#F7F2E9] font-bold text-xs md:text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-[#2F6B63]/30 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   {isCompleting ? 'Đang hoàn tất...' : 'Xác nhận hoàn tất & Nghiệm thu'}
