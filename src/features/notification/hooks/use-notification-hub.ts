@@ -22,9 +22,16 @@ export interface WorkroomMessageEvent {
   sentAt: string;
 }
 
+export interface EventSubmissionChangedEvent {
+  eventId: string;
+  submissionId: string;
+  action: string;
+}
+
 export function useNotificationHub(
   onNotification: (notification: NotificationDto) => void,
   onWorkroomMessage?: (event: WorkroomMessageEvent) => void,
+  onEventSubmissionChanged?: (event: EventSubmissionChangedEvent) => void,
 ): { connected: boolean } {
   const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.id ?? null);
@@ -32,6 +39,7 @@ export function useNotificationHub(
 
   const handlerRef = useRef(onNotification);
   const workroomHandlerRef = useRef(onWorkroomMessage);
+  const submissionHandlerRef = useRef(onEventSubmissionChanged);
 
   // Trạng thái suy ra: chưa đăng nhập thì chắc chắn không có kết nối hub.
   const connected = Boolean(userId && accessToken) && hubConnected;
@@ -43,6 +51,10 @@ export function useNotificationHub(
   useEffect(() => {
     workroomHandlerRef.current = onWorkroomMessage;
   }, [onWorkroomMessage]);
+
+  useEffect(() => {
+    submissionHandlerRef.current = onEventSubmissionChanged;
+  }, [onEventSubmissionChanged]);
 
   useEffect(() => {
     if (!userId || !accessToken) {
@@ -68,6 +80,10 @@ export function useNotificationHub(
 
     connection.on('WorkroomMessageReceived', (payload: WorkroomMessageEvent) => {
       workroomHandlerRef.current?.(payload);
+    });
+
+    connection.on('EventSubmissionChanged', (payload: EventSubmissionChangedEvent) => {
+      submissionHandlerRef.current?.(payload);
     });
 
     // Cùng group user-{userId} còn nhận cả sự kiện AiReferenceSketchProgress (xử lý bởi
