@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import Link from 'next/link';
@@ -32,7 +32,7 @@ export function ModerationQuickNav() {
             href={s.href}
             className={`px-3 py-1 rounded-full font-bold whitespace-nowrap transition-all ${
               s.active
-                ? 'bg-[#A8321C] text-[#F7F2E9] shadow-[0_0_12px_rgba(239,68,68,0.5)]'
+                ? 'bg-[#A8321C] text-[#F7F2E9]'
                 : 'bg-[#F0E7D8] hover:bg-[#F0E7D8] text-[#241F1A]'
             }`}
           >

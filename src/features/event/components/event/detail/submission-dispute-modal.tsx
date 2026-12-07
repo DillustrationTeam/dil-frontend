@@ -185,7 +185,7 @@ export function SubmissionDisputeModal({
             <h4 className="truncate text-sm font-bold text-[#241F1A]">{submission.title}</h4>
             <p className="truncate text-xs text-[#6E6459]">
               {isVie ? 'Tác giả:' : 'Artist:'}{' '}
-              <span className="text-[#D6D9FF]">@{submission.submitterName || (isVie ? 'Họa sĩ' : 'Artist')}</span>
+              <span className="font-medium text-[#B24A26]">@{submission.submitterName || (isVie ? 'Họa sĩ' : 'Artist')}</span>
             </p>
           </div>
         </div>

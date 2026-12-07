@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { addonService, addonAllows, addonStage, addonMoney, type CreatorAddon } from '@/services/addon.service';
 
