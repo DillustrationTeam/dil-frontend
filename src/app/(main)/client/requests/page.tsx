@@ -410,7 +410,7 @@ export default function ClientSentRequestsPage() {
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleWithdraw(item.id)}
-                          className="rounded-lg bg-[#A8321C]/10 px-3 py-1.5 text-xs font-bold text-[#FFFCF6] disabled:opacity-50"
+                          className="rounded-lg bg-[#A8321C] px-3 py-1.5 text-xs font-bold text-[#FFFCF6] hover:brightness-110 disabled:opacity-50"
                         >
                           {isBusy ? (isEng ? 'Withdrawing…' : 'Đang hủy…') : isEng ? 'Confirm' : 'Xác nhận hủy'}
                         </button>

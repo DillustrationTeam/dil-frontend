@@ -179,7 +179,7 @@ export function UserSanctionModal({
                 onClick={() => handleActionTypeChange('Warn')}
                 className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                   actionType === 'Warn'
-                    ? 'bg-[#8A6A1F]/12 text-[#F7F2E9] shadow-md'
+                    ? 'bg-[#8A6A1F]/12 text-[#241F1A] shadow-md'
                     : 'text-[#6E6459] hover:text-[#241F1A]'
                 }`}
               >
@@ -218,7 +218,7 @@ export function UserSanctionModal({
                 }
                 className={`py-2 text-xs font-bold rounded-lg transition-all ${
                   actionType === 'Unban'
-                    ? 'bg-[#2F6B63]/12 text-[#F7F2E9] shadow-md'
+                    ? 'bg-[#2F6B63]/12 text-[#241F1A] shadow-md'
                     : 'text-[#6E6459] hover:text-[#241F1A]'
                 } ${!user.isLockedOut ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'}`}
               >
@@ -349,9 +349,9 @@ export function UserSanctionModal({
               disabled={isSubmitting || !reason.trim()}
               className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-lg cursor-pointer flex items-center gap-2 ${
                 actionType === 'Unban'
-                  ? 'bg-[#2F6B63]/12 hover:bg-[#2F6B63]/10 text-[#F7F2E9]'
+                  ? 'bg-[#2F6B63]/12 hover:bg-[#2F6B63]/10 text-[#241F1A]'
                   : actionType === 'Warn'
-                  ? 'bg-[#8A6A1F]/12 hover:bg-[#8A6A1F]/10 text-[#F7F2E9]'
+                  ? 'bg-[#8A6A1F]/12 hover:bg-[#8A6A1F]/10 text-[#241F1A]'
                   : 'bg-[#A8321C]/12 hover:bg-[#A8321C]/10 text-[#241F1A] shadow-[#A8321C]'
               } disabled:opacity-50 disabled:cursor-not-allowed`}
             >

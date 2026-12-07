@@ -762,7 +762,7 @@ export function CategoryManagementConsole() {
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2F6B63]/10 hover:bg-[#2F6B63]/10 px-4 py-2 text-xs font-bold text-[#FFFCF6] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2F6B63] hover:brightness-110 px-4 py-2 text-xs font-bold text-[#FFFCF6] disabled:opacity-50 cursor-pointer"
               >
                 <ArrowUpCircle className="w-3.5 h-3.5" />
                 <span>{busy ? (isVie ? 'Đang xử lý...' : 'Processing...') : (isVie ? 'Xác nhận thăng hạng' : 'Confirm Promote')}</span>

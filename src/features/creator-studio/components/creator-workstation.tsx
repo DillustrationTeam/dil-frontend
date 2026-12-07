@@ -510,7 +510,7 @@ function Artworks() {
         <div className="w-full max-w-sm rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5">
           <h2 id="delete-artwork-title" className="font-h1 text-lg font-semibold text-[#241F1A]">Xóa tác phẩm?</h2>
           <p className="mt-2 text-sm leading-5 text-[#6E6459]">“{deletingArtwork.title}” sẽ bị gỡ khỏi hồ sơ tác phẩm và marketplace.</p>
-          <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={deleteBusy} onClick={() => setDeletingArtwork(null)} className="rounded-xl border border-[#221E1A]/10 px-4 py-2 text-sm text-[#241F1A]">Hủy</button><button type="button" disabled={deleteBusy} onClick={confirmDeleteArtwork} className="rounded-xl bg-[#A8321C]/10 px-4 py-2 text-sm font-semibold text-[#FFFCF6] disabled:opacity-60">{deleteBusy ? 'Đang xóa...' : 'Xóa tác phẩm'}</button></div>
+          <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={deleteBusy} onClick={() => setDeletingArtwork(null)} className="rounded-xl border border-[#221E1A]/10 px-4 py-2 text-sm text-[#241F1A]">Hủy</button><button type="button" disabled={deleteBusy} onClick={confirmDeleteArtwork} className="rounded-xl bg-[#A8321C] px-4 py-2 text-sm font-semibold text-[#FFFCF6] hover:brightness-110 disabled:opacity-60">{deleteBusy ? 'Đang xóa...' : 'Xóa tác phẩm'}</button></div>
         </div>
       </div> : null}
     </Shell>

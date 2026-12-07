@@ -555,7 +555,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
           </div>
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#B24A26] px-4 py-2 text-xs font-semibold text-[#FFFCF6] transition hover:bg-[#c2c6eb]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#B24A26] px-4 py-2 text-xs font-semibold text-[#FFFCF6] transition hover:brightness-110"
           >
             <LogIn className="h-3.5 w-3.5" />
             <span>{isVie ? 'Đăng nhập' : 'Sign In'}</span>
@@ -689,7 +689,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
             <button
               type="submit"
               disabled={!selectedFile || decoding || !isAuthenticated}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#B24A26] px-5 py-2.5 text-sm font-semibold text-[#FFFCF6] transition hover:bg-[#c2c6eb] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#B24A26] px-5 py-2.5 text-sm font-semibold text-[#FFFCF6] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {decoding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               <span>
