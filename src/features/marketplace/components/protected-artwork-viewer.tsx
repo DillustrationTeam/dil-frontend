@@ -55,6 +55,7 @@ export function ProtectedArtworkViewer({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [copyWarning, setCopyWarning] = useState<boolean>(false);
+  const [screenshotBlocked, setScreenshotBlocked] = useState<boolean>(false);
 
   // 1. Tạo phiên xem bảo mật & nhận Biên lai số từ Backend API (hoặc dùng bảo vệ cục bộ cho WIP Workroom)
   useEffect(() => {
@@ -290,6 +291,45 @@ export function ProtectedArtworkViewer({
     setTimeout(() => setCopyWarning(false), 3000);
   }, []);
 
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const lockTemporarily = (ms = 2500) => {
+      setScreenshotBlocked(true);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setScreenshotBlocked(false), ms);
+    };
+
+    const onWindowBlur = () => setScreenshotBlocked(true);
+    const onWindowFocus = () => setScreenshotBlocked(false);
+    const onVisibilityChange = () => {
+      setScreenshotBlocked(document.hidden);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      const isPrintScreen = e.key === 'PrintScreen';
+      const isSnipShortcut = (e.ctrlKey || e.metaKey) && e.shiftKey && ['s', '3', '4', '5'].includes(key);
+      const isSaveOrPrint = (e.ctrlKey || e.metaKey) && ['p', 's'].includes(key);
+      if (isPrintScreen || isSnipShortcut || isSaveOrPrint) {
+        e.preventDefault();
+        lockTemporarily(2500);
+        triggerWarning();
+      }
+    };
+
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('focus', onWindowFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('blur', onWindowBlur);
+      window.removeEventListener('focus', onWindowFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [triggerWarning]);
+
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -357,6 +397,15 @@ export function ProtectedArtworkViewer({
             <AlertTriangle className="h-4 w-4 text-[#A8321C] shrink-0" />
             <span> Tác phẩm được bảo vệ bản quyền số. Không thể tải hoặc sao chép trực tiếp. </span>
           </div>
+        </div>
+      )}
+
+      {/* Lớp phủ phản xạ chống chụp màn hình khi mất focus / chuyển tab / nhấn PrintScreen */}
+      {screenshotBlocked && effectiveUrl && !error && (
+        <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-[#241F1A]/90 text-[#F7F2E9] backdrop-blur-2xl p-4 text-center">
+          <EyeOff className="h-7 w-7 text-[#F0E7D8]" />
+          <p className="text-xs font-semibold">Đã kích hoạt lớp phủ chống chụp màn hình</p>
+          <p className="text-[11px] text-[#F0E7D8]/75">Quay lại cửa sổ trình duyệt để tiếp tục xem tác phẩm.</p>
         </div>
       )}
 
