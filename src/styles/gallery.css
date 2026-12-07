@@ -5250,13 +5250,20 @@ input[type="range"].dil-slider {
   );
 }
 html[data-theme="ink"] input[type="range"].dil-slider {
+  --slider-fill: #60A5FA !important;
   background: linear-gradient(
     to right,
-    var(--slider-fill, #60A5FA) 0%,
-    var(--slider-fill, #60A5FA) var(--slider-pct, 0%),
+    #60A5FA 0%,
+    #60A5FA var(--slider-pct, 0%),
     rgba(244, 241, 234, 0.22) var(--slider-pct, 0%),
     rgba(244, 241, 234, 0.22) 100%
   );
+}
+html[data-theme="ink"] input[type="range"].dil-slider::-webkit-slider-thumb {
+  background: #60A5FA;
+}
+html[data-theme="ink"] input[type="range"].dil-slider::-moz-range-thumb {
+  background: #60A5FA;
 }
 input[type="range"].dil-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
