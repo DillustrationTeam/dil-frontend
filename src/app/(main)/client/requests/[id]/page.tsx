@@ -346,7 +346,7 @@ export default function ClientRequestPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="rounded-xl bg-[#A8321C]/10 px-4 py-2 text-xs font-bold text-[#FFFCF6] disabled:opacity-50"
+                    className="rounded-xl bg-[#A8321C] hover:bg-[#8E2816] px-4 py-2 text-xs font-bold text-[#FFFCF6] transition-colors disabled:opacity-50"
                   >
                     {busy
                       ? isEng

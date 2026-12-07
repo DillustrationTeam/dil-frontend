@@ -948,7 +948,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('score')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'score'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
@@ -958,7 +958,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('progress')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'progress'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
@@ -968,7 +968,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('scores')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'scores'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
@@ -978,7 +978,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('arbitration')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'arbitration'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
@@ -988,7 +988,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('approve')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'approve'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
