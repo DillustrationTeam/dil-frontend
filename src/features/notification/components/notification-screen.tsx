@@ -82,6 +82,8 @@ function getIcon(type: string) {
     case 'InvitationCanceled':
         case 'InvitationExpired':
       return <Award size={18} className="text-outline" />;
+    case 'JuryJudgingPhaseStarted':
+      return <Gavel size={18} className="text-[#B24A26]" />;
     case 'ArtTradeProposed':
       return <ArrowLeftRight size={18} className="text-[#8A6A1F]" />;
     case 'ArtTradeAccepted':
@@ -125,6 +127,7 @@ function getRefLink({ refType, refId, notificationType, notificationTitle, body 
   if (key === 'arttrade' && refId) return { url: `/art-trades/${refId}`, label: isEng ? 'View art trade' : 'Xem chi tiết trao đổi' };
   if (key === 'tradedispute' && refId) return { url: `/art-trades/${refId}`, label: isEng ? 'View art trade' : 'Xem chi tiết trao đổi' };
   if (key === 'event' && refId) return { url: `/events/${refId}`, label: isEng ? 'View event' : 'Xem sự kiện' };
+  if (key === 'eventjury' && refId) return { url: `/creator/events/${refId}/jury`, label: isEng ? 'Go to scoring' : 'Vào chấm điểm' };
   return null;
 }
 
