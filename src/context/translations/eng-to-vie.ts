@@ -681,6 +681,7 @@ export const engToVieMap: Record<string, string> = {
   'Moderator': 'Kiểm duyệt viên',
   'Administrator': 'Quản trị viên',
   'All Statuses': 'Tất cả trạng thái',
+  'Waiting to Open': 'Chờ mở nộp bài',
   'Active Accounts': 'Tài khoản hoạt động',
   'Suspended / Locked': 'Tài khoản bị khóa',
   'Refresh Users': 'Làm mới danh sách',
