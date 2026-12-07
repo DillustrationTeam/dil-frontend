@@ -536,7 +536,7 @@ export default function ApprovalRevisionModal({
                       onClose();
                       onOpenSubmitModal?.();
                     }}
-                    className="w-full rounded-xl bg-[#B24A26] px-4 py-3 font-semibold text-[#F7F2E9] hover:bg-[#F0E7D8] transition"
+                    className="w-full rounded-xl bg-[#B24A26] px-4 py-3 font-semibold text-[#F7F2E9] hover:brightness-110 transition"
                   > Nộp bản chỉnh sửa mới </button>
                 ) : null}
               </div>
@@ -554,7 +554,7 @@ export default function ApprovalRevisionModal({
                   <button
                     onClick={handleApprove}
                     disabled={isSubmitting}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#2F6B63]/12 text-[#F7F2E9] shadow-lg shadow-[#2F6B63] hover:bg-[#2F6B63]/10 transition-colors disabled:opacity-50"
+                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#2F6B63] text-[#F7F2E9] shadow-lg shadow-[#2F6B63]/30 hover:brightness-110 transition-colors disabled:opacity-50"
                   >
                     {isSubmitting ? 'Approving...' : 'Approve & Release Funds'}
                   </button>
@@ -570,7 +570,7 @@ export default function ApprovalRevisionModal({
                   <button
                     onClick={() => setMode('revise')}
                     disabled={revisionsLeft <= 0}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 hover:bg-[#8A6A1F]/20 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F] text-[#F7F2E9] border border-[#8A6A1F] hover:brightness-110 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     {revisionsLeft > 0 ? 'Mở Redline Canvas & Góp ý' : 'Đã hết lượt sửa miễn phí'}
                   </button>
@@ -616,7 +616,7 @@ export default function ApprovalRevisionModal({
                   <button
                     onClick={handleRequestRevision}
                     disabled={isSubmitting || !feedback.trim()}
-                    className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F]/12 text-[#F7F2E9] shadow-lg shadow-[#8A6A1F] hover:bg-[#8A6A1F]/10 transition-colors disabled:opacity-50"
+                    className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F] text-[#F7F2E9] shadow-lg shadow-[#8A6A1F]/30 hover:brightness-110 transition-colors disabled:opacity-50"
                   >
                     {isSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu sửa'}
                   </button>

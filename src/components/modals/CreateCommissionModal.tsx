@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import { HubConnectionBuilder } from '@microsoft/signalr';
+import { signalRLogger } from '@/lib/signalr-logger';
 import { X, AlertCircle, Sparkles, Loader2, Check, RefreshCw, Dice5, UploadCloud, Link2, Plus, FolderOpen, Maximize2 } from 'lucide-react';
 import ReferenceLightboxModal from '@/components/modals/ReferenceLightboxModal';
 import { aiService } from '@/features/ai-assistant/services/ai.service';
@@ -24,30 +25,40 @@ import { notificationHubUrl } from '@/features/notification/services/notificatio
 import { extractErrorMessage, ensureFreshAccessToken } from '@/lib/api-client';
 import { acquireBodyScrollLock } from '@/lib/body-scroll-lock';
 
-const AI_SKETCH_STAGE_LABELS: Record<string, string> = {
-  policy_check: 'Đang kiểm tra yêu cầu…',
-  writing_prompt: 'Đang lên phương án bố cục…',
-  generating: 'Đang phác thảo…',
-  done: 'Hoàn tất',
+const AI_SKETCH_STAGE_LABELS: Record<string, { vi: string; en: string }> = {
+  policy_check: { vi: 'Đang kiểm tra yêu cầu…', en: 'Checking your request…' },
+  writing_prompt: { vi: 'Đang lên phương án bố cục…', en: 'Planning layout options…' },
+  generating: { vi: 'Đang phác thảo…', en: 'Sketching…' },
+  done: { vi: 'Hoàn tất', en: 'Done' },
 };
-const aiSketchStageLabel = (stage: string | null) => (stage ? AI_SKETCH_STAGE_LABELS[stage] ?? 'Đang xử lý…' : 'Đang xử lý…');
+const aiSketchStageLabel = (stage: string | null, isVie: boolean) => {
+  const entry = stage ? AI_SKETCH_STAGE_LABELS[stage] : undefined;
+  if (entry) return isVie ? entry.vi : entry.en;
+  return isVie ? 'Đang xử lý…' : 'Processing…';
+};
 
-const schema = z.object({
-  title: z.string().trim().min(1, 'Nhập tên dự án.').max(200, 'Tên dự án quá dài (tối đa 200 ký tự).'),
-  description: z.string().trim().min(1, 'Vui lòng nhập mô tả chi tiết yêu cầu đặt vẽ.'),
+const buildSchema = (isVie: boolean) => z.object({
+  title: z.string().trim()
+    .min(1, isVie ? 'Nhập tên dự án.' : 'Enter a project name.')
+    .max(200, isVie ? 'Tên dự án quá dài (tối đa 200 ký tự).' : 'Project name is too long (max 200 characters).'),
+  description: z.string().trim().min(1, isVie ? 'Vui lòng nhập mô tả chi tiết yêu cầu đặt vẽ.' : 'Please describe your commission request.'),
   deadlineAt: z.string().optional(),
-  voucherCode: z.string().trim().max(50, 'Mã giảm giá quá dài.').optional(),
+  voucherCode: z.string().trim().max(50, isVie ? 'Mã giảm giá quá dài.' : 'Voucher code is too long.').optional(),
 });
-type Form = z.infer<typeof schema>;
+type Form = z.infer<ReturnType<typeof buildSchema>>;
 
 const money = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
 const field = 'w-full px-4 py-3.5 bg-[#F0E7D8] rounded-xl border border-[#221E1A]/10 text-[#241F1A] text-xs font-semibold focus:outline-none focus:border-[#8C3718] transition-colors';
 const label = 'block text-[10px] uppercase font-bold tracking-wider text-[#6E6459]';
+// Minimum description length before the AI sketch and layout-hint buttons can run.
+const MIN_AI_BRIEF_LENGTH = 30;
 
 export default function CreateCommissionModal({ creatorId, creatorName, onClose, initialPackageId, initialTerms }: { creatorId: string; creatorName: string; onClose: () => void; initialPackageId?: string; initialTerms?: CreatorTermsDto | null }) {
   const router = useRouter();
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
+  /** Chọn chuỗi theo ngôn ngữ đang bật (VIE/ENG). */
+  const tx = (vi: string, en: string) => (isVie ? vi : en);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [packages, setPackages] = useState<RateCardPackage[]>([]);
   const [loadingPackages, setLoadingPackages] = useState(true);
@@ -67,7 +78,8 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
 
   // AI phác thảo bố cục reference (AI Reference Sketch) — docs/ai-reference/PLAN.md
   const [layoutHint, setLayoutHint] = useState('');
-  const [isFreestyle, setIsFreestyle] = useState(false);
+  // Ô "Để creator tự freestyle" đã bỏ khỏi form; đơn mới luôn gửi isFreestyle = false.
+  const isFreestyle = false;
   const [quota, setQuota] = useState<ReferenceSketchQuotaDto | null>(null);
   const [quotaError, setQuotaError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
@@ -86,6 +98,13 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
   const generationIdRef = useRef<string | null>(null);
   const lastAiEventAtRef = useRef(0);
   const aiPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Set when an AI button sends the user to the description field because it is too short.
+  const [briefNudge, setBriefNudge] = useState(false);
+  const [briefHighlight, setBriefHighlight] = useState(false);
+  const briefHighlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (briefHighlightTimerRef.current) clearTimeout(briefHighlightTimerRef.current);
+  }, []);
 
   // States & handlers cho Tệp & Liên kết tham khảo (Reference Materials / Ref)
   interface ReferenceItem {
@@ -107,7 +126,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     if (!files.length) return;
 
     if (referenceItems.length + selectedAiImageIds.length + files.length > 10) {
-      setLinkError('Chỉ được đính kèm tối đa 10 tệp/liên kết tham chiếu (kể cả ảnh AI đã chọn) cho một đơn vẽ.');
+      setLinkError(tx('Chỉ được đính kèm tối đa 10 tệp/liên kết tham chiếu (kể cả ảnh AI đã chọn) cho một đơn vẽ.', 'You can attach up to 10 reference files/links per commission (including selected AI images).'));
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -115,7 +134,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     for (const file of files) {
       const val = validateReferenceFile(file);
       if (!val.isValid) {
-        setLinkError(val.error || 'Tệp không hợp lệ.');
+        setLinkError(val.error || tx('Tệp không hợp lệ.', 'Invalid file.'));
         if (fileInputRef.current) fileInputRef.current.value = '';
         return;
       }
@@ -144,7 +163,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
         ]);
       }
     } catch (err: unknown) {
-      setLinkError(extractErrorMessage(err, 'Tải tệp đính kèm thất bại. Vui lòng thử lại.'));
+      setLinkError(extractErrorMessage(err, tx('Tải tệp đính kèm thất bại. Vui lòng thử lại.', 'Upload failed. Please try again.')));
     } finally {
       setIsUploadingFile(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -157,18 +176,18 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     if (!trimmed) return;
 
     if (referenceItems.length + selectedAiImageIds.length >= 10) {
-      setLinkError('Chỉ được đính kèm tối đa 10 tệp/liên kết tham chiếu (kể cả ảnh AI đã chọn).');
+      setLinkError(tx('Chỉ được đính kèm tối đa 10 tệp/liên kết tham chiếu (kể cả ảnh AI đã chọn).', 'You can attach up to 10 reference files/links (including selected AI images).'));
       return;
     }
 
     const val = validateReferenceLink(trimmed);
     if (!val.isValid || !val.normalizedUrl) {
-      setLinkError(val.error || 'Liên kết không hợp lệ.');
+      setLinkError(val.error || tx('Liên kết không hợp lệ.', 'Invalid link.'));
       return;
     }
 
     if (referenceItems.some((i) => i.url.toLowerCase() === val.normalizedUrl!.toLowerCase())) {
-      setLinkError('Liên kết này đã có trong danh sách đính kèm.');
+      setLinkError(tx('Liên kết này đã có trong danh sách đính kèm.', 'This link is already attached.'));
       return;
     }
 
@@ -190,7 +209,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
   };
 
   const { register, handleSubmit, setValue, getValues, watch, formState: { errors } } = useForm<Form>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(buildSchema(isVie)),
     defaultValues: { title: '', description: '', deadlineAt: '', voucherCode: '' },
   });
   const selectedPackage = packages.find(item => item.id === selectedPackageId);
@@ -212,16 +231,16 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
   const refreshAiQuota = () => {
     aiReferenceSketchService.getQuota(creatorId)
       .then((data) => { setQuota(data); setQuotaError(null); })
-      .catch((cause) => setQuotaError(cause instanceof Error ? cause.message : 'Không tải được lượt AI phác thảo bố cục.'));
+      .catch((cause) => setQuotaError(cause instanceof Error ? cause.message : tx('Không tải được lượt AI phác thảo bố cục.', 'Could not load your AI sketch quota.')));
   };
 
   useEffect(() => {
-    addonService.creator(creatorId).then(items => { setAddons(items); setAddonIds([]); }).catch(() => setError('Không tải được phụ phí của họa sĩ.'));
+    addonService.creator(creatorId).then(items => { setAddons(items); setAddonIds([]); }).catch(() => setError(tx('Không tải được phụ phí của họa sĩ.', 'Could not load the creator\'s add-ons.')));
     creatorRateCardService.get(creatorId).then(setPackages)
-      .catch(() => setError('Không tải được bảng giá họa sĩ.'))
+      .catch(() => setError(tx('Không tải được bảng giá họa sĩ.', 'Could not load the creator\'s rate card.')))
       .finally(() => setLoadingPackages(false));
-    creatorProfileService.getTerms(creatorId).then((data) => { setTerms(data); setError((prev) => prev.includes('điều khoản') ? '' : prev); })
-      .catch((cause) => setError(extractErrorMessage(cause, 'Không tải được điều khoản của họa sĩ.')));
+    creatorProfileService.getTerms(creatorId).then((data) => { setTerms(data); setError((prev) => prev.includes('điều khoản') || prev.includes('Terms') ? '' : prev); })
+      .catch((cause) => setError(extractErrorMessage(cause, tx('Không tải được điều khoản của họa sĩ.', 'Could not load the creator\'s Terms of Service.'))));
     refreshAiQuota();
   }, [creatorId]);
 
@@ -253,7 +272,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
       setGenBlockReason({ vi: blockReasonVi || '', en: blockReasonEn || '' });
       stopAiPolling();
     } else if (status === 'Failed') {
-      setGenError(error || 'Không sinh được ảnh phác thảo. Vui lòng thử lại.');
+      setGenError(error || tx('Không sinh được ảnh phác thảo. Vui lòng thử lại.', 'Could not generate the sketch. Please try again.'));
       stopAiPolling();
     } else if (status === 'Succeeded') {
       if (images) setAiImages((prev) => mergeAiImages(prev, images));
@@ -282,7 +301,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     const connection = new HubConnectionBuilder()
       .withUrl(hubUrl, { accessTokenFactory: () => ensureFreshAccessToken() })
       .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
+      .configureLogging(signalRLogger)
       .build();
 
     connection.on('AiReferenceSketchProgress', (evt: ReferenceSketchProgressEvent) => {
@@ -324,33 +343,58 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
   const briefLength = briefValue.trim().length;
   const quotaRemaining = quota ? Math.max(quota.limit - quota.used, 0) : 0;
   const aiGenerationInFlight = genStatus === 'Pending' || genStatus === 'Running';
-  const aiDisabledReason: string | null = isFreestyle
+  const briefCharsMissing = Math.max(MIN_AI_BRIEF_LENGTH - briefLength, 0);
+  const briefTooShort = briefCharsMissing > 0;
+  // Reasons that really block the AI button. A brief that is too short is not one of them:
+  // the button stays clickable and takes the user to the description field instead.
+  const aiBlockingReason: string | null = isFreestyle
     ? null
     : aiGenerationInFlight
-      ? 'Đang sinh ảnh, vui lòng đợi hoàn tất.'
+      ? tx('Đang sinh ảnh, vui lòng đợi hoàn tất.', 'Generating images, please wait until it finishes.')
       : !quota
-        ? (quotaError ?? 'Đang tải thông tin lượt AI phác thảo…')
+        ? (quotaError ?? tx('Đang tải thông tin lượt AI phác thảo…', 'Loading your AI sketch quota…'))
         : !quota.enabled
-          ? 'Họa sĩ chưa cho phép dùng AI phác thảo bố cục cho đơn này.'
-          : briefLength < 30
-            ? 'Nhập mô tả yêu cầu tối thiểu 30 ký tự để dùng AI phác thảo.'
-            : quotaRemaining <= 0
-              ? 'Đã dùng hết lượt AI phác thảo trong 24 giờ. Vui lòng thử lại sau.'
-              : null;
+          ? tx('Họa sĩ chưa cho phép dùng AI phác thảo bố cục cho đơn này.', 'This creator has not enabled AI layout sketches for commissions.')
+          : quotaRemaining <= 0
+            ? tx('Đã dùng hết lượt AI phác thảo trong 24 giờ. Vui lòng thử lại sau.', 'You have used all AI sketches for the last 24 hours. Please try again later.')
+            : null;
+  const aiNeedsLongerBrief = !isFreestyle && !aiBlockingReason && briefTooShort;
+  const aiBriefHint = isVie
+    ? `Viết thêm ${briefCharsMissing} ký tự mô tả yêu cầu để dùng AI phác thảo.`
+    : `Add ${briefCharsMissing} more characters to the description to use AI sketching.`;
+  const aiDisabledReason: string | null = aiBlockingReason ?? (aiNeedsLongerBrief ? aiBriefHint : null);
   const canUseAi = !aiDisabledReason;
 
   // Nút "🎲 Gợi ý bố cục độc đáo" — điều kiện bật giống nút ✨ nhưng KHÔNG tính lượt sinh ảnh
   // (3 lượt/24h chỉ tính cho sinh ảnh), nên không gate theo quotaRemaining/aiGenerationInFlight.
-  const hintsDisabledReason: string | null = isFreestyle
+  const hintsBlockingReason: string | null = isFreestyle
     ? null
     : !quota
-      ? (quotaError ?? 'Đang tải thông tin lượt AI phác thảo…')
+      ? (quotaError ?? tx('Đang tải thông tin lượt AI phác thảo…', 'Loading your AI sketch quota…'))
       : !quota.enabled
-        ? 'Họa sĩ chưa cho phép dùng AI phác thảo bố cục cho đơn này.'
-        : briefLength < 30
-          ? 'Nhập mô tả yêu cầu tối thiểu 30 ký tự để dùng gợi ý bố cục.'
-          : null;
+        ? tx('Họa sĩ chưa cho phép dùng AI phác thảo bố cục cho đơn này.', 'This creator has not enabled AI layout sketches for commissions.')
+        : null;
+  const hintsNeedLongerBrief = !isFreestyle && !hintsBlockingReason && briefTooShort;
+  const hintsDisabledReason: string | null =
+    hintsBlockingReason
+    ?? (hintsNeedLongerBrief ? (isVie ? `Viết thêm ${briefCharsMissing} ký tự mô tả yêu cầu để dùng gợi ý bố cục.` : `Add ${briefCharsMissing} more characters to the description to get layout hints.`) : null);
   const canUseHints = !hintsDisabledReason;
+
+  // Take the user to the description field when an AI button needs a longer brief.
+  const focusBriefField = () => {
+    const el = document.getElementById('commission-brief') as HTMLTextAreaElement | null;
+    if (!el) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.focus({ preventScroll: true });
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    setBriefNudge(true);
+    if (reduceMotion) return;
+    setBriefHighlight(true);
+    if (briefHighlightTimerRef.current) clearTimeout(briefHighlightTimerRef.current);
+    briefHighlightTimerRef.current = setTimeout(() => setBriefHighlight(false), 1500);
+  };
 
   const handleSuggestLayoutHints = async () => {
     if (!canUseHints || hintsLoading) return;
@@ -364,7 +408,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
       });
       setLayoutHints(hints);
     } catch (err) {
-      setHintsError(err instanceof Error ? err.message : 'Không tạo được gợi ý bố cục.');
+      setHintsError(err instanceof Error ? err.message : tx('Không tạo được gợi ý bố cục.', 'Could not generate layout hints.'));
     } finally {
       setHintsLoading(false);
     }
@@ -389,18 +433,9 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
       setGenPercent(0);
       startAiPolling(newId);
     } catch (cause) {
-      setGenError(cause instanceof Error ? cause.message : 'Không khởi tạo được lượt sinh ảnh phác thảo.');
+      setGenError(cause instanceof Error ? cause.message : tx('Không khởi tạo được lượt sinh ảnh phác thảo.', 'Could not start the sketch generation.'));
     } finally {
       setStarting(false);
-    }
-  };
-
-  const handleFreestyleToggle = (checked: boolean) => {
-    setIsFreestyle(checked);
-    if (checked) {
-      setSelectedAiImageIds([]);
-      setLayoutHints(null);
-      setHintsError(null);
     }
   };
 
@@ -408,7 +443,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     setSelectedAiImageIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
       if (referenceItems.length + prev.length >= 10) {
-        setLinkError('Tổng ảnh tham khảo (tải lên + AI) tối đa 10 mục.');
+        setLinkError(tx('Tổng ảnh tham khảo (tải lên + AI) tối đa 10 mục.', 'Total references (uploads + AI) are limited to 10 items.'));
         return prev;
       }
       return [...prev, id];
@@ -419,7 +454,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     const currentTitle = getValues('title');
     const currentDesc = getValues('description');
     if (!currentTitle?.trim() && !currentDesc?.trim()) {
-      setError('Vui lòng nhập ít nhất tên dự án hoặc vài từ khóa ý tưởng để AI gợi ý đề bài.');
+      setError(tx('Vui lòng nhập ít nhất tên dự án hoặc vài từ khóa ý tưởng để AI gợi ý đề bài.', 'Enter at least a project name or a few idea keywords so the AI can suggest a brief.'));
       return;
     }
     setAiBriefing(true);
@@ -437,7 +472,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
         setAiSuggestion(res.content);
       }
     } catch (cause) {
-      setError(extractErrorMessage(cause, 'Không thể gọi AI hỗ trợ đề bài lúc này.'));
+      setError(extractErrorMessage(cause, tx('Không thể gọi AI hỗ trợ đề bài lúc này.', 'The AI brief helper is unavailable right now.')));
     } finally {
       setAiBriefing(false);
     }
@@ -454,7 +489,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     setTermsError(null);
 
     if (!selectedPackage) {
-      setPackageError('Vui lòng chọn 1 gói vẽ trong bảng giá của họa sĩ.');
+      setPackageError(tx('Vui lòng chọn 1 gói vẽ trong bảng giá của họa sĩ.', 'Please choose a package from the creator\'s rate card.'));
       return;
     }
 
@@ -466,7 +501,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
         packageId: selectedPackage.id,
         addonIds: selectedAddons.map(a => a.id),
         licenseType,
-        title: values.title?.trim() || `Đặt vẽ gói ${selectedPackage.name}`,
+        title: values.title?.trim() || (isVie ? `Đặt vẽ gói ${selectedPackage.name}` : `Commission: ${selectedPackage.name}`),
         description: values.description,
         voucherCode: values.voucherCode || undefined,
         deadlineAt: values.deadlineAt ? new Date(values.deadlineAt).toISOString() : undefined,
@@ -478,7 +513,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
       onClose();
       router.push(`/client/requests/${created.id}`);
     } catch (cause) {
-      setError(extractErrorMessage(cause, 'Không tạo được đơn đặt vẽ. Vui lòng kiểm tra lại thông tin.'));
+      setError(extractErrorMessage(cause, tx('Không tạo được đơn đặt vẽ. Vui lòng kiểm tra lại thông tin.', 'Could not create the commission. Please check your details.')));
     }
     finally { setBusy(false); }
   };
@@ -528,7 +563,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
               ) : error ? (
                 <div role="alert" className="rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 px-4 py-3 text-xs text-[#A8321C] flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /><span>{error}</span></span>
-                  <button type="button" onClick={() => void creatorProfileService.getTerms(creatorId).then((data) => { setTerms(data); setError(""); }).catch((cause) => setError(extractErrorMessage(cause, "Không tải được điều khoản của họa sĩ.")))} className="shrink-0 rounded-lg border border-[#A8321C]/40 bg-[#FFFCF6] px-2.5 py-1 font-semibold text-[#241F1A] hover:bg-[#F0E7D8]">Thử tải lại</button>
+                  <button type="button" onClick={() => void creatorProfileService.getTerms(creatorId).then((data) => { setTerms(data); setError(""); }).catch((cause) => setError(extractErrorMessage(cause, tx('Không tải được điều khoản của họa sĩ.', 'Could not load the creator\'s Terms of Service.'))))} className="shrink-0 rounded-lg border border-[#A8321C]/40 bg-[#FFFCF6] px-2.5 py-1 font-semibold text-[#241F1A] hover:bg-[#F0E7D8]">{tx('Thử tải lại', 'Retry')}</button>
                 </div>
               ) : (
                 <p className="py-8 text-center text-xs text-[#746A5F]">{isVie ? 'Đang tải điều khoản dịch vụ của họa sĩ…' : "Loading the creator's Terms of Service…"}</p>
@@ -593,7 +628,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                 disabled={aiBriefing}
                 onClick={() => handleAiBriefHelper(false)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-brand-periwinkle/30 bg-brand-periwinkle/10 hover:bg-brand-periwinkle/20 text-brand-periwinkle px-3 py-1 text-[11px] font-bold transition-all hover:border-brand-periwinkle/60 shadow-sm shadow-brand-periwinkle/5 active:scale-95 disabled:opacity-50 cursor-pointer"
-                title="Gợi ý đề bài chuẩn họa sĩ từ ý tưởng thô"
+                title={tx('Gợi ý đề bài chuẩn họa sĩ từ ý tưởng thô', 'Turn a rough idea into an artist-ready brief')}
               >
                 {aiBriefing && !isRandomIdea ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-periwinkle" />
@@ -603,7 +638,36 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                 <span>AI Brief Helper</span>
               </button>
             </div>
-            <textarea id="commission-brief" rows={4} className={`${field} ${errors.description ? 'border-[#A8321C]/40' : ''}`} placeholder="Mô tả chi tiết phong cách, màu sắc, kích thước và yêu cầu nhân vật…" {...register('description')} />
+            <div className="relative">
+              <textarea
+                id="commission-brief"
+                rows={4}
+                aria-describedby={briefNudge && briefTooShort ? 'commission-brief-bubble' : undefined}
+                className={`${field.replace('transition-colors', 'transition-[border-color,box-shadow] duration-300')} ${errors.description ? 'border-[#A8321C]/40' : ''} ${briefHighlight ? 'border-brand-periwinkle ring-2 ring-brand-periwinkle/40' : ''}`}
+                placeholder={tx('Mô tả chi tiết phong cách, màu sắc, kích thước và yêu cầu nhân vật…', 'Describe the style, colors, size and character requirements in detail…')}
+                {...register('description', { onChange: () => setBriefNudge(false), onBlur: () => setBriefNudge(false) })}
+              />
+              {/* Bong bóng kiểu "Please fill in this field" của trình duyệt, nhưng theo style của app.
+                  Hiện khi bấm nút AI lúc mô tả chưa đủ dài; gõ phím hoặc rời ô là ẩn. */}
+              {briefNudge && briefTooShort && (
+                <div
+                  id="commission-brief-bubble"
+                  role="status"
+                  aria-live="polite"
+                  className="pointer-events-none absolute left-3 top-full z-20 mt-2 animate-fadeIn"
+                >
+                  <span aria-hidden className="absolute -top-1.5 left-4 h-3 w-3 rotate-45 border-l border-t border-[#221E1A]/12 bg-[#FFFCF6]" />
+                  <div className="relative flex items-center gap-2 rounded-xl border border-[#221E1A]/12 bg-[#FFFCF6] px-3 py-2 shadow-[0_12px_28px_-12px_rgba(34,30,26,0.45)]">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#B8741A] text-[11px] font-black text-[#FFFCF6]">!</span>
+                    <span className="whitespace-nowrap text-xs font-medium text-[#241F1A]">
+                      {isVie
+                        ? `Viết thêm ${briefCharsMissing} ký tự mô tả để dùng AI phác thảo`
+                        : `Add ${briefCharsMissing} more characters to use AI sketching`}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
             {errors.description && <p role="alert" className="mt-1 flex items-center gap-1.5 text-xs text-[#A8321C]"><AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.description.message}</p>}
 
             {aiSuggestion && (
@@ -613,16 +677,16 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                     <div className="w-6 h-6 rounded-lg bg-brand-periwinkle/15 border border-brand-periwinkle/30 flex items-center justify-center">
                       <Sparkles className="w-3.5 h-3.5 text-brand-periwinkle" />
                     </div>
-                    <span className="text-xs font-bold text-[#241F1A] tracking-wide"> Gợi ý đề bài từ AI </span>
+                    <span className="text-xs font-bold text-[#241F1A] tracking-wide">{tx('Gợi ý đề bài từ AI', 'AI brief suggestion')}</span>
                     {isRandomIdea && (
-                      <span className="rounded-full bg-brand-periwinkle/15 px-2 py-0.5 text-[10px] font-medium text-brand-periwinkle border border-brand-periwinkle/25"> Ý tưởng ngẫu nhiên </span>
+                      <span className="rounded-full bg-brand-periwinkle/15 px-2 py-0.5 text-[10px] font-medium text-brand-periwinkle border border-brand-periwinkle/25">{tx('Ý tưởng ngẫu nhiên', 'Random idea')}</span>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => setAiSuggestion(null)}
                     className="w-6 h-6 rounded-full bg-[#FFFCF6] hover:bg-[#F0E7D8] text-[#6E6459] hover:text-[#241F1A] flex items-center justify-center text-xs transition-colors"
-                    title="Đóng xem trước"
+                    title={tx('Đóng xem trước', 'Close preview')}
                   >
                     ✕
                   </button>
@@ -643,7 +707,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                     className="inline-flex items-center gap-1.5 rounded-xl bg-brand-periwinkle hover:brightness-110 px-3.5 py-1.5 text-xs font-bold text-[#FFFCF6] shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Áp dụng gợi ý này</span>
+                    <span>{tx('Áp dụng gợi ý này', 'Apply this suggestion')}</span>
                   </button>
 
                   <button
@@ -657,7 +721,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                     ) : (
                       <RefreshCw className="w-3.5 h-3.5" />
                     )}
-                    <span>Tạo lại</span>
+                    <span>{tx('Tạo lại', 'Regenerate')}</span>
                   </button>
 
                   <button
@@ -671,10 +735,165 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                     ) : (
                       <Dice5 className="w-3.5 h-3.5 text-brand-periwinkle" />
                     )}
-                    <span>Gợi ý ngẫu nhiên</span>
+                    <span>{tx('Gợi ý ngẫu nhiên', 'Random suggestion')}</span>
                   </button>
                 </div>
               </div>
+            )}
+          </div>
+
+          {/* AI PHÁC THẢO BỐ CỤC REFERENCE (AI REFERENCE SKETCH) */}
+          <div className="space-y-3 rounded-2xl border border-brand-periwinkle/25 bg-[#FFFCF6] p-4">
+            {!isFreestyle && (
+              <>
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+                    <label className={label} htmlFor="commission-layout-hint">{tx('GỢI Ý BỐ CỤC', 'LAYOUT HINT')}</label>
+                    <button
+                      type="button"
+                      disabled={!!hintsBlockingReason || hintsLoading}
+                      onClick={() => (hintsNeedLongerBrief ? focusBriefField() : void handleSuggestLayoutHints())}
+                      title={hintsDisabledReason ?? tx('Sinh 3 gợi ý bố cục độc đáo bằng AI', 'Generate 3 unique layout hints with AI')}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-periwinkle/30 bg-brand-periwinkle/10 hover:bg-brand-periwinkle/20 px-2 py-1 text-[11px] font-semibold text-brand-periwinkle transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      {hintsLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <span>🎲</span>}
+                      <span>{tx('Gợi ý bố cục độc đáo', 'Unique layout ideas')}</span>
+                    </button>
+                  </div>
+                  <textarea
+                    id="commission-layout-hint"
+                    rows={2}
+                    maxLength={300}
+                    value={layoutHint}
+                    onChange={(e) => setLayoutHint(e.target.value)}
+                    placeholder={tx('VD: nhân vật đứng nghiêng 3/4, cận mặt, phông nền đơn giản…', 'e.g. character in 3/4 view, close-up, simple background…')}
+                    className={field}
+                  />
+
+                  {hintsError && (
+                    <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs text-[#A8321C]"><AlertCircle className="w-3.5 h-3.5 shrink-0" /> {hintsError}</p>
+                  )}
+
+                  {layoutHints && layoutHints.length > 0 && (
+                    <div className="mt-2 space-y-2">
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {layoutHints.map((hint, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setLayoutHint(hint.textVi.slice(0, 300))}
+                            title={tx('Dùng gợi ý này cho ô Gợi ý bố cục', 'Use this hint for the layout hint field')}
+                            className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/40 hover:border-brand-periwinkle/40 hover:bg-brand-periwinkle/10 p-2.5 text-left transition-all active:scale-95 cursor-pointer"
+                          >
+                            <span className="block text-[10px] font-bold uppercase tracking-wide text-brand-periwinkle">{hint.technique}</span>
+                            <span className="mt-1 block text-[11px] leading-relaxed text-[#241F1A]">{hint.textVi}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canUseHints || hintsLoading}
+                        onClick={() => void handleSuggestLayoutHints()}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] hover:bg-[#F0E7D8] hover:border-[#221E1A]/20 px-3 py-1.5 text-xs font-semibold text-[#6E6459] hover:text-[#241F1A] transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                      >
+                        {hintsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                        <span>{tx('Gợi ý khác', 'More ideas')}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={!!aiBlockingReason || starting}
+                    onClick={() => (aiNeedsLongerBrief ? focusBriefField() : void handleStartAiGeneration())}
+                    title={aiDisabledReason ?? tx('Sinh 2 phương án phác thảo bố cục bằng AI', 'Generate 2 layout sketch options with AI')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-periwinkle hover:brightness-110 px-4 py-2.5 text-xs font-bold text-[#FFFCF6] shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {starting || aiGenerationInFlight ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>✨</span>}
+                    <span>{tx('AI phác thảo bố cục', 'AI layout sketch')}</span>
+                  </button>
+                  <span className="text-[11px] font-semibold text-[#6E6459]">
+                    {quota
+                      ? (isVie ? `Còn ${quotaRemaining}/${quota.limit} lượt` : `${quotaRemaining}/${quota.limit} left`)
+                      : tx('Đang tải lượt…', 'Loading quota…')}
+                  </span>
+                  {aiBlockingReason && <span className="text-[11px] text-[#A8321C]">{aiBlockingReason}</span>}
+                </div>
+
+                {aiGenerationInFlight && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {[0, 1].map((idx) => (
+                      <div key={idx} className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/40 p-3">
+                        <div className="h-24 animate-pulse rounded-lg bg-[#221E1A]/10" />
+                        <p className="mt-2 text-[11px] font-semibold text-[#6E6459]">{aiSketchStageLabel(genStage, isVie)}</p>
+                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#221E1A]/10">
+                          <div className="h-full bg-brand-periwinkle transition-all" style={{ width: `${genPercent}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {genStatus === 'Blocked' && genBlockReason && (
+                  <p role="alert" className="flex items-center gap-1.5 rounded-xl border border-[#A8321C]/30 bg-[#A8321C]/10 px-3 py-2 text-xs text-[#A8321C]">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {genBlockReason.vi || genBlockReason.en}
+                  </p>
+                )}
+
+                {genStatus === 'Failed' && genError && (
+                  <p role="alert" className="flex items-center gap-1.5 rounded-xl border border-[#A8321C]/30 bg-[#A8321C]/10 px-3 py-2 text-xs text-[#A8321C]">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {genError}
+                  </p>
+                )}
+
+                {aiImages.length > 0 && (
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className={label}>{tx('ẢNH AI ĐÃ SINH — CHỌN ĐỂ DÙNG LÀM REFERENCE', 'GENERATED AI IMAGES — PICK TO USE AS REFERENCE')}</label>
+                      <span className="shrink-0 text-[10px] font-mono font-bold text-[#746A5F]">{selectedAiImageIds.length} {tx('đã chọn', 'selected')}</span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                      {aiImages.map((img) => {
+                        const selected = selectedAiImageIds.includes(img.id);
+                        return (
+                          <div key={img.id} className="relative">
+                            <button
+                              type="button"
+                              onClick={() => toggleAiImage(img.id)}
+                              aria-pressed={selected}
+                              className={`group relative w-full overflow-hidden rounded-xl border p-1 text-left transition cursor-pointer ${selected ? 'border-brand-periwinkle ring-2 ring-brand-periwinkle/40' : 'border-[#221E1A]/10 hover:border-[#221E1A]/25'}`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={img.url}
+                                alt={isVie ? img.labelVi : img.labelEn}
+                                draggable={false}
+                                onContextMenu={(e) => e.preventDefault()}
+                                className="h-24 w-full rounded-lg object-cover"
+                              />
+                              <span className={`absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border ${selected ? 'border-brand-periwinkle bg-brand-periwinkle text-[#FFFCF6]' : 'border-[#221E1A]/20 bg-[#FFFCF6]/90 text-transparent'}`}>
+                                <Check className="h-3 w-3" />
+                              </span>
+                              <p className="mt-1 truncate px-1 text-[10px] font-semibold text-[#241F1A]">{isVie ? img.labelVi : img.labelEn}</p>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setAiPreview({ url: img.url, label: isVie ? img.labelVi : img.labelEn })}
+                              aria-label={isVie ? `Xem ảnh lớn: ${img.labelVi}` : `View full size: ${img.labelEn}`}
+                              title={tx('Xem ảnh lớn', 'View full size')}
+                              className="absolute left-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full border border-[#221E1A]/15 bg-[#FFFCF6]/90 text-[#241F1A] shadow-sm transition hover:bg-[#FFFCF6]"
+                            >
+                              <Maximize2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -712,7 +931,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                   ) : (
                     <UploadCloud className="h-4 w-4 text-[#B24A26]" />
                   )}
-                  <span>{isUploadingFile ? 'Đang tải tệp lên…' : 'Tải ảnh mẫu (PNG, JPG, PDF ≤ 10MB)'}</span>
+                  <span>{isUploadingFile ? tx('Đang tải tệp lên…', 'Uploading…') : tx('Tải ảnh mẫu (PNG, JPG, PDF ≤ 10MB)', 'Upload samples (PNG, JPG, PDF ≤ 10MB)')}</span>
                 </button>
               </div>
 
@@ -732,7 +951,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                         handleAddLink();
                       }
                     }}
-                    placeholder="Dán liên kết Drive, Pinterest, Imgur…"
+                    placeholder={tx('Dán liên kết Drive, Pinterest, Imgur…', 'Paste a Drive, Pinterest or Imgur link…')}
                     className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] px-3.5 py-3 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-[#8C3718] focus:outline-none"
                   />
                 </div>
@@ -740,7 +959,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                   type="button"
                   disabled={busy || !linkInput.trim() || referenceItems.length + selectedAiImageIds.length >= 10}
                   onClick={handleAddLink}
-                  title="Thêm liên kết"
+                  title={tx('Thêm liên kết', 'Add link')}
                   className="shrink-0 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 py-3 text-xs font-bold text-[#241F1A] transition hover:bg-[#F0E7D8] disabled:opacity-40"
                 >
                   <Plus className="h-4 w-4" />
@@ -777,14 +996,14 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                       <p className="truncate text-[11px] font-semibold text-[#241F1A]">{item.name}</p>
                       <p className="text-[10px] text-[#746A5F]">
                         {item.isUploading
-                          ? 'Đang tải lên…'
+                          ? tx('Đang tải lên…', 'Uploading…')
                           : item.size
                             ? `${(item.size / (1024 * 1024)).toFixed(1)} MB`
                             : item.type === 'drive'
                               ? 'Google Drive'
                               : item.type === 'pinterest'
                                 ? 'Pinterest'
-                                : 'Liên kết web'}
+                                : tx('Liên kết web', 'Web link')}
                       </p>
                     </div>
 
@@ -792,7 +1011,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                       type="button"
                       onClick={() => handleRemoveItem(item.id)}
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#746A5F] transition hover:bg-[#A8321C]/20 hover:text-[#A8321C]"
-                      title="Xóa tệp tham khảo này"
+                      title={tx('Xóa tệp tham khảo này', 'Remove this reference')}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -802,186 +1021,13 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
             )}
           </div>
 
-          {/* AI PHÁC THẢO BỐ CỤC REFERENCE (AI REFERENCE SKETCH) */}
-          <div className="space-y-3 rounded-2xl border border-brand-periwinkle/25 bg-[#FFFCF6] p-4">
-            <div>
-              <label className={label}>AI PHÁC THẢO BỐ CỤC (KHÔNG BẮT BUỘC)</label>
-              <p className="mt-0.5 text-[11px] text-[#6E6459]">AI gợi ý 2 phương án dáng · góc máy · bố cục từ mô tả yêu cầu — chỉ để tham khảo, không phải ảnh hoàn chỉnh.</p>
-            </div>
-
-            <label className="flex items-start gap-2.5 rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/40 p-3 text-xs cursor-pointer">
-              <input type="checkbox" className="mt-0.5" checked={isFreestyle} onChange={(e) => handleFreestyleToggle(e.target.checked)} />
-              <span>
-                <strong className="text-[#241F1A]">Để creator tự freestyle</strong>
-                <span className="block text-[11px] text-[#6E6459]">Creator tự quyết định dáng/bố cục, không cần ảnh AI phác thảo.</span>
-              </span>
-            </label>
-
-            {!isFreestyle && (
-              <>
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <label className={label} htmlFor="commission-layout-hint">GỢI Ý BỐ CỤC (KHÔNG BẮT BUỘC, TỐI ĐA 300 KÝ TỰ)</label>
-                    <button
-                      type="button"
-                      disabled={!canUseHints || hintsLoading}
-                      onClick={() => void handleSuggestLayoutHints()}
-                      title={hintsDisabledReason ?? 'Sinh 3 gợi ý bố cục độc đáo bằng AI'}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-periwinkle/30 bg-brand-periwinkle/10 hover:bg-brand-periwinkle/20 px-2 py-1 text-[11px] font-semibold text-brand-periwinkle transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      {hintsLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <span>🎲</span>}
-                      <span>Gợi ý bố cục độc đáo</span>
-                    </button>
-                  </div>
-                  <textarea
-                    id="commission-layout-hint"
-                    rows={2}
-                    maxLength={300}
-                    value={layoutHint}
-                    onChange={(e) => setLayoutHint(e.target.value)}
-                    placeholder="VD: nhân vật đứng nghiêng 3/4, cận mặt, phông nền đơn giản…"
-                    className={field}
-                  />
-                  <p className="mt-1 text-right text-[10px] text-[#746A5F]">{layoutHint.length}/300</p>
-
-                  {hintsError && (
-                    <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs text-[#A8321C]"><AlertCircle className="w-3.5 h-3.5 shrink-0" /> {hintsError}</p>
-                  )}
-
-                  {layoutHints && layoutHints.length > 0 && (
-                    <div className="mt-2 space-y-2">
-                      <div className="grid gap-2 sm:grid-cols-3">
-                        {layoutHints.map((hint, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => setLayoutHint(hint.textVi.slice(0, 300))}
-                            title="Dùng gợi ý này cho ô Gợi ý bố cục"
-                            className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/40 hover:border-brand-periwinkle/40 hover:bg-brand-periwinkle/10 p-2.5 text-left transition-all active:scale-95 cursor-pointer"
-                          >
-                            <span className="block text-[10px] font-bold uppercase tracking-wide text-brand-periwinkle">{hint.technique}</span>
-                            <span className="mt-1 block text-[11px] leading-relaxed text-[#241F1A]">{hint.textVi}</span>
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        disabled={!canUseHints || hintsLoading}
-                        onClick={() => void handleSuggestLayoutHints()}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] hover:bg-[#F0E7D8] hover:border-[#221E1A]/20 px-3 py-1.5 text-xs font-semibold text-[#6E6459] hover:text-[#241F1A] transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
-                      >
-                        {hintsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                        <span>Gợi ý khác</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={!canUseAi || starting}
-                    onClick={() => void handleStartAiGeneration()}
-                    title={aiDisabledReason ?? 'Sinh 2 phương án phác thảo bố cục bằng AI'}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-periwinkle hover:brightness-110 px-4 py-2.5 text-xs font-bold text-[#FFFCF6] shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {starting || aiGenerationInFlight ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>✨</span>}
-                    <span>AI phác thảo bố cục</span>
-                  </button>
-                  <span className="text-[11px] font-semibold text-[#6E6459]">
-                    {quota ? `Còn ${quotaRemaining}/${quota.limit} lượt` : 'Đang tải lượt…'}
-                  </span>
-                  {aiDisabledReason && <span className="text-[11px] text-[#A8321C]">{aiDisabledReason}</span>}
-                </div>
-
-                {quota && quota.discountPercent > 0 && (
-                  <p className="text-[11px] font-semibold text-[#2F6B63]">
-                    Gắn ảnh AI phác thảo làm reference được giảm {quota.discountPercent}% giá đơn.
-                  </p>
-                )}
-
-                {aiGenerationInFlight && (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {[0, 1].map((idx) => (
-                      <div key={idx} className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/40 p-3">
-                        <div className="h-24 animate-pulse rounded-lg bg-[#221E1A]/10" />
-                        <p className="mt-2 text-[11px] font-semibold text-[#6E6459]">{aiSketchStageLabel(genStage)}</p>
-                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#221E1A]/10">
-                          <div className="h-full bg-brand-periwinkle transition-all" style={{ width: `${genPercent}%` }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {genStatus === 'Blocked' && genBlockReason && (
-                  <p role="alert" className="flex items-center gap-1.5 rounded-xl border border-[#A8321C]/30 bg-[#A8321C]/10 px-3 py-2 text-xs text-[#A8321C]">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {genBlockReason.vi || genBlockReason.en}
-                  </p>
-                )}
-
-                {genStatus === 'Failed' && genError && (
-                  <p role="alert" className="flex items-center gap-1.5 rounded-xl border border-[#A8321C]/30 bg-[#A8321C]/10 px-3 py-2 text-xs text-[#A8321C]">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" /> {genError}
-                  </p>
-                )}
-
-                {aiImages.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <label className={label}>ẢNH AI ĐÃ SINH — CHỌN ĐỂ DÙNG LÀM REFERENCE</label>
-                      <span className="shrink-0 text-[10px] font-mono font-bold text-[#746A5F]">{selectedAiImageIds.length} đã chọn</span>
-                    </div>
-                    <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                      {aiImages.map((img) => {
-                        const selected = selectedAiImageIds.includes(img.id);
-                        return (
-                          <div key={img.id} className="relative">
-                            <button
-                              type="button"
-                              onClick={() => toggleAiImage(img.id)}
-                              aria-pressed={selected}
-                              className={`group relative w-full overflow-hidden rounded-xl border p-1 text-left transition cursor-pointer ${selected ? 'border-brand-periwinkle ring-2 ring-brand-periwinkle/40' : 'border-[#221E1A]/10 hover:border-[#221E1A]/25'}`}
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={img.url}
-                                alt={img.labelVi}
-                                draggable={false}
-                                onContextMenu={(e) => e.preventDefault()}
-                                className="h-24 w-full rounded-lg object-cover"
-                              />
-                              <span className={`absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border ${selected ? 'border-brand-periwinkle bg-brand-periwinkle text-[#FFFCF6]' : 'border-[#221E1A]/20 bg-[#FFFCF6]/90 text-transparent'}`}>
-                                <Check className="h-3 w-3" />
-                              </span>
-                              <p className="mt-1 truncate px-1 text-[10px] font-semibold text-[#241F1A]">{img.labelVi}</p>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setAiPreview({ url: img.url, label: img.labelVi })}
-                              aria-label={`Xem ảnh lớn: ${img.labelVi}`}
-                              title="Xem ảnh lớn"
-                              className="absolute left-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full border border-[#221E1A]/15 bg-[#FFFCF6]/90 text-[#241F1A] shadow-sm transition hover:bg-[#FFFCF6]"
-                            >
-                              <Maximize2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
           <fieldset className="space-y-3 border-t border-[#221E1A]/10 pt-5">
-            <legend className="font-h1 text-sm font-bold text-[#241F1A]">BẢNG GIÁ DỊCH VỤ CREATOR (RATE CARD)</legend>
-            <p className="text-xs text-[#6E6459]">Chọn gói vẽ do họa sĩ cấu hình. Giá và các mốc thanh toán do họa sĩ quyết định.</p>
+            <legend className="font-h1 text-sm font-bold text-[#241F1A]">{tx('BẢNG GIÁ DỊCH VỤ CREATOR (RATE CARD)', 'CREATOR RATE CARD')}</legend>
+            <p className="text-xs text-[#6E6459]">{tx('Chọn gói vẽ do họa sĩ cấu hình. Giá và các mốc thanh toán do họa sĩ quyết định.', 'Choose a package set up by the creator. The creator sets prices and payment milestones.')}</p>
             {loadingPackages ? (
-              <p className="text-xs text-[#746A5F]">Đang tải bảng giá…</p>
+              <p className="text-xs text-[#746A5F]">{tx('Đang tải bảng giá…', 'Loading rate card…')}</p>
             ) : packages.length === 0 ? (
-              <p className="text-xs text-[#8A6A1F]">Họa sĩ chưa cấu hình bảng giá nên chưa thể nhận yêu cầu mới.</p>
+              <p className="text-xs text-[#8A6A1F]">{tx('Họa sĩ chưa cấu hình bảng giá nên chưa thể nhận yêu cầu mới.', 'This creator has no rate card yet, so they cannot take new requests.')}</p>
             ) : (
               packages.map(item => {
                 const slot = getPackageSlotInfo(item);
@@ -1002,7 +1048,13 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                             ? 'border-[#A8321C]/40 bg-[#A8321C]/10 text-[#A8321C]'
                             : 'border-[#2F6B63]/35 bg-[#2F6B63]/10 text-[#2F6B63]'
                       }`}>
-                        {slot.isLimited ? slot.label : '∞ Không giới hạn'}
+                        {!slot.isLimited
+                          ? tx('∞ Không giới hạn', '∞ Unlimited')
+                          : isVie
+                            ? slot.label
+                            : slot.isFull
+                              ? `Full (${slot.activeCount}/${slot.maxSlots})`
+                              : `${slot.remaining}/${slot.maxSlots} slots left`}
                       </span>
                       <span className="ml-auto font-bold text-[#8C3718]">{money(item.price)}</span>
                     </span>
@@ -1011,9 +1063,9 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                       <ul className="mt-2.5 space-y-1 rounded-lg border border-[#221E1A]/10 bg-[#F0E7D8]/25 p-2.5 text-[11px]">
                         {[...item.milestones].sort((a, b) => a.sequence - b.sequence).map((m) => (
                           <li key={m.sequence} className="flex items-center justify-between gap-2 text-[#746A5F]">
-                            <span><strong className="text-[#241F1A]">Mốc #{m.sequence}:</strong> {m.title}</span>
+                            <span><strong className="text-[#241F1A]">{tx('Mốc', 'Milestone')} #{m.sequence}:</strong> {m.title}</span>
                             <span className="shrink-0 text-[#746A5F]">
-                              {money(m.price)} · {m.maxRevisions ?? item.maxRevisions ?? 3} lần sửa
+                              {money(m.price)} · {m.maxRevisions ?? item.maxRevisions ?? 3} {tx('lần sửa', 'revisions')}
                             </span>
                           </li>
                         ))}
@@ -1027,20 +1079,24 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
             {packageError && <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs text-[#A8321C] font-medium"><AlertCircle className="w-3.5 h-3.5 shrink-0" /> {packageError}</p>}
 
             {selectedPackage && <div className="space-y-3 border-t border-[#221E1A]/10 pt-5">
-              <h3 className="font-h1 text-sm font-bold text-[#241F1A]">PHỤ PHÍ TÙY CHỌN</h3>
-              <p className="text-xs text-[#B24A26]">Phụ phí được ký quỹ cùng đơn hàng và thực hiện tại mốc đã ghi.</p>
-              {availableAddons.map(a => <label key={a.id} className="flex items-center gap-3 text-xs text-[#241F1A]"><input type="checkbox" checked={addonIds.includes(a.id)} disabled={busy} onChange={e => setAddonIds(ids => e.target.checked ? [...ids, a.id] : ids.filter(id => id !== a.id))} />{a.title} · {a.allowedMilestone} · +{addonMoney(a.price)} · +{a.extendDays} ngày</label>)}
+              <h3 className="font-h1 text-sm font-bold text-[#241F1A]">{tx('PHỤ PHÍ TÙY CHỌN', 'OPTIONAL ADD-ONS')}</h3>
+              <p className="text-xs text-[#B24A26]">{tx('Phụ phí được ký quỹ cùng đơn hàng và thực hiện tại mốc đã ghi.', 'Add-ons are held in escrow with the order and delivered at the listed milestone.')}</p>
+              {availableAddons.map(a => <label key={a.id} className="flex items-center gap-3 text-xs text-[#241F1A]"><input type="checkbox" checked={addonIds.includes(a.id)} disabled={busy} onChange={e => setAddonIds(ids => e.target.checked ? [...ids, a.id] : ids.filter(id => id !== a.id))} />{a.title} · {a.allowedMilestone} · +{addonMoney(a.price)} · +{a.extendDays} {tx('ngày', 'days')}</label>)}
             </div>}
             <div className="space-y-3 border-t border-[#221E1A]/10 pt-5">
-              <h3 className="font-h1 text-sm font-bold text-[#241F1A]">MỤC ĐÍCH SỬ DỤNG</h3>
+              <h3 className="font-h1 text-sm font-bold text-[#241F1A]">{tx('MỤC ĐÍCH SỬ DỤNG', 'USAGE PURPOSE')}</h3>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(['Personal', 'Commercial'] as const).map(value => (
                   <label key={value} className={`cursor-pointer rounded-xl border p-4 text-xs ${licenseType === value ? 'border-[#B24A26] bg-[#B24A26]/10' : 'border-[#221E1A]/10 bg-[#FFFCF6]'}`}>
                     <span className="flex items-center gap-2">
                       <input type="radio" name="license-type" checked={licenseType === value} onChange={() => setLicenseType(value)} />
-                      <strong className="text-[#241F1A]">{value === 'Personal' ? 'Cá nhân' : 'Thương mại'}</strong>
+                      <strong className="text-[#241F1A]">{value === 'Personal' ? tx('Cá nhân', 'Personal') : tx('Thương mại', 'Commercial')}</strong>
                     </span>
-                    <span className="mt-2 block text-[#746A5F]">{value === 'Personal' ? 'Không sử dụng để kinh doanh.' : `Áp dụng hệ số ${terms?.commercialLicenseMultiplier ?? 1.5}×.`}</span>
+                    <span className="mt-2 block text-[#746A5F]">{value === 'Personal'
+                        ? tx('Không sử dụng để kinh doanh.', 'Not used for business purposes.')
+                        : isVie
+                          ? `Áp dụng hệ số ${terms?.commercialLicenseMultiplier ?? 1.5}×.`
+                          : `A ${terms?.commercialLicenseMultiplier ?? 1.5}× multiplier applies.`}</span>
                   </label>
                 ))}
               </div>
@@ -1063,7 +1119,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                     <p className="flex justify-between text-[#746A5F]"><span>{isVie ? 'Giá gói' : 'Package price'}</span><span>{money(selectedPackage.price)}</span></p>
                     <p className="flex justify-between text-[#746A5F]"><span>{isVie ? 'Hệ số bản quyền' : 'License multiplier'}</span><span>× {multiplier}</span></p>
                     {aiDiscountApplies && (
-                      <p className="flex justify-between text-[#2F6B63]"><span>Giảm giá ảnh AI phác thảo</span><span>-{quota!.discountPercent}%</span></p>
+                      <p className="flex justify-between text-[#2F6B63]"><span>{tx('Giảm giá ảnh AI phác thảo', 'AI sketch discount')}</span><span>-{quota!.discountPercent}%</span></p>
                     )}
                     <p className="flex justify-between font-bold text-[#241F1A]"><span>{isVie ? 'Tổng dự kiến' : 'Estimated total'}</span><span>{money(estimatedTotal)}</span></p>
                     {estimatedTotal >= 2_000_000 && <p className="pt-1 text-[11px] text-[#B24A26]">{isVie ? `Đơn từ 2.000.000đ chỉ cần ký quỹ trước Mốc #1 (${money(milestoneEstimate(selectedPackage.milestones[0]))}) khi bắt đầu.` : `Orders from 2,000,000đ only require milestone #1 escrow (${money(milestoneEstimate(selectedPackage.milestones[0]))}) up front.`}</p>}
@@ -1081,13 +1137,13 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
           </fieldset>
 
 
-          {error && <div role="alert" className="rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 px-4 py-3 text-xs text-[#A8321C] flex items-center justify-between gap-2"><span className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /><span>{error}</span></span>{!terms && <button type="button" onClick={() => void creatorProfileService.getTerms(creatorId).then((data) => { setTerms(data); setError(''); }).catch((cause) => setError(extractErrorMessage(cause, 'Không tải được điều khoản của họa sĩ.')))} className="shrink-0 rounded-lg border border-[#A8321C]/40 bg-[#FFFCF6] px-2.5 py-1 font-semibold text-[#241F1A] hover:bg-[#F0E7D8]">Thử tải lại</button>}</div>}
+          {error && <div role="alert" className="rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 px-4 py-3 text-xs text-[#A8321C] flex items-center justify-between gap-2"><span className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /><span>{error}</span></span>{!terms && <button type="button" onClick={() => void creatorProfileService.getTerms(creatorId).then((data) => { setTerms(data); setError(''); }).catch((cause) => setError(extractErrorMessage(cause, tx('Không tải được điều khoản của họa sĩ.', 'Could not load the creator\'s Terms of Service.'))))} className="shrink-0 rounded-lg border border-[#A8321C]/40 bg-[#FFFCF6] px-2.5 py-1 font-semibold text-[#241F1A] hover:bg-[#F0E7D8]">{tx('Thử tải lại', 'Retry')}</button>}</div>}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#221E1A]/10 pt-5">
             <button type="button" disabled={busy} onClick={() => goToStep(1)} className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-5 py-3 text-xs font-semibold text-[#6E6459] transition hover:bg-[#F0E7D8] disabled:opacity-50">
               {isVie ? '← Quay lại đọc ToS' : '← Back to Terms of Service'}
             </button>
-            <button disabled={busy || !selectedPackage || !terms} className="rounded-xl bg-[#B24A26] px-8 py-3.5 text-xs font-extrabold text-[#FFFCF6] shadow-xl transition-all hover:bg-[#8C3718] disabled:opacity-50">
+            <button disabled={busy || !selectedPackage || !terms} className="rounded-xl bg-[#B24A26] px-8 py-3.5 text-xs font-extrabold text-[#FFFCF6] shadow-md shadow-[#B24A26]/25 transition-all hover:bg-[#8C3718] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#E4D9C8] disabled:text-[#6E6459] disabled:shadow-none disabled:active:scale-100">
               {busy ? (isVie ? "Đang gửi…" : "Sending…") : (isVie ? "Gửi yêu cầu đặt vẽ" : "Send commission request")}
             </button>
           </div>
@@ -1097,7 +1153,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
       </div>
       <ReferenceLightboxModal
         url={aiPreview?.url ?? null}
-        title={aiPreview ? `AI phác thảo · ${aiPreview.label}` : undefined}
+        title={aiPreview ? `${tx('AI phác thảo', 'AI sketch')} · ${aiPreview.label}` : undefined}
         allowDownload={false}
         elevated
         onClose={() => setAiPreview(null)}

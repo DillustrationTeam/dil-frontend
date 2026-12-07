@@ -10,8 +10,8 @@ import { marketplaceService } from '../services/marketplace.service';
 type SortKey = 'views' | 'likes';
 
 function RankBadge({ rank }: { rank: number }) {
-  if (rank === 1) return <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8A6A1F]/10 text-sm font-bold text-[#F7F2E9]">1</span>;
-  if (rank === 2) return <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E5D8C2] text-sm font-bold text-[#F7F2E9]">2</span>;
+  if (rank === 1) return <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8A6A1F]/10 text-sm font-bold text-[#241F1A]">1</span>;
+  if (rank === 2) return <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E5D8C2] text-sm font-bold text-[#241F1A]">2</span>;
   if (rank === 3) return <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#B24A26]/12 text-sm font-bold text-[#241F1A]">3</span>;
   return <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#221E1A]/10 bg-[#FFFCF6] text-sm font-medium text-[#746A5F]">{rank}</span>;
 }
