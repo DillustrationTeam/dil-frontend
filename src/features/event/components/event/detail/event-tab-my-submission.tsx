@@ -301,7 +301,7 @@ export function EventTabMySubmission({
                   <button
                     type="button"
                     onClick={onOpenSubmitModal}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-5 py-2.5 text-xs font-bold text-[#241F1A] shadow-md hover:brightness-110 active:scale-95 transition cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-5 py-2.5 text-xs font-bold text-[#FFFCF6] shadow-md hover:brightness-110 active:scale-95 transition cursor-pointer"
                   >
                     <Edit3 size={15} />
                     <span>{isVie ? 'Chỉnh sửa bài thi' : 'Edit Submission'}</span>
