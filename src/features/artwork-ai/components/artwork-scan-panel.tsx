@@ -89,7 +89,7 @@ export function ArtworkScanPanel({ artworkId, canRetry = false, compact = false,
   const isScanning = Boolean(scan && ['Queued', 'Processing', 'Retrying'].includes(scan.status));
   const rescanDisabled = busy || (!error && (!scan || scan.status === 'NotConfigured' || isScanning));
 
-  return <section className="space-y-3 rounded-2xl border border-[#221E1A]/10 p-4 text-sm text-[#746A5F]" aria-label={isVie ? 'Trạng thái kiểm tra ảnh AI' : 'AI image inspection status'}>
+  return <section className="ai-scan-panel space-y-3 rounded-2xl border border-[#221E1A]/20 p-4 text-sm text-[#746A5F]" aria-label={isVie ? 'Trạng thái kiểm tra ảnh AI' : 'AI image inspection status'}>
     <div className="flex items-center justify-between gap-2">
       <h3 className="font-h1 font-semibold text-[#241F1A]">{compact ? (isVie ? 'Kiểm tra ảnh AI' : 'AI Image Check') : (isVie ? 'Phát hiện ảnh AI · Sightengine' : 'AI Image Detection · Sightengine')}</h3>
       {canRetry && (

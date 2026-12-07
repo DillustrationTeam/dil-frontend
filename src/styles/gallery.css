@@ -5207,7 +5207,8 @@ html[data-theme="ink"] .event-create-form select:focus {
 html[data-theme="ink"] .forensic-console header,
 html[data-theme="ink"] .forensic-console section,
 html[data-theme="ink"] .forensic-console input,
-html[data-theme="ink"] .forensic-console [class*="border-[#221E1A]"] {
+html[data-theme="ink"] .forensic-console [class*="border-[#221E1A]"],
+html[data-theme="ink"] .ai-scan-panel {
   border-color: rgba(244, 241, 234, 0.24) !important;
 }
 html[data-theme="ink"] .forensic-console input:focus {
