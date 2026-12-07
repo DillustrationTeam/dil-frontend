@@ -97,6 +97,7 @@ function getRefLink({ refType, refId, notificationType, notificationTitle, body 
   if (key === 'invitation' && refId) return `/notifications?invitationId=${refId}`;
   if ((key === 'arttrade' || key === 'tradedispute') && refId) return `/art-trades/${refId}`;
   if (key === 'submissiondispute') return '/admin/events?tab=disputes';
+  if (key === 'event' && refId) return `/events/${refId}`;
   if (key === 'bugreport') return '/notifications';
   return null;
 }
