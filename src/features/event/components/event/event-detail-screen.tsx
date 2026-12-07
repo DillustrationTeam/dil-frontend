@@ -17,6 +17,10 @@ import { getEventStatusLabel, normalizeEventStatus } from '../../types/event.typ
 import { EventSubmissionModal } from './event-submission-modal';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
+import {
+  useNotificationHub,
+  type EventSubmissionChangedEvent,
+} from '@/features/notification/hooks/use-notification-hub';
 
 import { EventDetailHero } from './detail/event-detail-hero';
 import { EventDetailTabNav, TabType } from './detail/event-detail-tab-nav';
@@ -192,6 +196,23 @@ export function EventDetailScreen({ id, userId, isAdmin }: EventDetailScreenProp
       setVotingId(null);
     }
   };
+
+  const handleRealtimeNotification = useCallback(() => {}, []);
+
+  const handleRealtimeSubmissionChanged = useCallback(
+    (evt: EventSubmissionChangedEvent) => {
+      if (evt.eventId !== id) return;
+      void eventSubmissionService
+        .getSubmissions(id)
+        .then((res) => {
+          setSubmissions(res.items ?? []);
+        })
+        .catch(() => {});
+    },
+    [id]
+  );
+
+  useNotificationHub(handleRealtimeNotification, undefined, handleRealtimeSubmissionChanged);
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined') {
