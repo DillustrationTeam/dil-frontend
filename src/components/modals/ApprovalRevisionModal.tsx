@@ -370,7 +370,7 @@ export default function ApprovalRevisionModal({
               className="relative w-full h-full flex items-center justify-center rounded-xl overflow-hidden shadow-2xl transition-transform duration-150"
             >
               {wipPreviewUrl ? (
-                <div className="w-full h-full pointer-events-none">
+                <div className="relative z-0 isolate w-full h-full pointer-events-none">
                   <ProtectedArtworkViewer
                     artworkId={milestoneId || commissionId}
                     fallbackImageUrl={wipPreviewUrl}
@@ -390,7 +390,7 @@ export default function ApprovalRevisionModal({
                 <img
                   src={revisionFeedbackImageUrl}
                   alt="Client Redline Layer"
-                  className="absolute inset-0 w-full h-full object-contain pointer-events-none z-10"
+                  className="absolute inset-0 w-full h-full object-contain pointer-events-none z-20"
                 />
               )}
 
@@ -401,7 +401,7 @@ export default function ApprovalRevisionModal({
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
-                  className="absolute inset-0 w-full h-full z-20 cursor-crosshair"
+                  className="absolute inset-0 w-full h-full z-30 cursor-crosshair"
                 />
               )}
 
@@ -416,11 +416,11 @@ export default function ApprovalRevisionModal({
                       if (mode === 'revise') removePin(pin.id);
                     }}
                     title={mode === 'revise' ? `Điểm ${pin.id} (Bấm để xóa điểm)` : `Điểm ${pin.id}`}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-6 h-6 rounded-full bg-[#A8321C]/12 text-[#241F1A] font-bold text-xs shadow-lg border-2 border-[#221E1A]/15 select-none cursor-pointer group hover:scale-125 transition-transform"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 z-40 flex items-center justify-center w-7 h-7 rounded-full bg-[#A8321C] text-[#FFFCF6] font-bold text-xs shadow-lg border-2 border-[#FFFCF6] select-none cursor-pointer group hover:scale-125 transition-transform"
                   >
                     <span>{pin.id}</span>
                     {mode === 'revise' && (
-                      <span className="absolute -top-1 -right-1 hidden group-hover:flex w-3.5 h-3.5 bg-[#F0E7D8] rounded-full items-center justify-center text-[9px] text-[#A8321C]">
+                      <span className="absolute -top-1.5 -right-1.5 hidden group-hover:flex w-4 h-4 bg-[#241F1A] rounded-full items-center justify-center text-[10px] text-[#FFFCF6] border border-[#FFFCF6]">
                         ×
                       </span>
                     )}
