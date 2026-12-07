@@ -55,6 +55,11 @@ export function HeadJuryArbitrationTab({
 
   const currentCases = arbitrationCasesState.length > 0 ? arbitrationCasesState : arbitrationCasesList;
 
+  // Extract the primitive fields of the selected case so the effect below can depend on
+  // stable values instead of the object identity (the parent re-creates it on each render).
+  const selectedCaseId = selectedArbitrationCase?.id;
+  const selectedCaseDecision = selectedArbitrationCase?.decision;
+
   const category = (selectedArbitrationCase?.category || '').toLowerCase();
   const isRuleOrAiDispute =
     category === 'aiart' ||
@@ -64,8 +69,8 @@ export function HeadJuryArbitrationTab({
     category === 'votefraud';
 
   useEffect(() => {
-    if (!selectedArbitrationCase) return;
-    const savedDecision = selectedArbitrationCase.decision;
+    if (!selectedCaseId) return;
+    const savedDecision = selectedCaseDecision;
     if (savedDecision) {
       if (savedDecision === 'Dismiss' || savedDecision === 'Reject') {
         setArbitrationDecision(isRuleOrAiDispute ? 'Dismiss' : 'Maintain Current Median Score');
@@ -84,6 +89,7 @@ export function HeadJuryArbitrationTab({
         return;
       }
     }
+    // Fallback: align the current decision with the dispute category.
     if (isRuleOrAiDispute) {
       if (
         arbitrationDecision !== 'Disqualify' &&
@@ -100,7 +106,7 @@ export function HeadJuryArbitrationTab({
         setArbitrationDecision('Maintain Current Median Score');
       }
     }
-  }, [selectedArbitrationCase?.id, selectedArbitrationCase?.decision, isRuleOrAiDispute]);
+  }, [selectedCaseId, selectedCaseDecision, isRuleOrAiDispute, arbitrationDecision, setArbitrationDecision]);
 
   return (
     <section className="space-y-6">

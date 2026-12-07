@@ -2,7 +2,7 @@
 
 import { addonService, addonAllows, addonStage, addonMoney, type CreatorAddon } from '@/services/addon.service';
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -58,7 +58,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
   /** Chọn chuỗi theo ngôn ngữ đang bật (VIE/ENG). */
-  const tx = (vi: string, en: string) => (isVie ? vi : en);
+  const tx = useCallback((vi: string, en: string) => (isVie ? vi : en), [isVie]);
   const dialogRef = useRef<HTMLDivElement>(null);
   const [packages, setPackages] = useState<RateCardPackage[]>([]);
   const [loadingPackages, setLoadingPackages] = useState(true);
@@ -228,11 +228,11 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     .filter(addon => selectedPackage?.milestones.find(m => addonAllows(addon.allowedMilestone, addonStage(m.sequence, selectedPackage.milestones.length)))?.sequence === stage.sequence)
     .reduce((sum, addon) => sum + addon.price, 0);
 
-  const refreshAiQuota = () => {
+  const refreshAiQuota = useCallback(() => {
     aiReferenceSketchService.getQuota(creatorId)
       .then((data) => { setQuota(data); setQuotaError(null); })
       .catch((cause) => setQuotaError(cause instanceof Error ? cause.message : tx('Không tải được lượt AI phác thảo bố cục.', 'Could not load your AI sketch quota.')));
-  };
+  }, [creatorId, tx]);
 
   useEffect(() => {
     addonService.creator(creatorId).then(items => { setAddons(items); setAddonIds([]); }).catch(() => setError(tx('Không tải được phụ phí của họa sĩ.', 'Could not load the creator\'s add-ons.')));
@@ -242,13 +242,13 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     creatorProfileService.getTerms(creatorId).then((data) => { setTerms(data); setError((prev) => prev.includes('điều khoản') || prev.includes('Terms') ? '' : prev); })
       .catch((cause) => setError(extractErrorMessage(cause, tx('Không tải được điều khoản của họa sĩ.', 'Could not load the creator\'s Terms of Service.'))));
     refreshAiQuota();
-  }, [creatorId]);
+  }, [creatorId, tx, refreshAiQuota]);
 
   useEffect(() => { generationIdRef.current = generationId; }, [generationId]);
 
-  const stopAiPolling = () => {
+  const stopAiPolling = useCallback(() => {
     if (aiPollRef.current) { clearInterval(aiPollRef.current); aiPollRef.current = null; }
-  };
+  }, []);
 
   const mergeAiImages = (prev: ReferenceSketchImageDto[], incoming: ReferenceSketchImageDto[]) => {
     const byId = new Map(prev.map((img) => [img.id, img]));
@@ -256,7 +256,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
     return Array.from(byId.values());
   };
 
-  const applyAiProgress = (
+  const applyAiProgress = useCallback((
     status: ReferenceSketchStatus,
     stage: string | null,
     percent: number,
@@ -279,7 +279,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
       stopAiPolling();
       refreshAiQuota();
     }
-  };
+  }, [stopAiPolling, tx, refreshAiQuota]);
 
   const startAiPolling = (id: string) => {
     stopAiPolling();
@@ -293,6 +293,13 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
         .catch(() => undefined);
     }, 3000);
   };
+
+  // Latest-value refs: the SignalR / keyboard effects below subscribe once on mount,
+  // so they read the current callbacks through refs instead of re-subscribing.
+  const applyAiProgressRef = useRef(applyAiProgress);
+  useEffect(() => {
+    applyAiProgressRef.current = applyAiProgress;
+  }, [applyAiProgress]);
 
   useEffect(() => {
     const hubUrl = notificationHubUrl();
@@ -308,7 +315,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
       if (evt.generationId !== generationIdRef.current) return;
       lastAiEventAtRef.current = Date.now();
       const status: ReferenceSketchStatus = evt.stage === 'blocked' ? 'Blocked' : evt.stage === 'failed' ? 'Failed' : evt.stage === 'done' ? 'Succeeded' : 'Running';
-      applyAiProgress(status, evt.stage, evt.percent, evt.images, evt.error, evt.blockReasonVi, evt.blockReasonEn);
+      applyAiProgressRef.current(status, evt.stage, evt.percent, evt.images, evt.error, evt.blockReasonVi, evt.blockReasonEn);
     });
 
     const startPromise = connection.start().then(() => connection.invoke('Subscribe')).catch(() => undefined);
@@ -317,16 +324,20 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
       void startPromise.finally(() => connection.stop().catch(() => undefined));
       stopAiPolling();
     };
-  }, []);
+  }, [stopAiPolling]);
 
   // Escape while the AI sketch preview is open only closes the preview, not the whole form.
-  const closeDialog = useEffectEvent(() => { if (!busy && !aiPreview) onClose(); });
+  const closeDialogRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    closeDialogRef.current = () => { if (!busy && !aiPreview) onClose(); };
+  }, [busy, aiPreview, onClose]);
+
   useEffect(() => {
     const releaseScrollLock = acquireBodyScrollLock();
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); closeDialog(); }
+      if (event.key === 'Escape') { event.preventDefault(); closeDialogRef.current(); }
       if (event.key !== 'Tab') return;
       const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]') ?? []).filter(item => item.getClientRects().length > 0);
       const first = controls[0];
