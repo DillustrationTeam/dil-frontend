@@ -327,7 +327,11 @@ export function HeadJuryScoringTab({
                         value={currentScore}
                         disabled={isReadOnly}
                         onChange={(e) => handleScoreChange(crit.id, parseFloat(e.target.value) || 0, crit.maxScore)}
-                        className={`w-full accent-[#B24A26] ${isReadOnly ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                        style={{
+                          '--slider-pct': `${crit.maxScore > 0 ? Math.min(100, Math.max(0, (currentScore / crit.maxScore) * 100)) : 0}%`,
+                          '--slider-fill': '#B24A26',
+                        } as React.CSSProperties}
+                        className={`dil-slider w-full ${isReadOnly ? 'cursor-not-allowed' : 'cursor-pointer'
                           }`}
                       />
                     </div>
