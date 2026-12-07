@@ -2551,6 +2551,20 @@ html[data-theme="ink"] [class*="bg-[#8A6A1F]/"] { background-color: var(--gold-s
 html[data-theme="ink"] [class*="bg-[#2F6B63]/"] { background-color: var(--petrol-soft) !important; }
 html[data-theme="ink"] [class*="border-[#B24A26]/"],
 html[data-theme="ink"] [class*="border-[#8C3718]/"] { border-color: rgba(167, 172, 217, 0.35) !important; }
+html[data-theme="ink"] [class*="border-[#221E1A]/"],
+html[data-theme="ink"] [class*="divide-[#221E1A]/"] > :not(:last-child),
+html[data-theme="ink"] [class*="border-[#F0E7D8]"],
+html[data-theme="ink"] [class*="border-[#E5D8C2]"],
+html[data-theme="ink"] [class*="border-[#FFFCF6]"],
+html[data-theme="ink"] hr,
+html[data-theme="ink"] [role="separator"] { border-color: rgba(244, 241, 234, 0.18) !important; }
+html[data-theme="ink"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):is([class*="border-[#221E1A]"], [class*="border-[#F0E7D8]"], [class*="border-[#E5D8C2]"], [class*="border-stone"], [class*="border-gray"], [class*="border-slate"], [class*="border-neutral"]) {
+  border-color: rgba(244, 241, 234, 0.24) !important;
+}
+html[data-theme="ink"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):is([class*="border-[#221E1A]"], [class*="border-[#F0E7D8]"], [class*="border-[#E5D8C2]"], [class*="border-stone"], [class*="border-gray"], [class*="border-slate"], [class*="border-neutral"]):focus {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+}
 
 /* Trạng thái hover/focus: map riêng, KHÔNG áp vĩnh viễn như trước */
 html[data-theme="ink"] .hover\:bg-\[\#F0E7D8\]:hover { background-color: var(--ink-3) !important; }
