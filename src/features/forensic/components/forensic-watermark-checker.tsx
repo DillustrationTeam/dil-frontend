@@ -529,7 +529,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 py-6">
+    <div className="forensic-console mx-auto max-w-5xl space-y-8 py-6">
       <header className="space-y-1.5 border-b border-[#221E1A]/10 pb-5">
         <h1 className="text-2xl font-bold tracking-tight text-[#241F1A]">
           {isVie ? 'Kiểm tra thuỷ vân và truy vết nguồn gốc' : 'Watermark Inspection & Provenance Tracing'}
@@ -593,7 +593,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
       )}
 
       {/* Panel 1: Decode Suspect File */}
-      <section className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6">
+      <section className="rounded-2xl border border-[#221E1A]/20 bg-[#FFFCF6] p-6">
         <h2 className="text-base font-semibold text-[#241F1A]">
           {isVie ? '1. Kiểm tra tệp tin' : '1. Inspect File'}
         </h2>
@@ -611,7 +611,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
               e.preventDefault();
               handleFilePick(e.dataTransfer.files?.[0] || null);
             }}
-            className="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#221E1A]/20 bg-[#FFFCF6] px-6 py-8 text-center transition-colors hover:border-[#B24A26]/60 hover:bg-[#FFFCF6]"
+            className="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#221E1A]/30 bg-[#FFFCF6] px-6 py-8 text-center transition-colors hover:border-[#B24A26]/60 hover:bg-[#FFFCF6]"
           >
             <input
               ref={fileInputRef}
@@ -757,7 +757,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
       </section>
 
       {/* Panel 2: Trace Receipt + Recent Receipts */}
-      <section className="space-y-6 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6">
+      <section className="space-y-6 rounded-2xl border border-[#221E1A]/20 bg-[#FFFCF6] p-6">
         <div>
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[#B24A26]" />
@@ -773,7 +773,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
 
           {/* Hộp ghi chú hướng dẫn lấy mã rõ ràng */}
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <div className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-[#746A5F]">
+            <div className="rounded-xl border border-[#221E1A]/20 bg-[#FFFCF6] p-3 text-[#746A5F]">
               <span className="font-bold text-[#241F1A] block mb-0.5">
                 {isVie ? '📌 Lấy Mã đơn hàng (#CMD-...):' : '📌 Finding Commission ID (#CMD-...):'}
               </span>{' '}
@@ -783,7 +783,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                 <>Open <strong>Workroom</strong> or <strong>My Commissions</strong> and copy the code shown at the top of the order (e.g. <code className="text-[#B24A26] font-mono">#CMD-454C01A4</code>).</>
               )}
             </div>
-            <div className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-[#746A5F]">
+            <div className="rounded-xl border border-[#221E1A]/20 bg-[#FFFCF6] p-3 text-[#746A5F]">
               <span className="font-bold text-[#241F1A] block mb-0.5">
                 {isVie ? '🔍 Lấy Mã biên lai (FIN-... / WIP-...):' : '🔍 Finding Receipt Token (FIN-... / WIP-...):'}
               </span>{' '}
@@ -803,7 +803,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                   ? 'Nhập mã đơn hàng (ví dụ: #CMD-454C01A4) hoặc mã biên lai (FIN-..., WIP-...)...'
                   : 'Enter commission ID (e.g. #CMD-454C01A4) or receipt token (FIN-..., WIP-...)...'
               }
-              className="flex-1 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#746A5F] outline-none focus:border-[#B24A26]"
+              className="flex-1 rounded-xl border border-[#221E1A]/20 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#746A5F] outline-none focus:border-[#B24A26]"
             />
 
             <button
