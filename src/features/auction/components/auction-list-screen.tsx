@@ -10,6 +10,64 @@ import { Magnetic, Words } from '@/components/motion';
 import { AuctionCard } from './auction-card';
 import { RecommendationRail } from './recommendation-rail';
 
+/**
+ * Tab của chợ đấu giá.
+ *
+ * `apiStatus` là giá trị gửi lên `GET /auctions?status=`. Backend nhận DANH SÁCH ngăn cách
+ * bằng dấu phẩy, nên một tab gom được nhiều trạng thái.
+ *
+ * Vì sao "Đã hoàn tất" không còn là `Settled` đơn lẻ: sau khi chốt, phiên còn đi tiếp qua
+ * AwaitingPhysical → InTransit → Completed (hoặc Expired/Disputed). Chỉ lọc `Settled` khiến
+ * những phiên đó biến mất khỏi tab dù vẫn nằm trong DB — đúng lỗi "tab hiển thị không khớp DB".
+ *
+ * Vì sao "Tất cả" liệt kê tường minh: khi không truyền `status`, backend cố ý chỉ trả
+ * Scheduled|Active|Ended (ẩn phiên đã chốt khỏi chợ), nên tab "Tất cả" trước đây ít hơn cả
+ * tab "Đã hoàn tất". Tab này liệt kê đủ vòng đời, chỉ trừ Cancelled (phiên huỷ không thuộc chợ).
+ */
+const AUCTION_TABS = [
+  {
+    key: 'active',
+    label: 'Đang diễn ra',
+    apiStatus: 'Active',
+    heading: 'Đang diễn ra',
+    statuses: ['Active'],
+  },
+  {
+    key: 'scheduled',
+    label: 'Sắp diễn ra',
+    apiStatus: 'Scheduled',
+    heading: 'Sắp mở',
+    statuses: ['Scheduled'],
+  },
+  {
+    key: 'finished',
+    label: 'Đã hoàn tất',
+    apiStatus: 'Settled,Completed,AwaitingPhysical,InTransit,Expired,Disputed',
+    heading: 'Đã hoàn tất',
+    statuses: ['Settled', 'Completed', 'AwaitingPhysical', 'InTransit', 'Expired', 'Disputed'],
+  },
+  {
+    key: 'all',
+    label: 'Tất cả',
+    apiStatus:
+      'Scheduled,Active,Ended,Settled,Completed,AwaitingPhysical,InTransit,Disputed,Expired',
+    heading: 'Tất cả phiên',
+    statuses: [
+      'Scheduled',
+      'Active',
+      'Ended',
+      'Settled',
+      'Completed',
+      'AwaitingPhysical',
+      'InTransit',
+      'Disputed',
+      'Expired',
+    ],
+  },
+] as const;
+
+type AuctionTabKey = (typeof AUCTION_TABS)[number]['key'];
+
 export function AuctionListScreen({ userId }: { userId: string | null }) {
   const { t } = useLanguage();
   const [auctions, setAuctions] = useState<AuctionListItemDto[]>([]);
@@ -17,18 +75,22 @@ export function AuctionListScreen({ userId }: { userId: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Tổng số phiên khớp bộ lọc do server trả (`meta.total`) — không phải số card đang render. */
+  const [total, setTotal] = useState<number | null>(null);
 
   // Filters
-  const [status, setStatus] = useState<string>('Active');
+  const [tab, setTab] = useState<AuctionTabKey>('active');
   const [sort, setSort] = useState<string>('ending_soon');
   const [keyword, setKeyword] = useState<string>('');
+
+  const activeTab = AUCTION_TABS.find((item) => item.key === tab) ?? AUCTION_TABS[0];
 
   async function loadAuctions(reset = true) {
     if (reset) setLoading(true);
     setError(null);
     try {
       const filters: AuctionFilters = {
-        status: status || undefined,
+        status: activeTab.apiStatus || undefined,
         sort: sort || undefined,
       };
       const res = await auctionService.list(filters, reset ? undefined : nextCursor ?? undefined);
@@ -38,6 +100,7 @@ export function AuctionListScreen({ userId }: { userId: string | null }) {
         setAuctions((prev) => [...prev, ...res.items]);
       }
       setNextCursor(res.nextCursor);
+      setTotal(res.total);
     } catch (err: unknown) {
       setError(t(auctionError(err) || 'Không tải được danh sách phiên đấu giá.'));
     } finally {
@@ -56,7 +119,7 @@ export function AuctionListScreen({ userId }: { userId: string | null }) {
       await Promise.resolve();
       await loadAuctionsRef.current(true);
     })();
-  }, [status, sort]);
+  }, [tab, sort]);
 
   const filteredAuctions = keyword.trim()
     ? auctions.filter((a) => (a.artwork?.artworkTitle || '').toLowerCase().includes(keyword.trim().toLowerCase()))
@@ -106,21 +169,21 @@ export function AuctionListScreen({ userId }: { userId: string | null }) {
       {/* Thanh công cụ: trạng thái + tìm kiếm + sắp xếp trên CÙNG một hàng, dính dưới header */}
       <div className="auc-tools">
         <div className="auc-seg" role="tablist" aria-label={t('Trạng thái phiên đấu giá')}>
-          {[
-            { label: 'Đang diễn ra', value: 'Active' },
-            { label: 'Sắp diễn ra', value: 'Scheduled' },
-            { label: 'Đã hoàn tất', value: 'Settled' },
-            { label: 'Tất cả', value: '' },
-          ].map((tab) => (
+          {AUCTION_TABS.map((item) => (
             <button
-              key={tab.value}
+              key={item.key}
               type="button"
               role="tab"
-              aria-selected={status === tab.value}
-              onClick={() => setStatus(tab.value)}
+              aria-selected={tab === item.key}
+              onClick={() => {
+                setTab(item.key);
+                // "Tất cả" trộn phiên mới lẫn phiên đã chốt từ nhiều tháng trước: sắp xếp
+                // "sắp kết thúc" đẩy phiên cũ nhất lên đầu nên đổi sang "mới nhất" cho dễ đọc.
+                if (item.key === 'all' && sort === 'ending_soon') setSort('newest');
+              }}
               className="auc-seg__item"
             >
-              {t(tab.label)}
+              {t(item.label)}
             </button>
           ))}
         </div>
@@ -158,26 +221,22 @@ export function AuctionListScreen({ userId }: { userId: string | null }) {
       )}
 
       {/* Kệ gợi ý: kệ giữ các phiên của mình, lưới bên dưới bỏ qua đúng những phiên đó.
+          `allowedStatuses` buộc kệ chỉ được trưng phiên thuộc tab đang mở — trước đây kệ
+          gọi API gợi ý không kèm trạng thái nên tab "Đang diễn ra" vẫn hiện phiên "Sắp diễn ra".
           maxShelf giữ lại tối thiểu 2 phiên cho lưới để trang không bị "kệ nuốt hết". */}
       <RecommendationRail
         userId={userId}
-        statusFilter={status}
+        allowedStatuses={activeTab.statuses}
         onVisibleChange={setShelfIds}
         maxShelf={Math.max(0, Math.min(3, filteredAuctions.length - 2))}
       />
 
       <div className="auc-markethead">
-        <h2 className="auc-markethead__title">
-          {status === 'Scheduled'
-            ? t('Sắp mở')
-            : status === 'Settled'
-              ? t('Đã hoàn tất')
-              : status === ''
-                ? t('Tất cả phiên')
-                : t('Đang diễn ra')}
-        </h2>
+        <h2 className="auc-markethead__title">{t(activeTab.heading)}</h2>
         <p className="auc-markethead__meta">
-          {loading ? t('Đang tải…') : `${gridItems.length} ${t('phiên')}`}
+          {loading
+            ? t('Đang tải…')
+            : `${keyword.trim() ? filteredAuctions.length : total ?? gridItems.length} ${t('phiên')}`}
         </p>
       </div>
 
