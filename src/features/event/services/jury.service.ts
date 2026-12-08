@@ -1,4 +1,5 @@
 import { apiClient, extractErrorMessage } from '@/lib/api-client';
+import { useAuthStore } from '@/store/use-auth-store';
 import type { ApiResponse } from '@/types/api.types';
 import type { EventInvitationDto } from '@/features/notification/types/notification.types';
 import type {
@@ -15,6 +16,21 @@ import type {
 import type { EventSubmissionDto } from '../types/event.types';
 
 const DRAFT_STORAGE_PREFIX = 'dil_jury_draft_';
+
+/**
+ * Resolve the storage scope of the currently signed-in jury member.
+ * Draft scores are persisted per (event, jury member, submission) so that
+ * switching accounts inside the same browser never leaks the scores of a
+ * previous jury member into the criteria sliders.
+ */
+function getCurrentJuryScope(): string {
+  const userId = useAuthStore.getState().user?.id;
+  return userId ? userId.toLowerCase() : 'anonymous';
+}
+
+function buildDraftKey(eventId: string, submissionId: string, scope: string): string {
+  return `${DRAFT_STORAGE_PREFIX}${eventId}_${scope}_${submissionId}`;
+}
 
 function generateShortCode(id: string, index: number, eventTitle?: string): string {
   const prefix = eventTitle
@@ -97,6 +113,7 @@ export const juryService = {
       });
 
       const rawItems = response.data?.data ?? [];
+      const scope = getCurrentJuryScope();
       const drafts = juryService.getAllDrafts(eventId);
 
       if (rawItems.length > 0) {
@@ -109,7 +126,7 @@ export const juryService = {
           // clear any stale localStorage lock so the jury can edit their scores.
           if (hasServerStatus && !serverHasGraded && draft?.isLocked && typeof window !== 'undefined') {
             try {
-              const key = `${DRAFT_STORAGE_PREFIX}${eventId}_${sub.id}`;
+              const key = buildDraftKey(eventId, sub.id, scope);
               window.localStorage.setItem(key, JSON.stringify({ ...draft, isLocked: false }));
             } catch {
               // Ignore localStorage errors
@@ -122,8 +139,10 @@ export const juryService = {
             typeof sub.currentJuryScore === 'number'
               ? Number(sub.currentJuryScore)
               : draft?.totalScore ?? null;
-          const criteriaScores =
-            sub.currentJuryCriteriaScores ?? draft?.criteriaScores;
+          // Only the signed-in jury member's own criteria scores are used as defaults.
+          // Local drafts are scoped per jury member, so switching accounts never
+          // leaks another jury member's scores into the criteria sliders.
+          const criteriaScores = sub.currentJuryCriteriaScores ?? draft?.criteriaScores;
 
           // Artwork category classification
           const categories = ['Illustration', 'Concept Art', 'Digital Art', 'Mixed Media', 'Character Design'];
@@ -168,7 +187,7 @@ export const juryService = {
   saveDraft: (eventId: string, submissionId: string, draft: JuryEvaluationDraft): void => {
     try {
       if (typeof window === 'undefined') return;
-      const key = `${DRAFT_STORAGE_PREFIX}${eventId}_${submissionId}`;
+      const key = buildDraftKey(eventId, submissionId, getCurrentJuryScope());
       const existing = juryService.getDraft(eventId, submissionId);
       if (existing?.isLocked && !draft.isLocked) {
         // Prevent unlocking an already locked draft via saveDraft
@@ -186,7 +205,7 @@ export const juryService = {
   getDraft: (eventId: string, submissionId: string): JuryEvaluationDraft | null => {
     try {
       if (typeof window === 'undefined') return null;
-      const key = `${DRAFT_STORAGE_PREFIX}${eventId}_${submissionId}`;
+      const key = buildDraftKey(eventId, submissionId, getCurrentJuryScope());
       const item = window.localStorage.getItem(key);
       if (item) {
         return JSON.parse(item) as JuryEvaluationDraft;
@@ -198,23 +217,38 @@ export const juryService = {
   },
 
   /**
-   * Get all drafts for an event
+   * Get all drafts for an event, scoped to the signed-in jury member.
    */
   getAllDrafts: (eventId: string): Record<string, JuryEvaluationDraft> => {
     const drafts: Record<string, JuryEvaluationDraft> = {};
     try {
       if (typeof window === 'undefined') return drafts;
-      const prefix = `${DRAFT_STORAGE_PREFIX}${eventId}_`;
+      const scope = getCurrentJuryScope();
+      const prefix = `${DRAFT_STORAGE_PREFIX}${eventId}_${scope}_`;
+      const legacyPrefix = `${DRAFT_STORAGE_PREFIX}${eventId}_`;
+      const staleKeys: string[] = [];
       for (let i = 0; i < window.localStorage.length; i++) {
         const key = window.localStorage.key(i);
-        if (key && key.startsWith(prefix)) {
-          const submissionId = key.replace(prefix, '');
+        if (!key) continue;
+        if (key.startsWith(prefix)) {
+          const submissionId = key.slice(prefix.length);
           const val = window.localStorage.getItem(key);
           if (val) {
             drafts[submissionId] = JSON.parse(val) as JuryEvaluationDraft;
           }
+        } else if (key.startsWith(legacyPrefix)) {
+          // Legacy drafts were not scoped per jury member, so they may belong to a
+          // different jury member. Drop them instead of leaking their scores.
+          staleKeys.push(key);
         }
       }
+      staleKeys.forEach((key) => {
+        try {
+          window.localStorage.removeItem(key);
+        } catch {
+          // Ignore localStorage errors
+        }
+      });
     } catch {
       // Ignore
     }

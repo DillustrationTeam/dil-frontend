@@ -62,6 +62,8 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
   const [event, setEvent] = useState<EventDetailDto | null>(null);
   const [criteria, setCriteria] = useState<JuryCriterion[]>([]);
   const [submissions, setSubmissions] = useState<JurySubmissionItem[]>([]);
+  // Scope of the currently loaded submissions, used to detect account switches.
+  const [submissionsScope, setSubmissionsScope] = useState<string | null>(null);
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
   const [headData, setHeadData] = useState<HeadJuryWorkspaceData | null>(null);
   const [juries, setJuries] = useState<JuryMemberInfo[]>([]);
@@ -69,6 +71,8 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
 
   const currentUser = useAuthStore((state) => state.user);
   const effectiveUserId = currentUser?.id ?? null;
+  // Scope key for the scoring form: changes whenever the signed-in user changes.
+  const juryScope = effectiveUserId ? effectiveUserId.toLowerCase() : 'anonymous';
 
   // Queue search & filters for Tab 'score'
   const [searchQuery, setSearchQuery] = useState('');
@@ -176,6 +180,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
         setHeadData(finalHeadWorkspace);
 
         setSubmissions(subItems);
+        setSubmissionsScope(juryScope);
         if (isInitial && subItems.length > 0) {
           setSelectedSubmissionId(subItems[0].id);
         }
@@ -187,7 +192,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
         if (isInitial) setLoading(false);
       }
     },
-    [eventId, effectiveUserId]
+    [eventId, effectiveUserId, juryScope]
   );
 
   useEffect(() => {
@@ -228,9 +233,18 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
   }, [submissions, activeSubmission]);
 
   const [prevSubmissionId, setPrevSubmissionId] = useState<string | null>(null);
+  const [prevJuryScope, setPrevJuryScope] = useState<string | null>(null);
 
-  if (activeSubmission && activeSubmission.id !== prevSubmissionId) {
+  // The scoring form must be re-initialised whenever the selected submission
+  // changes OR the signed-in jury member changes. Otherwise the sliders keep the
+  // scores of the previous jury member instead of starting from 0.
+  if (
+    activeSubmission &&
+    submissionsScope === juryScope &&
+    (activeSubmission.id !== prevSubmissionId || juryScope !== prevJuryScope)
+  ) {
     setPrevSubmissionId(activeSubmission.id);
+    setPrevJuryScope(juryScope);
     const draft = juryService.getDraft(eventId, activeSubmission.id);
     const initialScores: Record<string, number> = {};
     criteria.forEach((crit) => {
