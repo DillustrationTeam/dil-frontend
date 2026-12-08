@@ -382,7 +382,7 @@ export function EventTabMySubmission({
               <button
                 type="button"
                 onClick={onOpenSubmitModal}
-                className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-8 py-3.5 text-xs font-bold text-[#241F1A] shadow-xl hover:brightness-110 active:scale-95 transition cursor-pointer"
+                className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-8 py-3.5 text-xs font-bold text-[#FFFCF6] shadow-xl hover:brightness-110 active:scale-95 transition cursor-pointer"
               >
                 <UploadCloud size={16} />
                 <span>{isVie ? 'Nộp tác phẩm' : 'Submit Artwork'}</span>
