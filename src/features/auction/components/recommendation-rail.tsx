@@ -24,12 +24,19 @@ const MAX_SHELF = 3;
  */
 export function RecommendationRail({
   userId,
-  statusFilter,
+  allowedStatuses,
   onVisibleChange,
   maxShelf = MAX_SHELF,
 }: {
   userId: string | null;
-  statusFilter?: string;
+  /**
+   * Trạng thái thuộc tab đang mở. Kệ chỉ được trưng phiên nằm trong danh sách này.
+   *
+   * Endpoint gợi ý trả cả Active lẫn Scheduled và không nhận tham số trạng thái, nên lọc ở
+   * đây là chỗ duy nhất giữ cho kệ khớp với tab — trước đây kệ hiện phiên "Sắp diễn ra"
+   * ngay trong tab "Đang diễn ra".
+   */
+  allowedStatuses?: readonly string[];
   /** Reports the auctions the shelf is showing, so the market grid can skip them. */
   onVisibleChange?: (auctionIds: string[]) => void;
   /** How many picks the caller can spare without starving the grid (default 3). */
@@ -42,12 +49,17 @@ export function RecommendationRail({
   const loggedRef = useRef<Set<string>>(new Set());
   const trackRef = useRef<HTMLUListElement | null>(null);
 
-  const visible = items.slice(0, Math.max(0, maxShelf));
+  const matchingItems = allowedStatuses?.length
+    ? items.filter((item) => allowedStatuses.includes(item.auction.auctionStatus))
+    : items;
+  const visible = matchingItems.slice(0, Math.max(0, maxShelf));
   const isPersonalised = Boolean(userId) && visible.some((item) => item.signals.length > 0);
-  const hiddenByFilter = Boolean(statusFilter && statusFilter !== '' && statusFilter !== 'Active');
 
-  // The shelf owns its picks; the grid below must not repeat them.
-  const visibleKey = visible.map((item) => item.auction.auctionId).join(',');
+  // Kệ chỉ thật sự vẽ khi đủ MIN_ITEMS thẻ; dưới ngưỡng đó nó return null.
+  // Chỉ báo lên trên những phiên ĐANG ĐƯỢC VẼ: báo cả phần không vẽ khiến lưới bên dưới
+  // ẩn mất phiên đó, và người dùng thấy "3 phiên" nhưng chỉ có 2 thẻ.
+  const renderedItems = visible.length >= MIN_ITEMS ? visible : [];
+  const visibleKey = renderedItems.map((item) => item.auction.auctionId).join(',');
   useEffect(() => {
     const ids = collapsed ? [] : visibleKey.split(',').filter(Boolean);
     onVisibleChange?.(ids);
@@ -144,8 +156,8 @@ export function RecommendationRail({
     });
   }, []);
 
-  if (hiddenByFilter) return null;
-
+  // Kệ chỉ có nghĩa khi còn ít nhất MIN_ITEMS phiên thuộc tab đang mở. Tab "Đã hoàn tất"
+  // không có phiên nào còn đấu được nên kệ tự ẩn, không cần cờ riêng theo tên trạng thái.
   if (loading) {
     return (
       <section className="auc-shelf" aria-busy="true">
