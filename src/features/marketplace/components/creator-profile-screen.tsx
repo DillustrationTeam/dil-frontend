@@ -11,12 +11,13 @@ function parseReviewComment(raw?: string | null) {
   return { userComment, tags };
 }
 
-function formatTimestamp(dateStr?: string | null) {
+function formatTimestamp(dateStr?: string | null, isVie = true) {
   if (!dateStr) return '';
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return '';
-  const time = d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  const date = d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const locale = isVie ? 'vi-VN' : 'en-US';
+  const time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const date = d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
   return `${time} · ${date}`;
 }
 
@@ -112,7 +113,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
       setReplyText('');
     } catch (err) {
       console.error(err);
-      alert('Không thể gửi phản hồi đánh giá. Vui lòng thử lại.');
+      alert(isVie ? 'Không thể gửi phản hồi đánh giá. Vui lòng thử lại.' : 'Failed to send review reply. Please try again.');
     } finally {
       setReplySubmitting(false);
     }
@@ -757,7 +758,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                     const reviewerName = review.reviewerName || 'Khách hàng';
                     const packageName = review.commissionTitle || 'Đơn vẽ theo yêu cầu';
                     const isAuctionReview = review.source === 'auction';
-                    const timestamp = formatTimestamp(review.createdAt);
+                    const timestamp = formatTimestamp(review.createdAt, isVie);
 
                     return (
                       <article
