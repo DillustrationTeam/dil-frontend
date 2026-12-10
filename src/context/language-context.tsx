@@ -991,6 +991,8 @@ const translationMap: Record<string, string> = {
   'Xóa tài khoản': 'Delete Account',
   'Hành động này sẽ xóa vĩnh viễn tài khoản của bạn và đăng xuất khỏi mọi thiết bị. Email đăng nhập sẽ được giải phóng để bạn có thể đăng ký lại sau này. Không thể thực hiện nếu bạn còn đơn đặt vẽ đang chạy, còn tiền trong ví, hoặc đang có tranh chấp chưa giải quyết.':
     'This action will permanently delete your account and sign you out of all devices. Your login email will be freed up so you can register again later. It cannot be done if you still have an active commission, funds in your wallet, or an unresolved dispute.',
+  'Hành động này sẽ xóa vĩnh viễn tài khoản của bạn và đăng xuất khỏi mọi thiết bị. Email đăng nhập sẽ được giải phóng để bạn có thể đăng ký lại sau này. Không thể thực hiện nếu bạn còn đơn commission đang chạy, còn tiền trong ví, hoặc đang có tranh chấp chưa giải quyết.':
+    'This action will permanently delete your account and sign you out of all devices. Your login email will be freed up so you can register again later. It cannot be done if you still have an active commission, funds in your wallet, or an unresolved dispute.',
   'Xác nhận xóa tài khoản': 'Confirm Account Deletion',
   'Nhập mật khẩu và gõ chữ': 'Enter your password and type',
   'để xác nhận. Hành động này không thể hoàn tác.': 'to confirm. This action cannot be undone.',
