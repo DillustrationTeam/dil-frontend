@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { commissionService } from '@/services/commission.service';
 import { getApiErrorMessage } from '@/lib/api-error';
+import { formatUniformDate, formatUniformTime } from '@/lib/date-utils';
 import type { Commission, CommissionStatus } from '@/types/commission.types';
 import { ProtectedArtworkViewer } from '@/features/marketplace/components/protected-artwork-viewer';
 import DigitalCertificateModal from './DigitalCertificateModal';
@@ -705,7 +706,7 @@ export default function FinalDeliveryModal({
                         {fileItem.name}
                       </h4>
                       <p className="text-[11px] text-[#746A5F]">
-                        {formatFileSize(fileItem.size)} • {new Date(fileItem.updatedAt).toLocaleDateString('vi-VN')}
+                        {formatFileSize(fileItem.size)} • {formatUniformDate(fileItem.updatedAt)}
                       </p>
                       {fileItem.sha256 && (
                         <p className="text-[10px] font-mono text-[#746A5F]">
@@ -784,7 +785,7 @@ export default function FinalDeliveryModal({
                         </td>
                         <td className="py-3 px-4 text-[#746A5F]">{formatFileSize(fileItem.size)}</td>
                         <td className="py-3 px-4 text-[#746A5F]">
-                          {new Date(fileItem.updatedAt).toLocaleDateString('vi-VN')}
+                          {formatUniformDate(fileItem.updatedAt)}
                         </td>
                         <td className="py-3 px-4 text-right">
                           <div className="flex items-center justify-end gap-2">
@@ -904,7 +905,7 @@ export default function FinalDeliveryModal({
                             {mm}:{ss}
                           </span>
                           <span className="text-[11px] opacity-80">
-                            (đến {new Date(downloadExpiresAt).toLocaleTimeString('vi-VN')})
+                            (đến {formatUniformTime(downloadExpiresAt)})
                           </span>
                         </span>
                       )}

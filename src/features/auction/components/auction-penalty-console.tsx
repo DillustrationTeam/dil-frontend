@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { useLanguage } from '@/context/language-context';
 import {
   AlertTriangle,
@@ -28,8 +29,7 @@ const levelMeta: Record<number, { label: string; className: string }> = {
 };
 
 function formatDate(value?: string | null) {
-  if (!value) return '—';
-  return new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  return formatUniformDateTime(value, { fallback: '—' });
 }
 
 /**

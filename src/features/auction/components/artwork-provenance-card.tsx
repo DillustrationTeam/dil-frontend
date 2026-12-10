@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
+import { formatUniformDate } from '@/lib/date-utils';
 import { useAuthStore } from '@/store/use-auth-store';
 import { auctionService } from '../services/auction.service';
 import type { ArtworkProvenanceDto } from '../types/auction.types';
@@ -147,7 +148,7 @@ export function ArtworkProvenanceCard({ artworkId }: { artworkId: string }) {
                     )}
                   </p>
                   <p className="text-[10px] text-outline">
-                    {new Date(h.acquiredAt).toLocaleDateString('vi-VN')} • Lý do: {transferReasonLabel(h.transferReason)}
+                    {formatUniformDate(h.acquiredAt)} • Lý do: {transferReasonLabel(h.transferReason)}
                   </p>
                 </div>
 

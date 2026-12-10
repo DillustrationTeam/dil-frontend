@@ -7,6 +7,7 @@ import { AiMarkdown } from './ai-markdown';
 import { aiService } from '../services/ai.service';
 import type { AiConversationDto, AiMessageDto, DeadlineRiskDto } from '../types/ai.types';
 import { InlineLoader, PageLoader } from '@/features/navigation';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 
 const quickPrompts = [
   'Quy chế ký quỹ thanh toán hoạt động như thế nào?',
@@ -189,7 +190,7 @@ export function AiChatScreen({ userId }: { userId: string | null }) {
                 >
                   <p className="line-clamp-1">{c.topic || 'Tư vấn nghệ thuật'}</p>
                   <span className="mt-1 block text-[10px] text-outline">
-                    {c.messageCount} tin nhắn · {new Date(c.createdAt).toLocaleDateString('vi-VN')}
+                    {c.messageCount} tin nhắn · {formatUniformDate(c.createdAt)}
                   </span>
                 </button>
               );
@@ -409,7 +410,7 @@ export function AiChatScreen({ userId }: { userId: string | null }) {
                   <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 text-xs">
                     <span className="text-outline">Thời hạn cam kết</span>
                     <p className="mt-1 font-semibold text-on-surface">
-                      {riskData.deadline ? new Date(riskData.deadline).toLocaleDateString('vi-VN') : 'Chưa thiết lập'}
+                      {riskData.deadline ? formatUniformDate(riskData.deadline) : 'Chưa thiết lập'}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 text-xs">
@@ -429,7 +430,7 @@ export function AiChatScreen({ userId }: { userId: string | null }) {
                         <div key={r.deadlineReminderId} className="flex items-center justify-between rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs">
                           <span className="flex items-center gap-1.5">
                             <Clock size={13} className="text-brand-periwinkle" />
-                            Nhắc vào: {new Date(r.remindAt).toLocaleString('vi-VN')}
+                            Nhắc vào: {formatUniformDateTime(r.remindAt)}
                           </span>
                           <span className="text-outline">Kênh: {r.channel}</span>
                         </div>

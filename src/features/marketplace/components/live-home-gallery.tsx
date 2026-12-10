@@ -20,6 +20,7 @@ import {
 import { CountUp, Reveal } from '@/components/motion';
 import { decideHeroMode } from './hero-session';
 import { apiClient } from '@/lib/api-client';
+import { formatUniformDate } from '@/lib/date-utils';
 import type { ApiResponse } from '@/types/api.types';
 import type { EventListItemDto } from '@/features/event/types/event.types';
 import { normalizeEventStatus } from '@/features/event/types/event.types';
@@ -38,14 +39,7 @@ function fmtNumber(value: number): string {
 }
 
 function fmtDate(iso?: string | null): string {
-  if (!iso) return 'Đang cập nhật';
-  const time = new Date(iso).getTime();
-  if (!Number.isFinite(time)) return 'Đang cập nhật';
-  return new Date(iso).toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return formatUniformDate(iso, { fallback: 'Đang cập nhật' });
 }
 
 function artworkImage(artwork: MarketplaceArtwork): string {

@@ -17,6 +17,7 @@ import type { EventDetailDto } from '@/features/event/types/event.types';
 import { EventStageProgress } from '../event-stage-progress';
 import { PrizeList } from '../prize-list';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface EventDetailHeroProps {
   event: EventDetailDto;
@@ -56,7 +57,7 @@ export function EventDetailHero({
 
   const organizer =
     event.createdByAdminName || (isVie ? 'Ban tổ chức Dillustration' : 'Dillustration Committee');
-  const startedLabel = new Date(event.submissionStartAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US');
+  const startedLabel = formatUniformDate(event.submissionStartAt);
   const countdownText = isVie ? countdown.formattedVie || countdown.formatted : countdown.formatted;
   const countdownLabel = isVie ? countdown.phaseLabelVie || countdown.phaseLabel : countdown.phaseLabel;
 

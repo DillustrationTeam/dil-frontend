@@ -16,6 +16,7 @@ import {
   ResolveDisputeArbitrationRequest,
 } from '@/features/admin/types/dispute-arbitration.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 interface DisputeSettlementFormProps {
   dispute: DisputeArbitrationDetailDto;
@@ -139,7 +140,7 @@ export function DisputeSettlementForm({
             <p className="text-[11px] text-[#2F6B63] leading-relaxed">
               This dispute was resolved on{' '}
               {dispute.resolvedAt
-                ? new Date(dispute.resolvedAt).toLocaleString('vi-VN')
+                ? formatUniformDateTime(dispute.resolvedAt)
                 : 'N/A'}{' '}
               by Moderator <strong className="text-[#241F1A]">@{dispute.moderatorName || 'Admin'}</strong>.
             </p>

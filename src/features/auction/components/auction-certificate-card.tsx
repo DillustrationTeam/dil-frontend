@@ -13,6 +13,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import type { AuctionCertificateDto } from '../types/auction.types';
 
 function formatVnd(value: number) {
@@ -146,7 +147,7 @@ export function AuctionCertificateCard({
       ctx.fillText('NGÀY BÀN GIAO QUYỀN SỞ HỮU:', 80, 580);
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '15px monospace';
-      ctx.fillText(new Date(certificate.issuedAt).toLocaleString('vi-VN'), 80, 605);
+      ctx.fillText(formatUniformDateTime(certificate.issuedAt), 80, 605);
 
       // Cột phải: Dấu mộc & QR Code
       ctx.fillStyle = 'rgba(255,255,255,0.05)';
@@ -336,7 +337,7 @@ export function AuctionCertificateCard({
             <div className="w-full pt-3 border-t border-[#221E1A]/10 space-y-1">
               <span className="text-[10px] text-outline block">Ngày chốt chứng chỉ</span>
               <span className="text-xs font-mono text-[#241F1A]">
-                {new Date(certificate.issuedAt).toLocaleDateString('vi-VN')}
+                {formatUniformDate(certificate.issuedAt)}
               </span>
             </div>
           </div>

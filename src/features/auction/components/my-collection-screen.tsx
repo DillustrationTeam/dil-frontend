@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { formatUniformDate } from '@/lib/date-utils';
 import { auctionService, auctionError } from '../services/auction.service';
 import type { AuctionCertificateDto, DeliverableDownloadDto, MyCollectionItemDto } from '../types/auction.types';
 import { AuctionCertificateCard } from './auction-certificate-card';
@@ -181,7 +182,7 @@ export function MyCollectionScreen() {
                     <div>
                       <span className="text-[10px] text-outline block">Ngày sở hữu</span>
                       <strong className="text-[#241F1A] text-[11px]">
-                        {new Date(item.acquiredAt).toLocaleDateString('vi-VN')}
+                        {formatUniformDate(item.acquiredAt)}
                       </strong>
                     </div>
                   </div>

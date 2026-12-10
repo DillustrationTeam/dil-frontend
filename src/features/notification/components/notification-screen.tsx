@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage } from '@/lib/api-error';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { notificationService } from '../services/notification.service';
 import { useNotificationHub } from '../hooks/use-notification-hub';
 import { useLanguage } from '@/context/language-context';
@@ -381,7 +382,7 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold">{t(n.notificationTitle)}</span>
                     <span className="flex items-center gap-1 font-mono text-[11px] text-outline">
-                      <Clock size={12} /> {new Date(n.createdAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
+                      <Clock size={12} /> {formatUniformDateTime(n.createdAt)}
                     </span>
                   </div>
 

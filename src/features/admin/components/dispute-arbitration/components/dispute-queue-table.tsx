@@ -18,6 +18,7 @@ import {
   DisputeStatus,
 } from '@/features/admin/types/dispute-arbitration.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 export interface DisputeQueueTableProps {
   items: DisputeQueueItemDto[];
@@ -182,7 +183,7 @@ export function DisputeQueueTable({
                         #DSP-{shortId}
                       </div>
                       <span className="text-[10px] text-[#6E6459]">
-                        {new Date(dispute.createdAt).toLocaleDateString()}
+                        {formatUniformDate(dispute.createdAt)}
                       </span>
                     </td>
 

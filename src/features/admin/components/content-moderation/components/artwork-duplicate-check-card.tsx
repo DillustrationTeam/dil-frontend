@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { adminModerationService } from '@/features/admin/services/moderation.service';
 import { ArtworkDuplicateCheckResultDto } from '@/features/admin/types/moderation.types';
+import { formatUniformDate } from '@/lib/date-utils';
 
 const MATCH_TYPE_LABELS: Record<string, string> = {
   ExactFile: 'Trùng tệp gốc',
@@ -151,7 +152,7 @@ export function ArtworkDuplicateCheckCard({ artworkId }: { artworkId: string }) 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#6E6459]">
                     <span>Tác giả: <strong className="font-medium text-[#6E6459]">{m.creatorName}</strong></span>
                     <span>Trạng thái: {STATUS_LABELS[m.moderationStatus] || m.moderationStatus}</span>
-                    <span>{new Date(m.createdAt).toLocaleDateString('vi-VN')}</span>
+                    <span>{formatUniformDate(m.createdAt)}</span>
                   </div>
                 </div>
               </div>

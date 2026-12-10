@@ -7,6 +7,7 @@ import { walletService } from '../services/wallet.service';
 import type { BankAccountDto, BankAccountRequest, PayoutDto } from '../types/payment.types';
 import type { WalletOverviewDto } from '../types/wallet.types';
 import { AccountPageFooter, AccountPageHeading, AccountShell } from './account-shell';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { z } from 'zod';
 
 const bankSchema = z.object({
@@ -315,7 +316,7 @@ export function PayoutScreen({ userId }: { userId: string | null }) {
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-outline">
-                          {p.payoutNote || 'Yêu cầu rút tiền'} · Tạo lúc {new Date(p.createdAt).toLocaleString('vi-VN')}
+                          {p.payoutNote || 'Yêu cầu rút tiền'} · Tạo lúc {formatUniformDateTime(p.createdAt)}
                         </p>
                         {p.rejectReason && (
                           <p className="mt-1 text-xs text-[#A8321C]">Lý do từ chối: {p.rejectReason}</p>

@@ -47,6 +47,7 @@ import { JuryArtworkLightbox } from './jury-artwork-lightbox';
 import { EventSearchFilterBar } from '../event/event-search-filter-bar';
 import { PrizeList } from '../event/prize-list';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface EventJuryScreenProps {
   eventId: string;
@@ -55,14 +56,7 @@ interface EventJuryScreenProps {
 type FilterTab = 'all' | 'pending' | 'graded';
 
 function formatDisplayDate(dateStr?: string | null): string {
-  if (!dateStr) return 'Nov 28, 2026';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return 'Nov 28, 2026';
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  return formatUniformDate(dateStr, { fallback: '28/11/2026' });
 }
 
 export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
@@ -554,11 +548,7 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
               <span className="flex items-center gap-1">
                 <Calendar size={14} /> {isVie ? 'Bắt đầu' : 'Started'}{' '}
                 {event?.submissionStartAt
-                  ? new Date(event.submissionStartAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })
+                  ? formatUniformDate(event.submissionStartAt)
                   : '01/10/2026'}
               </span>
               <span>•</span>

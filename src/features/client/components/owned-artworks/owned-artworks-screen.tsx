@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { formatUniformDate } from '@/lib/date-utils';
 import { useLanguage } from '@/context/language-context';
 import { clientOwnedArtworksService } from '../../services/client-owned-artworks.service';
 import { auctionService } from '@/features/auction/services/auction.service';
@@ -59,17 +60,7 @@ function formatVnd(value?: number | null) {
 }
 
 function formatDate(isoString?: string) {
-  if (!isoString) return '—';
-  try {
-    const d = new Date(isoString);
-    return d.toLocaleDateString('vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  } catch {
-    return isoString;
-  }
+  return formatUniformDate(isoString, { fallback: '—' });
 }
 
 /** Chữ cái đầu của tên họa sĩ, dùng khi hồ sơ chưa có ảnh đại diện. */

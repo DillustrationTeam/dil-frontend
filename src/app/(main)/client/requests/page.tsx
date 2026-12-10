@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import { commissionService } from '@/services/commission.service';
 import { useAuthStore } from '@/store/use-auth-store';
 import { Commission } from '@/types/commission.types';
@@ -22,13 +23,6 @@ type RequestFilter = 'All' | 'PendingAcceptance' | 'Negotiating' | 'AwaitingEscr
 
 const formatMoney = (value?: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value ?? 0);
-
-const formatDate = (value: string, isEng: boolean) =>
-  new Intl.DateTimeFormat(isEng ? 'en-US' : 'vi-VN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(value));
 
 const isAwaitingEscrow = (item: Commission) =>
   item.status === 'InProgress' &&
@@ -321,7 +315,7 @@ export default function ClientSentRequestsPage() {
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${statusMeta.badgeClass}`}>
                           {statusMeta.label}
                         </span>
-                        <span className="text-[11px] text-[#746A5F]">{formatDate(item.createdAt, isEng)}</span>
+                        <span className="text-[11px] text-[#746A5F]">{formatUniformDate(item.createdAt)}</span>
                       </div>
                       <Link
                         href={`/client/requests/${item.id}`}

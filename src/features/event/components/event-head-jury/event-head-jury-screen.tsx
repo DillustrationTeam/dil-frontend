@@ -26,6 +26,7 @@ import type { CreatorProfileDto } from '@/features/creator-studio/types/creator-
 import type { EventDetailDto } from '../../types/event.types';
 import { eventStatusBadgeStyles, eventStatusLabels, normalizeEventStatus, getEventStatusLabel } from '../../types/event.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import type {
   JuryCriterion,
   JurySubmissionItem,
@@ -747,7 +748,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
   const statusStr = event.status != null ? normalizeEventStatus(event.status) : 'Judging';
   const statusLabel = getEventStatusLabel(statusStr, isVie);
   const deadlineFormatted = event.judgingEndAt
-    ? new Date(event.judgingEndAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    ? formatUniformDate(event.judgingEndAt)
     : (isVie ? 'Chưa xác định' : 'To be determined');
 
   return (
@@ -848,11 +849,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
               <span className="flex items-center gap-1">
                 <Calendar size={14} /> {isVie ? 'Bắt đầu' : 'Started'}{' '}
                 {event?.submissionStartAt
-                  ? new Date(event.submissionStartAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })
+                  ? formatUniformDate(event.submissionStartAt)
                   : '01/10/2026'}
               </span>
               <span>•</span>

@@ -16,6 +16,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import { auctionService, auctionError } from '../services/auction.service';
 import type { PhysicalDeliveryListItemDto } from '../types/auction.types';
 
@@ -387,7 +388,7 @@ export function AdminDeliveryDashboard() {
                           )}
                           {delivery.shippedAt && (
                             <p className="text-[10px] text-outline">
-                              Gửi lúc: {new Date(delivery.shippedAt).toLocaleDateString('vi-VN')}
+                              Gửi lúc: {formatUniformDate(delivery.shippedAt)}
                             </p>
                           )}
                         </>
@@ -462,7 +463,7 @@ export function AdminDeliveryDashboard() {
                       </div>
                       {delivery?.sellerReportedDeliveredAt && (
                         <p className="mt-1 text-[10px] text-[#2F6B63]">
-                          Người bán báo tới nơi: {new Date(delivery.sellerReportedDeliveredAt).toLocaleString('vi-VN')}
+                          Người bán báo tới nơi: {formatUniformDateTime(delivery.sellerReportedDeliveredAt)}
                         </p>
                       )}
                     </td>

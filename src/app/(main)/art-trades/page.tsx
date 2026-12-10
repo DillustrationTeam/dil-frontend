@@ -23,6 +23,7 @@ import { ArtTradeSummaryDto, TradeSlotStatusDto, TradeStatus } from '@/types/art
 import { EventSearchFilterBar } from '@/features/event';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import toast from 'react-hot-toast';
 
 export default function MyTradesPage() {
@@ -481,7 +482,7 @@ export default function MyTradesPage() {
                     <div className="flex items-center gap-3 text-xs text-[#746A5F] mt-1">
                       <span>{isVie ? 'Đối tác:' : 'Partner:'} <strong className="text-[#6E6459]">{trade.partner.fullName}</strong></span>
                       {trade.submissionDeadlineAt && (
-                        <span>• {isVie ? 'Hạn nộp:' : 'Deadline:'} {new Date(trade.submissionDeadlineAt).toLocaleDateString()}</span>
+                        <span>• {isVie ? 'Hạn nộp:' : 'Deadline:'} {formatUniformDate(trade.submissionDeadlineAt)}</span>
                       )}
                     </div>
                   </div>

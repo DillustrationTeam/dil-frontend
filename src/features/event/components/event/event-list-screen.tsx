@@ -23,6 +23,7 @@ import { EventCard } from './event-card';
 import { EventSpotlightHero } from './event-spotlight-hero';
 import { EventSearchFilterBar } from './event-search-filter-bar';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface EventListScreenProps {
   userId?: string | null;
@@ -290,7 +291,7 @@ export function EventListScreen({}: EventListScreenProps) {
                   <span className="ev-index__title block">{item.title}</span>
                   <span className="ev-index__meta">
                     <span>{item.submissionCount} {isVie ? 'bài dự thi' : 'entries'}</span>
-                    <span>{isVie ? 'Hạn nộp' : 'Closes'} {new Date(item.submissionEndAt).toLocaleDateString('vi-VN')}</span>
+                    <span>{isVie ? 'Hạn nộp' : 'Closes'} {formatUniformDate(item.submissionEndAt)}</span>
                     {item.prize ? <span>{item.prize}</span> : null}
                   </span>
                 </span>

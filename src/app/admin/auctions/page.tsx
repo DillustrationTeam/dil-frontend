@@ -19,6 +19,7 @@ import {
 import { auctionService, auctionError } from '@/features/auction/services/auction.service';
 import type { AuctionListItemDto } from '@/features/auction/types/auction.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 const statusTabs = [
   { key: 'ALL', label: 'Tất cả' },
@@ -437,13 +438,7 @@ export default function AdminAuctionsPage() {
 
                       {/* End Time */}
                       <td className="px-5 py-4 whitespace-nowrap text-[#746A5F]">
-                        {new Date(auction.endAt).toLocaleString('vi-VN', {
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                        {formatUniformDateTime(auction.endAt)}
                       </td>
 
                       {/* Action Buttons */}
@@ -531,7 +526,7 @@ export default function AdminAuctionsPage() {
               <div className="flex justify-between border-t border-[#221E1A]/10 pt-2">
                 <span className="text-[#746A5F]">Hạn gốc ban đầu:</span>
                 <span className="text-[#746A5F]">
-                  {new Date(actionAuction.endAt).toLocaleString('vi-VN')}
+                  {formatUniformDateTime(actionAuction.endAt)}
                 </span>
               </div>
             </div>

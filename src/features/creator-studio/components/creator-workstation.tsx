@@ -1,5 +1,6 @@
 'use client';
 
+import { formatUniformDate } from '@/lib/date-utils';
 import { ArtworkMetadataAssistant, ArtworkScanPanel } from '@/features/artwork-ai';
 
 import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
@@ -831,7 +832,7 @@ function Terms() {
           : isDirty
             ? "Chưa lưu thay đổi"
             : updatedAt
-              ? `v${extended.version} · Đã lưu ${new Date(updatedAt).toLocaleDateString("vi-VN")}`
+              ? `v${extended.version} · Đã lưu ${formatUniformDate(updatedAt)}`
               : `Phiên bản v${extended.version}`}
       </span>
       {isDirty && (
@@ -1430,7 +1431,7 @@ function Waitlist() {
                   <td className="px-4 py-3.5"><p className="font-medium text-[#241F1A]">{commission.clientName || `Client ${commission.clientId.slice(0, 8)}`}</p><p className="mt-1 font-mono text-[10px] text-[#746A5F]">#{commission.id.slice(0, 8).toUpperCase()}</p></td>
                   <td className="px-4 py-3.5"><Link href={`/workroom/${commission.id}`} className="font-medium text-[#A8321C] hover:text-[#241F1A]">{commission.title}<ChevronRight className="ml-1 inline h-3.5 w-3.5" /></Link></td>
                   <td className="px-4 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs ${statusColors[commission.status]}`}>{isVie ? statusLabels[commission.status] : COMMISSION_STATUS_EN[commission.status]}</span>{commission.status === 'InProgress' ? <p className="mt-1 text-[10px] text-[#746A5F]">Stage {commission.currentStage}</p> : null}</td>
-                  <td className="px-4 py-3.5 text-[#6E6459]">{commission.deadlineAt ? new Date(commission.deadlineAt).toLocaleDateString('vi-VN', { month: 'long', day: 'numeric', year: 'numeric' }) : '—'}</td>
+                  <td className="px-4 py-3.5 text-[#6E6459]">{commission.deadlineAt ? formatUniformDate(commission.deadlineAt) : '—'}</td>
                   <td className="px-4 py-3.5"><span className="inline-flex rounded-md bg-[#A8321C]/15 px-2 py-1 text-xs font-medium text-[#A8321C]">{percent}%</span><p className="mt-1 text-[10px] text-[#746A5F]">{money((commission.escrowHeldAmount ?? 0) + (commission.disbursedAmount ?? 0))} / {money(commission.finalPrice || commission.totalPrice || commission.price || 0)}</p></td>
                   <td className="max-w-[240px] px-4 py-3.5 text-xs leading-5 text-[#6E6459]"><p className="line-clamp-2" title={commission.description || ''}>{commission.description || '—'}</p></td>
                 </tr>;

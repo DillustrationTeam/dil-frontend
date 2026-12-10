@@ -17,6 +17,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import type { AuctionDetailDto } from '../types/auction.types';
 import { auctionError, auctionService } from '../services/auction.service';
 import { SellerPenaltyLadder } from './seller-penalty-ladder';
@@ -615,8 +616,8 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
               {delivery.noteToSeller && <p>• Ghi chú: <span className="text-[#8A6A1F]">{delivery.noteToSeller}</span></p>}
             </div>
             <div className="space-y-1">
-              {delivery.shippedAt && <p>• Ngày gửi bưu cục: <span className="font-mono text-[#241F1A]">{new Date(delivery.shippedAt).toLocaleString('vi-VN')}</span></p>}
-              {delivery.confirmedAt && <p>• Ngày xác nhận nhận: <span className="font-mono text-[#2F6B63]">{new Date(delivery.confirmedAt).toLocaleString('vi-VN')}</span></p>}
+              {delivery.shippedAt && <p>• Ngày gửi bưu cục: <span className="font-mono text-[#241F1A]">{formatUniformDateTime(delivery.shippedAt)}</span></p>}
+              {delivery.confirmedAt && <p>• Ngày xác nhận nhận: <span className="font-mono text-[#2F6B63]">{formatUniformDateTime(delivery.confirmedAt)}</span></p>}
               {delivery.shippingReceiptUrl && (
                 <button
                   type="button"
@@ -659,7 +660,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                 <p className="text-[11px] text-[#8A6A1F]">
                   • Người bán báo đã giao tới nơi lúc{' '}
                   <span className="font-mono">
-                    {new Date(delivery.sellerReportedDeliveredAt).toLocaleString('vi-VN')}
+                    {formatUniformDateTime(delivery.sellerReportedDeliveredAt)}
                   </span>
                 </p>
               )}
@@ -885,7 +886,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                 </button>
                 {delivery.sellerReportedDeliveredAt && (
                   <span className="text-[11px] text-[#2F6B63]">
-                    Đã báo lúc {new Date(delivery.sellerReportedDeliveredAt).toLocaleString('vi-VN')}
+                    Đã báo lúc {formatUniformDateTime(delivery.sellerReportedDeliveredAt)}
                   </span>
                 )}
               </div>
@@ -902,7 +903,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
               )}
               {hasShippingInfo && delivery.status === 'InTransit' && delivery.autoConfirmAt && (
                 <p className="rounded-xl border border-[#2F6B63]/35 bg-[#2F6B63]/10 px-3 py-2 text-[11px] text-[#2F6B63]"> Nếu bạn không xác nhận, đơn sẽ <strong>tự động hoàn tất sau 48 giờ</strong> kể từ lúc người bán gửi hàng
-                  ({new Date(delivery.autoConfirmAt).toLocaleString('vi-VN')}).
+                  ({formatUniformDateTime(delivery.autoConfirmAt)}).
                 </p>
               )}
               {hasShippingInfo && (
@@ -1168,7 +1169,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
             {delivery?.autoConfirmAt && (
               <p className="mt-3 text-[11px] text-outline">
                 Nếu bạn không xác nhận, hệ thống tự động hoàn tất đơn sau 48 giờ kể từ lúc gửi hàng
-                ({new Date(delivery.autoConfirmAt).toLocaleString('vi-VN')}).
+                ({formatUniformDateTime(delivery.autoConfirmAt)}).
               </p>
             )}
 
@@ -1228,7 +1229,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                       <h4 className="font-bold text-[#241F1A] text-sm mt-0.5">{rec.title}</h4>
                     </div>
                     <span className="font-mono text-[11px] text-outline">
-                      {new Date(rec.issuedAt).toLocaleString('vi-VN')}
+                      {formatUniformDateTime(rec.issuedAt)}
                     </span>
                   </div>
 

@@ -14,6 +14,7 @@ import {
   Calendar,
   Layers,
 } from 'lucide-react';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface DisputeArbitrationSectionProps {
   dispute: DisputeArbitrationDetailDto | null;
@@ -112,7 +113,7 @@ export function DisputeArbitrationSection({
             <div className="flex items-center gap-3 text-[11px] text-[#6E6459]">
               <span className="flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
-                Raised {new Date(dispute.createdAt).toLocaleDateString('vi-VN')}
+                Raised {formatUniformDate(dispute.createdAt)}
               </span>
               <span className="flex items-center gap-1">
                 <Layers className="w-3 h-3" />

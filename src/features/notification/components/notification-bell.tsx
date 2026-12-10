@@ -9,6 +9,7 @@ import { getApiErrorMessage } from '@/lib/api-error';
 import { notificationService } from '../services/notification.service';
 import { useNotificationHub } from '../hooks/use-notification-hub';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import { notificationTypeLabels, notificationTypeLabelsEn, type NotificationDto } from '../types/notification.types';
 
 function getIcon(type: string, size = 15) {
@@ -114,7 +115,7 @@ function formatRelativeTime(iso: string, isEng: boolean) {
   if (hours < 24) return isEng ? `${hours}h ago` : `${hours} giờ trước`;
   const days = Math.floor(hours / 24);
   if (days < 30) return isEng ? `${days}d ago` : `${days} ngày trước`;
-  return new Date(iso).toLocaleDateString(isEng ? 'en-US' : 'vi-VN');
+  return formatUniformDate(iso);
 }
 
 interface NotificationBellProps {
