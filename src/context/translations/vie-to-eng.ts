@@ -2318,6 +2318,22 @@ export const extraVieToEngMap: Record<string, string> = {
   '0 = Không đổi deadline': '0 = No deadline change',
   'Cập nhật phụ phí': 'Update Add-on',
   'Lưu vào danh sách': 'Save to List',
+  // Add-on Service validation & backend preset titles
+  'Nhập tên phụ phí': 'Enter add-on name',
+  'Giá phải lớn hơn 0': 'Price must be greater than 0',
+  'Chọn ít nhất một mốc áp dụng': 'Select at least one milestone',
+  'Không tải được phụ phí.': 'Failed to load add-ons.',
+  'Thêm nhân vật': 'Extra Character',
+  'Background chi tiết': 'Detailed Background',
+  'Thêm thú cưng / Vũ khí lớn': 'Extra Pet / Large Weapon',
+  'Đổi dáng phức tạp': 'Complex Pose Change',
+  'Thêm biểu cảm mặt': 'Extra Facial Expression',
+  'Thêm phối màu khác': 'Alternate Color Palette',
+  'Hoa văn trang phục nhỏ': 'Small Costume Pattern',
+  'File nguồn PSD tách layer': 'Layered PSD Source File',
+  'Hiệu ứng ánh sáng / Phép thuật': 'Lighting / Magic VFX',
+  'Nâng cấp bản quyền thương mại': 'Commercial License Upgrade',
+  'Giao gấp 24–48h': 'Rush Delivery (24–48h)',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [
