@@ -15,6 +15,12 @@ import {
 import { useLanguage } from '@/context/language-context';
 import type { SubmissionDisputeDto } from '@/features/admin/types/dispute-arbitration.types';
 import { formatDisputeCategory, formatDisputeCode } from './dispute-queue-table';
+import {
+  getDisputeSource,
+  getDisputeSourceBadgeClass,
+  getDisputeSourceLabel,
+  isScoreRelatedDispute,
+} from '../../../utils/dispute-source';
 import { createPortal } from 'react-dom';
 
 interface DisputeInspectionPanelProps {
@@ -115,12 +121,28 @@ export function DisputeInspectionPanel({
             <span className="text-[10px] font-mono text-[#6E6459] uppercase font-bold tracking-wider block">
               {isVie ? 'Bằng chứng tác phẩm dự thi' : 'Contest Artwork Evidence'}
             </span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               {dispute.category && (
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-brand-periwinkle/30 bg-brand-periwinkle/15 text-brand-periwinkle">
                   {formatDisputeCategory(dispute.category)}
                 </span>
               )}
+              {(() => {
+                const source = getDisputeSource({
+                  id: dispute.id,
+                  submissionId: dispute.submissionId,
+                  category: dispute.category,
+                  reason: dispute.reason,
+                  source: dispute.source,
+                });
+                return (
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getDisputeSourceBadgeClass(source)}`}
+                  >
+                    {getDisputeSourceLabel(source, isVie)}
+                  </span>
+                );
+              })()}
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                   dispute.priority === 'High'
@@ -276,6 +298,15 @@ export function DisputeInspectionPanel({
           {(() => {
             const isResolved = dispute.status === 'Resolved' || dispute.status === 'Rejected';
             const effectiveResolution = dispute.resolution || selectedResolution;
+            // Score-variance disputes must not be disqualified: the issue is the score,
+            // not a rule / AI / copyright violation of the artwork.
+            const isScoreRelatedCase = isScoreRelatedDispute({
+              id: dispute.id,
+              submissionId: dispute.submissionId,
+              category: dispute.category,
+              reason: dispute.reason,
+              source: dispute.source,
+            });
 
             return (
               <form onSubmit={handleSubmit} className="space-y-5">
@@ -350,7 +381,11 @@ export function DisputeInspectionPanel({
                 )}
 
                 {/* 3 Ruling Actions Grid */}
-                <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${isResolved ? 'pointer-events-none cursor-not-allowed' : ''}`}>
+                <div
+                  className={`grid grid-cols-1 gap-2.5 sm:grid-cols-3 ${
+                    isScoreRelatedCase ? 'sm:grid-cols-2' : ''
+                  } ${isResolved ? 'pointer-events-none cursor-not-allowed' : ''}`}
+                >
                   {/* Option 1: Dismiss Appeal */}
                   <button
                     type="button"
@@ -371,25 +406,27 @@ export function DisputeInspectionPanel({
                     </p>
                   </button>
 
-                  {/* Option 2: Disqualify Artwork */}
-                  <button
-                    type="button"
-                    disabled={isResolved}
-                    onClick={() => !isResolved && setSelectedResolution('Disqualify')}
-                    className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 ${
-                      effectiveResolution === 'Disqualify'
-                        ? 'border-[#A8321C]/30 bg-[#A8321C]/20 shadow-[0_0_15px_rgba(239,68,68,0.2)]'
-                        : 'border-[#221E1A]/10 bg-[#FFFCF6] hover:bg-[#F0E7D8]'
-                    } ${isResolved ? 'cursor-not-allowed' : 'cursor-pointer'}`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="font-bold text-xs text-[#A8321C]">{isVie ? 'Loại bài thi' : 'Disqualify Artwork'}</span>
-                      <XCircle className="w-4 h-4 text-[#A8321C]" />
-                    </div>
-                    <p className="text-[10px] text-[#746A5F]">
-                      {isVie ? 'Hủy bỏ tư cách bài thi do vi phạm thể lệ đã xác minh.' : 'Strip submission eligibility for verified rules violation.'}
-                    </p>
-                  </button>
+                  {/* Option 2: Disqualify Artwork - only relevant for compliance / rule disputes */}
+                  {!isScoreRelatedCase && (
+                    <button
+                      type="button"
+                      disabled={isResolved}
+                      onClick={() => !isResolved && setSelectedResolution('Disqualify')}
+                      className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 ${
+                        effectiveResolution === 'Disqualify'
+                          ? 'border-[#A8321C]/30 bg-[#A8321C]/20 shadow-[0_0_15px_rgba(239,68,68,0.2)]'
+                          : 'border-[#221E1A]/10 bg-[#FFFCF6] hover:bg-[#F0E7D8]'
+                      } ${isResolved ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <span className="font-bold text-xs text-[#A8321C]">{isVie ? 'Loại bài thi' : 'Disqualify Artwork'}</span>
+                        <XCircle className="w-4 h-4 text-[#A8321C]" />
+                      </div>
+                      <p className="text-[10px] text-[#746A5F]">
+                        {isVie ? 'Hủy bỏ tư cách bài thi do vi phạm thể lệ đã xác minh.' : 'Strip submission eligibility for verified rules violation.'}
+                      </p>
+                    </button>
+                  )}
 
                   {/* Option 3: Request Panel Re-evaluation */}
                   <button

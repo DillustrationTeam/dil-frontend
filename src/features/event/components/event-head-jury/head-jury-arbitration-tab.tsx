@@ -6,6 +6,13 @@ import { EventSearchFilterBar } from '../event/event-search-filter-bar';
 import { useLanguage } from '@/context/language-context';
 import { ComplianceArbitrationForm } from './arbitration/compliance-arbitration-form';
 import { ScoreArbitrationForm } from './arbitration/score-arbitration-form';
+import {
+  getDisputeCategoryLabel,
+  getDisputeSource,
+  getDisputeSourceBadgeClass,
+  getDisputeSourceLabel,
+  isScoreRelatedDispute,
+} from '../../utils/dispute-source';
 
 interface HeadJuryArbitrationTabProps {
   arbitrationCasesState: ArbitrationCase[];
@@ -60,20 +67,30 @@ export function HeadJuryArbitrationTab({
   const selectedCaseId = selectedArbitrationCase?.id;
   const selectedCaseDecision = selectedArbitrationCase?.decision;
 
-  const category = (selectedArbitrationCase?.category || '').toLowerCase();
-  const isRuleOrAiDispute =
-    category === 'aiart' ||
-    category === 'copyright' ||
-    category === 'roleviolation' ||
-    category === 'ruleviolation' ||
-    category === 'votefraud';
+  // Distinguish user-raised disputes from platform auto-generated score variance cases.
+  // Only score-related disputes use the score arbitration workflow; every other user
+  // category (including "Other") is handled by the compliance workflow.
+  const isScoreRelated = isScoreRelatedDispute({
+    id: selectedArbitrationCase?.id,
+    submissionId: selectedArbitrationCase?.submissionId,
+    category: selectedArbitrationCase?.category,
+    notes: selectedArbitrationCase?.notes,
+    source: selectedArbitrationCase?.source,
+  });
+  const selectedCaseSource = getDisputeSource({
+    id: selectedArbitrationCase?.id,
+    submissionId: selectedArbitrationCase?.submissionId,
+    category: selectedArbitrationCase?.category,
+    notes: selectedArbitrationCase?.notes,
+    source: selectedArbitrationCase?.source,
+  });
 
   useEffect(() => {
     if (!selectedCaseId) return;
     const savedDecision = selectedCaseDecision;
     if (savedDecision) {
       if (savedDecision === 'Dismiss' || savedDecision === 'Reject') {
-        setArbitrationDecision(isRuleOrAiDispute ? 'Dismiss' : 'Maintain Current Median Score');
+        setArbitrationDecision(isScoreRelated ? 'Maintain Current Median Score' : 'Dismiss');
         return;
       }
       if (savedDecision === 'Disqualify') {
@@ -89,8 +106,8 @@ export function HeadJuryArbitrationTab({
         return;
       }
     }
-    // Fallback: align the current decision with the dispute category.
-    if (isRuleOrAiDispute) {
+    // Fallback: align the current decision with the dispute origin / category.
+    if (!isScoreRelated) {
       if (
         arbitrationDecision !== 'Disqualify' &&
         arbitrationDecision !== 'Dismiss' &&
@@ -106,7 +123,7 @@ export function HeadJuryArbitrationTab({
         setArbitrationDecision('Maintain Current Median Score');
       }
     }
-  }, [selectedCaseId, selectedCaseDecision, isRuleOrAiDispute, arbitrationDecision, setArbitrationDecision]);
+  }, [selectedCaseId, selectedCaseDecision, isScoreRelated, arbitrationDecision, setArbitrationDecision]);
 
   return (
     <section className="space-y-6">
@@ -154,13 +171,14 @@ export function HeadJuryArbitrationTab({
                 <thead className="sticky top-0 z-10 bg-[#FFFCF6] shadow-sm">
                   <tr className="border-b border-[#221E1A]/10 text-[#746A5F] uppercase font-semibold text-[10px]">
                     <th className="py-2.5 px-3">{isVie ? 'Bài dự thi' : 'Entry'}</th>
+                    <th className="py-2.5 px-3">{isVie ? 'Loại tranh chấp' : 'Dispute Type'}</th>
                     <th className="py-2.5 px-3 text-right">{isVie ? 'Trạng thái' : 'Status'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#221E1A]/10">
                   {filteredArbitrationCases.length === 0 ? (
                     <tr>
-                      <td colSpan={2} className="py-8 text-center text-[#746A5F]">
+                      <td colSpan={3} className="py-8 text-center text-[#746A5F]">
                         {isVie ? 'Không có trường hợp tái thẩm định nào phù hợp.' : 'No arbitration cases match criteria.'}
                       </td>
                     </tr>
@@ -169,6 +187,7 @@ export function HeadJuryArbitrationTab({
                       const isActive = selectedArbitrationCase?.id === c.id;
                       const isClosed = c.status.toLowerCase() === 'resolved' || c.status.toLowerCase() === 'rejected';
                       const isDismissed = c.status.toLowerCase() === 'rejected';
+                      const caseSource = getDisputeSource({ id: c.id, submissionId: c.submissionId, category: c.category, notes: c.notes, source: c.source });
                       return (
                         <tr
                           key={c.id}
@@ -180,6 +199,16 @@ export function HeadJuryArbitrationTab({
                           <td className={`py-3 px-3 ${isActive ? 'border-l-2 border-[#B24A26]' : 'border-l-2 border-transparent'}`}>
                             <span className="block font-semibold text-[#241F1A] truncate">{c.title}</span>
                             <span className="block text-[10px] text-[#746A5F] font-mono mt-0.5">{c.code}</span>
+                          </td>
+                          <td className="py-3 px-3">
+                            <span className="block text-[10px] font-semibold text-[#241F1A]">
+                              {getDisputeCategoryLabel(c.category, isVie)}
+                            </span>
+                            <span
+                              className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[9px] font-bold border ${getDisputeSourceBadgeClass(caseSource)}`}
+                            >
+                              {getDisputeSourceLabel(caseSource, isVie)}
+                            </span>
                           </td>
                           <td className="py-3 px-3 text-right">
                             <span
@@ -261,6 +290,16 @@ export function HeadJuryArbitrationTab({
                       </span>
                     </div>
                     <p className="text-xs text-[#746A5F] mt-1">{selectedArbitrationCase.notes}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-[#221E1A]/10 bg-[#FFFCF6] text-[#241F1A]">
+                        {getDisputeCategoryLabel(selectedArbitrationCase.category, isVie)}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getDisputeSourceBadgeClass(selectedCaseSource)}`}
+                      >
+                        {getDisputeSourceLabel(selectedCaseSource, isVie)}
+                      </span>
+                    </div>
                   </div>
                   {(() => {
                     const isClosed = selectedArbitrationCase.status.toLowerCase() === 'resolved' || selectedArbitrationCase.status.toLowerCase() === 'rejected';
@@ -295,12 +334,7 @@ export function HeadJuryArbitrationTab({
                           {isVie ? 'Chọn hành động tái thẩm định:' : 'Select Arbitration Action:'}
                         </label>
 
-                        {isRuleOrAiDispute ? (
-                          <ComplianceArbitrationForm
-                            decision={arbitrationDecision}
-                            onDecisionChange={setArbitrationDecision}
-                          />
-                        ) : (
+                        {isScoreRelated ? (
                           <ScoreArbitrationForm
                             decision={arbitrationDecision}
                             onDecisionChange={setArbitrationDecision}
@@ -310,6 +344,11 @@ export function HeadJuryArbitrationTab({
                             maxTotalScore={maxTotalScore}
                             tieBreakerWinnerId={tieBreakerWinnerId}
                             onTieBreakerWinnerChange={setTieBreakerWinnerId}
+                          />
+                        ) : (
+                          <ComplianceArbitrationForm
+                            decision={arbitrationDecision}
+                            onDecisionChange={setArbitrationDecision}
                           />
                         )}
                       </div>

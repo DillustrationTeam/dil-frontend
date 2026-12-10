@@ -395,19 +395,19 @@ export const juryService = {
     const isPersistedDisputeId = isGuid && !/^0+$/.test(caseId.replace(/-/g, '')) && caseId !== submissionId;
     let targetDisputeId: string | undefined = isPersistedDisputeId ? caseId : undefined;
 
+    // Case tự sinh (chênh lệch điểm) không có dispute id riêng — dùng endpoint chuyên biệt
+    // để backend tự tìm hồ sơ hệ thống đang mở, tránh tạo thêm hồ sơ trùng lặp.
     if (!targetDisputeId && submissionId) {
       const subGuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(submissionId);
       if (subGuid) {
         try {
-          const createRes = await apiClient.post<ApiResponse<{ disputeId?: string }>>('/jury/disputes', {
-            submissionId,
-            category: 'ScoreAppeal',
-            priority: 'High',
-            reason: '[Tự động] Phát hiện chênh lệch điểm chấm (> 25%) giữa các giám khảo.',
+          await apiClient.post<ApiResponse<unknown>>(`/jury/disputes/score-variance/${submissionId}/resolve`, {
+            resolution,
+            note: notes,
           });
-          targetDisputeId = createRes.data?.data?.disputeId;
+          return { success: true, message: 'Xác nhận phân xử thành công.', disputeId: undefined };
         } catch (err) {
-          throw new Error(extractErrorMessage(err, 'Không thể khởi tạo hồ sơ khiếu nại điểm chấm.'));
+          throw new Error(extractErrorMessage(err, 'Không thể lưu quyết định trọng tài.'));
         }
       }
     }
