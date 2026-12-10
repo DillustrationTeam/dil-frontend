@@ -2268,6 +2268,40 @@ export const extraVieToEngMap: Record<string, string> = {
   'Xem Workroom': 'View Workroom',
   'Số dư khả dụng: Không tải được': 'Available balance: Failed to load',
   'Số dư khả dụng: Đang tải…': 'Available balance: Loading…',
+  // Deliverables Drive (FinalDeliveryModal)
+  'Tác phẩm hoa sĩ': 'Creator Artwork',
+  'Tải lên bàn giao thất bại. Vui lòng kiểm tra định dạng tệp và thử lại.':
+    'Deliverable upload failed. Please check the file format and try again.',
+  'Phải giữ lại ít nhất 1 tệp bàn giao. Hãy tải tệp mới lên trước khi xóa tệp cũ.':
+    'You must keep at least 1 deliverable file. Upload a new file before deleting the old one.',
+  'Không thể xóa tệp khỏi kho bàn giao.': 'Unable to delete file from the deliverables drive.',
+  'Không thể tạo liên kết tải. Có thể họa sĩ chưa upload tệp lên máy chủ hoặc liên kết hết hạn.':
+    'Unable to generate download link. The creator may not have uploaded the file yet or the link expired.',
+  'Chưa thể tạo gói tải toàn bộ. Vui lòng thử lại sau.':
+    'Unable to create the full download archive yet. Please try again later.',
+  'Vui lòng tải kiểm tra kỹ toàn bộ tệp và đánh dấu xác nhận trước khi hoàn tất đơn hàng.':
+    'Please download and inspect all files carefully, then check the confirmation box before completing the order.',
+  'Không thể hoàn tất nghiệm thu. Danh sách tệp có thể vừa được cập nhật.':
+    'Unable to complete acceptance. The file list may have just been updated.',
+  '+ Tải lên gói tệp mới để cập nhật bản bàn giao': '+ Upload new files to update the delivery',
+  '+ Kéo thả nhiều tệp gốc vào đây': '+ Drag & drop multiple original files here',
+  'Phải giữ ít nhất 1 tệp; hãy tải tệp mới trước khi xóa':
+    'Must keep at least 1 file; upload a new file before deleting',
+  'Gỡ tệp này khỏi kho': 'Remove this file from Drive',
+  'Bấm để xem ảnh lớn': 'Click to view full image',
+  'Tải xuống': 'Download',
+  'Đang tạo...': 'Generating...',
+  'Tải về': 'Download',
+  'Chưa có tệp nào trong kho. Bấm nút "+ Thêm tệp" hoặc kéo thả tệp vào khung để tải lên cho khách hàng.':
+    'No files in Drive yet. Click "+ Add files" or drag & drop files here to upload for the client.',
+  'Họa sĩ chưa tải lên tệp bàn giao nào cho đơn hàng này.':
+    'The creator has not uploaded any deliverable files for this order yet.',
+  'Đã copy': 'Copied',
+  'Hãy tải lên đầy đủ các tệp vẽ gốc chất lượng cao (có thể chọn nhiều tệp cùng lúc, không cần tự nén ZIP). Hệ thống tự động kiểm tra chữ ký định dạng và tạo mã kiểm chứng SHA-256 cho từng tệp.':
+    'Upload all high-resolution original artwork files (you can select multiple files at once, no need to manually ZIP). The system automatically verifies file signatures and generates a SHA-256 checksum for each file.',
+  'Đang hoàn tất...': 'Completing...',
+  'Xác nhận hoàn tất & Nghiệm thu': 'Confirm Completion & Accept Delivery',
+  '⭐ Đánh giá & Tip Creator': '⭐ Rate & Tip Creator',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [
@@ -2499,4 +2533,14 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^Đợt ký quỹ Mốc #(\d+) \(Tổng (.+)\)$/i, replacement: 'Milestone #$1 Escrow Deposit (Total $2)' },
   { pattern: /^Đã áp dụng giảm giá (.+?)\. Số tiền ký quỹ lấy từ đơn đã được xác nhận\.$/i, replacement: 'Discount of $1 applied. Escrow amount is based on the confirmed order.' },
   { pattern: /^Xác nhận ký quỹ (.+)$/i, replacement: 'Confirm Escrow Deposit $1' },
+  // Deliverables Drive (FinalDeliveryModal)
+  { pattern: /^Không hỗ trợ hoặc tệp rỗng \(chỉ nhận PNG, JPG, WEBP, PSD, PSB, AI, CLIP, PDF, ZIP\): (.+)$/i, replacement: 'Unsupported or empty file (PNG, JPG, WEBP, PSD, PSB, AI, CLIP, PDF, ZIP only): $1' },
+  { pattern: /^Tổng dung lượng vượt quá 1 GB: (.+)$/i, replacement: 'Total size exceeds 1 GB: $1' },
+  { pattern: /^(\d+) tệp • (.+)$/i, replacement: '$1 file(s) • $2' },
+  { pattern: /^• Mã #(.+)$/i, replacement: '• ID #$1' },
+  { pattern: /^Đã chọn (\d+) tệp mới để thêm vào Drive$/i, replacement: 'Selected $1 new file(s) to add to Drive' },
+  { pattern: /^\(đến (.+)\)$/i, replacement: '(until $1)' },
+  { pattern: /^Bạn vẫn có thể thêm hoặc gỡ tệp lẻ cho đến khi khách hàng bấm hoàn tất\. Mọi thay đổi sẽ tự động cập nhật mã phiên bản bàn giao(.*) và thông báo cho khách hàng kiểm tra lại — kho tệp sẽ khóa vĩnh viễn ngay khi đơn hoàn tất\.$/i, replacement: 'You can still add or remove individual files until the client clicks complete. Any change will automatically update the delivery version$1 and notify the client to re-inspect — the drive locks permanently once the order is completed.' },
+  { pattern: /^Bạn chưa tải xuống tệp nào từ phiên bản bàn giao mới nhất \((.+)\)\.$/i, replacement: 'You have not downloaded any files from the latest delivery version ($1).' },
+  { pattern: /^Tôi đã tải xuống, mở kiểm tra kỹ toàn bộ tệp ở phiên bản hiện tại(.*) và đồng ý giải ngân ký quỹ để hoàn tất dịch vụ\.$/i, replacement: 'I have downloaded and thoroughly inspected all files in the current version$1 and agree to release escrow to complete the service.' },
 ];
