@@ -172,7 +172,7 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
       setUnreadCount(res.unreadCount);
       setNextCursor(res.nextCursor);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tải được danh sách thông báo.');
+      setError(err instanceof Error ? err.message : (isEng ? 'Unable to load notifications.' : 'Không tải được danh sách thông báo.'));
     } finally {
       setLoading(false);
       setLoadingMore(false);

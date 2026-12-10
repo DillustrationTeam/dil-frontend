@@ -59,7 +59,7 @@ export function InvitationDetailModal({
       })
       .catch((err: unknown) => {
         if (isMounted) {
-          setError(err instanceof Error ? err.message : 'Không tải được thông tin lời mời.');
+          setError(err instanceof Error ? err.message : (isEng ? 'Unable to load invitation details.' : 'Không tải được thông tin lời mời.'));
         }
       })
       .finally(() => {
@@ -69,7 +69,7 @@ export function InvitationDetailModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, invitationId]);
+  }, [isOpen, invitationId, isEng]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -134,7 +134,7 @@ export function InvitationDetailModal({
           {invitation?.eventBannerUrl ? (
             <Image
               src={invitation.eventBannerUrl}
-              alt={invitation.eventTitle || 'Banner sự kiện'}
+              alt={invitation.eventTitle || (isEng ? 'Event banner' : 'Banner sự kiện')}
               fill
               className="object-cover opacity-60"
             />
