@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { ShieldCheck, RefreshCw, AlertTriangle, X, EyeOff } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { formatUniformDate } from '@/lib/date-utils';
 import { ApiResponse } from '@/types/api.types';
 
 /**
@@ -74,7 +75,7 @@ export function ProtectedArtworkViewer({
           displayTitle: alt,
           creatorName: 'DIL Workroom',
           createdAt: new Date().toISOString(),
-          overlayMaskText: `DIL Workroom • WIP-${artworkId.slice(0, 8).toUpperCase()} • ${new Date().toLocaleDateString('vi-VN')}`,
+          overlayMaskText: `DIL Workroom • WIP-${artworkId.slice(0, 8).toUpperCase()} • ${formatUniformDate(new Date())}`,
         });
         setLoading(false);
       });
@@ -105,7 +106,7 @@ export function ProtectedArtworkViewer({
             displayTitle: alt,
             creatorName: 'DIL Verified',
             createdAt: new Date().toISOString(),
-            overlayMaskText: `DIL Protected • WR-${artworkId.slice(0, 8).toUpperCase()} • ${new Date().toLocaleDateString('vi-VN')}`,
+            overlayMaskText: `DIL Protected • WR-${artworkId.slice(0, 8).toUpperCase()} • ${formatUniformDate(new Date())}`,
           });
         }
       } finally {
@@ -207,7 +208,7 @@ export function ProtectedArtworkViewer({
 
       const overlayText =
         receipt?.overlayMaskText ||
-        `DIL • ${receipt?.receiptToken || 'PROTECTED'} • ${new Date().toLocaleDateString('vi-VN')}`;
+        `DIL • ${receipt?.receiptToken || 'PROTECTED'} • ${formatUniformDate(new Date())}`;
 
       ctx.rotate((-22 * Math.PI) / 180);
       ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';

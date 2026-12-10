@@ -6,6 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Copy, Download, ExternalLink, FileText, FolderOpen, Pencil, Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { formatUniformDate } from '@/lib/date-utils';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { creatorProfileService } from '../services/creator-profile.service';
 import type { CreatorAssetDto } from '../types/creator-profile.types';
@@ -163,7 +164,7 @@ export function CreatorAssetLibrary({ onSelect, commissionId }: { onSelect?: (bo
       <div className={`grid gap-4 ${onSelect ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>{visible.map(asset => <article key={asset.id} className="glass-container min-w-0 rounded-3xl border border-[#221E1A]/10 p-4">
         <AssetPreview asset={asset} />
         <h3 className="mt-4 break-words font-semibold text-[#241F1A]">{asset.name}</h3>
-        <p className="mt-1 text-xs text-[#746A5F]">Đã tạo {new Date(asset.createdAt).toLocaleDateString('vi-VN')}</p>
+        <p className="mt-1 text-xs text-[#746A5F]">Đã tạo {formatUniformDate(asset.createdAt)}</p>
         {asset.assetType === 'Palette' && <p className="mt-3 break-words text-xs text-[#6E6459]">{assetDetails(asset).colors.join(' · ')}</p>}
         {assetDetails(asset).notes && (asset.assetType === 'Palette' || asset.assetUrl) && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-[#6E6459]">{assetDetails(asset).notes}</p>}
         <div className="mt-4 flex flex-wrap gap-2 text-sm text-[#B24A26]">

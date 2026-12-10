@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -86,19 +87,9 @@ const TRADE_STATUS_LABELS: Record<TradeStatus, { labelVi: string; labelEn: strin
   },
 };
 
-function formatDate(iso?: string | null, isEng = false) {
+function formatDate(iso?: string | null, _isEng = false) {
   if (!iso) return '—';
-  try {
-    return new Date(iso).toLocaleDateString(isEng ? 'en-US' : 'vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return iso;
-  }
+  return formatUniformDateTime(iso, { fallback: iso });
 }
 
 const DISPUTE_CATEGORY_CONFIG: Record<

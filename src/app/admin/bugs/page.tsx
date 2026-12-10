@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { supportService, BugReportDto, BugReportStatus } from '@/services/support.service';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { Bug, CheckCircle2, Clock, ExternalLink, Loader2, Mail, MessageSquareReply, RefreshCw, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -241,7 +242,7 @@ export default function AdminBugReportsPage() {
                       </span>
                       <span>
                         {isEng ? 'Reported at:' : 'Ngày báo:'}{' '}
-                        {new Date(report.createdAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
+                        {formatUniformDateTime(report.createdAt)}
                       </span>
                       {report.pageUrl && (
                         <a

@@ -24,6 +24,7 @@ import { useChatHub } from '@/features/chat/hooks/use-chat-hub';
 import { useAutoTranslate } from '@/features/chat/hooks/use-auto-translate';
 import type { ChatMessageDto, ChatRoomDto } from '@/features/chat/types/chat.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformTime } from '@/lib/date-utils';
 import toast from 'react-hot-toast';
 
 interface TradeChatRoomProps {
@@ -470,10 +471,7 @@ export function TradeChatRoom({ trade, currentUser, onOpenDispute }: TradeChatRo
                   {isMe ? (isVie ? 'Bạn' : 'You') : msg.senderFullName || partnerName}
                 </span>
                 <span>
-                  {new Date(msg.sentAt).toLocaleTimeString(isVie ? 'vi-VN' : 'en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
+                  {formatUniformTime(msg.sentAt)}
                 </span>
                 {isMe && (
                   <span title={msg.isRead ? (isVie ? 'Đã xem' : 'Read') : (isVie ? 'Đã gửi' : 'Sent')}>

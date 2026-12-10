@@ -7,6 +7,7 @@ import { isAxiosError } from 'axios';
 import { ExternalLink, FileText, Maximize2 } from 'lucide-react';
 import ReferenceLightboxModal from '@/components/modals/ReferenceLightboxModal';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import { commissionService } from '@/services/commission.service';
 import { Commission } from '@/types/commission.types';
 import { useAuthStore } from '@/store/use-auth-store';
@@ -14,23 +15,8 @@ import { useAuthStore } from '@/store/use-auth-store';
 const money = (value?: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value ?? 0);
 
-const formatDate = (value?: string | null, isEng = false) => {
-  if (!value) return isEng ? 'No delivery date set' : 'Chưa đặt hạn giao';
-  return new Intl.DateTimeFormat(isEng ? 'en-US' : 'vi-VN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(value));
-};
-
-const formatDateTime = (value: string, isEng = false) =>
-  new Intl.DateTimeFormat(isEng ? 'en-US' : 'vi-VN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(value));
+const formatDate = (value?: string | null, isEng = false) =>
+  value ? formatUniformDate(value) : isEng ? 'No delivery date set' : 'Chưa đặt hạn giao';
 
 function getStatusBadge(commission: Commission, isEng: boolean) {
   if (commission.status === 'PendingAcceptance') {
@@ -177,7 +163,7 @@ export default function ClientRequestPage() {
           >
             @{commission.creatorName || commission.creatorId}
           </Link>{' '}
-          · {isEng ? 'Sent' : 'Đã gửi'} {formatDateTime(commission.createdAt, isEng)}
+          · {isEng ? 'Sent' : 'Đã gửi'} {formatUniformDateTime(commission.createdAt)}
         </p>
 
         <dl className="mt-6 grid gap-4 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 sm:grid-cols-3">

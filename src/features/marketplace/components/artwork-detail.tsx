@@ -2,6 +2,7 @@
 
 import { createPortal } from 'react-dom';
 import { localizeStyle } from '../utils/style-labels';
+import { formatUniformDate } from '@/lib/date-utils';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -413,7 +414,7 @@ function ArtworkDetailContent({
                           )}
                         </div>
                         <span className="tabular-nums text-[#5f574d]">
-                          {new Date(item.createdAt).toLocaleDateString('vi-VN')}
+                          {formatUniformDate(item.createdAt)}
                         </span>
                       </div>
                       {text && <p className="text-[13px] leading-relaxed text-[#5f574d]">{text}</p>}
@@ -489,7 +490,7 @@ function ArtworkDetailContent({
             </Link>
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" />
-              <span>{new Date(artwork.createdAt).toLocaleDateString('vi-VN')}</span>
+              <span>{formatUniformDate(artwork.createdAt)}</span>
             </span>
           </div>
 

@@ -8,6 +8,7 @@ import type { VoucherDto, VoucherRequest } from '../types/payment.types';
 import { VoucherApplyPanel } from './voucher-apply-panel';
 import { useLanguage } from '@/context/language-context';
 import { PageLoader } from '@/features/navigation';
+import { formatUniformDate } from '@/lib/date-utils';
 
 function formatVnd(value: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
@@ -363,7 +364,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                   <div className="mt-3 space-y-1 text-xs text-outline">
                     <p>Đơn tối thiểu: {formatVnd(v.minOrderAmount)}</p>
                     {v.maxDiscountAmount && <p>Giảm tối đa: {formatVnd(v.maxDiscountAmount)}</p>}
-                    <p>Hạn dùng: {new Date(v.endDate).toLocaleDateString('vi-VN')}</p>
+                    <p>Hạn dùng: {formatUniformDate(v.endDate)}</p>
                     <p>Đã dùng: {v.usedCount}{v.usageLimit ? ` / ${v.usageLimit}` : ''} lượt</p>
                   </div>
                 </div>

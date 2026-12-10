@@ -4,11 +4,12 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { extractErrorMessage } from '@/lib/api-client';
+import { formatUniformDate } from '@/lib/date-utils';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ArtworkCommentDto, marketplaceService } from '../services/marketplace.service';
 
 const commentSchema = z.string().trim().min(1, 'Nhập nội dung bình luận.').max(1000, 'Bình luận tối đa 1000 ký tự.');
-const display = (item: ArtworkCommentDto) => ({ name: item.authorName || 'Bạn', text: item.body, time: new Date(item.createdAt).toLocaleDateString('vi-VN') });
+const display = (item: ArtworkCommentDto) => ({ name: item.authorName || 'Bạn', text: item.body, time: formatUniformDate(item.createdAt) });
 
 export function useArtworkComments(id: string) {
   const userId = useAuthStore((state) => state.user?.id);

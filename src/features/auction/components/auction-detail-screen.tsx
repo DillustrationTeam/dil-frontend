@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { formatUniformDate, formatUniformTime } from '@/lib/date-utils';
 import { localizeStyle } from '@/features/marketplace/utils/style-labels';
 import { RiskDetailStrip } from './risk-detail-strip';
 import { SimilarAuctionsRail } from './similar-auctions-rail';
@@ -242,7 +243,7 @@ export function AuctionDetailScreen({ auctionId, userId }: { auctionId: string; 
 
     onAuctionExtended: (payload) => {
       setAuction((prev) => (prev ? { ...prev, endAt: payload.endAt } : prev));
-      setExtendedNotice(`Phiên đã được tự động gia hạn kết thúc tới ${new Date(payload.endAt).toLocaleTimeString('vi-VN')}`);
+      setExtendedNotice(`Phiên đã được tự động gia hạn kết thúc tới ${formatUniformTime(payload.endAt)}`);
       setTimeout(() => setExtendedNotice(null), 4000);
     },
 
@@ -763,7 +764,7 @@ export function AuctionDetailScreen({ auctionId, userId }: { auctionId: string; 
             </div>
             <div className="grid gap-2 border-t border-[#221E1A]/10 px-5 py-4 text-xs sm:grid-cols-2">
               <p className="flex items-center gap-2"><User size={14} className="shrink-0 text-brand-periwinkle" /><span className="text-outline">Tác giả:</span> <strong className="truncate">{auction.seller?.fullName || 'Nghệ sĩ ẩn danh'}</strong></p>
-              <p className="flex items-center gap-2"><CalendarDays size={14} className="shrink-0 text-brand-periwinkle" /><span className="text-outline">Ngày tạo:</span> <strong>{auction.artwork?.createdAt ? new Date(auction.artwork.createdAt).toLocaleDateString('vi-VN') : 'Chưa cập nhật'}</strong></p>
+              <p className="flex items-center gap-2"><CalendarDays size={14} className="shrink-0 text-brand-periwinkle" /><span className="text-outline">Ngày tạo:</span> <strong>{auction.artwork?.createdAt ? formatUniformDate(auction.artwork.createdAt) : 'Chưa cập nhật'}</strong></p>
               <p className="flex items-center gap-2"><FileType2 size={14} className="shrink-0 text-brand-periwinkle" /><span className="text-outline">Định dạng:</span> <strong>{[auction.artwork?.fileFormat, auction.artwork?.resolution, formatFileSize(auction.artwork?.fileSizeBytes)].filter(Boolean).join(' · ') || 'Chưa cập nhật'}</strong></p>
               <p className="flex items-center gap-2"><PackageCheck size={14} className="shrink-0 text-brand-periwinkle" /><span className="text-outline">Tệp bàn giao:</span> <strong>{`${auction.artwork?.deliverableCount ?? 0} tệp tranh gốc`}</strong></p>
             </div>
@@ -1263,7 +1264,7 @@ export function AuctionDetailScreen({ auctionId, userId }: { auctionId: string; 
                             {isMine ? 'Bạn' : b.bidder?.fullName || 'Người đấu giá'} {b.bidStatus === 'Leading' ? '(Dẫn đầu)' : ''}
                           </p>
                           <span className={`text-[10px] ${isMine ? 'text-[#FFFCF6]/80' : 'text-outline'}`}>
-                            {new Date(b.placedAt).toLocaleTimeString('vi-VN')}
+                            {formatUniformTime(b.placedAt)}
                           </span>
                         </div>
                       </div>

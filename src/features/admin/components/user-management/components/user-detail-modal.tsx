@@ -20,6 +20,7 @@ import {
   UserAdminListItemDto,
 } from '@/features/admin/types/user-management.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 
 export interface UserDetailModalProps {
   isOpen: boolean;
@@ -170,11 +171,7 @@ export function UserDetailModal({
                   <Calendar className="w-3 h-3" /> {isVie ? 'Ngày tham gia' : 'Member Since'}
                 </span>
                 <p className="font-semibold text-[#241F1A]">
-                  {new Date(activeData.createdAt).toLocaleDateString('vi-VN', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
+                  {formatUniformDate(activeData.createdAt)}
                 </p>
               </div>
 
@@ -256,7 +253,7 @@ export function UserDetailModal({
                           )}
                         </div>
                         <span className="text-[10px] text-[#6E6459]">
-                          {new Date(sanc.createdAt).toLocaleString('vi-VN')}
+                          {formatUniformDateTime(sanc.createdAt)}
                         </span>
                       </div>
 
@@ -273,8 +270,8 @@ export function UserDetailModal({
                         {sanc.expiresAt && (
                           <span>
                             {isVie
-                              ? `Hết hạn: ${new Date(sanc.expiresAt).toLocaleDateString('vi-VN')}`
-                              : `Expires: ${new Date(sanc.expiresAt).toLocaleDateString('vi-VN')}`}
+                              ? `Hết hạn: ${formatUniformDate(sanc.expiresAt)}`
+                              : `Expires: ${formatUniformDate(sanc.expiresAt)}`}
                           </span>
                         )}
                       </div>

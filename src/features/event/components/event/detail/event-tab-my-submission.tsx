@@ -19,6 +19,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import type { EventSubmissionDto } from '@/features/event/types/event.types';
 import type { JuryMemberInfo } from '@/features/event/types/jury.types';
 import type { TabType } from './event-detail-tab-nav';
@@ -232,7 +233,7 @@ export function EventTabMySubmission({
                 </Link>
                 <p className="mt-1 text-xs text-[#6E6459]">
                   {isVie ? 'Được nộp bởi' : 'Submitted by'} @{mySubmission.submitterName || currentUserFullName || (isVie ? 'Bạn' : 'You')} •{' '}
-                  {new Date(mySubmission.submittedAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US')}
+                  {formatUniformDate(mySubmission.submittedAt)}
                 </p>
               </div>
 

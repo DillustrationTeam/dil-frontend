@@ -9,6 +9,7 @@ import { getApiErrorMessage } from '@/lib/api-error';
 import { notificationService } from '../services/notification.service';
 import type { EventInvitationDto } from '../types/notification.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 interface InvitationDetailModalProps {
   invitationId: string | null;
@@ -233,7 +234,7 @@ export function InvitationDetailModal({
                   <span className="flex items-center gap-1.5 text-outline">
                     <Calendar size={14} /> {isEng ? 'Sent at:' : 'Ngày gửi:'} </span>
                   <span className="font-medium text-[#241F1A]">
-                    {new Date(invitation.createdAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
+                    {formatUniformDateTime(invitation.createdAt)}
                   </span>
                 </div>
                 {invitation.respondedAt && (
@@ -241,7 +242,7 @@ export function InvitationDetailModal({
                     <span className="flex items-center gap-1.5 text-outline">
                       <Check size={14} /> {isEng ? 'Responded at:' : 'Thời gian phản hồi:'} </span>
                     <span className="font-medium text-[#241F1A]">
-                      {new Date(invitation.respondedAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
+                      {formatUniformDateTime(invitation.respondedAt)}
                     </span>
                   </div>
                 )}

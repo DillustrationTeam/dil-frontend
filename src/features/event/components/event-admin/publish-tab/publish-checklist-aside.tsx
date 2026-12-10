@@ -3,6 +3,7 @@
 import React from 'react';
 import { Megaphone, Lock, CheckCircle2, Clock, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 export interface PublishChecklistStatus {
   eventConcluded: boolean;
@@ -139,7 +140,7 @@ export function PublishChecklistAside({
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2 size={11} />{' '}
                 {checklist.headJurySignedOffAt
-                  ? (isVie ? `Đã ký (${new Date(checklist.headJurySignedOffAt).toLocaleDateString('vi-VN')})` : `Signed Off (${new Date(checklist.headJurySignedOffAt).toLocaleDateString()})`)
+                  ? (isVie ? `Đã ký (${formatUniformDate(checklist.headJurySignedOffAt)})` : `Signed Off (${formatUniformDate(checklist.headJurySignedOffAt)})`)
                   : (isVie ? 'Đã ký duyệt' : 'Signed Off')}
               </span>
             ) : (

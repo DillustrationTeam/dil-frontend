@@ -28,6 +28,7 @@ import { ArtTradeDto, TradeStatus } from '@/types/art-trade.types';
 import { artTradeService } from '@/services/art-trade.service';
 import { parseNoteWithAttachments, formatNoteWithAttachments } from '../utils/trade-attachment.utils';
 import { useAuthStore } from '@/store/use-auth-store';
+import { formatUniformDate } from '@/lib/date-utils';
 import { useLanguage } from '@/context/language-context';
 import type { NotificationDto } from '@/features/notification/types/notification.types';
 import { useArtTradeRealtime } from '../hooks/use-art-trade-realtime';
@@ -512,7 +513,7 @@ export function TradeStation({ tradeId, initialData }: TradeStationProps) {
                 <Calendar className="w-3.5 h-3.5 text-brand-periwinkle" />
                 <span>
                   {isVie ? 'Hạn hoàn thành tranh dự kiến:' : 'Proposed Deadline:'}{' '}
-                  <strong className="text-[#241F1A]">{new Date(trade.submissionDeadlineAt).toLocaleDateString()}</strong>
+                  <strong className="text-[#241F1A]">{formatUniformDate(trade.submissionDeadlineAt)}</strong>
                 </span>
               </div>
             )}

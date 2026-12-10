@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { RefreshCw, ShieldAlert } from 'lucide-react';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { useLanguage } from '@/context/language-context';
 import { useAuthStore } from '@/store/use-auth-store';
 import { auctionRiskService } from '../services/auction-risk.service';
@@ -410,7 +411,7 @@ export function AdminRiskQueue() {
                     </td>
                     <td className="px-5 py-4 text-[11px] text-[var(--ash)]">{timeAgo(row.lastBidAt, t)}</td>
                     <td className="px-5 py-4 text-[11px] text-[var(--ash-dim)] tabular-nums">
-                      {new Date(row.detectedAt).toLocaleString('vi-VN')}
+                      {formatUniformDateTime(row.detectedAt)}
                     </td>
                     <td className="px-5 py-4 text-right">
                       <button
@@ -449,7 +450,7 @@ export function AdminRiskQueue() {
                   <p className="mt-2 truncate text-sm font-semibold text-[var(--ivory)]">{row.auctionTitle}</p>
                   <p className="mt-1 line-clamp-2 text-[11px] text-[var(--ash)]">{row.summary}</p>
                   <p className="mt-2 text-[11px] text-[var(--ash-dim)]">
-                    {t('Phát hiện')} {new Date(row.detectedAt).toLocaleString('vi-VN')}
+                    {t('Phát hiện')} {formatUniformDateTime(row.detectedAt)}
                   </p>
                 </button>
               </li>

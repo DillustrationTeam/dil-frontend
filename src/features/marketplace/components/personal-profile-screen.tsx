@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/use-auth-store';
+import { formatUniformDate } from '@/lib/date-utils';
 import { commissionService } from '@/services/commission.service';
 import { Commission } from '@/types/commission.types';
 import { creatorProfileService } from '@/features/creator-studio/services/creator-profile.service';
@@ -240,7 +241,7 @@ export function PersonalProfileScreen() {
         )}
         <li className="flex items-center gap-2">
           <Calendar size={14} className="shrink-0 text-[#746A5F]" />
-          <span>Tham gia từ {new Date(profile?.joinedAt ?? user.createdAt).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</span>
+          <span>Tham gia từ {formatUniformDate(profile?.joinedAt ?? user.createdAt)}</span>
         </li>
         {profile?.country && (
           <li className="flex items-center gap-2">
@@ -312,7 +313,7 @@ export function PersonalProfileScreen() {
                 <div key={review.id} className="rounded-2xl bg-[#FFFCF6] p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-[#B24A26]">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span>
-                    <span className="text-xs text-[#746A5F]">{new Date(review.createdAt).toLocaleDateString('vi-VN')}</span>
+                    <span className="text-xs text-[#746A5F]">{formatUniformDate(review.createdAt)}</span>
                   </div>
                   {review.comment && <p className="mt-2 text-sm text-[#6E6459]">{review.comment}</p>}
                 </div>
@@ -529,7 +530,7 @@ export function PersonalProfileScreen() {
           )}
           <p className="flex items-center gap-2 pt-1">
             <Calendar size={14} className="shrink-0 text-[#746A5F]" />
-            <span>Tham gia từ {new Date(profile?.joinedAt ?? user.createdAt).toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</span>
+            <span>Tham gia từ {formatUniformDate(profile?.joinedAt ?? user.createdAt)}</span>
           </p>
           {profile?.country && (
             <p className="flex items-center gap-2">

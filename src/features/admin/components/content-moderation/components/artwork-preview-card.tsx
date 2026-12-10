@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ArtworkInspectionDetailDto } from '@/features/admin/types/moderation.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface ArtworkPreviewCardProps {
   artwork: ArtworkInspectionDetailDto;
@@ -178,7 +179,7 @@ export function ArtworkPreviewCard({ artwork }: ArtworkPreviewCardProps) {
             <Calendar className="w-3 h-3" />
             <span>
               {artwork.createdAt
-                ? new Date(artwork.createdAt).toLocaleDateString()
+                ? formatUniformDate(artwork.createdAt)
                 : 'Recent'}
             </span>
           </span>

@@ -15,6 +15,7 @@ import {
   ListApplicationsMeta,
 } from '@/features/admin/types/creator-application-review.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 
 const statusBadgeClass: Record<ApplicationStatusName, string> = {
   Pending: 'bg-[#5F3F86]/20 text-[#5F3F86] border-[#5F3F86]/40',
@@ -302,7 +303,7 @@ export function CreatorApplicationReviewPanel() {
                       </div>
                       <p className="mt-1 text-xs text-[#6E6459]">{application.applicantEmail}</p>
                       <p className="mt-1 text-[10px] uppercase tracking-wider text-[#6E6459]">
-                        {application.primaryStyle ?? (isVie ? 'Chưa ghi phong cách' : 'No style specified')} · {new Date(application.submittedAt).toLocaleDateString('vi-VN')}
+                        {application.primaryStyle ?? (isVie ? 'Chưa ghi phong cách' : 'No style specified')} · {formatUniformDate(application.submittedAt)}
                       </p>
                     </button>
                   </li>
@@ -466,7 +467,7 @@ export function CreatorApplicationReviewPanel() {
                     {isVie ? 'Đã duyệt bởi ' : 'Reviewed by '}
                     <span className="text-[#241F1A]">{selectedApplication.reviewedByModName}</span>{' '}
                     {isVie ? 'lúc ' : 'at '}
-                    {selectedApplication.reviewedAt && new Date(selectedApplication.reviewedAt).toLocaleString('vi-VN')}
+                    {selectedApplication.reviewedAt && formatUniformDateTime(selectedApplication.reviewedAt)}
                   </p>
                   {selectedApplication.reviewNote && <p className="mt-1">{isVie ? 'Ghi chú: ' : 'Note: '}{selectedApplication.reviewNote}</p>}
                 </div>

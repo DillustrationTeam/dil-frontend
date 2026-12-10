@@ -13,6 +13,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import type { SubmissionDisputeDto } from '@/features/admin/types/dispute-arbitration.types';
 import { formatDisputeCategory, formatDisputeCode } from './dispute-queue-table';
 import {
@@ -374,7 +375,7 @@ export function DisputeInspectionPanel({
                     )}
                     {dispute.resolvedAt && (
                       <p className="text-[#6E6459] text-[10px] pl-6 font-mono">
-                        {isVie ? 'Giải quyết lúc' : 'Resolved on'} {new Date(dispute.resolvedAt).toLocaleString(isVie ? 'vi-VN' : 'en-US')}
+                        {isVie ? 'Giải quyết lúc' : 'Resolved on'} {formatUniformDateTime(dispute.resolvedAt)}
                       </p>
                     )}
                   </div>

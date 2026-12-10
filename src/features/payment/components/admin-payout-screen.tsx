@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { paymentService } from '../services/payment.service';
 import type { PayoutDto, UpdatePayoutStatusRequest } from '../types/payment.types';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 function formatVnd(value: number) {
   return new Intl.NumberFormat('vi-VN', {
@@ -30,15 +31,7 @@ function formatVnd(value: number) {
 
 function formatDate(isoString?: string | null) {
   if (!isoString) return '—';
-  try {
-    const d = new Date(isoString);
-    return new Intl.DateTimeFormat('vi-VN', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(d);
-  } catch {
-    return isoString;
-  }
+  return formatUniformDateTime(isoString, { fallback: isoString });
 }
 
 const STATUS_BADGES: Record<string, { label: string; badgeClass: string; icon: React.ReactNode }> = {

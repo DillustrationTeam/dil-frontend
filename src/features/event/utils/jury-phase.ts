@@ -1,4 +1,5 @@
 import type { EventDetailDto, EventListItemDto } from '../types/event.types';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 type EventPhaseInput = Pick<
   EventDetailDto | EventListItemDto,
@@ -46,7 +47,7 @@ export function getJudgingLockMessage(event: EventPhaseInput, nowMs: number): st
   if (event.judgingStartAt) {
     const startMs = new Date(event.judgingStartAt).getTime();
     if (!Number.isNaN(startMs) && nowMs < startMs) {
-      const startLabel = new Date(startMs).toLocaleString();
+      const startLabel = formatUniformDateTime(startMs);
       return `Chưa tới thời gian chấm điểm. Vòng chấm điểm bắt đầu lúc ${startLabel}.`;
     }
   }

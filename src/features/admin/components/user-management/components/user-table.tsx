@@ -17,6 +17,7 @@ import {
   UserManagementMeta,
 } from '@/features/admin/types/user-management.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 export interface UserTableProps {
   items: UserAdminListItemDto[];
@@ -242,8 +243,8 @@ export function UserTable({
                           {!isPermanentBan && user.lockoutEnd && (
                             <p className="text-[9px] text-[#6E6459]">
                               {isVie
-                                ? `Đến ${new Date(user.lockoutEnd).toLocaleDateString('vi-VN')}`
-                                : `until ${new Date(user.lockoutEnd).toLocaleDateString('vi-VN')}`}
+                                ? `Đến ${formatUniformDate(user.lockoutEnd)}`
+                                : `until ${formatUniformDate(user.lockoutEnd)}`}
                             </p>
                           )}
                         </div>

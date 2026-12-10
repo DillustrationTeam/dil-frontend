@@ -26,6 +26,7 @@ import { apiClient } from '@/lib/api-client';
 import { ApiResponse } from '@/types/api.types';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1').trim().replace(/\/api\/v1\/?$/, '');
 
@@ -470,7 +471,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                     </>
                   )}
                   <span className="text-xs text-[#746A5F]">
-                    {new Date(m.viewedAt).toLocaleString(isVie ? 'vi-VN' : 'en-US')}
+                    {formatUniformDateTime(m.viewedAt)}
                   </span>
                 </div>
               </div>

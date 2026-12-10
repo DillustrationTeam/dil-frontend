@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { UserAdminDetailDto } from '@/features/admin/types/user-management.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 export interface UserDetailCardProps {
   user: UserAdminDetailDto;
@@ -149,11 +150,7 @@ export function UserDetailCard({ user }: UserDetailCardProps) {
             <Calendar className="w-3 h-3" /> {isVie ? 'Ngày đăng ký' : 'Registered Date'}
           </span>
           <p className="font-semibold text-[#241F1A]">
-            {new Date(user.createdAt).toLocaleDateString('vi-VN', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-            })}
+            {formatUniformDate(user.createdAt)}
           </p>
         </div>
 
@@ -235,7 +232,7 @@ export function UserDetailCard({ user }: UserDetailCardProps) {
                     )}
                   </div>
                   <span className="text-[10px] text-[#6E6459]">
-                    {new Date(sanc.createdAt).toLocaleDateString('vi-VN')}
+                    {formatUniformDate(sanc.createdAt)}
                   </span>
                 </div>
 
@@ -252,8 +249,8 @@ export function UserDetailCard({ user }: UserDetailCardProps) {
                   {sanc.expiresAt && (
                     <span>
                       {isVie
-                        ? `Hết hạn: ${new Date(sanc.expiresAt).toLocaleDateString('vi-VN')}`
-                        : `Expires: ${new Date(sanc.expiresAt).toLocaleDateString('vi-VN')}`}
+                        ? `Hết hạn: ${formatUniformDate(sanc.expiresAt)}`
+                        : `Expires: ${formatUniformDate(sanc.expiresAt)}`}
                     </span>
                   )}
                 </div>

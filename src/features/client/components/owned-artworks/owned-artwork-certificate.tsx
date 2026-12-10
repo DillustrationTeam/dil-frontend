@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Check, ExternalLink, FileCheck2, Printer, X } from 'lucide-react';
 
+import { formatUniformDate } from '@/lib/date-utils';
 import type { OwnedArtworkDto } from '../../types/owned-artwork.types';
 
 type Props = {
@@ -14,10 +15,7 @@ type Props = {
 };
 
 function formatDate(iso?: string) {
-  if (!iso) return '—';
-  const time = new Date(iso).getTime();
-  if (!Number.isFinite(time)) return '—';
-  return new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return formatUniformDate(iso, { fallback: '—' });
 }
 
 function formatPrice(value?: number | null) {

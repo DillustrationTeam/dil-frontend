@@ -10,6 +10,7 @@ import { clientProfileService } from '@/features/marketplace/services/client-pro
 import { LinkedAccountsDto, SessionDto } from '@/features/profile-settings/types/security-settings.types';
 import { useGoogleLink } from '@/features/auth/hooks/use-google-link';
 import { TwoFactorSettingsForm } from '@/features/profile-settings/components/two-factor-settings-form';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 const inputClass =
   'w-full border-0 border-b-2 border-[#221E1A]/20 bg-transparent px-1 py-3 text-[#241F1A] outline-none transition focus:border-brand-periwinkle';
@@ -741,7 +742,7 @@ export function SecuritySettingsForm() {
                     <p className="text-xs text-outline">
                       <span>{session.createdByIp ?? 'IP không xác định'}</span>{' '}
                       <span>· Hoạt động lần cuối:</span>{' '}
-                      {new Date(session.lastUsedAt ?? session.createdAt).toLocaleString(lang === 'ENG' ? 'en-US' : 'vi-VN')}
+                      {formatUniformDateTime(session.lastUsedAt ?? session.createdAt)}
                     </p>
                   </div>
                 </div>
