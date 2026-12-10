@@ -739,7 +739,8 @@ export function SecuritySettingsForm() {
                       )}
                     </p>
                     <p className="text-xs text-outline">
-                      {session.createdByIp ?? 'IP không xác định'} · Hoạt động lần cuối:{' '}
+                      <span>{session.createdByIp ?? 'IP không xác định'}</span>{' '}
+                      <span>· Hoạt động lần cuối:</span>{' '}
                       {new Date(session.lastUsedAt ?? session.createdAt).toLocaleString(lang === 'ENG' ? 'en-US' : 'vi-VN')}
                     </p>
                   </div>

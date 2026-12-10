@@ -899,6 +899,9 @@ const translationMap: Record<string, string> = {
   'Không thể lưu username.': 'Failed to save username.',
   'vd: nguyenvanan': 'e.g. johndoe',
   'Username đã được đặt và không thể thay đổi.': 'Username has been set and cannot be changed.',
+  'Username hiện tại:': 'Current username:',
+  'Chưa đặt': 'Not set',
+  'Vui lòng nhập mật khẩu hiện tại để xác nhận đổi username.': 'Please enter your current password to confirm username change.',
   'Lưu username': 'Save Username',
 
   // Security tab — Email
@@ -1124,6 +1127,11 @@ const regexReplacements: Array<{ pattern: RegExp; replacement: string }> = [
   { pattern: /^· Phí sàn: (.+)$/i, replacement: '· Platform fee: $1' },
   { pattern: /^Còn lại (.+)$/i, replacement: 'Remaining $1' },
   // Profile Settings page (Settings → Profile / Security)
+  { pattern: /^Mã xác thực đã gửi tới email hiện tại \((.*)\)\.$/i, replacement: 'Verification code sent to your current email ($1).' },
+  { pattern: /^Mã xác minh đã gửi tới email (.+)\.$/i, replacement: 'Verification code sent to email $1.' },
+  { pattern: /^Mã xác minh đã gửi tới (.+)\.$/i, replacement: 'Verification code sent to $1.' },
+  { pattern: /^IP không xác định · Hoạt động lần cuối: (.+)$/i, replacement: 'Unknown IP · Last active: $1' },
+  { pattern: /^(.+) · Hoạt động lần cuối: (.+)$/i, replacement: '$1 · Last active: $2' },
   { pattern: /^Đã gỡ liên kết (.+)\.$/i, replacement: 'Unlinked $1.' },
   { pattern: /^Đã đăng xuất (\d+) thiết bị khác\.$/i, replacement: 'Signed out $1 other device(s).' },
   { pattern: /^Xóa tag (.+)$/i, replacement: 'Remove tag $1' },
