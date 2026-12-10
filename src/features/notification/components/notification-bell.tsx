@@ -219,11 +219,11 @@ export function NotificationBell({
       setItems(res.items);
       setUnreadCount(res.unreadCount);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tải được thông báo.');
+      setError(err instanceof Error ? err.message : (isEng ? 'Unable to load notifications.' : 'Không tải được thông báo.'));
     } finally {
       setLoading(false);
     }
-  }, [userId, previewLimit]);
+  }, [userId, previewLimit, isEng]);
 
   // Real-time (UC45): thông báo mới hiện ngay, không phải chờ nhịp polling 60 giây.
   useNotificationHub((incoming) => {
@@ -300,7 +300,7 @@ export function NotificationBell({
       setUnreadCount(0);
       toast.success(isEng ? 'Marked all notifications as read.' : 'Đã đánh dấu tất cả là đã đọc.');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không đánh dấu được tất cả là đã đọc.';
+      const msg = err instanceof Error ? err.message : (isEng ? 'Unable to mark all as read.' : 'Không đánh dấu được tất cả là đã đọc.');
       setError(msg);
       toast.error(msg);
     } finally {
@@ -342,9 +342,8 @@ export function NotificationBell({
         <div
           role="dialog"
           aria-label={isEng ? 'Notification list' : 'Danh sách thông báo'}
-          className={`notif-panel absolute z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] shadow-2xl ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
+          className={`notif-panel absolute z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] shadow-2xl ${align === 'right' ? 'right-0' : 'left-0'
+            }`}
         >
           {/* Tiêu đề + hành động nhanh */}
           <div className="flex items-center justify-between border-b border-[#221E1A]/10 px-4 py-3">
@@ -402,9 +401,8 @@ export function NotificationBell({
                             handleOpenItem(item);
                           }
                         }}
-                        className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left ${
-                          item.isRead ? 'opacity-70' : ''
-                        } ${busyId === item.notificationId ? 'opacity-60 pointer-events-none' : ''}`}
+                        className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left ${item.isRead ? 'opacity-70' : ''
+                          } ${busyId === item.notificationId ? 'opacity-60 pointer-events-none' : ''}`}
                       >
                         <span className="mt-0.5 shrink-0">{getIcon(item.notificationType)}</span>
 

@@ -1674,6 +1674,7 @@ export const engToVieMap: Record<string, string> = {
   'Commission Deliverable': 'Đơn vẽ hoàn tất',
   'Art Trade Exchange': 'Trao đổi nghệ thuật',
   'Watercolor': 'Màu nước',
+  'Total deposit': 'Tổng tiền ký quỹ',
 };
 
 export const engToVieRegex: Array<{ pattern: RegExp; replacement: string }> = [
