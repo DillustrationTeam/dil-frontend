@@ -12,6 +12,11 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
 import type { SubmissionDisputeDto } from '@/features/admin/types/dispute-arbitration.types';
+import {
+  getDisputeSource,
+  getDisputeSourceBadgeClass,
+  getDisputeSourceLabel,
+} from '../../../utils/dispute-source';
 
 export function formatDisputeCategory(category?: string | null): string {
   switch (category) {
@@ -241,20 +246,30 @@ export function DisputeQueueTable({
                     </td>
 
                     {/* 4. Priority & Category */}
-                    <td className="py-3.5 px-4">
-                      <div className="flex flex-col items-start gap-1">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${getPriorityBadge(
-                            item.priority
-                          )}`}
-                        >
-                          {formatPriorityText(item.priority)}
-                        </span>
-                        <span className="text-[10px] text-[#B24A26] font-medium">
-                          {formatDisputeCategoryText(item.category)}
-                        </span>
-                      </div>
-                    </td>
+    <td className="py-3.5 px-4">
+      <div className="flex flex-col items-start gap-1">
+        <span
+          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${getPriorityBadge(
+            item.priority
+          )}`}
+        >
+          {formatPriorityText(item.priority)}
+        </span>
+        <span className="text-[10px] text-[#B24A26] font-medium">
+          {formatDisputeCategoryText(item.category)}
+        </span>
+        <span
+          className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-bold border ${getDisputeSourceBadgeClass(
+            getDisputeSource({ id: item.id, submissionId: item.submissionId, category: item.category, reason: item.reason, source: item.source })
+          )}`}
+        >
+          {getDisputeSourceLabel(
+            getDisputeSource({ id: item.id, submissionId: item.submissionId, category: item.category, reason: item.reason, source: item.source }),
+            isVie
+          )}
+        </span>
+      </div>
+    </td>
 
                     {/* 5. Status */}
                     <td className="py-3.5 px-4">
