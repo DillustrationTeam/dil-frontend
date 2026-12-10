@@ -2334,6 +2334,13 @@ export const extraVieToEngMap: Record<string, string> = {
   'Hiệu ứng ánh sáng / Phép thuật': 'Lighting / Magic VFX',
   'Nâng cấp bản quyền thương mại': 'Commercial License Upgrade',
   'Giao gấp 24–48h': 'Rush Delivery (24–48h)',
+  // Creator Profile Page (Artwork, Commissions, Reviews)
+  'Gói đã hết lượt': 'Package slots full',
+  'Đặt vẽ gói này': 'Commission this package',
+  'đánh giá': 'reviews',
+  'Đơn vẽ theo yêu cầu': 'Custom Commission',
+  'Gửi phản hồi': 'Send Reply',
+  'Sau': 'Next',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [
@@ -2547,4 +2554,10 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^\+(\d+) ngày$/i, replacement: '+$1 days' },
   { pattern: /^Phác thảo \((\d+)\)$/i, replacement: 'Sketch ($1)' },
   { pattern: /^Hoàn thiện \((\d+)\)$/i, replacement: 'Final ($1)' },
+  // Creator Profile Page (Artwork, Commissions, Reviews)
+  { pattern: /^• Đã có (\d+) lượt đặt vẽ gói này$/i, replacement: '• $1 commission(s) ordered' },
+  { pattern: /^Sửa thêm: (.+) ₫\/lần$/i, replacement: 'Extra revision: $1 ₫/rev' },
+  { pattern: /^Ảnh (\d+) \/ (\d+)$/i, replacement: 'Image $1 / $2' },
+  { pattern: /^(.+) - Mẫu (\d+)$/i, replacement: '$1 - Sample $2' },
+  { pattern: /^Ảnh bìa của (.+)$/i, replacement: 'Cover image of $1' },
 ];
