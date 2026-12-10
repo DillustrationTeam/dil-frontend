@@ -2281,6 +2281,43 @@ export const extraVieToEngMap: Record<string, string> = {
   'trong ba mục bên dưới: link tra cứu hành trình,': 'of the three items below: tracking URL,',
   'Đơn đã có': 'The order already has',
   'nên không cần ảnh: chỉ cần báo bưu phẩm đã tới nơi.': 'so no photo is needed: just report that the parcel has arrived.',
+  // Rate Card & Services + Add-ons Manager
+  'Không tải được ảnh lên.': 'Failed to upload image.',
+  'Tài khoản này chưa có hồ sơ họa sĩ. Hãy tạo hồ sơ trước khi lưu bảng giá.':
+    'This account does not have a creator profile yet. Please create a profile before saving your rate card.',
+  'Không tải được bảng giá. Vui lòng tải lại trang.': 'Failed to load rate card. Please reload the page.',
+  'Đã tắt giới hạn số lượt nhận đơn.': 'Open commission slot limit disabled.',
+  'Đã bật giới hạn lượt — bấm Lưu bảng giá sau khi hoàn tất chỉnh sửa.':
+    'Slot limit enabled — click Save Rate Card after finishing your edits.',
+  'Đã tắt giới hạn lượt — bấm Lưu bảng giá để áp dụng.':
+    'Slot limit disabled — click Save Rate Card to apply.',
+  'Mỗi gói cần tên và 1–10 cột mốc có tên, giá hợp lệ. Tối đa 10 gói.':
+    'Each package needs a name and 1–10 named milestones with valid prices. Maximum 10 packages.',
+  'Không lưu được bảng giá. Vui lòng thử lại.': 'Failed to save rate card. Please try again.',
+  'Cần tạo hồ sơ họa sĩ trước khi thêm phụ phí. Tab này đang trống vì hồ sơ chưa được khởi tạo.':
+    'You need to create a creator profile before adding add-ons. This tab is empty because your profile has not been initialized yet.',
+  'Không tải được danh sách phụ phí.': 'Failed to load add-ons list.',
+  'Không đổi được trạng thái phụ phí.': 'Failed to toggle add-on status.',
+  'Đã cập nhật phụ phí!': 'Add-on updated!',
+  'Đã thêm phụ phí mới vào danh sách!': 'New add-on added to list!',
+  'Không lưu được phụ phí.': 'Failed to save add-on.',
+  'Chưa có phụ phí nào trong danh sách': 'No add-ons in your list yet',
+  'Không tìm thấy phụ phí nào phù hợp với bộ lọc': 'No add-ons match the current filter',
+  'Chọn mẫu gợi ý bên phải hoặc điền biểu mẫu để tạo phụ phí đầu tiên của bạn.':
+    'Pick a suggested preset on the right or fill out the form to create your first add-on.',
+  'Hãy thử xóa bộ lọc hoặc từ khóa tìm kiếm để xem toàn bộ phụ phí.':
+    'Try clearing the filters or search keyword to view all add-ons.',
+  'Áp dụng mọi gói': 'Applies to all packages',
+  'Bấm để tắt phụ phí': 'Click to disable add-on',
+  'Bấm để bật phụ phí': 'Click to enable add-on',
+  'Chỉnh sửa phụ phí': 'Edit Add-on',
+  'Thêm phụ phí mới': 'Add New Add-on',
+  'Cập nhật giá hoặc mốc áp dụng': 'Update price or applicable milestone',
+  'Tạo tùy chọn thanh toán thêm cho đơn': 'Create optional paid extras for commissions',
+  '+ Áp dụng': '+ Apply',
+  '0 = Không đổi deadline': '0 = No deadline change',
+  'Cập nhật phụ phí': 'Update Add-on',
+  'Lưu vào danh sách': 'Save to List',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [
@@ -2475,4 +2512,23 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^Còn (\d+) ngày$/i, replacement: '$1 day(s) left' },
   { pattern: /^Còn (\d+) giờ$/i, replacement: '$1 hour(s) left' },
   { pattern: /^Còn (\d+) phút$/i, replacement: '$1 minute(s) left' },
+  // Rate Card & Services + Add-ons Manager
+  { pattern: /^Đã gắn (\d+) ảnh mẫu vào gói\.$/i, replacement: 'Attached $1 sample image(s) to package.' },
+  { pattern: /^Gói dịch vụ (\d+)$/i, replacement: 'Service Package $1' },
+  { pattern: /^Cột mốc (\d+)$/i, replacement: 'Milestone $1' },
+  { pattern: /^Hết lượt \((\d+)\/(\d+)\)$/i, replacement: 'Full ($1/$2)' },
+  { pattern: /^Còn (\d+)\/(\d+) slot$/i, replacement: '$1/$2 slots left' },
+  { pattern: /^· (\d+) mốc · (\d+) lần sửa$/i, replacement: '· $1 milestones · $2 revisions' },
+  { pattern: /^Đang thực hiện: (\d+) đơn • Không giới hạn lượt \(tự hoàn lại khi xong hoặc hủy đơn\)$/i, replacement: 'In progress: $1 order(s) • Unlimited slots (auto-restored when completed or cancelled)' },
+  { pattern: /^Đang thực hiện: (\d+) đơn • Hết lượt \((\d+)\/(\d+)\) \(tự hoàn lại khi xong hoặc hủy đơn\)$/i, replacement: 'In progress: $1 order(s) • Full ($2/$3) (auto-restored when completed or cancelled)' },
+  { pattern: /^Đang thực hiện: (\d+) đơn • Còn (\d+)\/(\d+) slot \(tự hoàn lại khi xong hoặc hủy đơn\)$/i, replacement: 'In progress: $1 order(s) • $2/$3 slots left (auto-restored when completed or cancelled)' },
+  { pattern: /^Mốc (\d+)$/i, replacement: 'Milestone $1' },
+  { pattern: /^Tên mốc (\d+)$/i, replacement: 'Milestone $1 name' },
+  { pattern: /^Giá mốc (\d+)$/i, replacement: 'Milestone $1 price' },
+  { pattern: /^Đã bật phụ phí "(.+)"$/i, replacement: 'Enabled add-on "$1"' },
+  { pattern: /^Đã tạm tắt phụ phí "(.+)"$/i, replacement: 'Paused add-on "$1"' },
+  { pattern: /^(\d+) đang bật$/i, replacement: '$1 active' },
+  { pattern: /^\+(\d+) ngày$/i, replacement: '+$1 days' },
+  { pattern: /^Phác thảo \((\d+)\)$/i, replacement: 'Sketch ($1)' },
+  { pattern: /^Hoàn thiện \((\d+)\)$/i, replacement: 'Final ($1)' },
 ];
