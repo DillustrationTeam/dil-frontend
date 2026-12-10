@@ -1206,6 +1206,13 @@ function translateString(text: string): string {
     }
   }
 
+  // Workroom chat notification body: "<sender> trong “<title>”: <preview>"
+  const workroomNotifMatch = trimmed.match(/^(.+?)\s+trong\s+[“"](.+?)[”"]:\s*(.+)$/i);
+  if (workroomNotifMatch) {
+    const [, sender, roomTitle, preview] = workroomNotifMatch;
+    return text.replace(trimmed, `${sender} in “${roomTitle}”: ${translateString(preview)}`);
+  }
+
   return text;
 }
 
