@@ -2317,6 +2317,9 @@ export const extraVieToEngMap: Record<string, string> = {
   'Đơn đặt vẽ có tranh chấp mới': 'New Commission Dispute',
   'Bạn nhận được tiền tip!': 'You Received a Tip!',
   'đã gửi một tệp đính kèm': 'sent an attachment',
+  // Create Auction form
+  'để quyết định đấu giá. Nếu người thắng yêu cầu nhận tranh thật, tiền sẽ được sàn tạm giữ ký quỹ cho đến khi người mua ký nhận PoD từ bưu cục.':
+    'to decide whether to bid. If the winner requests the physical artwork, funds will be held in escrow until the buyer signs the PoD courier receipt.',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [
@@ -2592,4 +2595,7 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^📦 Creator đã cập nhật Kho Bàn giao(.*)$/i, replacement: '📦 Creator updated Deliverables Drive$1' },
   { pattern: /^🎨 Creator đã nộp bản phác thảo Mốc #(\d+) \((.+?)\)(.*)$/i, replacement: '🎨 Creator submitted sketch for Milestone #$1 ($2)$3' },
   { pattern: /^🎨 Creator đã gửi lại bản phác thảo chỉnh sửa cho Mốc #(\d+) \((.+?)\)(.*)$/i, replacement: '🎨 Creator submitted revision sketch for Milestone #$1 ($2)$3' },
+  // Create Auction form
+  { pattern: /^Hiển thị: (.+)$/i, replacement: 'Display: $1' },
+  { pattern: /^Mỗi lần nâng giá tối thiểu: \+(.+)$/i, replacement: 'Minimum bid increment: +$1' },
 ];
