@@ -2315,7 +2315,6 @@ export const extraVieToEngMap: Record<string, string> = {
   'Đơn hàng đã tự động hoàn tất sau 72 giờ': 'Order Auto-Completed After 72 Hours',
   'Đơn đặt vẽ đã bị hủy': 'Commission Cancelled',
   'Đơn đặt vẽ có tranh chấp mới': 'New Commission Dispute',
-  'Bạn nhận được tiền tip!': 'You Received a Tip!',
   'đã gửi một tệp đính kèm': 'sent an attachment',
   // Create Auction form
   'để quyết định đấu giá. Nếu người thắng yêu cầu nhận tranh thật, tiền sẽ được sàn tạm giữ ký quỹ cho đến khi người mua ký nhận PoD từ bưu cục.':
