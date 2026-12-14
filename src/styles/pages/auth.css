@@ -1,0 +1,208 @@
+/* Auto-extracted & scoped from index.html (#css-auth, #p-login, #p-register) */
+
+@keyframes up {
+to{transform:translateY(-50%)}
+}
+
+@keyframes shake {
+25%{transform:translateX(-4px)}75%{transform:translateX(4px)}
+}
+
+.artora-public .auth {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh
+}
+.artora-public .auth .art {
+  position:relative;background:var(--wine);color:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:40px 48px
+}
+.artora-public .auth .art .logo {
+  color:#fff;position:relative;z-index:3
+}
+.artora-public .auth .art .logo sup {
+  color:rgba(255,255,255,.6)
+}
+.artora-public .auth .wall {
+  position:absolute;inset:-10%;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;transform:rotate(-8deg);opacity:.55
+}
+.artora-public .auth .wall .col {
+  display:flex;flex-direction:column;gap:14px;animation:up 40s linear infinite
+}
+.artora-public .auth .wall .col:nth-child(2) {
+  animation-direction:reverse;animation-duration:48s
+}
+.artora-public .auth .wall .col:nth-child(3) {
+  animation-duration:56s
+}
+.artora-public .auth .wall img {
+  width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px
+}
+.artora-public .auth .art::after {
+  content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(102,11,20,.96) 18%,rgba(102,11,20,.55) 60%,rgba(102,11,20,.75))
+}
+.artora-public .auth .quote {
+  position:relative;z-index:3;max-width:460px
+}
+.artora-public .auth .quote .tag {
+  color:#f6c9bd
+}
+.artora-public .auth .quote h2 {
+  font-size:clamp(32px,3.4vw,50px);margin:16px 0 14px
+}
+.artora-public .auth .quote h2 em {
+  font-style:italic;color:#f6c9bd
+}
+.artora-public .auth .quote p {
+  color:rgba(255,255,255,.75)
+}
+.artora-public .auth .form-side {
+  display:flex;flex-direction:column;justify-content:center;padding:48px clamp(24px,7vw,110px);position:relative
+}
+.artora-public .auth .form-side .home {
+  position:absolute;top:32px;left:clamp(24px,7vw,110px);display:inline-flex;gap:8px;align-items:center;color:var(--muted);font-size:14px
+}
+.artora-public .auth .form-side .home:hover {
+  color:var(--primary)
+}
+.artora-public .auth .form-side .home svg {
+  width:16px
+}
+.artora-public .auth .form-side .lang {
+  position:absolute;top:26px;right:clamp(24px,7vw,110px)
+}
+.artora-public .auth h1 {
+  font-size:clamp(40px,4vw,58px)
+}
+.artora-public .auth h1 em {
+  font-style:italic;color:var(--primary)
+}
+.artora-public .auth .lead {
+  color:var(--muted);margin:10px 0 34px
+}
+.artora-public .auth form {
+  display:grid;gap:18px;max-width:440px
+}
+.artora-public .auth .row {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px
+}
+.artora-public .auth .row a {
+  color:var(--primary)
+}
+.artora-public .pw {
+  position:relative
+}
+.artora-public .pw .input {
+  padding-right:48px
+}
+.artora-public .pw button {
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;color:var(--muted);display:grid;place-items:center
+}
+.artora-public .pw button:hover {
+  color:var(--primary);background:#f8ece0
+}
+.artora-public .pw button svg {
+  width:18px
+}
+.artora-public .or {
+  display:flex;align-items:center;gap:14px;font-size:12px;letter-spacing:.14em;color:var(--muted);margin:6px 0
+}
+.artora-public .or::before, .artora-public .or::after {
+  content:"";flex:1;height:1px;background:var(--line)
+}
+.artora-public .gbtn {
+  display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border:1px solid var(--line);border-radius:6px;background:#fff;font-weight:500;transition:.4s var(--spring)
+}
+.artora-public .gbtn:hover {
+  border-color:var(--ink);transform:translateY(-2px);box-shadow:0 10px 24px rgba(46,2,6,.08)
+}
+.artora-public .gbtn svg {
+  width:20px
+}
+.artora-public .swap {
+  font-size:15px;color:var(--muted);margin-top:8px
+}
+.artora-public .swap a {
+  color:var(--primary);font-weight:500
+}
+.artora-public .err {
+  font-size:13px;color:#b42318;min-height:0
+}
+.artora-public .input.bad {
+  border-color:#d9534f;animation:shake .4s
+}
+.artora-public .legal {
+  font-size:13px;color:var(--muted);margin-top:40px
+}
+.artora-public .legal a:hover {
+  color:var(--primary)
+}
+.artora-public .with-btn {
+  display:flex;gap:8px
+}
+.artora-public .with-btn .input {
+  flex:1
+}
+.artora-public .with-btn .btn {
+  height:48px
+}
+.artora-public .otp {
+  display:none;gap:8px
+}
+.artora-public .otp.on {
+  display:flex
+}
+.artora-public .otp input {
+  width:48px;height:54px;text-align:center;font-family:var(--serif);font-size:24px;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none
+}
+.artora-public .otp input:focus {
+  border-color:var(--primary)
+}
+.artora-public .meter {
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px
+}
+.artora-public .meter i {
+  height:4px;border-radius:4px;background:var(--line);transition:background .4s
+}
+.artora-public .meter-l {
+  font-size:12.5px;color:var(--muted);margin-top:6px
+}
+.artora-public .role {
+  display:grid;grid-template-columns:1fr 1fr;gap:8px
+}
+.artora-public .role label {
+  cursor:pointer
+}
+.artora-public .role input {
+  position:absolute;opacity:0
+}
+.artora-public .role span {
+  display:block;padding:14px;border:1px solid var(--line);border-radius:8px;font-size:14px;transition:.4s var(--spring);background:#fff
+}
+.artora-public .role span b {
+  display:block;font-family:var(--serif);font-weight:400;font-size:19px;color:var(--ink)
+}
+.artora-public .role span small {
+  color:var(--muted)
+}
+.artora-public .role input:checked+span {
+  border-color:var(--primary);box-shadow:0 0 0 3px rgba(136,34,33,.1);background:#fffaf0
+}
+@media(max-width:900px) {
+.artora-public .auth {
+  grid-template-columns:minmax(0,1fr)
+}
+.artora-public .auth .art {
+  min-height:280px;padding:28px
+}
+.artora-public .auth .quote h2 {
+  font-size:30px
+}
+.artora-public .auth .form-side {
+  padding:96px 24px 48px
+}
+.artora-public .auth .form-side .home {
+  left:24px
+}
+.artora-public .auth .form-side .lang {
+  right:24px
+}
+}
+

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import '@/styles/pages/home.css';
 import { apiClient } from '@/lib/api-client';
 import { formatUniformDate } from '@/lib/date-utils';
@@ -52,6 +53,64 @@ const FLOAT_POSITIONS = [
   { x: 30, y: 88, w: 170, h: 110, s: 0.38 },
 ];
 
+const FALLBACK_ARTISTS: RelatedCreatorDto[] = [
+  {
+    id: '9dc9c940-7ee1-440c-8ce8-524d5aed38ce',
+    displayName: 'AnMei',
+    headline: 'Watercolor & Lo-Fi Chill · Romance / Slice of Life',
+    specialties: 'Anime Pastel, Màu nước, Slice of Life',
+    ratingAverage: 5.0,
+    ratingCount: 1,
+    followerCount: 1,
+    availableSlots: 3,
+    avatarUrl: 'https://images.pexels.com/photos/12781142/pexels-photo-12781142.jpeg?auto=compress&cs=tinysrgb&w=900',
+  },
+  {
+    id: 'be2e7e0e-9566-4966-8e22-895e0a155da5',
+    displayName: 'Ren MechWorks',
+    headline: 'Hard-surface 2D Artist · Mecha & Sci-Fi Vehicles',
+    specialties: 'Mecha, Hard-surface, Weapon Concept',
+    ratingAverage: 5.0,
+    ratingCount: 1,
+    followerCount: 0,
+    availableSlots: 2,
+    avatarUrl: 'https://images.pexels.com/photos/18243527/pexels-photo-18243527.jpeg?auto=compress&cs=tinysrgb&w=900',
+  },
+  {
+    id: '1aaacd89-5329-4e69-b9bf-581a6f04bf61',
+    displayName: 'Linh Nguyen (Aura)',
+    headline: 'Senior Character Illustrator · Cyberpunk & Dark Fantasy',
+    specialties: 'Character Design, Cyberpunk, Dark Fantasy',
+    ratingAverage: 4.9,
+    ratingCount: 2,
+    followerCount: 1,
+    availableSlots: 4,
+    avatarUrl: 'https://images.pexels.com/photos/7147707/pexels-photo-7147707.jpeg?auto=compress&cs=tinysrgb&w=900',
+  },
+  {
+    id: 'f3e1a826-8346-493e-971b-2e6a3c51fbcc',
+    displayName: 'KAI Art Studio',
+    headline: 'Concept Artist & Matte Painter · Epic Environments',
+    specialties: 'Concept Art, Environment, Sci-Fi World',
+    ratingAverage: 0,
+    ratingCount: 0,
+    followerCount: 1,
+    availableSlots: 2,
+    avatarUrl: 'https://images.pexels.com/photos/7896727/pexels-photo-7896727.jpeg?auto=compress&cs=tinysrgb&w=900',
+  },
+  {
+    id: '90403085-d64b-4334-86e0-97ffa70df52a',
+    displayName: 'Linh Nguyen',
+    headline: 'Digital Illustrator · Character Art & Key Visuals',
+    specialties: 'Character illustration, Key visual, Anime',
+    ratingAverage: 0,
+    ratingCount: 0,
+    followerCount: 1,
+    availableSlots: 3,
+    avatarUrl: 'https://images.pexels.com/photos/7148017/pexels-photo-7148017.jpeg?auto=compress&cs=tinysrgb&w=900',
+  },
+];
+
 function ArrowIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -100,13 +159,17 @@ function formatCalMonth(iso?: string | null): { month: string; day: string } {
 }
 
 export function LiveHomeGallery() {
+  const router = useRouter();
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
   const [creators, setCreators] = useState<RelatedCreatorDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [events, setEvents] = useState<EventListItemDto[]>([]);
 
   const [coverIndex, setCoverIndex] = useState(0);
+  const [coverPaused, setCoverPaused] = useState(false);
   const [artistIndex, setArtistIndex] = useState(0);
+  const [artistDragging, setArtistDragging] = useState(false);
+  const [artistOffsetPx, setArtistOffsetPx] = useState(0);
   const [hoverPreview, setHoverPreview] = useState<{ src: string; x: number; y: number; visible: boolean }>({
     src: '',
     x: 0,
@@ -117,7 +180,17 @@ export function LiveHomeGallery() {
   const ringWrapRef = useRef<HTMLDivElement | null>(null);
   const ringRef = useRef<HTMLDivElement | null>(null);
   const coverRef = useRef<HTMLDivElement | null>(null);
+  const rvViewRef = useRef<HTMLDivElement | null>(null);
+  const rvTrackRef = useRef<HTMLDivElement | null>(null);
+  const rvDragStartRef = useRef<number | null>(null);
+  const rvDragDxRef = useRef(0);
   const glowRef = useRef<HTMLSpanElement | null>(null);
+  const vsecRef = useRef<HTMLElement | null>(null);
+  const vboxRef = useRef<HTMLDivElement | null>(null);
+  const vshadeRef = useRef<HTMLDivElement | null>(null);
+  const eventsRef = useRef<HTMLElement | null>(null);
+  const ctaRef = useRef<HTMLElement | null>(null);
+  const floatsRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -235,7 +308,7 @@ export function LiveHomeGallery() {
     }));
   }, [categories, artworks]);
 
-  // Coverflow layout calculation
+  // Coverflow layout calculation + 3.5s auto-play
   const [coverSize, setCoverSize] = useState({ w: 1200, h: 480 });
   useEffect(() => {
     const updateSize = () => {
@@ -246,6 +319,129 @@ export function LiveHomeGallery() {
     updateSize();
     window.addEventListener('resize', updateSize);
     return () => window.removeEventListener('resize', updateSize);
+  }, []);
+
+  useEffect(() => {
+    if (coverPaused || coverItems.length <= 1) return;
+    const id = window.setInterval(() => {
+      setCoverIndex((c) => (c + 1) % coverItems.length);
+    }, 3500);
+    return () => window.clearInterval(id);
+  }, [coverPaused, coverItems.length]);
+
+  const activeArtistList = creators.length > 0 ? creators : FALLBACK_ARTISTS;
+  const safeArtistIdx = activeArtistList.length
+    ? ((artistIndex % activeArtistList.length) + activeArtistList.length) % activeArtistList.length
+    : 0;
+
+  // Artist slider exact pixel offset + resize + 6.5s auto-play
+  useEffect(() => {
+    const updateTrack = () => {
+      const view = rvViewRef.current;
+      const track = rvTrackRef.current;
+      if (!view || !track) return;
+      const gap = parseFloat(window.getComputedStyle(track).columnGap) || 72;
+      setArtistOffsetPx(-safeArtistIdx * (view.clientWidth + gap));
+    };
+    updateTrack();
+    window.addEventListener('resize', updateTrack);
+    return () => window.removeEventListener('resize', updateTrack);
+  }, [safeArtistIdx, activeArtistList.length]);
+
+  useEffect(() => {
+    if (artistDragging || activeArtistList.length <= 1) return;
+    const id = window.setInterval(() => {
+      setArtistIndex((i) => (i + 1) % activeArtistList.length);
+    }, 6500);
+    return () => window.clearInterval(id);
+  }, [artistDragging, activeArtistList.length, safeArtistIdx]);
+
+  // Video zoom + CTA floating parallax
+  useEffect(() => {
+    let raf = 0;
+    let vIn = 0;
+    let vCover = 0;
+    let vInS = 0;
+    let vCovS = 0;
+    let scrollQ = 0;
+    let mx = 0;
+    let my = 0;
+    let tx = 0;
+    let ty = 0;
+
+    const onScroll = () => {
+      const vh = window.innerHeight || 800;
+      const vsec = vsecRef.current;
+      const ev = eventsRef.current;
+      const cta = ctaRef.current;
+      if (vsec) {
+        const vr = vsec.getBoundingClientRect();
+        vIn = Math.min(1, Math.max(0, 1 - vr.top / vh));
+      }
+      if (ev) {
+        const er = ev.getBoundingClientRect();
+        vCover = Math.min(1, Math.max(0, 1 - er.top / vh));
+      }
+      if (cta) {
+        const cr = cta.getBoundingClientRect();
+        scrollQ = cr.top + cr.height / 2 - vh / 2;
+      }
+    };
+
+    const ctaEl = ctaRef.current;
+    const onMove = (e: MouseEvent) => {
+      if (!ctaEl) return;
+      const r = ctaEl.getBoundingClientRect();
+      tx = (e.clientX - r.left) / (r.width || 1) - 0.5;
+      ty = (e.clientY - r.top) / (r.height || 1) - 0.5;
+    };
+    const onLeave = () => {
+      tx = 0;
+      ty = 0;
+    };
+
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    ctaEl?.addEventListener('mousemove', onMove);
+    ctaEl?.addEventListener('mouseleave', onLeave);
+
+    const loop = () => {
+      vInS += (vIn - vInS) * 0.08;
+      vCovS += (vCover - vCovS) * 0.08;
+      const vbox = vboxRef.current;
+      const vshade = vshadeRef.current;
+      if (vbox) {
+        const inset = (1 - vInS) * 9;
+        const sc = 1.15 - 0.15 * vInS + vCovS * 0.06;
+        vbox.style.clipPath = `inset(${inset}% ${inset * 1.4}% round ${(1 - vInS) * 28}px)`;
+        vbox.style.transform = `scale(${sc}) translateY(${vCovS * -6}%)`;
+      }
+      if (vshade) {
+        vshade.style.opacity = String(vCovS * 0.55);
+      }
+
+      mx += (tx - mx) * 0.06;
+      my += (ty - my) * 0.06;
+      const floats = floatsRef.current;
+      if (floats) {
+        Array.from(floats.children).forEach((el, idx) => {
+          const d = FLOAT_POSITIONS[idx]?.s ?? 0.3;
+          (el as HTMLElement).style.transform = `translate3d(${mx * d * 260}px, ${scrollQ * d + my * d * 180}px, 0) rotate(${mx * d * 6}deg)`;
+        });
+      }
+
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      ctaEl?.removeEventListener('mousemove', onMove);
+      ctaEl?.removeEventListener('mouseleave', onLeave);
+    };
   }, []);
 
   // Glow title observer
@@ -300,9 +496,6 @@ export function LiveHomeGallery() {
   const curatedRow2 = useMemo(() => artworks.slice(2, 5), [artworks]);
   const ranking = useMemo(() => artworks.slice(0, 5), [artworks]);
   const topViews = Math.max(1, ranking[0]?.viewCount ?? 1);
-
-  const activeArtistList = creators.length > 0 ? creators : [];
-  const safeArtistIdx = activeArtistList.length ? ((artistIndex % activeArtistList.length) + activeArtistList.length) % activeArtistList.length : 0;
 
   return (
     <div className="pg-index">
@@ -406,7 +599,13 @@ export function LiveHomeGallery() {
             </p>
           </div>
 
-          <div className="cover" id="cover" ref={coverRef}>
+          <div
+            className="cover"
+            id="cover"
+            ref={coverRef}
+            onMouseEnter={() => setCoverPaused(true)}
+            onMouseLeave={() => setCoverPaused(false)}
+          >
             {coverItems.map((c, i) => {
               const n = coverItems.length;
               let d = i - coverIndex;
@@ -435,7 +634,13 @@ export function LiveHomeGallery() {
                     transform: `translate(calc(-50% + ${x}px), -50%)`,
                     zIndex: 10 - a,
                   }}
-                  onClick={() => setCoverIndex(i)}
+                  onClick={() => {
+                    if (i === coverIndex) {
+                      router.push(`/explore?category=${encodeURIComponent(c.title)}`);
+                    } else {
+                      setCoverIndex(i);
+                    }
+                  }}
                 >
                   <img src={c.img} alt={c.title} />
                 </div>
@@ -666,13 +871,56 @@ export function LiveHomeGallery() {
             </Link>
           </div>
 
-          <div className="reveal">
-            <div className="rv-view" id="rvView">
+          <div>
+            <div
+              className={`rv-view${artistDragging ? ' drag' : ''}`}
+              id="rvView"
+              ref={rvViewRef}
+              onPointerDown={(e) => {
+                rvDragStartRef.current = e.clientX;
+                rvDragDxRef.current = 0;
+                setArtistDragging(true);
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                if (rvDragStartRef.current === null) return;
+                rvDragDxRef.current = e.clientX - rvDragStartRef.current;
+                const view = rvViewRef.current;
+                const track = rvTrackRef.current;
+                if (!view || !track) return;
+                const gap = parseFloat(window.getComputedStyle(track).columnGap) || 72;
+                setArtistOffsetPx(-safeArtistIdx * (view.clientWidth + gap) + rvDragDxRef.current * 0.85);
+              }}
+              onPointerUp={() => {
+                if (rvDragStartRef.current === null) return;
+                rvDragStartRef.current = null;
+                setArtistDragging(false);
+                const dx = rvDragDxRef.current;
+                if (Math.abs(dx) > 60) {
+                  setArtistIndex((i) => (i + (dx < 0 ? 1 : -1) + activeArtistList.length) % activeArtistList.length);
+                } else {
+                  const view = rvViewRef.current;
+                  const track = rvTrackRef.current;
+                  const gap = track ? parseFloat(window.getComputedStyle(track).columnGap) || 72 : 72;
+                  setArtistOffsetPx(-safeArtistIdx * ((view?.clientWidth || 0) + gap));
+                }
+              }}
+              onPointerCancel={() => {
+                rvDragStartRef.current = null;
+                setArtistDragging(false);
+              }}
+              onClickCapture={(e) => {
+                if (Math.abs(rvDragDxRef.current) > 5) {
+                  e.preventDefault();
+                }
+              }}
+            >
               <div
-                className="rv-track"
+                className={`rv-track${artistDragging ? ' drag' : ''}`}
                 id="rvTrack"
+                ref={rvTrackRef}
                 style={{
-                  transform: `translateX(calc(${-safeArtistIdx} * (100% + 72px)))`,
+                  transform: `translateX(${artistOffsetPx}px)`,
                 }}
               >
                 {activeArtistList.map((m, i) => {
@@ -757,8 +1005,8 @@ export function LiveHomeGallery() {
       </section>
 
       {/* ================= VIDEO ================= */}
-      <section className="vsec" id="vsec">
-        <div className="vbox" id="vbox">
+      <section className="vsec" id="vsec" ref={vsecRef}>
+        <div className="vbox" id="vbox" ref={vboxRef}>
           <video
             ref={videoRef}
             id="vid"
@@ -769,11 +1017,11 @@ export function LiveHomeGallery() {
             preload="auto"
           />
         </div>
-        <div className="vshade" id="vshade" />
+        <div className="vshade" id="vshade" ref={vshadeRef} />
       </section>
 
       {/* ================= EVENTS (marquee) ================= */}
-      <section className="sec" id="events" style={{ paddingBottom: 140 }}>
+      <section className="sec" id="events" ref={eventsRef} style={{ paddingBottom: 140 }}>
         <div className="container">
           <div className="center-head">
             <span className="tag reveal">Sân chơi sáng tạo</span>
@@ -836,8 +1084,8 @@ export function LiveHomeGallery() {
       </section>
 
       {/* ================= CTA ================= */}
-      <section className="cta" id="cta">
-        <div id="floats">
+      <section className="cta" id="cta" ref={ctaRef}>
+        <div id="floats" ref={floatsRef}>
           {FLOAT_POSITIONS.map((f, i) => (
             <div
               key={i}

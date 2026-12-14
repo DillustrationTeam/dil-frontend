@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import React from 'react';
-import '@/styles/artora-cms.css';
+import '@/styles/artora-account.css';
 import { useAuthStore } from '@/store/use-auth-store';
 import { SignInRequired } from '@/components/feedback/sign-in-required';
 import { ArtoraAccountShell } from '@/components/artora/ArtoraAccountShell';
@@ -12,7 +12,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   if (!hasHydrated) {
     return (
-      <div className="artora-cms min-h-[100dvh] p-6" aria-busy="true" aria-live="polite">
+      <div className="artora-account min-h-[100dvh] p-6" aria-busy="true" aria-live="polite">
         <span className="sr-only">Đang khôi phục phiên đăng nhập…</span>
         <div className="wrap">
           <div className="card p-6">Đang tải không gian làm việc…</div>

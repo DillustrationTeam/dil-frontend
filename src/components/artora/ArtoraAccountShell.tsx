@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/use-auth-store';
@@ -146,6 +146,7 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const acctRef = useRef<HTMLDivElement | null>(null);
 
   const isCreator = roles.some((r) => r.toLowerCase() === 'creator');
   const displayName = user?.fullName || user?.email || 'Thành viên';
@@ -156,13 +157,24 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
     setMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (acctRef.current && !acctRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, [menuOpen]);
+
   const handleLogout = () => {
     clearAuth();
     router.push('/login');
   };
 
   return (
-    <div className="artora-cms">
+    <div className="artora-account">
       <div className={`app${collapsed ? ' collapsed' : ''}${mobileOpen ? ' open' : ''}`} id="app">
         <aside className="side">
           <div className="brand">
@@ -230,7 +242,7 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
             )}
           </nav>
 
-          <div className="acct">
+          <div className="acct" ref={acctRef}>
             <button
               type="button"
               className="chip"

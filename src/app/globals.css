@@ -6,9 +6,10 @@
    Không @import Google Fonts ở đây: import qua CSS không kèm subset
    `vietnamese` nên chữ có dấu rơi về font hệ thống và bị lệch nét.
    ============================================================ */
+@layer legacy, theme, base, components, utilities;
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 @import "tailwindcss";
-@import "../styles/gallery.css";
+@import "../styles/gallery.css" layer(legacy);
 
 :root {
   /* ---- legacy token names, remapped onto the paper palette ----
@@ -60,18 +61,20 @@
   --font-mono: var(--font-body-grotesk), Inter, var(--font-stack-fallback);
 }
 
-body {
-  font-family: var(--font-body-grotesk), var(--font-stack-fallback);
-}
+@layer base {
+  body {
+    font-family: var(--font-body-grotesk), var(--font-stack-fallback);
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.font-h1 {
-  font-family: var(--font-heading), var(--font-stack-fallback);
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-h1 {
+    font-family: var(--font-heading), var(--font-stack-fallback);
+  }
 }
 
 .font-h1 {
@@ -84,6 +87,28 @@ h6,
 
 .font-mono {
   font-family: var(--font-body-grotesk), var(--font-stack-fallback) !important;
+}
+
+/* Ẩn nền giấy cũ (body::before/::after) và đổi màu nền đúng chuẩn khi đang ở UI Artora mới */
+body:has(.artora-public)::before,
+body:has(.artora-public)::after,
+body:has(.artora-account)::before,
+body:has(.artora-account)::after,
+body:has(.artora-admin)::before,
+body:has(.artora-admin)::after {
+  display: none !important;
+}
+body:has(.artora-public) {
+  background: #fffcf1;
+  color: #2e0206;
+}
+.artora-public {
+  overflow-x: clip !important;
+}
+body:has(.artora-account),
+body:has(.artora-admin) {
+  background: #F5F6F8;
+  color: #0B0D12;
 }
 
 /* react-hot-toast tự đặt pointer-events: auto cứng trên div nội dung của nó, nên chỉ set
