@@ -1,31 +1,41 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, Eye, EyeOff, Info, KeyRound, Lock, Mail } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authService } from '@/services/auth.service';
 import { useLanguage } from '@/context/language-context';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useGoogleAuth } from '@/features/auth/hooks/use-google-auth';
 import { AccountPasswordSetupForm } from '@/features/auth/components/account-password-setup-form';
-import {
-  AUTH_INPUT_CLASS,
-  AUTH_INPUT_WRAP_CLASS,
-  AUTH_LABEL_CLASS,
-  AUTH_PRIMARY_BTN_CLASS,
-  AuthShell,
-  GoogleAuthButton,
-} from '@/features/auth/components/auth-shell';
+import { GoogleAuthButton } from '@/features/auth/components/auth-shell';
 import {
   isGoogleRegistrationRequired,
   isPasswordSetupRequired,
   isTwoFactorRequired,
 } from '@/types/auth.types';
+
+const WALL_IMGS = [
+  'https://i.pinimg.com/736x/5f/5a/7d/5f5a7dbb5e6ff15a99de43c6a2476c00.jpg',
+  'https://i.pinimg.com/736x/63/18/0a/63180ae4ea26794e3047eab348136875.jpg',
+  'https://i.pinimg.com/736x/56/60/14/566014bf244ce8e2067fce2d8f56c655.jpg',
+  'https://i.pinimg.com/736x/57/cc/43/57cc438cf9de075d1a1af02bdf9b9926.jpg',
+  'https://i.pinimg.com/736x/fd/22/7a/fd227a3f80d191c2e828b0147cbe7bf0.jpg',
+  'https://i.pinimg.com/736x/2d/85/d7/2d85d71ec023dd2128afa292b4c95b55.jpg',
+  'https://i.pinimg.com/736x/c2/22/c9/c222c94b9c0e0d1b1a2fd1d8a963e183.jpg',
+  'https://i.pinimg.com/736x/eb/02/b5/eb02b57e277e201c713820be5d16e03b.jpg',
+  'https://i.pinimg.com/736x/7f/84/aa/7f84aa4a1be06d45315d937cf75eb927.jpg',
+];
+
+const seedAccounts = [
+  { label: 'Client', email: 'client.demo@dillustration.test', password: 'Demo@123456' },
+  { label: 'Creator', email: 'creator.demo@dillustration.test', password: 'Demo@123456' },
+  { label: 'Admin', email: 'admin.demo@dillustration.local', password: 'Seed123!' },
+] as const;
 
 interface LoginFormValues {
   emailOrUsername: string;
@@ -33,21 +43,9 @@ interface LoginFormValues {
   remember?: boolean;
 }
 
-/**
- * Tài khoản seed, dùng cho khối "Test mode (development only)".
- *
- * Danh sách này phải khớp dữ liệu seed thật của backend — thiếu một role nghĩa là
- * không ai đăng nhập được role đó khi demo. Ba role đang dùng: client / creator / admin.
- */
-const seedAccounts = [
-  { label: 'Client', email: 'client.demo@dillustration.test', password: 'Demo@123456' },
-  { label: 'Creator', email: 'creator.demo@dillustration.test', password: 'Demo@123456' },
-  { label: 'Admin', email: 'admin.demo@dillustration.local', password: 'Seed123!' },
-] as const;
-
 export default function LoginPage() {
   const router = useRouter();
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const isEng = lang === 'ENG';
   const setAuth = useAuthStore((state) => state.setAuth);
 
@@ -60,11 +58,12 @@ export default function LoginPage() {
         password: z.string().min(1, isEng ? 'Password is required' : 'Vui lòng nhập mật khẩu'),
         remember: z.boolean().optional(),
       }),
-    [isEng]
+    [isEng],
   );
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [formErr, setFormErr] = useState('');
   const [twoFactorTicket, setTwoFactorTicket] = useState<string | null>(null);
   const [pendingEmail, setPendingEmail] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
@@ -85,16 +84,12 @@ export default function LoginPage() {
       setPendingEmail(email);
       setTwoFactorTicket(ticket);
     },
-    (registrationTicket, suggestedEmail, suggestedFullName) => {
-      setGoogleRegistration({
-        ticket: registrationTicket,
-        email: suggestedEmail,
-        fullName: suggestedFullName,
-      });
+    (ticket, email, fullName) => {
+      setGoogleRegistration({ ticket, email, fullName });
     },
-    (passwordSetupTicket, email, fullName) => {
-      setPasswordSetup({ ticket: passwordSetupTicket, email, fullName });
-    }
+    (ticket, email, fullName) => {
+      setPasswordSetup({ ticket, email, fullName });
+    },
   );
 
   const {
@@ -104,373 +99,295 @@ export default function LoginPage() {
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
+    defaultValues: { remember: true },
   });
 
-  const fillSeedAccount = (account: (typeof seedAccounts)[number]) => {
-    setValue('emailOrUsername', account.email, { shouldValidate: true });
-    setValue('password', account.password, { shouldValidate: true });
+  const redirectAfterLogin = (roles: string[]) => {
+    const normalized = roles.map((r) => r.toLowerCase());
+    if (normalized.includes('admin') || normalized.includes('moderator') || normalized.includes('staff')) {
+      router.push('/admin');
+    } else if (normalized.includes('creator')) {
+      router.push('/creator/dashboard');
+    } else {
+      router.push('/client/owned-artworks');
+    }
   };
 
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
+    setFormErr('');
     try {
-      const result = await authService.login({
+      const response = await authService.login({
         emailOrUsername: data.emailOrUsername,
         password: data.password,
       });
-
-      if (isTwoFactorRequired(result)) {
-        setTwoFactorTicket(result.twoFactorTicket);
-        setPendingEmail(result.email);
+      if (isTwoFactorRequired(response)) {
+        setPendingEmail(response.email);
+        setTwoFactorTicket(response.twoFactorTicket);
+        toast.success(isEng ? 'Enter the 2FA code sent to your email.' : 'Vui lòng nhập mã xác thực 2 bước.');
         return;
       }
-
-      if (isGoogleRegistrationRequired(result) || isPasswordSetupRequired(result)) {
-        toast.error(
-          isEng
-            ? 'Unexpected response from server. Please try again.'
-            : 'Phản hồi không hợp lệ từ máy chủ. Vui lòng thử lại.'
-        );
+      if (isGoogleRegistrationRequired(response)) {
+        setGoogleRegistration({
+          ticket: response.registrationTicket,
+          email: response.suggestedEmail,
+          fullName: response.suggestedFullName ?? null,
+        });
         return;
       }
-
-      setAuth(result);
-      toast.success(
-        isEng ? `Welcome back, ${result.user.fullName}!` : `Chào mừng trở lại, ${result.user.fullName}!`
-      );
-      router.push('/');
+      if (isPasswordSetupRequired(response)) {
+        setPasswordSetup({
+          ticket: response.passwordSetupTicket,
+          email: response.email,
+          fullName: response.fullName ?? null,
+        });
+        return;
+      }
+      setAuth(response);
+      toast.success(isEng ? 'Signed in successfully' : 'Đăng nhập thành công');
+      redirectAfterLogin(response.roles ?? []);
     } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      toast.error(
-        errorObj.message ||
-          (isEng
-            ? 'Login failed. Please check your credentials.'
-            : 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.')
-      );
+      const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại. Vui lòng kiểm tra lại.';
+      setFormErr(msg);
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleVerifyTwoFactor = async () => {
-    if (!twoFactorTicket) return;
-    if (!twoFactorCode.trim()) {
-      toast.error(isEng ? 'Please enter the verification code.' : 'Vui lòng nhập mã xác minh.');
-      return;
-    }
-
+  const handleVerify2FA = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!twoFactorTicket || !twoFactorCode.trim()) return;
     setIsVerifying(true);
     try {
-      const result = await authService.verifyTwoFactorLogin({
+      const res = await authService.verifyTwoFactorLogin({
         email: pendingEmail,
         twoFactorTicket,
         code: twoFactorCode.trim(),
       });
-
-      if (isPasswordSetupRequired(result)) {
-        setPasswordSetup({
-          ticket: result.passwordSetupTicket,
-          email: result.email,
-          fullName: result.fullName,
-        });
+      if (isPasswordSetupRequired(res)) {
         setTwoFactorTicket(null);
-        setTwoFactorCode('');
+        setPasswordSetup({
+          ticket: res.passwordSetupTicket,
+          email: res.email,
+          fullName: res.fullName ?? null,
+        });
         return;
       }
-
-      setAuth(result);
-      toast.success(
-        isEng ? `Welcome back, ${result.user.fullName}!` : `Chào mừng trở lại, ${result.user.fullName}!`
-      );
-      router.push('/');
+      setAuth(res);
+      toast.success('Xác thực thành công!');
+      redirectAfterLogin(res.roles ?? []);
     } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      toast.error(
-        errorObj.message || (isEng ? 'Invalid verification code.' : 'Mã xác minh không hợp lệ.')
-      );
+      toast.error(err instanceof Error ? err.message : 'Mã xác thực không hợp lệ.');
     } finally {
       setIsVerifying(false);
     }
   };
 
-  const handleCancelTwoFactor = () => {
-    setTwoFactorTicket(null);
-    setPendingEmail('');
-    setTwoFactorCode('');
-  };
-
   return (
-    <AuthShell>
-      {passwordSetup ? (
-        <AccountPasswordSetupForm
-          introText={
+    <main className="auth">
+      <aside className="art">
+        <div className="wall" id="wall">
+          {WALL_IMGS.map((src, i) => (
+            <img key={i} src={src} alt="" />
+          ))}
+        </div>
+        <Link className="logo" href="/">
+          <em>dillustration</em>
+          <sup>®</sup>
+        </Link>
+        <div className="quote intro" style={{ ['--d' as string]: 300 }}>
+          <span className="tag">{isEng ? 'Welcome back' : 'Chào mừng trở lại'}</span>
+          <h2>
+            {isEng ? 'The gallery ' : 'Phòng tranh '}
+            <em className="wave">{isEng ? 'missed you' : 'nhớ bạn'}</em>
+          </h2>
+          <p>
+            {isEng
+              ? 'New works, open auctions and contests are waiting for you.'
+              : 'Những tác phẩm mới, phiên đấu giá và cuộc thi đang mở vẫn đang chờ bạn ghé qua.'}
+          </p>
+        </div>
+      </aside>
+
+      <section className="form-side">
+        <Link className="home" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+          <span>{isEng ? 'Back to home' : 'Về trang chủ'}</span>
+        </Link>
+
+        <div className="lang" id="lang" data-l={isEng ? 'en' : 'vi'}>
+          <i />
+          <button type="button" className={!isEng ? 'on' : undefined} onClick={() => setLang('VIE')}>
+            VI
+          </button>
+          <button type="button" className={isEng ? 'on' : undefined} onClick={() => setLang('ENG')}>
+            EN
+          </button>
+        </div>
+
+        <h1 className="intro" style={{ ['--d' as string]: 120 }}>
+          {isEng ? (
             <>
-              <p className="text-sm text-[#6E6459]">
-                {isEng ? 'Welcome back' : 'Chào mừng trở lại'}
-                {passwordSetup.fullName ? `, ${passwordSetup.fullName}` : ''}!{' '}
-                {isEng ? 'Signed in as' : 'Đăng nhập với'}{' '}
-                <span className="font-medium text-[#241F1A]">{passwordSetup.email}</span>.
-              </p>
-              <p className="mt-2 text-sm text-[#6E6459]">
-                {isEng
-                  ? "This account doesn't have a username and password yet — set them now before continuing."
-                  : 'Tài khoản này chưa có tên đăng nhập và mật khẩu — hãy thiết lập ngay trước khi tiếp tục.'}
-              </p>
+              Log <em>in</em>
             </>
-          }
-          submitLabel={isEng ? 'Finish & Continue' : 'Hoàn tất & Tiếp tục'}
-          submittingLabel={isEng ? 'Saving...' : 'Đang lưu...'}
-          onSubmit={(username, password) =>
-            authService.completeAccountPasswordSetup({
-              email: passwordSetup.email,
-              setupTicket: passwordSetup.ticket,
-              username,
-              password,
-            })
-          }
-          onSuccess={(authResponse) => {
-            setAuth(authResponse);
-            setPasswordSetup(null);
-            toast.success(
-              isEng
-                ? `Welcome back, ${authResponse.user.fullName}!`
-                : `Chào mừng trở lại, ${authResponse.user.fullName}!`
-            );
-            router.push('/');
-          }}
-          onCancel={() => setPasswordSetup(null)}
-        />
-      ) : googleRegistration ? (
-        <AccountPasswordSetupForm
-          introText={
+          ) : (
             <>
-              <p className="text-sm text-[#6E6459]">
-                {isEng ? 'Welcome' : 'Chào mừng'}
-                {googleRegistration.fullName ? `, ${googleRegistration.fullName}` : ''}!{' '}
-                {isEng ? 'Signed in with Google as' : 'Đăng nhập Google bằng'}{' '}
-                <span className="font-medium text-[#241F1A]">{googleRegistration.email}</span>.
-              </p>
-              <p className="mt-2 text-sm text-[#6E6459]">
-                {isEng
-                  ? "Google accounts don't come with a password here — choose a username and password to finish creating your account."
-                  : 'Tài khoản Google cần thiết lập tên đăng nhập và mật khẩu để hoàn tất tạo tài khoản.'}
-              </p>
+              Đăng <em>nhập</em>
             </>
-          }
-          submitLabel={isEng ? 'Finish Creating Account' : 'Hoàn tất tạo tài khoản'}
-          submittingLabel={isEng ? 'Creating Account...' : 'Đang tạo tài khoản...'}
-          onSubmit={(username, password) =>
-            authService.completeGoogleRegistration({
-              registrationTicket: googleRegistration.ticket,
-              username,
-              password,
-            })
-          }
-          onSuccess={(authResponse) => {
-            setAuth(authResponse);
-            setGoogleRegistration(null);
-            toast.success(
-              isEng
-                ? `Account created! Welcome, ${authResponse.user.fullName}!`
-                : `Đã tạo tài khoản! Chào mừng ${authResponse.user.fullName}!`
-            );
-            router.push('/');
-          }}
-          onCancel={() => setGoogleRegistration(null)}
-        />
-      ) : !twoFactorTicket ? (
-        <>
-          <header className="mb-6">
-            <h1 className="font-h1 text-[clamp(1.85rem,3vw,2.4rem)] font-normal leading-[1.1] text-[#241F1A]">
-              {isEng ? 'Sign In' : 'Đăng nhập'}
-            </h1>
-            <p className="mt-2 text-[0.9375rem] text-[#6E6459]">
-              {isEng
-                ? 'Welcome back to the DILLUSTRATION digital art gallery.'
-                : 'Chào mừng bạn quay lại phòng trưng bày và giao dịch tranh số.'}
-            </p>
-          </header>
+          )}
+        </h1>
+        <p className="lead intro" style={{ ['--d' as string]: 220 }}>
+          {isEng
+            ? 'Welcome back to the digital art gallery and marketplace.'
+            : 'Chào mừng bạn quay lại phòng trưng bày và giao dịch tranh số.'}
+        </p>
 
-          <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
-            {/* Email / Username */}
-            <div className="space-y-1.5">
-              <label className={AUTH_LABEL_CLASS} htmlFor="emailOrUsername">
-                {isEng ? 'Email or Username' : 'Email hoặc Tên đăng nhập'}
-              </label>
-              <div className={AUTH_INPUT_WRAP_CLASS}>
-                <Mail className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-[#746A5F]" aria-hidden />
-                <input
-                  {...register('emailOrUsername')}
-                  className={`${AUTH_INPUT_CLASS} px-3.5 !h-11`}
-                  id="emailOrUsername"
-                  placeholder={isEng ? 'name@example.com or username' : 'name@example.com hoặc tên đăng nhập'}
-                  type="text"
-                  autoComplete="username"
-                  disabled={isLoading}
-                />
-              </div>
-              {errors.emailOrUsername && (
-                <p className="text-xs text-[#A8321C]">{errors.emailOrUsername.message}</p>
-              )}
-            </div>
-
-            {/* Password */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className={AUTH_LABEL_CLASS} htmlFor="password">
-                  {isEng ? 'Password' : 'Mật khẩu'}
-                </label>
-                <Link
-                  className="text-xs font-medium text-[#B24A26] transition-colors hover:text-[#241F1A]"
-                  href="/forgot-password"
-                >
-                  {isEng ? 'Forgot Password?' : 'Quên mật khẩu?'}
-                </Link>
-              </div>
-              <div className={AUTH_INPUT_WRAP_CLASS}>
-                <Lock className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-[#746A5F]" aria-hidden />
-                <input
-                  {...register('password')}
-                  className={`${AUTH_INPUT_CLASS} !h-11 pl-3.5 pr-11`}
-                  id="password"
-                  placeholder="••••••••••••"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  disabled={isLoading}
-                />
-                <button
-                  className="absolute right-3.5 cursor-pointer text-[#746A5F] transition-colors hover:text-[#241F1A]"
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={isEng ? 'Toggle password visibility' : 'Hiện/ẩn mật khẩu'}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" aria-hidden />
-                  ) : (
-                    <Eye className="h-4 w-4" aria-hidden />
-                  )}
-                </button>
-              </div>
-              {errors.password && <p className="text-xs text-[#A8321C]">{errors.password.message}</p>}
-            </div>
-
-            {/* Remember */}
-            <div className="flex items-center gap-2.5 pt-0.5">
+        {passwordSetup ? (
+          <AccountPasswordSetupForm
+            introText={`Thiết lập tên đăng nhập và mật khẩu cho tài khoản ${passwordSetup.email}`}
+            submitLabel="Hoàn tất & Đăng nhập"
+            submittingLabel="Đang lưu…"
+            onSubmit={(username, password) =>
+              authService.completeAccountPasswordSetup({
+                email: passwordSetup.email,
+                setupTicket: passwordSetup.ticket,
+                username,
+                password,
+              })
+            }
+            onSuccess={(authRes) => {
+              setAuth(authRes);
+              redirectAfterLogin(authRes.roles ?? []);
+            }}
+            onCancel={() => setPasswordSetup(null)}
+          />
+        ) : twoFactorTicket ? (
+          <form onSubmit={handleVerify2FA} className="intro" style={{ ['--d' as string]: 260 }}>
+            <label className="field">
+              <span>Mã xác thực 2 bước (gửi tới {pendingEmail})</span>
               <input
-                {...register('remember')}
-                className="h-5 w-5 cursor-pointer appearance-none rounded-[6px] border border-[#221E1A]/20 bg-[#FFFCF6] checked:border-[#B24A26] checked:bg-[#B24A26] focus:ring-2 focus:ring-[#B24A26]/30"
-                id="remember"
-                type="checkbox"
+                className="input"
+                value={twoFactorCode}
+                onChange={(e) => setTwoFactorCode(e.target.value)}
+                placeholder="Nhập mã OTP 6 chữ số"
               />
-              <label className="cursor-pointer select-none text-[0.875rem] text-[#6E6459]" htmlFor="remember">
-                {isEng ? 'Keep me signed in' : 'Ghi nhớ đăng nhập'}
-              </label>
-            </div>
-
-            <button className={AUTH_PRIMARY_BTN_CLASS} type="submit" disabled={isLoading}>
-              <span>
-                {isLoading ? (isEng ? 'Signing in...' : 'Đang xác thực...') : isEng ? 'Sign In' : 'Đăng nhập'}
-              </span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
+            </label>
+            <button className="btn block" type="submit" disabled={isVerifying} style={{ marginTop: 14 }}>
+              {isVerifying ? 'Đang xác thực…' : 'Xác nhận'}
+            </button>
+            <button
+              type="button"
+              className="btn outline block"
+              style={{ marginTop: 10 }}
+              onClick={() => setTwoFactorTicket(null)}
+            >
+              Quay lại
             </button>
           </form>
+        ) : googleRegistration ? (
+          <div className="intro" style={{ ['--d' as string]: 260 }}>
+            <p className="muted" style={{ marginBottom: 14 }}>
+              Email <b>{googleRegistration.email}</b> chưa có tài khoản. Vui lòng hoàn tất đăng ký tại trang Đăng ký.
+            </p>
+            <Link className="btn block" href="/register">
+              Chuyển tới trang Đăng ký
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} className="intro" style={{ ['--d' as string]: 320 }} noValidate>
+            <label className="field">
+              <span>{isEng ? 'Email or username' : 'Email hoặc Tên đăng nhập'}</span>
+              <input
+                className="input"
+                autoComplete="username"
+                placeholder={isEng ? 'you@email.com' : 'ban@email.com'}
+                {...register('emailOrUsername')}
+              />
+              {errors.emailOrUsername && <span className="err">{errors.emailOrUsername.message}</span>}
+            </label>
 
-          <div className="mt-6 space-y-4 border-t border-[#221E1A]/10 pt-5">
-            <div className="flex items-center gap-4">
-              <div className="h-px flex-1 bg-[#F0E7D8]" />
-              <span className="text-[0.75rem] uppercase tracking-[0.10em] text-[#746A5F]">
-                {isEng ? 'Or continue with' : 'Hoặc tiếp tục với'}
-              </span>
-              <div className="h-px flex-1 bg-[#F0E7D8]" />
+            <label className="field">
+              <span>{isEng ? 'Password' : 'Mật khẩu'}</span>
+              <div className="pw">
+                <input
+                  className="input"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  aria-label="Hiện mật khẩu"
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              {errors.password && <span className="err">{errors.password.message}</span>}
+            </label>
+
+            <div className="row">
+              <label className="check">
+                <input type="checkbox" {...register('remember')} />
+                <span>{isEng ? 'Remember me' : 'Ghi nhớ đăng nhập'}</span>
+              </label>
+              <Link href="/forgot-password">{isEng ? 'Forgot password?' : 'Quên mật khẩu?'}</Link>
             </div>
+
+            {formErr && (
+              <div className="err" aria-live="polite">
+                {formErr}
+              </div>
+            )}
+
+            <button className="btn block" type="submit" disabled={isLoading}>
+              <span>{isLoading ? 'Đang đăng nhập…' : isEng ? 'Log in' : 'Đăng nhập'}</span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </button>
+
+            <div className="or">{isEng ? 'OR CONTINUE WITH' : 'HOẶC TIẾP TỤC VỚI'}</div>
 
             <GoogleAuthButton onClick={() => googleLogin()} />
 
-            <p className="text-center text-[0.9375rem] text-[#6E6459]">
-              {isEng ? 'New to DILLUSTRATION?' : 'Chưa có tài khoản?'}{' '}
-              <Link className="font-bold text-[#B24A26] transition-colors hover:text-[#241F1A] hover:underline" href="/register">
-                {isEng ? 'Create an account' : 'Đăng ký ngay'}
-              </Link>
-            </p>
-
-            {/* Dev-only: bấm vào mới xổ ra, điền nhanh tài khoản seed theo role */}
             {process.env.NODE_ENV !== 'production' && (
-              <details className="devbox">
-                <summary>
-                  <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  {isEng ? 'Test mode (development only)' : 'Chế độ test (chỉ môi trường dev)'}
-                </summary>
-                <div className="devbox__grid">
-                  {seedAccounts.map((account) => (
-                    <button
-                      key={account.email}
-                      type="button"
-                      onClick={() => fillSeedAccount(account)}
-                      
-                    >
-                      {account.label}
-                    </button>
-                  ))}
-                </div>
-              </details>
+              <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {seedAccounts.map((acc) => (
+                  <button
+                    key={acc.label}
+                    type="button"
+                    className="btn outline sm"
+                    onClick={() => {
+                      setValue('emailOrUsername', acc.email);
+                      setValue('password', acc.password);
+                    }}
+                  >
+                    Demo {acc.label}
+                  </button>
+                ))}
+              </div>
             )}
-          </div>
-        </>
-      ) : (
-        <div className="space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#B24A26]/30 bg-[#B24A26]/15 text-[#B24A26]">
-              <KeyRound className="h-5 w-5" aria-hidden />
-            </div>
-            <div>
-              <h2 className="font-h1 text-lg font-bold text-[#241F1A]">
-                {isEng ? 'Two-Factor Verification' : 'Xác thực hai lớp (2FA)'}
-              </h2>
-              <p className="text-xs text-[#746A5F]">{pendingEmail}</p>
-            </div>
-          </div>
 
-          <p className="text-sm text-[#6E6459]">
-            {isEng
-              ? 'Enter the 6-digit code from your authenticator app or a recovery code (XXXXX-XXXXX).'
-              : 'Nhập mã 6 chữ số từ ứng dụng xác thực hoặc mã khôi phục (định dạng XXXXX-XXXXX).'}
-          </p>
+            <p className="swap">
+              <span>{isEng ? 'No account yet?' : 'Chưa có tài khoản?'}</span>{' '}
+              <Link href="/register">{isEng ? 'Sign up now' : 'Đăng ký ngay'}</Link>
+            </p>
+          </form>
+        )}
 
-          <div className={AUTH_INPUT_WRAP_CLASS}>
-            <input
-              value={twoFactorCode}
-              onChange={(event) => setTwoFactorCode(event.target.value)}
-              maxLength={11}
-              className={`${AUTH_INPUT_CLASS} px-4 text-center text-lg tracking-widest`}
-              placeholder="••••••"
-              disabled={isVerifying}
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={handleVerifyTwoFactor}
-            disabled={isVerifying}
-            className={AUTH_PRIMARY_BTN_CLASS}
-          >
-            {isVerifying
-              ? isEng
-                ? 'Verifying...'
-                : 'Đang xác minh...'
-              : isEng
-                ? 'Verify & Continue'
-                : 'Xác minh & Tiếp tục'}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCancelTwoFactor}
-            className="w-full cursor-pointer text-center text-xs font-medium text-[#746A5F] transition-colors hover:text-[#241F1A]"
-          >
-            {isEng ? 'Back to sign in' : 'Quay lại đăng nhập'}
-          </button>
-        </div>
-      )}
-    </AuthShell>
+        <p className="legal">
+          © 2026 DILLUSTRATION · <Link href="/privacy">{isEng ? 'Privacy' : 'Bảo mật'}</Link> ·{' '}
+          <Link href="/guide">{isEng ? 'Guide' : 'Hướng dẫn'}</Link>
+        </p>
+      </section>
+    </main>
   );
 }
