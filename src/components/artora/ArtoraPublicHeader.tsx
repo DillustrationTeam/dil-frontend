@@ -10,7 +10,8 @@ export function ArtoraPublicHeader() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { language, setLanguage } = useLanguage();
+  const { lang, setLang } = useLanguage();
+  const language = lang === 'ENG' ? 'en' : 'vi';
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const roles = useAuthStore((s) => s.roles);
@@ -63,7 +64,7 @@ export function ArtoraPublicHeader() {
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 21a8 8 0 0 1 16 0" />
                 </svg>
-                {user?.displayName || user?.fullName || user?.email || 'Không gian của tôi'}
+                {user?.fullName || user?.email || 'Không gian của tôi'}
               </Link>
             ) : (
               <Link href="/login">
@@ -103,7 +104,7 @@ export function ArtoraPublicHeader() {
                 type="button"
                 data-l="vi"
                 className={language === 'vi' ? 'on' : undefined}
-                onClick={() => setLanguage('vi')}
+                onClick={() => setLang('VIE')}
               >
                 VI
               </button>
@@ -111,7 +112,7 @@ export function ArtoraPublicHeader() {
                 type="button"
                 data-l="en"
                 className={language === 'en' ? 'on' : undefined}
-                onClick={() => setLanguage('en')}
+                onClick={() => setLang('ENG')}
               >
                 EN
               </button>
