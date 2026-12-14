@@ -1,48 +1,39 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Building2, CheckCircle2, CircleAlert, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { paymentService } from '../services/payment.service';
 import { walletService } from '../services/wallet.service';
-import type { BankAccountDto, BankAccountRequest, PayoutDto } from '../types/payment.types';
+import type { BankAccountDto, PayoutDto } from '../types/payment.types';
 import type { WalletOverviewDto } from '../types/wallet.types';
-import { AccountPageFooter, AccountPageHeading, AccountShell } from './account-shell';
-import { formatUniformDateTime } from '@/lib/date-utils';
-import { z } from 'zod';
 
-const bankSchema = z.object({
-  bankName: z.string().trim().min(1, 'Vui lòng nhập tên ngân hàng.').max(200),
-  accountNumber: z.string().trim().min(1, 'Vui lòng nhập số tài khoản.').max(50)
-    .regex(/^[0-9A-Za-z-]+$/, 'Số tài khoản chỉ được chứa chữ, số và dấu gạch ngang.'),
-  accountHolder: z.string().trim().min(1, 'Vui lòng nhập tên chủ tài khoản.').max(200),
-  isDefault: z.boolean(),
-});
+const BANKS = [
+  'Vietcombank',
+  'Techcombank',
+  'MB Bank',
+  'ACB',
+  'VPBank',
+  'BIDV',
+  'TPBank',
+  'VietinBank',
+  'Sacombank',
+];
 
-// Ngưỡng CHẶN khi gửi: backend (CreatePayoutRequestCommand.MinPayoutAmount) chấp nhận từ
-// 2.000 ₫, nên form phải cho bấm rút từ mốc đó — trước đây form chặn cứng 50.000 ₫ nên
-// người dùng nhập 2.000 ₫ vẫn không bấm được nút.
-const MIN_PAYOUT_AMOUNT = 2_000;
-// Nhãn hiển thị vẫn giữ 50.000 ₫ theo yêu cầu sản phẩm: chỉ là chữ gợi ý, KHÔNG dùng để chặn.
-const MIN_PAYOUT_HINT = 'Tối thiểu 50.000 ₫';
+const MIN_PAYOUT = 2000;
 
-const payoutSchema = z.object({
-  amount: z.number().min(MIN_PAYOUT_AMOUNT, 'Số tiền rút phải từ 2.000 ₫ trở lên.'),
-  bankAccountId: z.string().uuid('Vui lòng chọn tài khoản nhận tiền.'),
-  note: z.string().max(500, 'Ghi chú tối đa 500 ký tự.'),
-});
-
-function formatVnd(value: number) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
+function fmtVnd(value: number) {
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value))} ₫`;
 }
 
-const statusMap: Record<string, { text: string; color: string }> = {
-  Pending: { text: 'Chờ xử lý', color: 'border-[#8A6A1F]/40 bg-[#8A6A1F]/10 text-[#8A6A1F]' },
-  Approved: { text: 'Đã duyệt', color: 'border-[#2C6A86]/40 bg-[#2C6A86]/10 text-[#2C6A86]' },
-  Processing: { text: 'Đang chuyển khoản', color: 'border-[#2C5A86]/40 bg-[#2C5A86]/10 text-[#2C5A86]' },
-  Processed: { text: 'Thành công', color: 'border-[#2F6B63]/40 bg-[#2F6B63]/10 text-[#2F6B63]' },
-  Completed: { text: 'Thành công', color: 'border-[#2F6B63]/40 bg-[#2F6B63]/10 text-[#2F6B63]' },
-  Rejected: { text: 'Bị từ chối', color: 'border-[#A8321C]/40 bg-[#A8321C]/10 text-[#A8321C]' },
-  Cancelled: { text: 'Đã hủy', color: 'border-[#221E1A]/20 bg-[#FFFCF6] text-outline' },
+const PAYOUT_STATUS: Record<string, { label: string; cls: string }> = {
+  Pending: { label: 'Chờ duyệt', cls: 'st b' },
+  Approved: { label: 'Đã duyệt', cls: 'st b' },
+  Processing: { label: 'Đang chuyển', cls: 'st o' },
+  Processed: { label: 'Thành công', cls: 'st g' },
+  Completed: { label: 'Thành công', cls: 'st g' },
+  Rejected: { label: 'Từ chối', cls: 'st r' },
+  Cancelled: { label: 'Đã hủy', cls: 'st n' },
 };
 
 export function PayoutScreen({ userId }: { userId: string | null }) {
@@ -51,372 +42,363 @@ export function PayoutScreen({ userId }: { userId: string | null }) {
   const [payouts, setPayouts] = useState<PayoutDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
-  // Form rút tiền
-  const [amount, setAmount] = useState('');
   const [selectedBankId, setSelectedBankId] = useState('');
+  const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
 
-  // Form thêm ngân hàng
   const [showAddBank, setShowAddBank] = useState(false);
-  const [bankForm, setBankForm] = useState<BankAccountRequest>({
-    bankName: '',
-    accountNumber: '',
-    accountHolder: '',
-    isDefault: true,
-  });
+  const [bankName, setBankName] = useState(BANKS[0]);
+  const [acctNum, setAcctNum] = useState('');
+  const [acctHolder, setAcctHolder] = useState('');
+  const [savingBank, setSavingBank] = useState(false);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
-    setError(null);
     try {
-      const [walletRes, banksRes, payoutsRes] = await Promise.all([
+      const [wRes, bRes, pRes] = await Promise.all([
         walletService.getOverview().catch(() => null),
         paymentService.banks().catch(() => []),
-        paymentService.payouts().catch(() => ({ items: [], nextCursor: null })),
+        paymentService.payouts().catch(() => ({ items: [] })),
       ]);
-      if (walletRes) setWallet(walletRes);
-      setBanks(banksRes);
-      setPayouts(payoutsRes.items);
-      if (banksRes.length > 0 && !selectedBankId) {
-        const def = banksRes.find((b) => b.isDefault) || banksRes[0];
+      if (wRes) setWallet(wRes);
+      setBanks(bRes);
+      if (bRes.length > 0 && !selectedBankId) {
+        const def = bRes.find((b) => b.isDefault) ?? bRes[0];
         setSelectedBankId(def.bankAccountId);
       }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tải được thông tin.');
+      setPayouts(pRes.items);
     } finally {
       setLoading(false);
     }
-  }
-
-  // Giữ loader trong ref: effect chỉ chạy lại theo `userId`, không phụ thuộc
-  // identity của hàm (tránh react-hooks/exhaustive-deps).
-  const loadDataRef = useRef(loadData);
-  useEffect(() => {
-    loadDataRef.current = loadData;
-  });
+  }, [userId, selectedBankId]);
 
   useEffect(() => {
-    // Chờ 1 microtask: tránh setState đồng bộ trong effect (react-hooks/set-state-in-effect).
-    void (async () => {
-      await Promise.resolve();
-      await loadDataRef.current();
-    })();
-  }, [userId]);
+    void loadData();
+  }, [loadData]);
 
-  async function handleAddBank(e: React.FormEvent) {
+  const handlePayout = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsed = bankSchema.safeParse(bankForm);
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Thông tin ngân hàng không hợp lệ.');
+    const num = Number(amount);
+    if (!selectedBankId) {
+      toast.error('Vui lòng chọn tài khoản nhận tiền.');
+      return;
+    }
+    if (!num || num < MIN_PAYOUT) {
+      toast.error(`Số tiền rút tối thiểu ${fmtVnd(MIN_PAYOUT)}.`);
+      return;
+    }
+    if (wallet && num > wallet.wallet.balance) {
+      toast.error('Số dư khả dụng không đủ.');
       return;
     }
     setSubmitting(true);
-    setError(null);
     try {
-      await paymentService.saveBank(parsed.data);
-      setSuccess('Thêm tài khoản ngân hàng thành công.');
-      setShowAddBank(false);
-      setBankForm({ bankName: '', accountNumber: '', accountHolder: '', isDefault: false });
-      await loadData();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể lưu tài khoản ngân hàng.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function handleDeleteBank(id: string) {
-    if (!confirm('Bạn có chắc chắn muốn xóa tài khoản ngân hàng này?')) return;
-    try {
-      await paymentService.deleteBank(id);
-      setSuccess('Đã xóa tài khoản ngân hàng.');
-      await loadData();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể xóa tài khoản ngân hàng.');
-    }
-  }
-
-  async function handleRequestPayout(e: React.FormEvent) {
-    e.preventDefault();
-    const numAmount = Number(amount);
-    const parsed = payoutSchema.safeParse({ amount: numAmount, bankAccountId: selectedBankId, note });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Yêu cầu rút tiền không hợp lệ.');
-      return;
-    }
-    if (wallet && parsed.data.amount > wallet.wallet.balance) {
-      setError('Số dư khả dụng không đủ để thực hiện yêu cầu.');
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    try {
-      await paymentService.payout(parsed.data.amount, parsed.data.bankAccountId, parsed.data.note);
-      setSuccess('Gửi yêu cầu rút tiền thành công! Hệ thống sẽ xử lý trong vòng 24 giờ làm việc.');
+      await paymentService.payout(num, selectedBankId, note.trim() || 'Rút tiền về ngân hàng');
+      toast.success('Đã gửi yêu cầu rút tiền!');
       setAmount('');
       setNote('');
       await loadData();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Yêu cầu rút tiền không thành công.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gửi yêu cầu rút tiền thất bại.');
     } finally {
       setSubmitting(false);
     }
-  }
+  };
+
+  const handleSaveBank = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (acctNum.trim().length < 6 || !acctHolder.trim()) {
+      toast.error('Vui lòng nhập đầy đủ số tài khoản và tên chủ tài khoản.');
+      return;
+    }
+    setSavingBank(true);
+    try {
+      await paymentService.saveBank({
+        bankName,
+        accountNumber: acctNum.trim(),
+        accountHolder: acctHolder.trim().toUpperCase(),
+        isDefault: banks.length === 0,
+      });
+      toast.success('Đã thêm tài khoản ngân hàng');
+      setShowAddBank(false);
+      setAcctNum('');
+      setAcctHolder('');
+      await loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể lưu tài khoản ngân hàng.');
+    } finally {
+      setSavingBank(false);
+    }
+  };
+
+  const handleDeleteBank = async (id: string) => {
+    try {
+      await paymentService.deleteBank(id);
+      toast.success('Đã xoá tài khoản ngân hàng');
+      await loadData();
+    } catch {
+      toast.error('Không thể xoá tài khoản ngân hàng.');
+    }
+  };
 
   return (
-    <AccountShell active="payout">
-      <AccountPageHeading
-        breadcrumb="Rút tiền"
-        title="Rút tiền về ngân hàng"
-        description="Chuyển số dư tích lũy từ hoạt động vẽ tranh và đấu giá về tài khoản ngân hàng nội địa Việt Nam."
-        actions={
-          <button
-            type="button"
-            onClick={loadData}
-            disabled={loading}
-            className="flex h-11 items-center gap-2 rounded-full border border-[#221E1A]/10 px-5 text-sm hover:border-brand-periwinkle/50 hover:bg-[#FFFCF6] disabled:opacity-50"
-          >
-            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Làm mới </button>
-        }
-      />
-
-      {error && (
-        <div role="alert" className="mb-6 flex items-center gap-2 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-sm text-[#A8321C]">
-          <CircleAlert size={18} className="shrink-0" />
-          <span>{error}</span>
+    <>
+      <div className="pagehead">
+        <div>
+          <h1>Rút tiền về ngân hàng</h1>
         </div>
-      )}
-
-      {success && (
-        <div role="status" className="mb-6 flex items-center gap-2 rounded-2xl border border-[#2F6B63]/40 bg-[#2F6B63]/10 p-4 text-sm text-[#2F6B63]">
-          <CheckCircle2 size={18} className="shrink-0" />
-          <span>{success}</span>
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          {/* Khối tạo yêu cầu rút */}
-          <section className="glass-container rounded-3xl border border-[#221E1A]/10 p-6 md:p-8">
-            <h2 className="mb-4 font-h1 text-lg font-bold">Tạo yêu cầu rút tiền</h2>
-
-            {banks.length === 0 ? (
-              <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 text-center text-sm">
-                <Building2 size={36} className="mx-auto mb-2 text-outline" />
-                <p className="text-on-surface-variant">Bạn chưa có tài khoản ngân hàng nào để nhận tiền.</p>
-                <button
-                  type="button"
-                  onClick={() => setShowAddBank(true)}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-brand-periwinkle px-4 py-2 font-h1 text-xs font-bold text-[#FFFCF6]"
-                >
-                  <Plus size={14} /> Thêm tài khoản ngân hàng </button>
-              </div>
-            ) : (
-              <form onSubmit={handleRequestPayout} className="space-y-4">
-                <div>
-                  <label className="mb-2 block text-xs font-medium text-on-surface-variant">Chọn tài khoản nhận tiền</label>
-                  <div className="space-y-2">
-                    {banks.map((b) => (
-                      <label
-                        key={b.bankAccountId}
-                        className={`flex cursor-pointer items-center justify-between rounded-2xl border p-4 transition ${
-                          selectedBankId === b.bankAccountId
-                            ? 'border-brand-periwinkle bg-brand-periwinkle/10 text-on-surface'
-                            : 'border-[#221E1A]/10 bg-[#FFFCF6] hover:border-[#221E1A]/20'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="radio"
-                            name="bankAccount"
-                            value={b.bankAccountId}
-                            checked={selectedBankId === b.bankAccountId}
-                            onChange={() => setSelectedBankId(b.bankAccountId)}
-                            className="size-4 accent-brand-periwinkle"
-                          />
-                          <div>
-                            <p className="font-semibold">{b.bankName}</p>
-                            <p className="font-mono text-xs text-outline">{b.accountNumberMasked} · {b.accountHolder}</p>
-                          </div>
-                        </div>
-                        {b.isDefault && (
-                          <span className="rounded-full border border-brand-periwinkle/30 bg-brand-periwinkle/10 px-2.5 py-0.5 text-[11px] text-brand-periwinkle"> Mặc định </span>
-                        )}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <label htmlFor="payout-amount" className="text-xs font-medium text-on-surface-variant">Số tiền muốn rút (₫)</label>
-                    {wallet && (
-                      <span className="text-xs text-outline"> Khả dụng: <strong className="text-brand-periwinkle">{formatVnd(wallet.wallet.balance)}</strong>
-                      </span>
-                    )}
-                  </div>
-                  <input
-                    id="payout-amount"
-                    type="number"
-                    min={MIN_PAYOUT_AMOUNT}
-                    step="1000"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder={MIN_PAYOUT_HINT}
-                    className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-3 font-h1 text-lg font-semibold text-on-surface placeholder:text-outline focus:border-brand-periwinkle focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="payout-note" className="mb-2 block text-xs font-medium text-on-surface-variant">Ghi chú (tùy chọn)</label>
-                  <input
-                    id="payout-note"
-                    type="text"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    maxLength={500}
-                    placeholder="Ví dụ: Rút tiền vẽ tranh tháng 10"
-                    className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-brand-periwinkle focus:outline-none"
-                  />
-                </div>
-
-                <div className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs text-outline"> Thời gian giải ngân thông thường từ 1-24 giờ làm việc. Phí rút tiền: Miễn phí. </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting || !amount || Number(amount) < MIN_PAYOUT_AMOUNT}
-                  className="w-full rounded-full bg-brand-periwinkle py-3 text-center font-h1 text-sm font-bold text-[#FFFCF6] shadow-lg transition hover:brightness-110 disabled:opacity-50"
-                >
-                  {submitting ? 'Đang gửi yêu cầu...' : 'Gửi yêu cầu rút tiền'}
-                </button>
-              </form>
-            )}
-          </section>
-
-          {/* Lịch sử rút tiền */}
-          <section className="glass-container rounded-3xl border border-[#221E1A]/10 p-6 md:p-8">
-            <h2 className="mb-4 font-h1 text-lg font-bold">Lịch sử yêu cầu rút tiền</h2>
-            {payouts.length === 0 ? (
-              <p className="py-6 text-center text-sm text-outline">Chưa có yêu cầu rút tiền nào.</p>
-            ) : (
-              <div className="divide-y divide-[#221E1A]/10">
-                {payouts.map((p) => {
-                  const s = statusMap[p.payoutStatus] || { text: p.payoutStatus, color: 'border-[#221E1A]/10 bg-[#FFFCF6] text-outline' };
-                  return (
-                    <div key={p.payoutRequestId} className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-h1 font-bold text-on-surface">{formatVnd(p.amount)}</span>
-                          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${s.color}`}>
-                            {s.text}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-outline">
-                          {p.payoutNote || 'Yêu cầu rút tiền'} · Tạo lúc {formatUniformDateTime(p.createdAt)}
-                        </p>
-                        {p.rejectReason && (
-                          <p className="mt-1 text-xs text-[#A8321C]">Lý do từ chối: {p.rejectReason}</p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
-
-        {/* Cột phải: Quản lý ngân hàng */}
-        <div className="space-y-6">
-          <section className="glass-container rounded-3xl border border-[#221E1A]/10 p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-h1 text-base font-bold">Tài khoản ngân hàng</h2>
-              <button
-                type="button"
-                onClick={() => setShowAddBank(!showAddBank)}
-                className="inline-flex items-center gap-1 rounded-full border border-[#221E1A]/10 px-3 py-1 text-xs text-brand-periwinkle hover:bg-[#F0E7D8]"
-              >
-                <Plus size={14} /> Thêm </button>
-            </div>
-
-            {showAddBank && (
-              <form onSubmit={handleAddBank} className="mb-4 space-y-3 rounded-2xl border border-brand-periwinkle/30 bg-brand-periwinkle/5 p-4 text-xs">
-                <p className="font-bold text-brand-periwinkle">Thêm tài khoản mới</p>
-                <div>
-                  <label className="mb-1 block text-outline">Tên ngân hàng (Vietcombank, MB, Techcombank...)</label>
-                  <input
-                    type="text"
-                    required
-                    value={bankForm.bankName}
-                    onChange={(e) => setBankForm({ ...bankForm, bankName: e.target.value })}
-                    className="w-full rounded-lg border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
-                    placeholder="VD: MB Bank"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-outline">Số tài khoản</label>
-                  <input
-                    type="text"
-                    required
-                    value={bankForm.accountNumber}
-                    onChange={(e) => setBankForm({ ...bankForm, accountNumber: e.target.value })}
-                    className="w-full rounded-lg border border-[#221E1A]/10 bg-brand-navy px-3 py-2 font-mono text-on-surface"
-                    placeholder="VD: 0123456789"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-outline">Tên chủ tài khoản (in hoa, không dấu)</label>
-                  <input
-                    type="text"
-                    required
-                    value={bankForm.accountHolder}
-                    onChange={(e) => setBankForm({ ...bankForm, accountHolder: e.target.value.toUpperCase() })}
-                    className="w-full rounded-lg border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
-                    placeholder="VD: NGUYEN VAN A"
-                  />
-                </div>
-                <div className="flex justify-end gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddBank(false)}
-                    className="rounded-full px-3 py-1 text-outline hover:text-[#241F1A]"
-                  > Hủy </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="rounded-full bg-brand-periwinkle px-4 py-1 font-bold text-[#FFFCF6]"
-                  > Lưu </button>
-                </div>
-              </form>
-            )}
-
-            <div className="space-y-3">
-              {banks.map((b) => (
-                <div key={b.bankAccountId} className="flex items-center justify-between rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs">
-                  <div>
-                    <p className="font-semibold text-on-surface">{b.bankName}</p>
-                    <p className="font-mono text-outline">{b.accountNumberMasked} · {b.accountHolder}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteBank(b.bankAccountId)}
-                    className="text-outline hover:text-[#A8321C]"
-                    title="Xóa tài khoản này"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
+        <div className="tools">
+          <button type="button" className="btn" onClick={() => void loadData()} disabled={loading}>
+            Làm mới
+          </button>
         </div>
       </div>
 
-      <AccountPageFooter right="Rút tiền & tài khoản ngân hàng" />
-    </AccountShell>
+      <div className="cols2">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <section className="card panel">
+            <h3>Tạo yêu cầu rút tiền</h3>
+            <p className="muted">
+              Chuyển số dư tích lũy từ hoạt động vẽ tranh và đấu giá về tài khoản ngân hàng nội địa Việt Nam.
+            </p>
+
+            {banks.length > 0 ? (
+              <form className="form" style={{ marginTop: 14 }} onSubmit={handlePayout}>
+                <div className="frow">
+                  <div className="field">
+                    <label>Tài khoản nhận</label>
+                    <select
+                      className="inp"
+                      value={selectedBankId}
+                      onChange={(e) => setSelectedBankId(e.target.value)}
+                    >
+                      {banks.map((b) => (
+                        <option key={b.bankAccountId} value={b.bankAccountId}>
+                          {b.bankName} · {b.accountNumberMasked} · {b.accountHolder}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label>Số tiền rút</label>
+                    <div className="unit">
+                      <input
+                        className="inp"
+                        type="number"
+                        min={MIN_PAYOUT}
+                        placeholder="100000"
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                      />
+                      <span>₫</span>
+                    </div>
+                    <span className="hint">
+                      Khả dụng {wallet ? fmtVnd(wallet.wallet.balance) : '—'} · tối thiểu 50.000 ₫
+                    </span>
+                  </div>
+                </div>
+                <div className="field">
+                  <label>Ghi chú (tuỳ chọn)</label>
+                  <input
+                    className="inp"
+                    placeholder="Ghi chú cho quản trị viên"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <button
+                    type="submit"
+                    className="btn primary"
+                    style={{ height: 44, padding: '0 20px' }}
+                    disabled={submitting}
+                  >
+                    {submitting ? 'Đang gửi…' : 'Gửi yêu cầu rút tiền'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="empty sm">
+                <b>Bạn chưa có tài khoản ngân hàng nào để nhận tiền.</b>
+                <span>Thêm tài khoản ngân hàng đứng tên bạn để tạo yêu cầu rút tiền.</span>
+                <div className="eb">
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => setShowAddBank(true)}
+                  >
+                    + Thêm tài khoản ngân hàng
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="card tcard">
+            <div className="thead">
+              <h2>Lịch sử yêu cầu rút tiền</h2>
+            </div>
+            {payouts.length > 0 ? (
+              <div className="tscroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã</th>
+                      <th>Tài khoản</th>
+                      <th>Thời điểm</th>
+                      <th className="num">Số tiền</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {payouts.map((p) => {
+                      const st = PAYOUT_STATUS[p.payoutStatus] || {
+                        label: p.payoutStatus,
+                        cls: 'st n',
+                      };
+                      return (
+                        <tr key={p.payoutRequestId} style={{ cursor: 'default' }}>
+                          <td className="mono">{p.payoutRequestId.slice(0, 8).toUpperCase()}</td>
+                          <td>
+                            {p.bankAccount
+                              ? `${p.bankAccount.bankName} · ${p.bankAccount.accountNumberMasked}`
+                              : '—'}
+                          </td>
+                          <td>{formatUniformDateTime(p.createdAt)}</td>
+                          <td className="num" style={{ fontWeight: 600 }}>
+                            {fmtVnd(p.amount)}
+                          </td>
+                          <td>
+                            <span className={st.cls}>{st.label}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="empty sm">
+                <b>Chưa có yêu cầu rút tiền nào.</b>
+                <span>Các yêu cầu rút tiền và trạng thái duyệt sẽ hiển thị ở đây.</span>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <section className="card panel">
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 10,
+            }}
+          >
+            <h3>Tài khoản ngân hàng</h3>
+            <button type="button" className="btn sm" onClick={() => setShowAddBank(true)}>
+              + Thêm
+            </button>
+          </div>
+          {banks.length > 0 ? (
+            banks.map((b) => (
+              <div className="tg" key={b.bankAccountId}>
+                <div>
+                  <b>{b.bankName}</b>
+                  <small className="mono">
+                    {b.accountNumberMasked} · {b.accountHolder}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="iconbtn"
+                  aria-label="Xoá"
+                  onClick={() => void handleDeleteBank(b.bankAccountId)}
+                >
+                  ✕
+                </button>
+              </div>
+            ))
+          ) : (
+            <div className="empty sm">
+              <b>Chưa có tài khoản nào</b>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {showAddBank && (
+        <div
+          className="mbg open"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAddBank(false);
+          }}
+        >
+          <div className="modal" role="dialog" aria-modal="true">
+            <div className="mhd">
+              <div>
+                <h3>Thêm tài khoản ngân hàng</h3>
+                <p className="muted" style={{ fontSize: 13 }}>
+                  Tên chủ tài khoản phải trùng với tên đã xác minh để được duyệt rút tiền.
+                </p>
+              </div>
+              <button type="button" className="iconbtn" onClick={() => setShowAddBank(false)}>
+                ✕
+              </button>
+            </div>
+            <form onSubmit={handleSaveBank}>
+              <div className="mbd">
+                <div className="form">
+                  <div className="field">
+                    <label>Ngân hàng</label>
+                    <select
+                      className="inp"
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                    >
+                      {BANKS.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label>Số tài khoản</label>
+                    <input
+                      className="inp"
+                      inputMode="numeric"
+                      placeholder="VD: 0071004417"
+                      value={acctNum}
+                      onChange={(e) => setAcctNum(e.target.value)}
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Tên chủ tài khoản</label>
+                    <input
+                      className="inp"
+                      placeholder="NGUYEN VAN A"
+                      style={{ textTransform: 'uppercase' }}
+                      value={acctHolder}
+                      onChange={(e) => setAcctHolder(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="mft">
+                <button type="button" className="btn" onClick={() => setShowAddBank(false)}>
+                  Huỷ
+                </button>
+                <button type="submit" className="btn primary" disabled={savingBank}>
+                  {savingBank ? 'Đang lưu…' : 'Lưu tài khoản'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
