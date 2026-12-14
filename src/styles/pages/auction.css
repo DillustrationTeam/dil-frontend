@@ -4,6 +4,7 @@
 from{opacity:0;transform:translateY(-8px)}
 }
 
+@layer components {
 .artora-public .pg-auction .top {
   padding:36px 0 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap
 }
@@ -166,3 +167,4 @@ from{opacity:0;transform:translateY(-8px)}
 }
 }
 
+}

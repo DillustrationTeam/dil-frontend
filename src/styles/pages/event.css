@@ -8,6 +8,7 @@ from{transform:scale(1.15)}to{transform:scale(1)}
 50%{box-shadow:0 0 0 10px rgba(136,34,33,.04)}
 }
 
+@layer components {
 .artora-public .pg-event .hero {
   position:relative;min-height:min(86vh,760px);display:flex;align-items:flex-end;color:#fff;overflow:hidden;background:var(--ink)
 }
@@ -208,3 +209,4 @@ from{transform:scale(1.15)}to{transform:scale(1)}
 }
 }
 
+}

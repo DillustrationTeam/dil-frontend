@@ -1,5 +1,6 @@
 /* Auto-extracted & scoped from index.html (#p-events) */
 
+@layer components {
 .artora-public .pg-events .kpi {
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:72px
 }
@@ -164,3 +165,4 @@
 }
 }
 
+}

@@ -37,7 +37,11 @@ function formatVnd(value: number) {
 }
 
 function initialsOf(name?: string | null) {
-  const parts = (name || 'DL').trim().split(/\s+/).filter(Boolean);
+  const parts = (name || 'DL')
+    .replace(/\(.*?\)/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   if (parts.length === 0) return 'DL';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();

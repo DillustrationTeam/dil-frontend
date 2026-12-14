@@ -4,6 +4,7 @@
 to{transform:rotate(360deg)}
 }
 
+@layer components {
 .artora-public .pg-creators .bar {
   display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:40px
 }
@@ -176,3 +177,4 @@ to{transform:rotate(360deg)}
 }
 }
 
+}

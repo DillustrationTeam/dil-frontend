@@ -9,7 +9,7 @@
 @layer legacy, theme, base, components, utilities;
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 @import "tailwindcss";
-@import "../styles/gallery.css" layer(legacy);
+@import "../styles/gallery-scoped.css";
 
 :root {
   /* ---- legacy token names, remapped onto the paper palette ----
@@ -109,6 +109,9 @@ body:has(.artora-account),
 body:has(.artora-admin) {
   background: #F5F6F8;
   color: #0B0D12;
+}
+body:has(.artora-public, .artora-account, .artora-admin) .legacy-floating-chrome {
+  display: none !important;
 }
 
 /* react-hot-toast tự đặt pointer-events: auto cứng trên div nội dung của nó, nên chỉ set

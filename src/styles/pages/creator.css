@@ -12,6 +12,7 @@ to{transform:rotate(360deg)}
 from{transform:scaleX(0)}
 }
 
+@layer components {
 .artora-public .pg-creator .cover {
   position:relative;height:clamp(280px,34vw,440px);overflow:hidden;background:var(--wine);display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:4px
 }
@@ -191,3 +192,4 @@ from{transform:scaleX(0)}
 }
 }
 
+}

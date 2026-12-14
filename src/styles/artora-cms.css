@@ -4,6 +4,7 @@
 from{transform:translateY(8px);opacity:0}
 }
 
+@layer base {
 .artora-cms {
   --bg:#F5F6F8; --card:#FFFFFF; --ink:#0B0D12; --muted:#667085; --line:#E7E9EE; --line-soft:#F0F1F4;
   --accent:#882221; --accent-soft:#F7ECEC; --green:#12B76A; --green-soft:rgba(18,183,106,.1);
@@ -31,6 +32,34 @@ from{transform:translateY(8px);opacity:0}
 .artora-cms svg {
   flex:none
 }
+.artora-cms kbd {
+  font-family:inherit;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:#fff
+}
+.artora-cms h1 {
+  margin:0;font-size:24px;font-weight:600;letter-spacing:-.48px;line-height:1.25
+}
+.artora-cms table {
+  width:100%;border-collapse:separate;border-spacing:0;min-width:700px
+}
+.artora-cms th, .artora-cms td {
+  padding:0 12px;height:58px;border-top:1px solid var(--line);text-align:left;font-size:13.5px;white-space:nowrap
+}
+.artora-cms thead th {
+  height:40px;background:#F9FAFB;font-size:12.5px;font-weight:500;color:var(--muted)
+}
+.artora-cms tbody tr {
+  cursor:pointer
+}
+.artora-cms tbody tr:hover td {
+  background:#FAFAFB
+}
+.artora-cms textarea, .artora-cms select {
+  font-family:inherit;color:inherit
+}
+
+}
+
+@layer components {
 .artora-cms .ico {
   width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round
 }
@@ -72,9 +101,6 @@ from{transform:translateY(8px);opacity:0}
 }
 .artora-cms .sidesearch input {
   border:0;outline:0;background:none;flex:1;min-width:0;font-size:14px
-}
-.artora-cms kbd {
-  font-family:inherit;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:#fff
 }
 .artora-cms .group {
   font-size:11.5px;font-weight:500;color:var(--muted);padding:8px 10px 4px
@@ -159,9 +185,6 @@ from{transform:translateY(8px);opacity:0}
 }
 .artora-cms .crumb {
   font-size:13.5px;color:var(--muted);font-weight:500
-}
-.artora-cms h1 {
-  margin:0;font-size:24px;font-weight:600;letter-spacing:-.48px;line-height:1.25
 }
 .artora-cms .tools {
   display:flex;gap:10px;align-items:center;flex-wrap:wrap
@@ -433,15 +456,6 @@ from{transform:translateY(8px);opacity:0}
 .artora-cms .tscroll {
   overflow-x:auto
 }
-.artora-cms table {
-  width:100%;border-collapse:separate;border-spacing:0;min-width:700px
-}
-.artora-cms th, .artora-cms td {
-  padding:0 12px;height:58px;border-top:1px solid var(--line);text-align:left;font-size:13.5px;white-space:nowrap
-}
-.artora-cms thead th {
-  height:40px;background:#F9FAFB;font-size:12.5px;font-weight:500;color:var(--muted)
-}
 .artora-cms th .s {
   display:inline-flex;align-items:center;gap:4px
 }
@@ -610,12 +624,6 @@ from{transform:translateY(8px);opacity:0}
 }
 .artora-cms .stat .s {
   font-size:12.5px;color:var(--muted);font-weight:500;margin-top:4px
-}
-.artora-cms tbody tr {
-  cursor:pointer
-}
-.artora-cms tbody tr:hover td {
-  background:#FAFAFB
 }
 .artora-cms tbody tr.sel td {
   background:#FBF4F4
@@ -1086,9 +1094,6 @@ from{transform:translateY(8px);opacity:0}
 .artora-cms .st {
   white-space:nowrap
 }
-.artora-cms textarea, .artora-cms select {
-  font-family:inherit;color:inherit
-}
 .artora-cms .drawer:not(.open) {
   visibility:hidden;transition:transform .22s,visibility 0s .22s
 }
@@ -1505,3 +1510,4 @@ from{transform:translateY(8px);opacity:0}
 }
 }
 
+}

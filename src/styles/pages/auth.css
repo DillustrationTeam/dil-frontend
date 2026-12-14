@@ -8,6 +8,7 @@ to{transform:translateY(-50%)}
 25%{transform:translateX(-4px)}75%{transform:translateX(4px)}
 }
 
+@layer components {
 .artora-public .auth {
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh
 }
@@ -206,3 +207,4 @@ to{transform:translateY(-50%)}
 }
 }
 
+}

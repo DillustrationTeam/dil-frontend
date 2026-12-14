@@ -1,24 +1,43 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
 
+function initialsOf(name?: string | null) {
+  const parts = (name || '?')
+    .replace(/\(.*?\)/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function ArtoraPublicHeader() {
   const pathname = usePathname();
+  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
   const { lang, setLang } = useLanguage();
   const language = lang === 'ENG' ? 'en' : 'vi';
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
   const roles = useAuthStore((s) => s.roles);
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
+  const clearAuth = useAuthStore((s) => s.clearAuth);
 
-  const isAdmin = roles.some((r) => ['admin', 'moderator', 'staff'].includes(r.toLowerCase()));
-  const workspaceHref = isAdmin ? '/admin' : '/client/owned-artworks';
+  const isAdmin = roles.some((r) => ['admin', 'administrator', 'moderator', 'staff'].includes(r.toLowerCase()));
+  const isCreator = roles.some((r) => r.toLowerCase() === 'creator');
+  const studioHref = isAdmin ? '/admin' : isCreator ? '/creator/commissions' : '/client/commissions';
+  const roleLabel = isAdmin ? 'Quản trị viên' : isCreator ? 'Họa sĩ' : 'Khách hàng';
+  const displayName = user?.fullName || user?.email || 'Thành viên';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -29,15 +48,33 @@ export function ArtoraPublicHeader() {
 
   useEffect(() => {
     setMenuOpen(false);
+    setUserMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    return () => document.removeEventListener('click', onDocClick);
+  }, [userMenuOpen]);
+
   const navItems = [
-    { href: '/explore', label: language === 'en' ? 'Gallery' : 'Bộ sưu tập' },
+    { href: '/explore', label: language === 'en' ? 'Collections' : 'Bộ sưu tập' },
     { href: '/creators', label: language === 'en' ? 'Artists' : 'Họa sĩ' },
     { href: '/auctions', label: language === 'en' ? 'Auctions' : 'Đấu giá' },
     { href: '/events', label: language === 'en' ? 'Events' : 'Sự kiện' },
     { href: '/guide', label: language === 'en' ? 'Guide' : 'Hướng dẫn' },
   ];
+
+  const handleLogout = () => {
+    setUserMenuOpen(false);
+    clearAuth();
+    router.push('/');
+  };
 
   return (
     <>
@@ -56,15 +93,21 @@ export function ArtoraPublicHeader() {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <path d="m14 4 6 6M10 8l6 6M12 6l-8 8 4 4 8-8M3 21h10" />
               </svg>
-              {language === 'en' ? 'Live Auctions' : 'Phiên đấu giá đang mở'}
+              {language === 'en' ? 'Live auctions' : 'Phiên đấu giá đang mở'}
             </Link>
             {hasHydrated && isAuthenticated ? (
-              <Link href={workspaceHref}>
+              <Link href={isAdmin ? '/admin' : '/client/commissions'}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 21a8 8 0 0 1 16 0" />
                 </svg>
-                {user?.fullName || user?.email || 'Không gian của tôi'}
+                {isAdmin
+                  ? language === 'en'
+                    ? 'Admin Console'
+                    : 'Trang quản trị'
+                  : language === 'en'
+                    ? 'My Workspace'
+                    : 'Xưởng vẽ của tôi'}
               </Link>
             ) : (
               <Link href="/login">
@@ -72,7 +115,7 @@ export function ArtoraPublicHeader() {
                   <circle cx="12" cy="8" r="4" />
                   <path d="M4 21a8 8 0 0 1 16 0" />
                 </svg>
-                {language === 'en' ? 'Sign in' : 'Đăng nhập'}
+                {language === 'en' ? 'Log in' : 'Đăng nhập'}
               </Link>
             )}
           </div>
@@ -119,23 +162,129 @@ export function ArtoraPublicHeader() {
             </div>
 
             {hasHydrated && isAuthenticated ? (
-              <Link className="btn navbtn" href={workspaceHref}>
-                {isAdmin
-                  ? 'Admin CMS'
-                  : language === 'en'
-                    ? 'My Workspace'
-                    : 'Không gian của tôi'}
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M3 8h10M9 4l4 4-4 4" />
-                </svg>
-              </Link>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Link className="dl-studio" href={studioHref}>
+                  {isAdmin ? (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                    </svg>
+                  )}
+                  {isAdmin ? 'Quản trị' : 'Xưởng vẽ'}
+                </Link>
+
+                <div className={`dl-user${userMenuOpen ? ' open' : ''}`} ref={userMenuRef}>
+                  <button
+                    className="dl-chip"
+                    type="button"
+                    aria-haspopup="true"
+                    aria-expanded={userMenuOpen}
+                    onClick={() => setUserMenuOpen((v) => !v)}
+                  >
+                    <span className="dl-av">{initialsOf(displayName)}</span>
+                    <span>
+                      <b>{displayName}</b>
+                      <small>{roleLabel}</small>
+                    </span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+
+                  <div className="dl-menu" role="menu">
+                    <div className="hd">
+                      <b>{displayName}</b>
+                      <small>{user?.email}</small>
+                    </div>
+                    {isAdmin ? (
+                      <>
+                        <Link href="/admin" className="hi">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z" />
+                          </svg>
+                          Trang quản trị
+                        </Link>
+                        <Link href="/settings">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <circle cx="12" cy="12" r="3" />
+                            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+                          </svg>
+                          Cài đặt
+                        </Link>
+                      </>
+                    ) : (
+                      <>
+                        <Link href="/wallet">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <rect x="3" y="6" width="18" height="14" rx="2" />
+                            <path d="M16 13h2M3 10h18" />
+                          </svg>
+                          Ví của tôi
+                        </Link>
+                        <Link href="/client/commissions">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                          </svg>
+                          Xưởng vẽ của tôi
+                        </Link>
+                        <Link href="/profile">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 21a8 8 0 0 1 16 0" />
+                          </svg>
+                          Hồ sơ của tôi
+                        </Link>
+                        <Link href="/settings">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                            <circle cx="12" cy="12" r="3" />
+                            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+                          </svg>
+                          Cài đặt
+                        </Link>
+                        {!isCreator && (
+                          <Link href="/become-creator" className="hi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                              <path d="M9.5 14.5 3 21M14 4l6 6-7.5 7.5-6-6z" />
+                            </svg>
+                            Trở thành họa sĩ
+                          </Link>
+                        )}
+                      </>
+                    )}
+                    <div className="sep" />
+                    <button type="button" onClick={handleLogout}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+                      </svg>
+                      Đăng xuất
+                    </button>
+                  </div>
+                </div>
+              </div>
             ) : (
-              <Link className="btn navbtn" href="/register">
-                {language === 'en' ? 'Join Collective' : 'Tham gia Collective'}
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
-                  <path d="M3 8h10M9 4l4 4-4 4" />
-                </svg>
-              </Link>
+              <>
+                <Link className="dl-login" href="/login">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+                  </svg>
+                  <span>{language === 'en' ? 'Log in' : 'Đăng nhập'}</span>
+                </Link>
+                <Link className="btn navbtn" href="/register">
+                  {language === 'en' ? 'Join the Collective' : 'Tham gia Collective'}
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <path d="M3 8h10M9 4l4 4-4 4" />
+                  </svg>
+                </Link>
+              </>
             )}
           </div>
 

@@ -1,5 +1,6 @@
 /* Auto-extracted & scoped from index.html (#p-artwork) */
 
+@layer components {
 .artora-public .pg-artwork .top {
   padding:36px 0 20px
 }
@@ -212,3 +213,4 @@
 }
 }
 
+}

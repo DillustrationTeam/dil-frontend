@@ -1,4 +1,4 @@
-/* Auto-extracted & scoped from index.html (#css-site) */
+/* Auto-extracted & scoped from index.html (#css-site + DILNAV) */
 
 @keyframes intro {
 to{opacity:1;transform:none;filter:none}
@@ -32,6 +32,7 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
 50%{transform:translateY(-5px);opacity:.4}
 }
 
+@layer base {
 .artora-public {
   --bg:#fffcf1; --bg2:#f7efdc; --ink:#2e0206; --muted:#826664; --primary:#882221; --wine:#660b14;
   --line:#eadfd3; --white:#fff; --gold:#c9963a; --soft:#f6c9bd;
@@ -59,14 +60,26 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
 .artora-public button {
   cursor:pointer;border:0;background:none
 }
-.artora-public .container {
-  max-width:var(--max);margin:0 auto;padding:0 24px
-}
 .artora-public h1, .artora-public h2, .artora-public h3, .artora-public h4 {
   font-family:var(--serif);font-weight:400;letter-spacing:-.02em;line-height:1.12
 }
 .artora-public h2 {
   font-size:clamp(34px,4.4vw,56px)
+}
+@media (prefers-reduced-motion:reduce) {
+.artora-public, .artora-public *, .artora-public::before, .artora-public *::before, .artora-public::after, .artora-public *::after {
+  animation:none!important;transition:none!important
+}
+}
+.artora-public footer {
+  padding:100px 0 40px;border-top:1px solid var(--line)
+}
+
+}
+
+@layer components {
+.artora-public .container {
+  max-width:var(--max);margin:0 auto;padding:0 24px
 }
 .artora-public em.acc {
   font-style:italic;color:var(--primary)
@@ -141,9 +154,6 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
   opacity:0;transform:perspective(1200px) translateY(90px) rotateX(-14deg);filter:blur(8px);animation:intro 1.5s var(--spring) forwards;animation-delay:calc(var(--d,0) * 1ms)
 }
 @media (prefers-reduced-motion:reduce) {
-.artora-public, .artora-public *, .artora-public::before, .artora-public *::before, .artora-public::after, .artora-public *::after {
-  animation:none!important;transition:none!important
-}
 .artora-public .reveal, .artora-public .fade-img, .artora-public .intro {
   opacity:1!important;transform:none!important;filter:none!important
 }
@@ -554,9 +564,6 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
 .artora-public .toast.on {
   opacity:1;transform:translate(-50%,0)
 }
-.artora-public footer {
-  padding:100px 0 40px;border-top:1px solid var(--line)
-}
 .artora-public .news {
   display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap;padding-bottom:72px;border-bottom:1px solid var(--line)
 }
@@ -795,4 +802,85 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
   animation:none
 }
 }
+.artora-public .dl-login {
+  display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border:1px solid var(--line);border-radius:4px;font-size:15px;font-weight:500;background:var(--bg,#fffcf1);transition:border-color .4s,color .4s;white-space:nowrap
+}
+.artora-public .dl-login:hover {
+  border-color:var(--primary);color:var(--primary)
+}
+.artora-public .dl-login svg {
+  width:17px;height:17px
+}
+.artora-public .dl-studio {
+  display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:999px;background:var(--primary);color:#fff;font-size:14.5px;font-weight:600;white-space:nowrap;transition:background .3s
+}
+.artora-public .dl-studio:hover {
+  background:var(--wine,#660b14)
+}
+.artora-public .dl-studio svg {
+  width:17px;height:17px
+}
+.artora-public .dl-user {
+  position:relative
+}
+.artora-public .dl-chip {
+  display:flex;align-items:center;gap:10px;height:48px;padding:0 12px 0 5px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer
+}
+.artora-public .dl-av {
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#fff;font:600 13px var(--sans,Inter,sans-serif);flex:none
+}
+.artora-public .dl-chip b {
+  display:block;font:500 14px/1.2 var(--sans,Inter,sans-serif);text-align:left;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.artora-public .dl-chip small {
+  display:block;font:600 10.5px/1.3 var(--sans,Inter,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:var(--primary);text-align:left
+}
+.artora-public .dl-chip>svg {
+  width:14px;height:14px;color:var(--muted)
+}
+.artora-public .dl-menu {
+  position:absolute;right:0;top:calc(100% + 8px);width:250px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 20px 44px rgba(46,2,6,.14);padding:8px;z-index:90;opacity:0;visibility:hidden;transform:translateY(6px);transition:.25s
+}
+.artora-public .dl-user.open .dl-menu {
+  opacity:1;visibility:visible;transform:none
+}
+.artora-public .dl-menu .hd {
+  padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px
+}
+.artora-public .dl-menu .hd b {
+  display:block;font:600 14px var(--sans,Inter,sans-serif)
+}
+.artora-public .dl-menu .hd small {
+  display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis
+}
+.artora-public .dl-menu a, .artora-public .dl-menu button {
+  display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;font:500 14px var(--sans,Inter,sans-serif);color:var(--ink);text-align:left
+}
+.artora-public .dl-menu a:hover, .artora-public .dl-menu button:hover {
+  background:#f8efe6;color:var(--primary)
+}
+.artora-public .dl-menu svg {
+  width:16px;height:16px;color:var(--primary)
+}
+.artora-public .dl-menu .sep {
+  height:1px;background:var(--line);margin:6px 0
+}
+.artora-public .dl-menu .hi {
+  color:var(--primary)
+}
+@media(max-width:960px) {
+.artora-public .dl-studio, .artora-public .dl-login span {
+  display:none
+}
+.artora-public .dl-login {
+  height:44px;padding:0 12px
+}
+.artora-public .dl-chip b, .artora-public .dl-chip small {
+  display:none
+}
+.artora-public .dl-chip {
+  padding:0 8px 0 4px
+}
+}
 
+}

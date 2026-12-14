@@ -8,6 +8,7 @@ to{opacity:.75;transform:translateX(-50%) scale(1.05)}
 to{transform:translateX(-50%)}
 }
 
+@layer components {
 .artora-public .pg-auctions .hall {
   position:relative;background:#1a0b0d;color:#fff;overflow:hidden;padding:110px 0 120px
 }
@@ -327,3 +328,4 @@ to{transform:translateX(-50%)}
 }
 }
 
+}

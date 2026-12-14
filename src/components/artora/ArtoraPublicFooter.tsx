@@ -29,6 +29,7 @@ export function ArtoraPublicFooter() {
             <input
               type="email"
               id="email"
+              className="input"
               placeholder="Địa chỉ email"
               aria-label="Địa chỉ email"
               value={email}

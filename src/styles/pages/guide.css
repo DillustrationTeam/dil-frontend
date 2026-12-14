@@ -12,6 +12,7 @@ to{transform:rotate(360deg)}
 from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}
 }
 
+@layer components {
 .artora-public .pg-guide .gh {
   position:relative;overflow:hidden;padding:72px 0 150px;background:var(--bg)
 }
@@ -453,3 +454,4 @@ from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}
 }
 }
 
+}

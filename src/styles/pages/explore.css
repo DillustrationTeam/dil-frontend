@@ -1,5 +1,6 @@
 /* Auto-extracted & scoped from index.html (#p-explore) */
 
+@layer components {
 .artora-public .pg-explore .feat {
   position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);min-height:360px;border-radius:14px;overflow:hidden;background:var(--wine);color:#fff;margin-top:28px
 }
@@ -78,3 +79,4 @@
   opacity:.2
 }
 
+}

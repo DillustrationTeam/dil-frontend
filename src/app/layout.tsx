@@ -87,12 +87,16 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col text-[#241F1A]">
         <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
           <LanguageProvider>
-            <ScrollProgress />
+            <div className="legacy-floating-chrome">
+              <ScrollProgress />
+            </div>
             {children}
-            <FloatingUtilitiesDock>
-              <AiAssistantLauncher />
-              <BugReportFloatingButton />
-            </FloatingUtilitiesDock>
+            <div className="legacy-floating-chrome">
+              <FloatingUtilitiesDock>
+                <AiAssistantLauncher />
+                <BugReportFloatingButton />
+              </FloatingUtilitiesDock>
+            </div>
             <UploadProgressStack />
             <AppToaster />
           </LanguageProvider>
