@@ -69,10 +69,10 @@ export function ArtDiscovery({
     let active = true;
     setLoading(true);
     marketplaceService
-      .getArtworksPage({ page: 1, pageSize: 48 })
-      .then((res) => {
+      .getArtworks()
+      .then((items) => {
         if (!active) return;
-        setArtworks(res.items.filter((a) => a.moderationStatus === 'Approved' && a.imageUrl));
+        setArtworks(items.filter((a) => a.moderationStatus === 'Approved' && a.imageUrl));
       })
       .catch(() => undefined)
       .finally(() => {
@@ -297,15 +297,42 @@ export function ArtDiscovery({
           {pageItems.length > 0 ? (
             <div className="masonry" id="grid">
               {pageItems.map((a) => (
-                <Link className="card" href={`/artworks/${a.id}`} key={a.id}>
+                <Link className="aw reveal" href={`/artworks/${a.id}`} key={a.id}>
                   <div className="im">
-                    <img src={a.thumbnailUrl || a.imageUrl} alt={a.title} loading="lazy" />
+                    <img
+                      className="fade-img"
+                      src={a.thumbnailUrl || a.imageUrl}
+                      alt={a.title}
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          'https://i.pinimg.com/736x/5f/5a/7d/5f5a7dbb5e6ff15a99de43c6a2476c00.jpg';
+                      }}
+                    />
+                    <div className="badges">
+                      {a.isAiGenerated && <span className="badge ai">AI</span>}
+                      {typeof a.startingPrice === 'number' && a.startingPrice > 0 && (
+                        <span className="badge dark">Từ {fmtVnd(a.startingPrice)}</span>
+                      )}
+                    </div>
+                    <span className="badge dark views">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        style={{ width: 14 }}
+                      >
+                        <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>{' '}
+                      {(a.viewCount ?? 0).toLocaleString('vi-VN')}
+                    </span>
                   </div>
-                  <div className="bd">
-                    <div className="t">{a.title}</div>
-                    <div className="sub">
-                      <span>{a.creatorName || 'Dillustration Creator'}</span>
-                      <span>{fmtVnd(a.startingPrice)}</span>
+                  <div className="cap">
+                    <div>
+                      <h3>{a.title}</h3>
+                      <small>{a.creatorName || 'Dillustration Creator'}</small>
                     </div>
                   </div>
                 </Link>

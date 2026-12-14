@@ -77,6 +77,8 @@ export function CreatorProfileScreen({ id }: { id: string }) {
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
   const [showCommissionModal, setShowCommissionModal] = useState(false);
   const [selectedPackageId, setSelectedPackageId] = useState<string | undefined>(undefined);
+  const [avatarBroken, setAvatarBroken] = useState(false);
+  const [pkgSampleIdx, setPkgSampleIdx] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
@@ -219,12 +221,30 @@ export function CreatorProfileScreen({ id }: { id: string }) {
 
   return (
     <div className="pg-creator">
-      <div className="cover">
-        {coverPhotos.map((u, idx) => (
-          <div key={idx}>
-            <img src={u} alt="" />
+      <div className={`cover${profile.bannerUrl ? ' single' : ''}`}>
+        {profile.bannerUrl ? (
+          <div>
+            <img
+              src={profile.bannerUrl}
+              alt={profile.displayName}
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_COVERS[0];
+              }}
+            />
           </div>
-        ))}
+        ) : (
+          coverPhotos.map((u, idx) => (
+            <div key={idx}>
+              <img
+                src={u}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_COVERS[idx % FALLBACK_COVERS.length];
+                }}
+              />
+            </div>
+          ))
+        )}
         <p className="q intro" style={{ ['--d' as string]: 300 }}>
           {profile.bio || profile.headline || 'Mỗi nét vẽ đều có tên người vẽ.'}
         </p>
@@ -232,14 +252,15 @@ export function CreatorProfileScreen({ id }: { id: string }) {
 
       <div className="container">
         <div className="prof">
-          <div className="intro" style={{ ['--d' as string]: 150 }}>
+          <div className="prof-av intro" style={{ ['--d' as string]: 150 }}>
             <span className="ring" style={{ display: 'block' }}>
               <span className="ava">
-                {profile.avatarUrl ? (
+                {profile.avatarUrl && !avatarBroken ? (
                   <img
                     src={profile.avatarUrl}
                     alt={profile.displayName}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
+                    onError={() => setAvatarBroken(true)}
                   />
                 ) : (
                   initialsOf(profile.displayName)
@@ -248,7 +269,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
             </span>
           </div>
 
-          <div className="intro" style={{ ['--d' as string]: 250 }}>
+          <div className="prof-meta intro" style={{ ['--d' as string]: 250 }}>
             <span className="tag">Hồ sơ họa sĩ</span>
             <h1>{profile.displayName}</h1>
             <p className="hl">{profile.headline || 'Digital Illustrator'}</p>
@@ -384,7 +405,14 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                         role="button"
                         tabIndex={0}
                       >
-                        <img src={u} alt="" loading="lazy" />
+                        <img
+                          src={u}
+                          alt=""
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_COVERS[idx % FALLBACK_COVERS.length];
+                          }}
+                        />
                       </a>
                     ))}
                   </div>
@@ -410,6 +438,9 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                               src={a.thumbnailUrl || a.imageUrl}
                               alt={a.title}
                               loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.src = FALLBACK_COVERS[0];
+                              }}
                             />
                             <div className="badges">
                               {extra.isAiGenerated && <span className="badge ai">AI</span>}
@@ -458,8 +489,58 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                     const slot = getPackageSlotInfo(r);
                     const isPick = i === 1 || (rates.length === 1 && i === 0);
                     const canBook = !isOwn && profile.isAcceptingOrders && !slot.isFull;
+                    const samples = r.sampleUrls?.filter(Boolean) ?? [];
+                    const sampleCur = samples.length > 0 ? (pkgSampleIdx[r.id] ?? 0) % samples.length : 0;
+                    const activeSample = samples[sampleCur];
                     return (
                       <div className={`card hov reveal${isPick ? ' pick' : ''}`} key={r.id}>
+                        {activeSample && (
+                          <div className="pkg-sample" onClick={() => setLightboxImg(activeSample)}>
+                            <img
+                              src={activeSample}
+                              alt={r.name}
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.src = FALLBACK_COVERS[i % FALLBACK_COVERS.length];
+                              }}
+                            />
+                            {samples.length > 1 && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="nav-btn prev"
+                                  aria-label="Ảnh mẫu trước"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPkgSampleIdx((cur) => ({
+                                      ...cur,
+                                      [r.id]: (sampleCur - 1 + samples.length) % samples.length,
+                                    }));
+                                  }}
+                                >
+                                  ‹
+                                </button>
+                                <button
+                                  type="button"
+                                  className="nav-btn next"
+                                  aria-label="Ảnh mẫu tiếp theo"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setPkgSampleIdx((cur) => ({
+                                      ...cur,
+                                      [r.id]: (sampleCur + 1) % samples.length,
+                                    }));
+                                  }}
+                                >
+                                  ›
+                                </button>
+                                <span className="cnt">
+                                  {sampleCur + 1}/{samples.length}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        )}
                         <span
                           className="muted"
                           style={{ fontSize: 13, letterSpacing: '.1em', textTransform: 'uppercase' }}

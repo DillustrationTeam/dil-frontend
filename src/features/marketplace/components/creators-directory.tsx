@@ -64,13 +64,13 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
     setLoading(true);
     Promise.all([
       marketplaceService.getCreators().catch(() => []),
-      marketplaceService.getArtworksPage({ page: 1, pageSize: 48 }).catch(() => ({ items: [] })),
+      marketplaceService.getArtworks().catch(() => []),
       categoriesService.getCategories().catch(() => []),
     ])
-      .then(([crList, artRes, catList]) => {
+      .then(([crList, allArts, catList]) => {
         if (!active) return;
         setCreators(crList);
-        setArtworks(artRes.items.filter((a) => a.moderationStatus === 'Approved' && a.imageUrl));
+        setArtworks(allArts.filter((a) => a.moderationStatus === 'Approved' && a.imageUrl));
         setCategories(catList);
       })
       .finally(() => {
@@ -128,6 +128,9 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                   src={c.avatarUrl || FALLBACK_ART}
                   alt={c.displayName}
                   title={c.displayName}
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_ART;
+                  }}
                 />
               ))}
             </div>
@@ -195,11 +198,27 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
               return (
                 <Link className="cr hov reveal" href={`/creators/${c.id}`} key={c.id}>
                   <div className="stage">
-                    <img className="main" src={mainImg} alt={c.displayName} loading="lazy" />
+                    <img
+                      className="main"
+                      src={mainImg}
+                      alt={c.displayName}
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.src = FALLBACK_ART;
+                      }}
+                    />
                     {fanImgs.length > 0 && (
                       <div className="fan">
                         {fanImgs.map((u, idx) => (
-                          <img key={idx} src={u} alt="" loading="lazy" />
+                          <img
+                            key={idx}
+                            src={u}
+                            alt=""
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.src = FALLBACK_ART;
+                            }}
+                          />
                         ))}
                       </div>
                     )}

@@ -11,9 +11,6 @@ export function ArtoraRevealObserver() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const els = Array.from(document.querySelectorAll('.artora-public .reveal, .artora-public .fade-img'));
-    if (!els.length) return;
-
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -23,34 +20,35 @@ export function ArtoraRevealObserver() {
           }
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 40px 0px' },
     );
 
-    for (const el of els) {
-      const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.95) {
-        el.classList.add('in');
-      } else {
-        io.observe(el);
-      }
-    }
-
-    // Re-scan dynamically rendered elements (e.g. after async API fetch)
-    const mo = new MutationObserver(() => {
-      const added = document.querySelectorAll('.artora-public .reveal:not(.in), .artora-public .fade-img:not(.in)');
-      added.forEach((el) => {
+    const scan = () => {
+      const pending = document.querySelectorAll('.artora-public .reveal:not(.in), .artora-public .fade-img:not(.in)');
+      pending.forEach((el) => {
         const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.95) {
+        if (rect.top < window.innerHeight * 0.98 && rect.bottom > 0) {
           el.classList.add('in');
+          io.unobserve(el);
         } else {
           io.observe(el);
         }
       });
+    };
+
+    scan();
+
+    let raf = 0;
+    const mo = new MutationObserver(() => {
+      scan();
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(scan);
     });
 
     mo.observe(document.body, { childList: true, subtree: true });
 
     return () => {
+      if (raf) cancelAnimationFrame(raf);
       io.disconnect();
       mo.disconnect();
     };
