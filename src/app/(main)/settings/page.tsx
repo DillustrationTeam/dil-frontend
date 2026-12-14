@@ -44,40 +44,39 @@ export default function SettingsPage() {
   }
 
   return (
-    <>
-      <div className="pagehead">
-        <div>
-          <h1>Cài đặt hồ sơ</h1>
-          <p className="sub">Quản lý thông tin cá nhân, bảo mật tài khoản và hiển thị hồ sơ.</p>
-        </div>
-        <div className="tools">
+    <main className="min-h-screen bg-[#F7F2E9] px-6 py-8">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-h1 text-2xl font-bold text-[#241F1A]">Cài đặt hồ sơ</h1>
           {user?.id && (
-            <Link href="/profile" className="btn">
-              <Eye size={14} aria-hidden /> Xem hồ sơ công khai
-            </Link>
+            <Link
+              href="/profile"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#221E1A]/10 px-3.5 py-1.5 text-xs font-medium text-[#6E6459] transition hover:border-[#B24A26] hover:text-[#241F1A]"
+            >
+              <Eye size={14} aria-hidden /> Xem hồ sơ công khai </Link>
           )}
         </div>
-      </div>
 
-      <div className="subtabs page">
-        {tabs.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setTab(value)}
-            className={tab === value ? 'active' : undefined}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+        <div className="mb-8 flex gap-2 border-b border-[#221E1A]/10">
+          {tabs.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setTab(value)}
+              className={`border-b-2 px-4 py-3 text-sm transition ${
+                tab === value ? 'border-[#B24A26] text-[#241F1A]' : 'border-transparent text-[#746A5F] hover:text-[#6E6459]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-      <div className="card panel">
         {tab === 'profile' && <ProfileSettingsForm />}
         {tab === 'security' && <SecuritySettingsForm />}
         {tab === 'display' && <ProfileTabsSettingsForm />}
         {tab === 'danger' && <DangerZoneForm />}
       </div>
-    </>
+    </main>
   );
 }

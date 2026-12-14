@@ -400,20 +400,46 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                     </span>
                   </div>
                   <div className="masonry">
-                    {artworks.map((a) => (
-                      <Link className="card" href={`/artworks/${a.id}`} key={a.id}>
-                        <div className="im">
-                          <img src={a.thumbnailUrl || a.imageUrl} alt={a.title} loading="lazy" />
-                        </div>
-                        <div className="bd">
-                          <div className="t">{a.title}</div>
-                          <div className="sub">
-                            <span>{a.categoryName || 'Illustration'}</span>
-                            <span>{a.viewCount ?? 0} lượt xem</span>
+                    {artworks.map((a) => {
+                      const extra = a as ArtworkDto & { startingPrice?: number | null; isAiGenerated?: boolean };
+                      return (
+                        <Link className="aw reveal" href={`/artworks/${a.id}`} key={a.id}>
+                          <div className="im">
+                            <img
+                              className="fade-img"
+                              src={a.thumbnailUrl || a.imageUrl}
+                              alt={a.title}
+                              loading="lazy"
+                            />
+                            <div className="badges">
+                              {extra.isAiGenerated && <span className="badge ai">AI</span>}
+                              {typeof extra.startingPrice === 'number' && extra.startingPrice > 0 && (
+                                <span className="badge dark">Từ {formatVnd(extra.startingPrice)}</span>
+                              )}
+                            </div>
+                            <span className="badge dark views">
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                style={{ width: 14 }}
+                              >
+                                <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12Z" />
+                                <circle cx="12" cy="12" r="3" />
+                              </svg>{' '}
+                              {(a.viewCount ?? 0).toLocaleString('vi-VN')}
+                            </span>
                           </div>
-                        </div>
-                      </Link>
-                    ))}
+                          <div className="cap">
+                            <div>
+                              <h3>{a.title}</h3>
+                              <small>{profile.displayName}</small>
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </>
               ) : (

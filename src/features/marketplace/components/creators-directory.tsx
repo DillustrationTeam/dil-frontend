@@ -261,7 +261,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                         <span>tác phẩm</span>
                       </div>
                     </div>
-                    <span className={`btn ${c.availableSlots > 0 ? '' : 'outline'} block`}>
+                    <span className="btn block">
                       Xem hồ sơ &amp; Đặt vẽ <ArrowIcon />
                     </span>
                   </div>

@@ -91,12 +91,10 @@ export default function RootLayout({
               <ScrollProgress />
             </div>
             {children}
-            <div className="legacy-floating-chrome">
-              <FloatingUtilitiesDock>
-                <AiAssistantLauncher />
-                <BugReportFloatingButton />
-              </FloatingUtilitiesDock>
-            </div>
+            <FloatingUtilitiesDock>
+              <AiAssistantLauncher />
+              <BugReportFloatingButton />
+            </FloatingUtilitiesDock>
             <UploadProgressStack />
             <AppToaster />
           </LanguageProvider>

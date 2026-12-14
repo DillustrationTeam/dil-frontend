@@ -119,24 +119,35 @@ function ApplicationSummaryCard({
   ];
 
   return (
-    <div className="card panel space-y-6">
+    <div className="glass-container rounded-[32px] p-6 md:p-8 max-w-3xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2>Đơn hiện tại của bạn</h2>
+        <h2 className="font-h1 text-xl font-bold text-[#241F1A]">Đơn hiện tại của bạn</h2>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onEdit}
-            className="btn sm"
-          >
-            Sửa đơn
-          </button>
+            className="min-h-11 rounded-xl border border-[#221E1A]/10 px-4 py-2 text-sm font-semibold text-[#B24A26] transition-colors hover:border-[#B24A26]/40 hover:bg-[#FFFCF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B24A26]"
+          > Sửa đơn </button>
           <button
             type="button"
             onClick={handleWithdrawClick}
             disabled={isWithdrawing}
-            className={`btn sm ${confirmingWithdraw ? 'danger' : ''}`}
+            className={`relative min-h-11 overflow-hidden rounded-xl border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A8321C]/30 disabled:opacity-50 ${
+              confirmingWithdraw
+                ? 'border-[#A8321C]/30 bg-[#A8321C]/20 text-[#A8321C]'
+                : 'border-[#221E1A]/10 text-[#A8321C] hover:bg-[#A8321C]/10'
+            }`}
           >
             {isWithdrawing ? 'Đang thu hồi...' : confirmingWithdraw ? 'Bấm lần nữa để xác nhận' : 'Thu hồi đơn'}
+            {/* Thanh co dần trong 4 giây cho thấy còn bao lâu trước khi lời xác nhận tự huỷ
+                (dùng lại keyframe carouselProgress trong globals.css, chạy ngược). */}
+            {confirmingWithdraw && !isWithdrawing && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 h-0.5 bg-[#A8321C]/10 motion-reduce:hidden"
+                style={{ animation: 'carouselProgress 4s linear reverse forwards' }}
+              />
+            )}
           </button>
         </div>
       </div>
@@ -294,40 +305,17 @@ export default function BecomeCreatorPage() {
     !!application && (application.status === 'Pending' || application.status === 'AdditionalProofRequested');
   const canResubmit = !application || application.status === 'Rejected';
 
-  const step1Done = !!application && application.status !== 'Rejected';
-  const step2Done = application?.status === 'Approved';
-  const step2Active = application?.status === 'Pending' || application?.status === 'AdditionalProofRequested';
-
   return (
-    <>
-      <div className="pagehead">
-        <div>
-          <h1>Đăng ký trở thành Creator</h1>
-          <p className="sub">Xác minh danh tính (CCCD) và nộp portfolio tác phẩm để mở gian hàng sáng tạo.</p>
-        </div>
-      </div>
+    // pb-56 trên mobile: chừa chỗ để cuộn nút hành động lên trên cụm nút nổi (AI, ngôn ngữ, báo lỗi) ở góc phải dưới.
+    <div className="px-4 pb-56 pt-6 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-5xl">
 
-      <div className="stepper mb-6">
-        <div className={`step ${step1Done ? 'done' : 'active'}`}>
-          <span className="n">1</span>
-          <span>Gửi hồ sơ &amp; CCCD</span>
-        </div>
-        <div className={`step ${step2Done ? 'done' : step2Active ? 'active' : ''}`}>
-          <span className="n">2</span>
-          <span>Kiểm duyệt viên xem xét</span>
-        </div>
-        <div className={`step ${step2Done ? 'active' : ''}`}>
-          <span className="n">3</span>
-          <span>Kích hoạt Creator Setup</span>
-        </div>
-      </div>
-
-      <div className="space-y-6 pb-20">
         {isCheckingStatus ? (
+          // Skeleton cùng khung với card kính thật để trang không nhảy bố cục khi dữ liệu về.
           <div
             role="status"
             aria-busy="true"
-            className="card panel space-y-6"
+            className="glass-container mx-auto max-w-3xl space-y-6 rounded-[32px] p-6 md:p-8"
           >
             <div className="space-y-3 motion-safe:animate-pulse" aria-hidden="true">
               <div className="h-8 w-2/3 rounded-xl bg-[#FFFCF6]" />
@@ -350,9 +338,9 @@ export default function BecomeCreatorPage() {
             {application && (
               <div
                 role="status"
-                className={`card panel relative flex items-start gap-4 ${
+                className={`relative mx-auto mb-8 flex max-w-3xl items-start gap-4 overflow-hidden rounded-3xl border border-t-white/20 p-5 backdrop-blur-xl sm:p-6 ${
                   statusBanner[application.status].className
-                }`}
+                } ${application.status === 'Approved' ? 'sm:p-8' : ''}`}
               >
                 <span
                   aria-hidden="true"
@@ -364,9 +352,20 @@ export default function BecomeCreatorPage() {
                   {statusBanner[application.status].icon}
                 </span>
                 <div className="min-w-0 flex-1 pt-0.5">
-                  <p className="font-semibold text-[#241F1A] text-base">
-                    {statusBanner[application.status].title}
-                  </p>
+                  {/* Khi đơn bị từ chối, wizard bên dưới đã có h1 riêng; các trạng thái khác thì
+                      tiêu đề banner chính là tiêu đề trang. */}
+                  {(() => {
+                    const TitleTag = application.status === 'Rejected' ? 'p' : 'h1';
+                    return (
+                      <TitleTag
+                        className={`font-h1 font-bold text-[#241F1A] ${
+                          application.status === 'Approved' ? 'text-xl sm:text-2xl' : 'text-base'
+                        }`}
+                      >
+                        {statusBanner[application.status].title}
+                      </TitleTag>
+                    );
+                  })()}
                   {application.reviewNote && (
                     <p className="mt-2 text-sm text-[#6E6459]">
                       <span className="font-semibold text-[#241F1A]">
@@ -383,10 +382,10 @@ export default function BecomeCreatorPage() {
                       Bạn có thể bắt đầu thiết lập gian hàng của mình tại{' '}
                       <Link
                         href="/creator-setup"
-                        className="btn primary sm ml-1 inline-flex items-center gap-1.5"
+                        className="mx-0.5 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#B24A26] px-4 align-middle text-sm font-bold text-[#F7F2E9] transition-[background-color,box-shadow] duration-150 hover:bg-[#8C3718] hover:shadow-[0_0_18px_rgba(167,172,217,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                       >
                         Creator Setup
-                        <ArrowRight size={16} aria-hidden />
+                        <ArrowRight size={18} aria-hidden />
                       </Link>
                       .
                     </p>
@@ -405,42 +404,38 @@ export default function BecomeCreatorPage() {
             )}
 
             {isManageable && application && isEditing && (
-              <div className="card panel">
-                <CreatorApplicationWizard
-                  mode="edit"
-                  initialValues={(() => {
-                    const { manualLinks, uploadedImages } = splitPortfolioLinks(application.portfolioLinks);
-                    return {
-                      idProofUrl: application.idProofUrl,
-                      idProofBackUrl: application.idProofBackUrl,
-                      portfolioLinks: manualLinks.length > 0 ? manualLinks : [''],
-                      portfolioUploads: uploadedImages,
-                      primaryStyle: application.primaryStyle ?? '',
-                      speedpaintVideoUrls:
-                        application.speedpaintVideoUrls && application.speedpaintVideoUrls.length > 0
-                          ? application.speedpaintVideoUrls
-                          : [''],
-                    };
-                  })()}
-                  onDone={handleEditDone}
-                />
-              </div>
+              <CreatorApplicationWizard
+                mode="edit"
+                initialValues={(() => {
+                  const { manualLinks, uploadedImages } = splitPortfolioLinks(application.portfolioLinks);
+                  return {
+                    idProofUrl: application.idProofUrl,
+                    idProofBackUrl: application.idProofBackUrl,
+                    portfolioLinks: manualLinks.length > 0 ? manualLinks : [''],
+                    portfolioUploads: uploadedImages,
+                    primaryStyle: application.primaryStyle ?? '',
+                    speedpaintVideoUrls:
+                      application.speedpaintVideoUrls && application.speedpaintVideoUrls.length > 0
+                        ? application.speedpaintVideoUrls
+                        : [''],
+                  };
+                })()}
+                onDone={handleEditDone}
+              />
             )}
 
             {/* Nộp xong ở lại trang: tải lại trạng thái đơn để hiện banner "đang chờ duyệt" và thẻ tóm tắt. */}
             {canResubmit && (
-              <div className="card panel">
-                <CreatorApplicationWizard
-                  onDone={() => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    setReloadKey((k) => k + 1);
-                  }}
-                />
-              </div>
+              <CreatorApplicationWizard
+                onDone={() => {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setReloadKey((k) => k + 1);
+                }}
+              />
             )}
           </>
         )}
       </div>
-    </>
+    </div>
   );
 }

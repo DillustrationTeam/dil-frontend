@@ -179,7 +179,6 @@ from {
   }
 }
 
-@layer legacy {
 html:not(:has(.artora-public, .artora-account, .artora-admin)) {
   --ink: #F7F2E9;
   --ink-2: #fffcf6;
@@ -6322,4 +6321,3 @@ html:not(:has(.artora-public, .artora-account, .artora-admin))[data-theme="paper
   background-color: #9C3F1F;
 }
 
-}

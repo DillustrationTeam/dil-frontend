@@ -533,15 +533,16 @@ export function LiveHomeGallery() {
           <div className="ring" id="ring" ref={ringRef}>
             {Array.from({ length: 14 }, (_, i) => (
               <div className="card" key={i}>
-                <img src={heroImages[i % heroImages.length]} alt="Gallery artwork" />
+                <img
+                  src={heroImages[i % heroImages.length]}
+                  alt="Gallery artwork"
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_HERO[i % FALLBACK_HERO.length];
+                  }}
+                />
               </div>
             ))}
           </div>
-          <a className="scroll-down" href="#for-you" aria-label="Cuộn xuống">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M12 4v16M6 14l6 6 6-6" />
-            </svg>
-          </a>
         </div>
       </header>
 
