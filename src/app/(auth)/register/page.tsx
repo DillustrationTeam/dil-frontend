@@ -13,8 +13,10 @@ import { useAuthStore } from '@/store/use-auth-store';
 import { useGoogleAuth } from '@/features/auth/hooks/use-google-auth';
 import { AccountPasswordSetupForm } from '@/features/auth/components/account-password-setup-form';
 import { GoogleAuthButton } from '@/features/auth/components/auth-shell';
+import { marketplaceService } from '@/features/marketplace/services/marketplace.service';
 
-const WALL_IMGS = [
+/** Chỉ dùng khi chưa tải được tác phẩm thật từ marketplace (mất mạng, API lỗi...). */
+const FALLBACK_WALL_IMGS = [
   'https://i.pinimg.com/736x/5f/5a/7d/5f5a7dbb5e6ff15a99de43c6a2476c00.jpg',
   'https://i.pinimg.com/736x/63/18/0a/63180ae4ea26794e3047eab348136875.jpg',
   'https://i.pinimg.com/736x/56/60/14/566014bf244ce8e2067fce2d8f56c655.jpg',
@@ -27,10 +29,12 @@ const WALL_IMGS = [
 ];
 
 /** `.auth .wall .col` scrolls each column via CSS `animation: up`; needs duplicated content to loop seamlessly. */
-const WALL_COLUMNS = [0, 1, 2].map((c) => {
-  const col = WALL_IMGS.filter((_, i) => i % 3 === c);
-  return [...col, ...col];
-});
+function buildWallColumns(images: string[]) {
+  return [0, 1, 2].map((c) => {
+    const col = images.filter((_, i) => i % 3 === c);
+    return [...col, ...col];
+  });
+}
 
 function WaveText({ text }: { text: string }) {
   return (
@@ -93,6 +97,27 @@ export default function RegisterPage() {
       }),
     [isEng],
   );
+
+  const [wallImages, setWallImages] = useState<string[]>(FALLBACK_WALL_IMGS);
+
+  useEffect(() => {
+    let active = true;
+    marketplaceService
+      .getArtworksPage({ page: 1, pageSize: 60 })
+      .then((res) => {
+        if (!active) return;
+        const live = res.items
+          .filter((item) => item.moderationStatus === 'Approved' && item.imageUrl)
+          .map((item) => item.thumbnailUrl || item.imageUrl);
+        if (live.length >= 9) setWallImages(live);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const wallColumns = useMemo(() => buildWallColumns(wallImages), [wallImages]);
 
   const [roleChoice, setRoleChoice] = useState<'buyer' | 'artist'>('buyer');
   const [showPassword, setShowPassword] = useState(false);
@@ -232,7 +257,7 @@ export default function RegisterPage() {
     <main className="auth">
       <aside className="art">
         <div className="wall" id="wall">
-          {WALL_COLUMNS.map((col, i) => (
+          {wallColumns.map((col, i) => (
             <div className="col" key={i}>
               {col.map((src, j) => (
                 <img key={j} src={src} alt="" />
