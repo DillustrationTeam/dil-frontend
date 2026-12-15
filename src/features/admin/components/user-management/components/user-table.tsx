@@ -224,7 +224,6 @@ export function UserTable({ items, meta, isLoading, error, onInspect, onPageChan
           : {
               results: 'results',
               noResults: '0 results',
-              export: 'Export',
               selectedPrefix: 'Selected',
               clearSelection: 'Clear',
               loading: 'Loading…',

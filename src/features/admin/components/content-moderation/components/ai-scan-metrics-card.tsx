@@ -11,17 +11,17 @@ export function AiScanMetricsCard({ artwork }: { artwork: ArtworkInspectionDetai
     [isVie ? 'Bạo lực' : 'Violence', artwork.violenceScore],
   ] as const;
   return (
-    <section className="space-y-2 text-sm text-[#746A5F]">
-      <h3 className="font-h1 font-semibold text-[#241F1A]">
-        {isVie ? 'Chỉ số kiểm duyệt nội dung' : 'Content Moderation Scores'}
-      </h3>
+    <section className="box space-y-2 text-sm" style={{ color: 'var(--muted)' }}>
+      <h4 style={{ margin: 0, marginBottom: 6 }}>{isVie ? 'Chỉ số kiểm duyệt nội dung' : 'Content Moderation Scores'}</h4>
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between">
           <span>{label}</span>
-          <span>{value == null ? (isVie ? 'Chưa có kết quả' : 'No result yet') : `${(value * 100).toFixed(1)}%`}</span>
+          <b style={{ color: 'var(--ink)' }}>
+            {value == null ? (isVie ? 'Chưa có kết quả' : 'No result yet') : `${(value * 100).toFixed(1)}%`}
+          </b>
         </div>
       ))}
-      <p className="text-xs text-[#746A5F]">
+      <p className="muted" style={{ fontSize: 12, margin: 0, paddingTop: 4 }}>
         {isVie
           ? 'Các chỉ số nội dung tách biệt với phát hiện ảnh AI.'
           : 'Content moderation scores separate from AI image detection.'}

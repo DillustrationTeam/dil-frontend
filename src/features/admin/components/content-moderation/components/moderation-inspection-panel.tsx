@@ -8,7 +8,7 @@ import {
 } from '@/features/marketplace/services/categories.service';
 import { ArtworkInspectionDetailDto } from '@/features/admin/types/moderation.types';
 import { useLanguage } from '@/context/language-context';
-import { ArtworkScanPanel } from '@/features/artwork-ai';
+import { ArtworkScanPanel, formatScanError } from '@/features/artwork-ai/components/artwork-scan-panel';
 import { ArtworkPreviewCard } from './artwork-preview-card';
 import { AiScanMetricsCard } from './ai-scan-metrics-card';
 import { ArtworkDuplicateCheckCard } from './artwork-duplicate-check-card';
@@ -18,6 +18,7 @@ interface ModerationInspectionPanelProps {
   isLoading: boolean;
   isSubmitting: boolean;
   onApprove: (artworkId: string) => void;
+  onRequestHide?: (artworkId: string) => void;
   onRequestReject: (artworkId: string) => void;
   onUpdateMetadata?: (
     artworkId: string,
@@ -113,7 +114,7 @@ function ModerationMetadataEditor({
                 <button
                   type="button"
                   onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
-                  aria-label={`Xóa tag ${tag}`}
+                  aria-label={isVie ? `Xóa tag ${tag}` : `Remove tag ${tag}`}
                   style={{ display: 'inline-flex' }}
                 >
                   <X className="w-3 h-3" />
@@ -152,6 +153,7 @@ export function ModerationInspectionPanel({
   isLoading,
   isSubmitting,
   onApprove,
+  onRequestHide,
   onRequestReject,
   onUpdateMetadata,
 }: ModerationInspectionPanelProps) {
@@ -178,11 +180,12 @@ export function ModerationInspectionPanel({
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       if (event.key === 'a' || event.key === 'A') onApprove(artwork.artworkId);
+      if ((event.key === 'h' || event.key === 'H') && onRequestHide) onRequestHide(artwork.artworkId);
       if (event.key === 'r' || event.key === 'R') onRequestReject(artwork.artworkId);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [artwork, isSubmitting, onApprove, onRequestReject]);
+  }, [artwork, isSubmitting, onApprove, onRequestHide, onRequestReject]);
 
   if (isLoading && !artwork) {
     return (
@@ -215,21 +218,23 @@ export function ModerationInspectionPanel({
         reportedCreatorName={artwork.creatorName}
       />
 
-      <div className="sec">
-        <h4>{isVie ? 'Thông tin' : 'Information'}</h4>
-        <dl className="kv">
-          <dt>{isVie ? 'Loại nội dung' : 'Content type'}</dt>
-          <dd>{artwork.categoryName || artwork.style || (isVie ? 'Tác phẩm' : 'Artwork')}</dd>
-          <dt>{isVie ? 'Lý do gắn cờ' : 'Flag reason'}</dt>
-          <dd>{artwork.flagReason || '—'}</dd>
-          <dt>{isVie ? 'Nguồn' : 'Source'}</dt>
-          <dd>{sourceLabel(artwork, isVie)}</dd>
-          <dt>{isVie ? 'Nhãn AI người đăng khai báo' : 'Uploader-declared AI label'}</dt>
-          <dd>{artwork.isAiGenerated ? (isVie ? 'Có' : 'Yes') : isVie ? 'Không áp dụng' : 'Not applicable'}</dd>
-        </dl>
-      </div>
-
       <ArtworkPreviewCard artwork={artwork} />
+
+      <div className="sec">
+        <div className="box">
+          <h4 style={{ marginBottom: 10 }}>{isVie ? 'Thông tin' : 'Information'}</h4>
+          <dl className="kv">
+            <dt>{isVie ? 'Loại nội dung' : 'Content type'}</dt>
+            <dd>{artwork.categoryName || artwork.style || (isVie ? 'Tác phẩm' : 'Artwork')}</dd>
+            <dt>{isVie ? 'Lý do gắn cờ' : 'Flag reason'}</dt>
+            <dd>{artwork.flagReason ? formatScanError(artwork.flagReason, isVie) : '—'}</dd>
+            <dt>{isVie ? 'Nguồn' : 'Source'}</dt>
+            <dd>{sourceLabel(artwork, isVie)}</dd>
+            <dt>{isVie ? 'Nhãn AI người đăng khai báo' : 'Uploader-declared AI label'}</dt>
+            <dd>{artwork.isAiGenerated ? (isVie ? 'Có' : 'Yes') : isVie ? 'Không áp dụng' : 'Not applicable'}</dd>
+          </dl>
+        </div>
+      </div>
 
       {onUpdateMetadata ? (
         <ModerationMetadataEditor
@@ -251,7 +256,7 @@ export function ModerationInspectionPanel({
       />
 
       <div className="muted" style={{ fontSize: 12.5 }}>
-        {isVie ? 'Phím tắt: A cho phép · R gỡ' : 'Shortcuts: A approve · R remove'}
+        {isVie ? 'Phím tắt: A cho phép · H ẩn · R gỡ' : 'Shortcuts: A approve · H hide · R remove'}
       </div>
     </>
   );

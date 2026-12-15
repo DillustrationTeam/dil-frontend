@@ -27,6 +27,17 @@ const labelsEng: Record<ScanStatus['status'], string> = {
   NotRequested: 'AI inspection not requested for this artwork',
 };
 
+export function formatScanError(err: string, isVie: boolean): string {
+  if (isVie) return err;
+  return err
+    .normalize('NFC')
+    .trim()
+    .replace(/Quét AI chưa hoàn tất:\s*/gi, 'AI scan incomplete: ')
+    .replace(/Không thể tải ảnh tác phẩm từ URL/gi, 'Unable to load artwork image from URL')
+    .replace(/Không thể kết nối/gi, 'Unable to connect')
+    .replace(/Quá thời gian chờ/gi, 'Request timed out');
+}
+
 export function ArtworkScanPanel({ artworkId, canRetry = false, compact = false, onCompleted }: {
   artworkId: string;
   canRetry?: boolean;
@@ -92,7 +103,7 @@ export function ArtworkScanPanel({ artworkId, canRetry = false, compact = false,
 
   return <section className="ai-scan-panel space-y-3 rounded-2xl border border-[#221E1A]/20 p-4 text-sm text-[#746A5F]" aria-label={isVie ? 'Trạng thái kiểm tra ảnh AI' : 'AI image inspection status'}>
     <div className="flex items-center justify-between gap-2">
-      <h3 className="font-h1 font-semibold text-[#241F1A]">{compact ? (isVie ? 'Kiểm tra ảnh AI' : 'AI Image Check') : (isVie ? 'Phát hiện ảnh AI · Sightengine' : 'AI Image Detection · Sightengine')}</h3>
+      <h3 className="font-semibold text-[#241F1A]">{compact ? (isVie ? 'Kiểm tra ảnh AI' : 'AI Image Check') : (isVie ? 'Phát hiện ảnh AI · Sightengine' : 'AI Image Detection · Sightengine')}</h3>
       {canRetry && (
         <button
           type="button"
@@ -108,7 +119,7 @@ export function ArtworkScanPanel({ artworkId, canRetry = false, compact = false,
     {error ? <div role="alert" className="text-[#A8321C]">{error} <button type="button" className="underline" onClick={() => setAttempt(v => v + 1)}>{isVie ? 'Tải lại' : 'Retry'}</button></div> : <>
       <p role="status" aria-live="polite">{scan ? labels[scan.status] : (isVie ? 'Đang tải trạng thái…' : 'Loading status…')}</p>
       {scan?.status === 'Succeeded' && scan.score !== null && <><p className="text-xl font-bold text-[#B24A26]">{isVie ? 'Điểm nghi ngờ:' : 'AI Suspicion Score:'} {(scan.score * 100).toFixed(1)}%</p><p className="text-xs text-[#746A5F]">{scan.provider} · {scan.model} · {scan.checkedAt && formatUniformDateTime(scan.checkedAt)}</p></>}
-      {scan?.error && <p className="text-[#8A6A1F]">{scan.error}</p>}
+      {scan?.error && <p className="text-[#8A6A1F]">{formatScanError(scan.error, isVie)}</p>}
       <p className="text-xs leading-5 text-[#746A5F]">{compact ? (isVie ? 'Điểm nghi ngờ AI chỉ hỗ trợ kiểm duyệt, không phải kết luận cuối cùng.' : 'The AI suspicion score is an advisory moderation signal, not a final verdict.') : (isVie ? 'Kết quả là tín hiệu hỗ trợ, có thể nhận nhầm. Moderator quyết định kiểm duyệt; điểm này không phải tỷ lệ phần trăm bức tranh do AI vẽ.' : 'This score is an advisory signal and may produce false positives. Moderators make the final decision; this is not the percentage of the artwork drawn by AI.')}</p>
     </>}
   </section>;

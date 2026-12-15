@@ -14,19 +14,17 @@ export function ModerationHeader({ isLoading, onRefresh }: ModerationHeaderProps
   const isVie = lang === 'VIE';
 
   return (
-    <div className="pagehead">
+    <div className="head">
       <div>
+        <div className="crumb">{isVie ? 'Nội dung' : 'Content'}</div>
         <h1>{isVie ? 'Kiểm duyệt nội dung & AI' : 'Content & AI Moderation'}</h1>
-        <p className="desc">
-          {isVie
-            ? 'Đánh giá kết quả quét AI Cloud NSFW, phân loại tag và các tác phẩm bị người dùng báo cáo.'
-            : 'Evaluate AI Cloud NSFW scan results, tag classifications, and user-flagged artworks.'}
-        </p>
       </div>
-      <button type="button" className="btn" onClick={onRefresh} disabled={isLoading}>
-        <RotateCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-        {isVie ? 'Làm mới' : 'Refresh'}
-      </button>
+      <div className="tools">
+        <button type="button" className="btn" onClick={onRefresh} disabled={isLoading}>
+          <RotateCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          {isVie ? 'Làm mới' : 'Refresh'}
+        </button>
+      </div>
     </div>
   );
 }

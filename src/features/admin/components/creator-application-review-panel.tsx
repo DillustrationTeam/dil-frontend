@@ -315,30 +315,6 @@ export function CreatorApplicationReviewPanel() {
     },
   ];
 
-  const handleExportCsv = () => {
-    const headers = ['Name', 'Username', 'Email', 'Style', 'Samples', 'ID Verified', 'Status', 'Submitted At'];
-    const rows = filteredApplications.map((a) => [
-      a.applicantName,
-      a.applicantUsername,
-      a.applicantEmail,
-      a.primaryStyle ?? '',
-      String(a.portfolioLinks.length),
-      a.isNationalIdVerified ? 'Yes' : 'No',
-      a.status,
-      a.submittedAt,
-    ]);
-    const csv = [headers, ...rows]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'creator-applications.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="wrap">
       <div className="head">
@@ -363,7 +339,6 @@ export function CreatorApplicationReviewPanel() {
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={isVie ? 'Tên, handle, thể loại' : 'Name, handle, style'}
-        onExport={handleExportCsv}
         onRowClick={(app) => handleSelect(app.id)}
         page={Math.max(0, (meta?.page ?? page) - 1)}
         pageSize={10}
@@ -377,7 +352,6 @@ export function CreatorApplicationReviewPanel() {
             : {
                 results: 'results',
                 noResults: '0 results',
-                export: 'Export',
                 selectedPrefix: 'Selected',
                 clearSelection: 'Clear',
                 loading: 'Loading…',
