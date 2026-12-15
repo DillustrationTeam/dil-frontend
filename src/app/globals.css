@@ -111,6 +111,7 @@ body:has(.artora-public) {
   padding-right: 24px;
 }
 .artora-public .btn.block,
+.artora-account .btn.block,
 .artora-admin .btn.block {
   display: inline-flex;
   align-items: center;
