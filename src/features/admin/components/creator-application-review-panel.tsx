@@ -17,7 +17,6 @@ import { useLanguage } from '@/context/language-context';
 import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
 import { AdminDrawer } from '@/features/admin/components/shared/admin-drawer';
-import { StatCards } from '@/features/admin/components/shared/stat-cards';
 import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
 const statusTone: Record<ApplicationStatusName, StatusTone> = {
@@ -42,8 +41,16 @@ const getStatusLabel = (status: ApplicationStatusName, isVie: boolean) => {
   }
 };
 
-function ApplicantAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1\/?$/, '');
+function resolveMediaUrl(url?: string | null): string | null {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+function ApplicantAvatar({ name, avatarUrl, size = 32 }: { name: string; avatarUrl?: string | null; size?: number }) {
   const [imgError, setImgError] = useState(false);
+  const src = imgError ? null : resolveMediaUrl(avatarUrl);
   const initials = name
     .trim()
     .split(/\s+/)
@@ -53,13 +60,23 @@ function ApplicantAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string
     .toUpperCase();
 
   return (
-    <span className="av" style={{ background: 'var(--accent)', overflow: 'hidden' }}>
-      {avatarUrl && !imgError ? (
+    <span
+      className="av"
+      style={{
+        width: size,
+        height: size,
+        background: 'var(--accent)',
+        overflow: 'hidden',
+        padding: 0,
+        fontSize: Math.max(11, Math.round(size * 0.36)),
+      }}
+    >
+      {src ? (
         <Image
-          src={avatarUrl}
+          src={src}
           alt={name}
-          width={30}
-          height={30}
+          width={size}
+          height={size}
           className="h-full w-full object-cover"
           unoptimized
           onError={() => setImgError(true)}
@@ -68,6 +85,57 @@ function ApplicantAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string
         initials || '?'
       )}
     </span>
+  );
+}
+
+function IdProofTile({
+  url,
+  label,
+  onPreview,
+}: {
+  url?: string | null;
+  label: string;
+  onPreview: () => void;
+}) {
+  const [imgError, setImgError] = useState(false);
+  const src = imgError ? null : resolveMediaUrl(url);
+
+  if (!src) {
+    return (
+      <div
+        style={{
+          aspectRatio: '16/10',
+          borderRadius: 12,
+          background: 'repeating-linear-gradient(135deg, #F2F4F7 0 10px, #EAECF0 10px 20px)',
+          display: 'grid',
+          placeItems: 'center',
+          color: '#98A2B3',
+          fontSize: 13,
+          fontWeight: 600,
+          textAlign: 'center',
+          padding: 12,
+        }}
+      >
+        {label}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onPreview}
+      className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[color:var(--line)] transition hover:opacity-90"
+    >
+      <Image
+        src={src}
+        alt={label}
+        fill
+        unoptimized
+        className="object-cover"
+        onError={() => setImgError(true)}
+      />
+    </button>
   );
 }
 
@@ -171,11 +239,11 @@ export function CreatorApplicationReviewPanel() {
         reviewNote: note,
         grantAiVerifiedBadge: grantBadge,
       });
-      toast.success('Đã cập nhật kết quả duyệt đơn.');
+      toast.success(isVie ? 'Đã cập nhật kết quả duyệt đơn.' : 'Application review updated.');
       resetSelection();
       setReloadKey((key) => key + 1);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to review application.');
+      toast.error(error instanceof Error ? error.message : isVie ? 'Không thể duyệt đơn.' : 'Failed to review application.');
     } finally {
       setIsSubmitting(false);
     }
@@ -185,7 +253,7 @@ export function CreatorApplicationReviewPanel() {
 
   const handleConfirmNote = () => {
     if (!reviewNote.trim()) {
-      toast.error('Vui lòng nhập lý do trước khi xác nhận.');
+      toast.error(isVie ? 'Vui lòng nhập lý do trước khi xác nhận.' : 'Please enter a reason before confirming.');
       return;
     }
     if (pendingAction === 'reject') {
@@ -201,7 +269,7 @@ export function CreatorApplicationReviewPanel() {
   const columns: AdminTableColumn<CreatorApplicationDto>[] = [
     {
       key: 'applicant',
-      label: isVie ? 'Ứng viên' : 'Applicant',
+      label: isVie ? 'Người nộp' : 'Applicant',
       render: (app) => (
         <div className="who">
           <ApplicantAvatar name={app.applicantName} avatarUrl={app.applicantAvatarUrl} />
@@ -213,14 +281,32 @@ export function CreatorApplicationReviewPanel() {
       ),
     },
     {
-      key: 'style',
-      label: isVie ? 'Phong cách' : 'Style',
-      render: (app) => app.primaryStyle ?? (isVie ? 'Chưa ghi phong cách' : 'No style specified'),
+      key: 'submittedAt',
+      label: isVie ? 'Ngày nộp' : 'Submitted',
+      render: (app) => <span className="muted">{formatUniformDateTime(app.submittedAt)}</span>,
     },
     {
-      key: 'submittedAt',
-      label: isVie ? 'Ngày gửi' : 'Submitted',
-      render: (app) => <span className="muted">{formatUniformDate(app.submittedAt)}</span>,
+      key: 'style',
+      label: isVie ? 'Thể loại' : 'Style',
+      render: (app) => (
+        <span className="tag">{app.primaryStyle || (isVie ? 'Chưa ghi phong cách' : 'No style specified')}</span>
+      ),
+    },
+    {
+      key: 'samples',
+      label: isVie ? 'Tác phẩm mẫu' : 'Samples',
+      numeric: true,
+      render: (app) => <span>{app.portfolioLinks.length}</span>,
+    },
+    {
+      key: 'idVerify',
+      label: isVie ? 'Xác minh CCCD' : 'ID Verification',
+      render: (app) => (
+        <StatusBadge
+          label={app.isNationalIdVerified ? (isVie ? 'Đã duyệt' : 'Verified') : isVie ? 'Chờ duyệt' : 'Pending'}
+          tone={app.isNationalIdVerified ? 'g' : 'r'}
+        />
+      ),
     },
     {
       key: 'status',
@@ -229,24 +315,37 @@ export function CreatorApplicationReviewPanel() {
     },
   ];
 
+  const handleExportCsv = () => {
+    const headers = ['Name', 'Username', 'Email', 'Style', 'Samples', 'ID Verified', 'Status', 'Submitted At'];
+    const rows = filteredApplications.map((a) => [
+      a.applicantName,
+      a.applicantUsername,
+      a.applicantEmail,
+      a.primaryStyle ?? '',
+      String(a.portfolioLinks.length),
+      a.isNationalIdVerified ? 'Yes' : 'No',
+      a.status,
+      a.submittedAt,
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'creator-applications.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="wrap">
-      <div className="pagehead">
+      <div className="head">
         <div>
-          <h1>{isVie ? 'Kiểm duyệt & Xác minh Hồ sơ Họa sĩ' : 'Creator Verification & Application Queue'}</h1>
+          <h1>{isVie ? 'Đơn đăng ký Creator' : 'Creator Applications'}</h1>
         </div>
       </div>
-
-      {meta ? (
-        <StatCards
-          items={[
-            {
-              label: isVie ? 'Hồ sơ chờ duyệt' : 'Applicants pending',
-              value: meta.pendingCount,
-            },
-          ]}
-        />
-      ) : null}
 
       <AdminDataTable<CreatorApplicationDto>
         title={isVie ? 'Đơn đăng ký Creator' : 'Creator applications'}
@@ -263,13 +362,33 @@ export function CreatorApplicationReviewPanel() {
         }}
         searchValue={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder={isVie ? 'Tìm theo tên ứng viên...' : 'Search by applicant name...'}
+        searchPlaceholder={isVie ? 'Tên, handle, thể loại' : 'Name, handle, style'}
+        onExport={handleExportCsv}
         onRowClick={(app) => handleSelect(app.id)}
         page={Math.max(0, (meta?.page ?? page) - 1)}
         pageSize={10}
         onPageChange={(p) => setPage(p + 1)}
         loading={isLoading}
         emptyTitle={isVie ? 'Không có đơn nào ở trạng thái này' : 'No applications with this status'}
+        emptyHint={isVie ? 'Thử chuyển tab trạng thái hoặc xoá từ khoá tìm kiếm.' : 'Try switching tabs or clearing your search.'}
+        labels={
+          isVie
+            ? undefined
+            : {
+                results: 'results',
+                noResults: '0 results',
+                export: 'Export',
+                selectedPrefix: 'Selected',
+                clearSelection: 'Clear',
+                loading: 'Loading…',
+                prevPage: 'Previous page',
+                nextPage: 'Next page',
+                selectAll: 'Select all',
+                selectRow: 'Select row',
+                range: (from, to, total) => `${from}–${to} of ${total.toLocaleString('en-US')}`,
+                page: (p, totalPages) => `Page ${p} of ${totalPages}`,
+              }
+        }
       />
 
       <AdminDrawer
@@ -290,33 +409,110 @@ export function CreatorApplicationReviewPanel() {
             />
           ) : undefined
         }
+        actions={
+          selectedApplication && canReview
+            ? pendingAction
+              ? [
+                  {
+                    label: isVie ? 'Huỷ' : 'Cancel',
+                    disabled: isSubmitting,
+                    onClick: () => {
+                      setPendingAction(null);
+                      setReviewNote('');
+                    },
+                  },
+                  {
+                    label: isSubmitting ? (isVie ? 'Đang gửi...' : 'Submitting...') : isVie ? 'Xác nhận' : 'Confirm',
+                    tone: pendingAction === 'reject' ? 'dangerfill' : 'primary',
+                    disabled: isSubmitting,
+                    onClick: handleConfirmNote,
+                  },
+                ]
+              : [
+                  {
+                    label: isVie ? 'Từ chối' : 'Reject',
+                    tone: 'danger',
+                    disabled: isSubmitting,
+                    onClick: () => setPendingAction('reject'),
+                  },
+                  {
+                    label: isVie ? 'Yêu cầu thêm minh chứng' : 'Request Additional Proof',
+                    disabled: isSubmitting,
+                    onClick: () => setPendingAction('more-proof'),
+                  },
+                  {
+                    label: isVie ? '✓ Phê duyệt & Cấp quyền Họa sĩ' : '✓ Approve & Grant Creator Role',
+                    tone: 'primary',
+                    disabled: isSubmitting,
+                    onClick: handleApprove,
+                  },
+                ]
+            : undefined
+        }
       >
         {selectedApplication ? (
           <>
-            <div className="sec">
-              <h4>{isVie ? 'Ảnh CCCD/CMND' : 'ID Proof Documents'}</h4>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(0)}
-                  className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[color:var(--line)] transition hover:opacity-90"
-                >
-                  <Image src={selectedApplication.idProofUrl} alt={isVie ? 'Mặt trước CCCD' : 'ID Front'} fill unoptimized className="object-cover" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(1)}
-                  className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[color:var(--line)] transition hover:opacity-90"
-                >
-                  <Image src={selectedApplication.idProofBackUrl} alt={isVie ? 'Mặt sau CCCD' : 'ID Back'} fill unoptimized className="object-cover" />
-                </button>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 16 }}>
+              <ApplicantAvatar
+                name={selectedApplication.applicantName}
+                avatarUrl={selectedApplication.applicantAvatarUrl}
+                size={48}
+              />
+              <div>
+                <b style={{ fontSize: 15 }}>{selectedApplication.applicantName}</b>
+                <div className="muted" style={{ fontSize: 13 }}>
+                  @{selectedApplication.applicantUsername} · {selectedApplication.applicantEmail}
+                </div>
               </div>
+            </div>
+
+            <div className="sec">
+              <h4>{isVie ? 'Giấy tờ đã tải lên' : 'Uploaded ID Documents'}</h4>
+              <div className="grid grid-cols-2 gap-3">
+                <IdProofTile
+                  key={`front-${selectedApplication.id}-${selectedApplication.idProofUrl}`}
+                  url={selectedApplication.idProofUrl}
+                  label={isVie ? 'CCCD · mặt trước' : 'National ID · Front'}
+                  onPreview={() => setLightboxIndex(0)}
+                />
+                <IdProofTile
+                  key={`back-${selectedApplication.id}-${selectedApplication.idProofBackUrl}`}
+                  url={selectedApplication.idProofBackUrl}
+                  label={isVie ? 'CCCD · mặt sau' : 'National ID · Back'}
+                  onPreview={() => setLightboxIndex(1)}
+                />
+              </div>
+            </div>
+
+            <div className="sec">
+              <h4>{isVie ? 'Thông tin khai báo' : 'Declared Information'}</h4>
+              <dl className="kv">
+                <dt>{isVie ? 'Họ và tên' : 'Full name'}</dt>
+                <dd>{selectedApplication.applicantName}</dd>
+                <dt>{isVie ? 'Tên tài khoản' : 'Username'}</dt>
+                <dd>@{selectedApplication.applicantUsername}</dd>
+                <dt>Email</dt>
+                <dd>{selectedApplication.applicantEmail}</dd>
+                <dt>{isVie ? 'Phong cách chính' : 'Primary style'}</dt>
+                <dd>{selectedApplication.primaryStyle || (isVie ? 'Chưa ghi phong cách' : 'No style specified')}</dd>
+                <dt>{isVie ? 'Xác minh CCCD' : 'National ID'}</dt>
+                <dd>
+                  {selectedApplication.isNationalIdVerified
+                    ? isVie ? 'Đã xác minh' : 'Verified'
+                    : isVie ? 'Chưa xác minh' : 'Unverified'}
+                </dd>
+                <dt>{isVie ? 'Ngày gửi' : 'Submitted at'}</dt>
+                <dd>{formatUniformDateTime(selectedApplication.submittedAt)}</dd>
+              </dl>
             </div>
 
             {selectedApplication.portfolioLinks.some((link) => isPortfolioImageUrl(link)) && (
               <div className="sec">
-                <h4>{isVie ? 'Sản phẩm mẫu (ảnh upload)' : 'Sample Artworks'}</h4>
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                <h4>
+                  {isVie ? 'Tác phẩm mẫu' : 'Sample Artworks'} (
+                  {selectedApplication.portfolioLinks.filter((link) => isPortfolioImageUrl(link)).length})
+                </h4>
+                <div className="grid grid-cols-4 gap-2">
                   {selectedApplication.portfolioLinks
                     .filter((link) => isPortfolioImageUrl(link))
                     .map((link, sampleIndex) => (
@@ -334,55 +530,58 @@ export function CreatorApplicationReviewPanel() {
             )}
 
             <div className="sec">
-              <h4>{isVie ? 'Liên kết hồ sơ tác phẩm (Behance/ArtStation...)' : 'Portfolio Links'}</h4>
-              {selectedApplication.portfolioLinks.some((link) => !isPortfolioImageUrl(link)) ? (
-                <ul className="space-y-1 text-xs">
-                  {selectedApplication.portfolioLinks
-                    .filter((link) => !isPortfolioImageUrl(link))
-                    .map((link) => (
-                      <li key={link}>
+              <h4>{isVie ? 'Liên kết & cam kết' : 'Links & Commitments'}</h4>
+              <dl className="kv">
+                <dt>{isVie ? 'Hồ sơ tác phẩm' : 'Portfolio links'}</dt>
+                <dd>
+                  {selectedApplication.portfolioLinks.some((link) => !isPortfolioImageUrl(link)) ? (
+                    selectedApplication.portfolioLinks
+                      .filter((link) => !isPortfolioImageUrl(link))
+                      .map((link) => (
+                        <div key={link}>
+                          <a href={link} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="hover:underline break-all">
+                            {link}
+                          </a>
+                        </div>
+                      ))
+                  ) : (
+                    <EmptyFieldNote />
+                  )}
+                </dd>
+                <dt>{isVie ? 'Mạng xã hội' : 'Social links'}</dt>
+                <dd>
+                  {selectedApplication.socialLinks && selectedApplication.socialLinks.length > 0 ? (
+                    selectedApplication.socialLinks.map((link) => (
+                      <div key={link}>
                         <a href={link} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="hover:underline break-all">
                           {link}
                         </a>
-                      </li>
-                    ))}
-                </ul>
-              ) : (
-                <EmptyFieldNote />
-              )}
+                      </div>
+                    ))
+                  ) : (
+                    <EmptyFieldNote />
+                  )}
+                </dd>
+                <dt>{isVie ? 'Video Speedpaint' : 'Speedpaint proof'}</dt>
+                <dd>
+                  {selectedApplication.speedpaintVideoUrls && selectedApplication.speedpaintVideoUrls.length > 0 ? (
+                    selectedApplication.speedpaintVideoUrls.map((link) => (
+                      <div key={link}>
+                        <a href={link} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="hover:underline break-all">
+                          {link}
+                        </a>
+                      </div>
+                    ))
+                  ) : (
+                    <EmptyFieldNote />
+                  )}
+                </dd>
+                <dt>{isVie ? 'Điều khoản Creator' : 'Creator terms'}</dt>
+                <dd>{isVie ? 'Đã đồng ý' : 'Agreed'}</dd>
+                <dt>{isVie ? 'Quy tắc AI' : 'AI policy'}</dt>
+                <dd>{isVie ? 'Cam kết không bán tác phẩm AI không khai báo' : 'Committed to no undisclosed AI art'}</dd>
+              </dl>
             </div>
-
-            <div className="sec">
-              <h4>{isVie ? 'Video Speedpaint minh chứng' : 'Speedpaint proof'}</h4>
-              {selectedApplication.speedpaintVideoUrls && selectedApplication.speedpaintVideoUrls.length > 0 ? (
-                <ul className="space-y-1 text-xs">
-                  {selectedApplication.speedpaintVideoUrls.map((link) => (
-                    <li key={link}>
-                      <a href={link} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="hover:underline break-all">
-                        {link}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <EmptyFieldNote />
-              )}
-            </div>
-
-            {selectedApplication.socialLinks && selectedApplication.socialLinks.length > 0 && (
-              <div className="sec">
-                <h4>{isVie ? 'Mạng xã hội' : 'Social links'}</h4>
-                <ul className="space-y-1 text-xs">
-                  {selectedApplication.socialLinks.map((link) => (
-                    <li key={link}>
-                      <a href={link} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="hover:underline break-all">
-                        {link}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
 
             {!canReview && selectedApplication.reviewedByModName && (
               <div className="box soft">
@@ -428,38 +627,6 @@ export function CreatorApplicationReviewPanel() {
                     />
                   </div>
                 )}
-
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
-                  {!pendingAction ? (
-                    <>
-                      <button type="button" className="btn primary" onClick={handleApprove} disabled={isSubmitting}>
-                        {isVie ? '✓ Phê duyệt & Cấp quyền Họa sĩ' : '✓ Approve & Grant Creator Role'}
-                      </button>
-                      <button type="button" className="btn" onClick={() => setPendingAction('more-proof')} disabled={isSubmitting}>
-                        {isVie ? 'Yêu cầu thêm minh chứng' : 'Request Additional Proof'}
-                      </button>
-                      <button type="button" className="btn danger" onClick={() => setPendingAction('reject')} disabled={isSubmitting}>
-                        {isVie ? 'Từ chối' : 'Reject'}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" className="btn primary" onClick={handleConfirmNote} disabled={isSubmitting}>
-                        {isSubmitting ? (isVie ? 'Đang gửi...' : 'Submitting...') : isVie ? 'Xác nhận' : 'Confirm'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => {
-                          setPendingAction(null);
-                          setReviewNote('');
-                        }}
-                      >
-                        {isVie ? 'Huỷ' : 'Cancel'}
-                      </button>
-                    </>
-                  )}
-                </div>
               </div>
             )}
           </>

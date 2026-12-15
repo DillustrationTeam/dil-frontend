@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import '@/styles/artora-admin.css';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useLanguage } from '@/context/language-context';
 import { AdminNavItem, AdminNavSection } from '../vertical-navbar/types';
 import { AccessDenied } from '@/components/feedback/access-denied';
 
@@ -23,64 +24,73 @@ export interface AdminLayoutProps {
 interface AdminNavEntry {
   href: string;
   label: string;
+  labelEn: string;
   icon: string;
   adminOnly?: boolean;
 }
 
-const ADMIN_NAV_GROUPS: { title: string; items: AdminNavEntry[] }[] = [
+const ADMIN_NAV_GROUPS: { title: string; titleEn: string; items: AdminNavEntry[] }[] = [
   {
     title: 'Tổng quan',
-    items: [{ href: '/admin', label: 'Dashboard', icon: 'home' }],
+    titleEn: 'Overview',
+    items: [{ href: '/admin', label: 'Dashboard', labelEn: 'Dashboard', icon: 'home' }],
   },
   {
     title: 'Người dùng & Creator',
+    titleEn: 'Users & Creators',
     items: [
-      { href: '/admin/users', label: 'Người dùng', icon: 'users', adminOnly: true },
-      { href: '/admin/creator-verifications', label: 'Duyệt đơn', icon: 'shield' },
+      { href: '/admin/users', label: 'Người dùng', labelEn: 'Users', icon: 'users', adminOnly: true },
+      { href: '/admin/creator-verifications', label: 'Duyệt đơn', labelEn: 'Creator Applications', icon: 'shield' },
     ],
   },
   {
     title: 'Nội dung',
+    titleEn: 'Content',
     items: [
-      { href: '/admin/moderation', label: 'Kiểm duyệt nội dung', icon: 'image' },
-      { href: '/admin/categories', label: 'Danh mục & thẻ', icon: 'tag' },
-      { href: '/admin/forensic', label: 'Kiểm tra watermark', icon: 'finger' },
+      { href: '/admin/moderation', label: 'Kiểm duyệt nội dung', labelEn: 'Content Moderation', icon: 'image' },
+      { href: '/admin/categories', label: 'Danh mục & thẻ', labelEn: 'Categories & Tags', icon: 'tag' },
+      { href: '/admin/forensic', label: 'Kiểm tra watermark', labelEn: 'Watermark Forensics', icon: 'finger' },
     ],
   },
   {
     title: 'Giao dịch',
+    titleEn: 'Transactions',
     items: [
-      { href: '/admin/disputes', label: 'Tranh chấp & escrow', icon: 'scale' },
-      { href: '/admin/auctions', label: 'Đấu giá', icon: 'gavel' },
-      { href: '/admin/auctions/risk', label: 'Rủi ro gian lận', icon: 'alert' },
-      { href: '/admin/deliveries', label: 'Giao nhận & ký quỹ', icon: 'truck' },
-      { href: '/admin/penalties', label: 'Án phạt người bán', icon: 'ban' },
-      { href: '/admin/trades', label: 'Đổi tranh', icon: 'swap' },
+      { href: '/admin/disputes', label: 'Tranh chấp & escrow', labelEn: 'Disputes & Escrow', icon: 'scale' },
+      { href: '/admin/auctions', label: 'Đấu giá', labelEn: 'Auctions', icon: 'gavel' },
+      { href: '/admin/auctions/risk', label: 'Rủi ro gian lận', labelEn: 'Fraud Risk', icon: 'alert' },
+      { href: '/admin/deliveries', label: 'Giao nhận & ký quỹ', labelEn: 'Deliveries & Escrow', icon: 'truck' },
+      { href: '/admin/penalties', label: 'Án phạt người bán', labelEn: 'Seller Penalties', icon: 'ban' },
+      { href: '/admin/trades', label: 'Đổi tranh', labelEn: 'Art Trades', icon: 'swap' },
     ],
   },
   {
     title: 'Tài chính',
+    titleEn: 'Finance',
     items: [
-      { href: '/admin/payouts', label: 'Duyệt rút tiền', icon: 'card', adminOnly: true },
-      { href: '/admin/fee-policy', label: 'Phí & chính sách', icon: 'sliders', adminOnly: true },
+      { href: '/admin/payouts', label: 'Duyệt rút tiền', labelEn: 'Payout Approvals', icon: 'card', adminOnly: true },
+      { href: '/admin/fee-policy', label: 'Phí & chính sách', labelEn: 'Fees & Policies', icon: 'sliders', adminOnly: true },
     ],
   },
   {
     title: 'Sự kiện',
-    items: [{ href: '/admin/events', label: 'Sự kiện & giải thưởng', icon: 'trophy' }],
+    titleEn: 'Events',
+    items: [{ href: '/admin/events', label: 'Sự kiện & giải thưởng', labelEn: 'Events & Awards', icon: 'trophy' }],
   },
   {
     title: 'Hệ thống',
+    titleEn: 'System',
     items: [
-      { href: '/admin/platform-config', label: 'Cấu hình nền tảng', icon: 'cog', adminOnly: true },
-      { href: '/admin/bugs', label: 'Báo lỗi & hỗ trợ', icon: 'bug' },
+      { href: '/admin/platform-config', label: 'Cấu hình nền tảng', labelEn: 'Platform Config', icon: 'cog', adminOnly: true },
+      { href: '/admin/bugs', label: 'Báo lỗi & hỗ trợ', labelEn: 'Bug Reports & Support', icon: 'bug' },
     ],
   },
   {
     title: 'Cài đặt & Tài khoản',
+    titleEn: 'Settings & Account',
     items: [
-      { href: '/profile', label: 'Hồ sơ của tôi', icon: 'users' },
-      { href: '/settings', label: 'Cài đặt hồ sơ', icon: 'cog' },
+      { href: '/profile', label: 'Hồ sơ của tôi', labelEn: 'My Profile', icon: 'users' },
+      { href: '/settings', label: 'Cài đặt hồ sơ', labelEn: 'Profile Settings', icon: 'cog' },
     ],
   },
 ];
@@ -231,6 +241,8 @@ export function AdminLayout({
 }: AdminLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -278,22 +290,37 @@ export function AdminLayout({
 
   const filteredGroups = useMemo(() => {
     const q = navSearch.trim().toLowerCase();
-    return ADMIN_NAV_GROUPS.map((group) => ({
-      ...group,
-      items: group.items.filter((item) => {
-        if (item.adminOnly && !administrator) return false;
-        if (!q) return true;
-        return item.label.toLowerCase().includes(q) || group.title.toLowerCase().includes(q);
-      }),
-    })).filter((g) => g.items.length > 0);
-  }, [navSearch, administrator]);
+    return ADMIN_NAV_GROUPS.map((group) => {
+      const groupTitle = isVie ? group.title : group.titleEn;
+      return {
+        ...group,
+        displayTitle: groupTitle,
+        items: group.items
+          .map((item) => ({
+            ...item,
+            displayLabel: isVie ? item.label : item.labelEn,
+          }))
+          .filter((item) => {
+            if (item.adminOnly && !administrator) return false;
+            if (!q) return true;
+            return item.displayLabel.toLowerCase().includes(q) || groupTitle.toLowerCase().includes(q);
+          }),
+      };
+    }).filter((g) => g.items.length > 0);
+  }, [navSearch, administrator, isVie]);
 
   if (!authenticated || (!administrator && (!moderator || adminOnly))) {
     return <AccessDenied authenticated={authenticated} />;
   }
 
-  const displayName = adminName || user?.fullName || user?.email || 'Hệ Thống Quản Trị';
-  const roleLabel = administrator ? adminRole : 'Kiểm duyệt viên';
+  const displayName = adminName || user?.fullName || user?.email || (isVie ? 'Hệ Thống Quản Trị' : 'System Admin');
+  const roleLabel = administrator
+    ? adminRole === 'Quản trị viên' && !isVie
+      ? 'Administrator'
+      : adminRole
+    : isVie
+      ? 'Kiểm duyệt viên'
+      : 'Moderator';
 
   const handleLogout = () => {
     clearAuth();
@@ -342,18 +369,18 @@ export function AdminLayout({
             <input
               ref={searchRef}
               type="search"
-              placeholder="Tìm kiếm"
-              aria-label="Tìm kiếm trong menu"
+              placeholder={isVie ? 'Tìm kiếm' : 'Search'}
+              aria-label={isVie ? 'Tìm kiếm trong menu' : 'Search menu'}
               value={navSearch}
               onChange={(e) => setNavSearch(e.target.value)}
             />
             <kbd>⌘K</kbd>
           </label>
 
-          <nav id="nav" aria-label="Điều hướng CMS">
+          <nav id="nav" aria-label={isVie ? 'Điều hướng CMS' : 'CMS Navigation'}>
             {filteredGroups.map((group) => (
               <React.Fragment key={group.title}>
-                <div className="group">{group.title}</div>
+                <div className="group">{group.displayTitle}</div>
                 {group.items.map((item) => {
                   const isExact = item.href === '/admin' ? pathname === '/admin' : pathname === item.href || pathname.startsWith(`${item.href}/`);
                   return (
@@ -361,10 +388,10 @@ export function AdminLayout({
                       key={item.href}
                       href={item.href}
                       className={`nav${isExact ? ' on' : ''}`}
-                      title={item.label}
+                      title={item.displayLabel}
                     >
                       <AdminIcon name={item.icon} />
-                      <span>{item.label}</span>
+                      <span>{item.displayLabel}</span>
                     </Link>
                   );
                 })}
@@ -421,16 +448,16 @@ export function AdminLayout({
               </div>
               <Link href="/profile">
                 <AdminIcon name="users" />
-                Hồ sơ của tôi
+                {isVie ? 'Hồ sơ của tôi' : 'My Profile'}
               </Link>
               <Link href="/settings">
                 <AdminIcon name="cog" />
-                Cài đặt hồ sơ
+                {isVie ? 'Cài đặt hồ sơ' : 'Profile Settings'}
               </Link>
               {administrator && (
                 <Link href="/admin/platform-config">
                   <AdminIcon name="sliders" />
-                  Cấu hình nền tảng
+                  {isVie ? 'Cấu hình nền tảng' : 'Platform Config'}
                 </Link>
               )}
               <div className="sep" />
@@ -438,13 +465,13 @@ export function AdminLayout({
                 <svg className="ico" viewBox="0 0 24 24">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
                 </svg>
-                Đăng xuất
+                {isVie ? 'Đăng xuất' : 'Sign Out'}
               </button>
               <Link href="/">
                 <svg className="ico" viewBox="0 0 24 24">
                   <path d="M15 18l-6-6 6-6" />
                 </svg>
-                Về phòng tranh
+                {isVie ? 'Về phòng tranh' : 'Back to Gallery'}
               </Link>
             </div>
           </div>

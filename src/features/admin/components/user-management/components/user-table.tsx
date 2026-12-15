@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Lock, Sliders, Unlock } from 'lucide-react';
 import {
   UserAdminListItemDto,
@@ -22,11 +22,7 @@ export interface UserTableProps {
 }
 
 function formatVnd(amount: number): string {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return `${Math.round(amount).toLocaleString('vi-VN')} ₫`;
 }
 
 function roleBadge(roles: string[], isVie: boolean) {
@@ -68,6 +64,36 @@ function avatarColor(seed: string): string {
   return AVATAR_COLORS[code % AVATAR_COLORS.length];
 }
 
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1\/?$/, '');
+function resolveAvatarUrl(url?: string | null): string | null {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
+  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+function UserAvatar({ user }: { user: UserAdminListItemDto }) {
+  const [failed, setFailed] = useState(false);
+  const src = failed ? null : resolveAvatarUrl(user.avatarUrl);
+  if (src) {
+    return (
+      <span className="av" style={{ background: avatarColor(user.userName), overflow: 'hidden', padding: 0 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={user.fullName || user.userName}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          onError={() => setFailed(true)}
+        />
+      </span>
+    );
+  }
+  return (
+    <span className="av" style={{ background: avatarColor(user.userName) }}>
+      {getUserInitials(user.fullName || user.userName)}
+    </span>
+  );
+}
+
 export function UserTable({ items, meta, isLoading, error, onInspect, onPageChange }: UserTableProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
@@ -89,9 +115,7 @@ export function UserTable({ items, meta, isLoading, error, onInspect, onPageChan
       label: isVie ? 'Tài khoản' : 'User',
       render: (user) => (
         <div className="who">
-          <span className="av" style={{ background: avatarColor(user.userName) }}>
-            {getUserInitials(user.fullName || user.userName)}
-          </span>
+          <UserAvatar user={user} />
           <span>
             <b>@{user.userName}</b>
             <small>{user.fullName || (isVie ? 'Chưa đặt tên hiển thị' : 'No display name')}</small>
@@ -121,20 +145,20 @@ export function UserTable({ items, meta, isLoading, error, onInspect, onPageChan
       key: 'wallet',
       label: isVie ? 'Số dư ví' : 'Wallet Balance',
       numeric: true,
-      render: (user) => <span className="mono">{formatVnd(user.walletBalance)}</span>,
+      render: (user) => <span>{formatVnd(user.walletBalance)}</span>,
     },
     {
       key: 'status',
       label: isVie ? 'Trạng thái' : 'Status',
       render: (user) => {
         if (!user.isLockedOut) {
-          return <StatusBadge label={isVie ? 'HOẠT ĐỘNG' : 'ACTIVE'} tone="g" />;
+          return <StatusBadge label={isVie ? 'Hoạt động' : 'Active'} tone="g" />;
         }
         const isPermanentBan = user.lockoutEnd && new Date(user.lockoutEnd).getFullYear() > 2050;
         return (
           <span>
             <StatusBadge
-              label={isPermanentBan ? (isVie ? 'BỊ CẤM' : 'BANNED') : isVie ? 'TẠM KHÓA' : 'SUSPENDED'}
+              label={isPermanentBan ? (isVie ? 'Đã khoá' : 'Locked') : isVie ? 'Bị hạn chế' : 'Suspended'}
               tone={isPermanentBan ? 'r' : 'o'}
             />
             {!isPermanentBan && user.lockoutEnd ? (
@@ -166,14 +190,14 @@ export function UserTable({ items, meta, isLoading, error, onInspect, onPageChan
           <button
             type="button"
             className="btn sm"
-            title={isVie ? 'Sửa vai trò người dùng' : 'Edit User Roles'}
+            title={isVie ? 'Phân quyền người dùng' : 'Edit User Permissions'}
             onClick={(e) => {
               e.stopPropagation();
               onInspect(user.id, 'roles');
             }}
           >
             <Sliders className="w-3.5 h-3.5" />
-            {isVie ? 'Vai trò' : 'Roles'}
+            {isVie ? 'Phân quyền' : 'Permissions'}
           </button>
         </div>
       ),
