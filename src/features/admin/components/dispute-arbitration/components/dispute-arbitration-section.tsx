@@ -31,37 +31,21 @@ export function DisputeArbitrationSection({
 }: DisputeArbitrationSectionProps) {
   if (isLoading) {
     return (
-      <div className="glass-card p-12 text-center space-y-4">
-        <div className="inline-flex p-4 rounded-2xl bg-[#5F3F86]/10 border border-[#5F3F86]/30 text-[#5F3F86] animate-spin">
-          <Loader2 className="w-8 h-8" />
-        </div>
-        <div>
-          <h3 className="font-h1 font-bold text-[#241F1A] text-base">
-            Loading Arbitration Dossier...
-          </h3>
-          <p className="text-xs text-[#6E6459] mt-1">
-            Fetching contract milestones, chat snapshot transcript, and escrow balances.
-          </p>
-        </div>
+      <div className="empty">
+        <Loader2 className="w-8 h-8 animate-spin" style={{ margin: '0 auto 12px', color: 'var(--accent)' }} />
+        <b>Loading Arbitration Dossier...</b>
+        Fetching contract milestones, chat snapshot transcript, and escrow balances.
       </div>
     );
   }
 
   if (!dispute) {
     return (
-      <div className="glass-card p-12 text-center space-y-4 border border-dashed border-[#221E1A]/10">
-        <div className="inline-flex p-4 rounded-2xl bg-[#FFFCF6] border border-[#221E1A]/10 text-[#6E6459]">
-          <Gavel className="w-8 h-8" />
-        </div>
-        <div>
-          <h3 className="font-h1 font-bold text-[#241F1A] text-base">
-            No Dispute Dossier Inspected
-          </h3>
-          <p className="text-xs text-[#6E6459] mt-1 max-w-md mx-auto">
-            Select an active ticket from the arbitration queue above to inspect workroom evidence,
-            statements, and execute atomic escrow disbursement.
-          </p>
-        </div>
+      <div className="empty">
+        <Gavel className="w-8 h-8" style={{ margin: '0 auto 12px' }} />
+        <b>No Dispute Dossier Inspected</b>
+        Select an active ticket from the arbitration queue to inspect workroom evidence, statements, and execute
+        atomic escrow disbursement.
       </div>
     );
   }
@@ -70,9 +54,9 @@ export function DisputeArbitrationSection({
   const totalEscrow = dispute.escrowHeldAmount ?? dispute.finalPrice;
 
   return (
-    <div id="arbitration-dossier" className="space-y-6 scroll-mt-6">
+    <div className="space-y-6">
       {/* Dispute Ticket Banner */}
-      <div className="glass-card p-6 space-y-3 relative overflow-hidden">
+      <div className="box soft space-y-3 relative overflow-hidden">
         <div className="dispute-dossier-glow absolute top-0 right-0 w-96 h-96 bg-[#A8321C]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
         
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 relative z-10">

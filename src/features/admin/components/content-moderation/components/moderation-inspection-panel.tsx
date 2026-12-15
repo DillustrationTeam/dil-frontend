@@ -30,7 +30,6 @@ interface ModerationInspectionPanelProps {
     artworkId: string,
     payload: { categoryId?: string | null; tags?: string[] }
   ) => Promise<boolean>;
-  onClose?: () => void;
 }
 
 function ModerationMetadataEditor({
@@ -157,13 +156,13 @@ function ModerationMetadataEditor({
   );
 }
 
+/** Rendered inside `AdminDrawer` (see `ContentModerationConsole`) — the drawer owns title/close. */
 export function ModerationInspectionPanel({
   artwork,
   isLoading,
   isSubmitting,
   onExecuteDecision,
   onUpdateMetadata,
-  onClose,
 }: ModerationInspectionPanelProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
@@ -184,58 +183,27 @@ export function ModerationInspectionPanel({
 
   if (isLoading && !artwork) {
     return (
-      <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-12 flex flex-col items-center justify-center min-h-[300px] text-center space-y-3">
-        <Loader2 className="w-8 h-8 text-[#A8321C] animate-spin" />
-        <p className="font-h1 font-bold text-[#241F1A] text-sm">
-          {isVie ? 'Đang tải chi tiết kiểm tra tác phẩm...' : 'Loading Artwork Inspection Details...'}
-        </p>
-        <p className="text-xs text-[#6E6459]">
-          {isVie
-            ? 'Đang tải thông tin tác phẩm và kết quả kiểm tra.'
-            : 'Fetching artwork metadata and safety scan results.'}
-        </p>
+      <div className="empty">
+        <Loader2 className="w-8 h-8 animate-spin" style={{ margin: '0 auto 12px', color: 'var(--accent)' }} />
+        <b>{isVie ? 'Đang tải chi tiết kiểm tra tác phẩm...' : 'Loading Artwork Inspection Details...'}</b>
+        {isVie
+          ? 'Đang tải thông tin tác phẩm và kết quả kiểm tra.'
+          : 'Fetching artwork metadata and safety scan results.'}
       </div>
     );
   }
 
   if (!artwork) {
     return (
-      <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-10 flex flex-col items-center justify-center text-center space-y-3">
-        <ShieldCheck className="w-10 h-10 text-[#6E6459]" />
-        <p className="font-h1 font-bold text-[#241F1A] text-base">
-          {isVie ? 'Chưa chọn tác phẩm để kiểm tra' : 'No Artwork Selected for Inspection'}
-        </p>
-        <p className="text-xs text-[#6E6459] max-w-md">
-          {isVie
-            ? 'Chọn bất kỳ tác phẩm bị cảnh báo nào từ hàng đợi phía trên để đối chiếu chi tiết chỉ số quét AI NSFW, gắn tag và thực hiện quyết định kiểm duyệt.'
-            : 'Select any flagged artwork from the queue above to review AI NSFW scan breakdown, tag classifications, and execute moderation actions.'}
-        </p>
+      <div className="empty">
+        <ShieldCheck className="w-8 h-8" style={{ margin: '0 auto 12px' }} />
+        <b>{isVie ? 'Chưa chọn tác phẩm để kiểm tra' : 'No Artwork Selected for Inspection'}</b>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-h1 font-bold text-lg text-[#241F1A] flex items-center gap-2">
-          <span>{isVie ? 'Bảng Kiểm Tra Tác Phẩm' : 'Inspection Console'}</span>
-          <span className="text-xs font-mono text-[#6E6459]">
-            [{isVie ? 'Mục' : 'Item'} #{artwork.artworkId.substring(0, 8)}]
-          </span>
-        </h2>
-
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex items-center gap-1 text-xs text-[#6E6459] hover:text-[#241F1A] transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-            <span>{isVie ? 'Thu gọn bảng' : 'Collapse Panel'}</span>
-          </button>
-        )}
-      </div>
-
       {/* Detailed Inspection Panel (Selected Item) matching SCR-20 grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Left Column: Image Preview & AI Tags (50% / col-span-6) */}

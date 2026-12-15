@@ -41,6 +41,10 @@ import {
   TradeDisputeResolutionType,
 } from '../../types/trade-operations.types';
 import { ArtTradeDto, TradeStatus } from '@/types/art-trade.types';
+import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import { AdminModal } from '@/features/admin/components/shared/admin-modal';
+import { StatCards } from '@/features/admin/components/shared/stat-cards';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
 const TRADE_STATUS_LABELS: Record<TradeStatus, { labelVi: string; labelEn: string; color: string; border: string }> = {
   Proposed: {
@@ -358,495 +362,205 @@ export function TradeOperationsConsole() {
     }
   };
 
+  const tradeColumns: AdminTableColumn<ArtTradeDto>[] = [
+    {
+      key: 'info',
+      label: isEng ? 'Trade Info' : 'Thông tin trao đổi',
+      render: (item) => (
+        <span>
+          <b>{item.title}</b>
+          <br />
+          <small className="mono muted">
+            #{item.id.substring(0, 8)}{' '}
+            <button type="button" onClick={() => handleCopy(item.id)} title={isEng ? 'Copy ID' : 'Sao chép ID'}>
+              <Copy size={11} style={{ display: 'inline' }} />
+            </button>
+          </small>
+        </span>
+      ),
+    },
+    {
+      key: 'sideA',
+      label: isEng ? 'Side A (Initiator)' : 'Side A (Khởi tạo)',
+      render: (item) => (
+        <div className="who">
+          {item.initiatorPreviewUrl ? (
+            <div className="art sm" style={{ position: 'relative', cursor: 'pointer' }} onClick={() => setLightboxUrl(item.initiatorPreviewUrl || null)}>
+              <Image src={item.initiatorPreviewUrl} alt="Side A Art" fill unoptimized className="object-cover" />
+            </div>
+          ) : (
+            <div className="art sm" style={{ display: 'grid', placeItems: 'center', fontSize: 9 }}>
+              {isEng ? 'N/A' : 'Chưa nộp'}
+            </div>
+          )}
+          <span>
+            <b>{item.initiator?.fullName || (isEng ? 'Artist A' : 'Nghệ sĩ A')}</b>
+            <small>
+              {item.initiatorSubmittedAt ? (isEng ? 'Submitted' : 'Đã nộp') : isEng ? 'Pending' : 'Chờ nộp'}
+              {item.isInitiatorConfirmed ? ` · ${isEng ? 'Confirmed' : 'Đã duyệt'}` : ''}
+            </small>
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'sideB',
+      label: isEng ? 'Side B (Partner)' : 'Side B (Đối tác)',
+      render: (item) => (
+        <div className="who">
+          {item.receiverPreviewUrl ? (
+            <div className="art sm" style={{ position: 'relative', cursor: 'pointer' }} onClick={() => setLightboxUrl(item.receiverPreviewUrl || null)}>
+              <Image src={item.receiverPreviewUrl} alt="Side B Art" fill unoptimized className="object-cover" />
+            </div>
+          ) : (
+            <div className="art sm" style={{ display: 'grid', placeItems: 'center', fontSize: 9 }}>
+              {isEng ? 'N/A' : 'Chưa nộp'}
+            </div>
+          )}
+          <span>
+            <b>{item.receiver?.fullName || (isEng ? 'Artist B' : 'Nghệ sĩ B')}</b>
+            <small>
+              {item.receiverSubmittedAt ? (isEng ? 'Submitted' : 'Đã nộp') : isEng ? 'Pending' : 'Chờ nộp'}
+              {item.isReceiverConfirmed ? ` · ${isEng ? 'Confirmed' : 'Đã duyệt'}` : ''}
+            </small>
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      label: isEng ? 'Status' : 'Trạng thái',
+      render: (item) => {
+        const st = TRADE_STATUS_LABELS[item.status];
+        const tone: StatusTone =
+          item.status === 'Completed' ? 'g' : item.status === 'Disputed' ? 'r' : item.status === 'Cancelled' || item.status === 'Rejected' ? 'n' : 'o';
+        return <StatusBadge label={st ? (isEng ? st.labelEn : st.labelVi) : item.status} tone={tone} />;
+      },
+    },
+    {
+      key: 'timeline',
+      label: isEng ? 'Deadlines & Timeline' : 'Hạn nộp & Thời gian',
+      render: (item) => (
+        <span className="muted" style={{ fontSize: 12 }}>
+          {isEng ? 'Created: ' : 'Tạo: '}
+          {formatDate(item.createdAt, isEng)}
+          {item.submissionDeadlineAt ? (
+            <>
+              <br />
+              {isEng ? 'Deadline: ' : 'Hạn nộp: '}
+              {formatDate(item.submissionDeadlineAt, isEng)}
+            </>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      label: isEng ? 'Actions' : 'Thao tác',
+      numeric: true,
+      render: (item) => (
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+          <button type="button" className="btn sm" onClick={() => setInspectingTrade(item)}>
+            <Eye size={13} />
+            {isEng ? 'Inspect' : 'Chi tiết'}
+          </button>
+          {item.status !== 'Completed' && item.status !== 'Cancelled' && (
+            <button type="button" className="btn sm danger" onClick={() => setCancellingTrade(item)}>
+              {isEng ? 'Force Cancel' : 'Cưỡng chế hủy'}
+            </button>
+          )}
+          {item.status === 'Disputed' && (
+            <button type="button" className="btn sm primary" onClick={() => setActiveTab('disputes')}>
+              {isEng ? 'Arbitrate' : 'Xử khiếu nại'}
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-6 sm:px-6 text-[#241F1A] space-y-6">
-      {/* 1. Header Title Section */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#221E1A]/10 pb-6">
+    <div className="wrap">
+      <div className="pagehead">
         <div>
-          <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-brand-periwinkle/30 bg-brand-periwinkle/10 px-3.5 py-1 text-xs font-semibold text-brand-periwinkle">
-            <ArrowLeftRight size={13} className="text-[#8A6A1F]" />
-            <span>{isEng ? 'Admin Center · Trade Operations' : 'Trung tâm Quản trị · Vận hành trao đổi'}</span>
-          </div>
-
-          <h1 className="font-h1 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#241F1A] leading-tight">
-            {isEng ? 'Art Trade Operations & Disputes' : 'Vận hành Trao đổi tranh & Khiếu nại'}
-          </h1>
-
-          <p className="mt-2 text-sm text-[#B24A26] leading-relaxed max-w-3xl">
+          <h1>{isEng ? 'Art Trade Operations & Disputes' : 'Vận hành Trao đổi tranh & Khiếu nại'}</h1>
+          <p className="desc">
             {isEng
               ? 'Operational management for Art Trades: Monitor bilateral artwork delivery progress, enforce compliance sanctions, and issue arbitration verdicts on dispute claims.'
               : 'Quản lý điều hành các cuộc trao đổi tranh nghệ thuật: Giám sát tiến độ bàn giao tác phẩm hai chiều, cưỡng chế xử lý vi phạm thỏa thuận, và ban hành phán quyết giải quyết khiếu nại tranh chấp.'}
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              void (activeTab === 'trades' ? fetchTrades(tradeMeta.page) : fetchDisputes(disputeMeta.page));
-            }}
-            disabled={tradeLoading || disputeLoading}
-            className="flex items-center gap-2 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 py-2 text-xs font-semibold text-[#241F1A] transition hover:border-[#221E1A]/20 hover:bg-[#F0E7D8] active:scale-95 cursor-pointer"
-            title={isEng ? 'Refresh data' : 'Làm mới dữ liệu'}
-          >
-            <RefreshCw
-              size={14}
-              className={tradeLoading || disputeLoading ? 'animate-spin text-brand-periwinkle' : 'text-brand-periwinkle'}
-            />
-            <span className="hidden sm:inline">{isEng ? 'Refresh' : 'Làm mới'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Executive Overview KPI Cards (Consistent with System Overview) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5 sm:gap-4 mb-8">
-        {/* Card 1: Total Trades */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isEng ? 'TOTAL SESSIONS' : 'TỔNG SỐ PHIÊN'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#8C3718]/10 text-[#8C3718]">
-              <ArrowLeftRight className="w-4 h-4" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#8C3718] tracking-tight">
-            {tradeMeta.totalCount}
-          </h3>
-          <p className="text-[11px] text-[#6E6459]">
-            {isEng ? 'Total art trade sessions on platform' : 'Tổng số phiên giao dịch trên toàn sàn'}
-          </p>
-        </div>
-
-        {/* Card 2: In Progress / Active */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isEng ? 'IN PROGRESS SESSIONS' : 'PHIÊN ĐANG THỰC HIỆN'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#2C6A86]/10 text-[#2C6A86]">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#2C6A86] tracking-tight">
-            {tradeMeta.activeCount}
-          </h3>
-          <p className="text-[11px] text-[#6E6459]">
-            <span className="font-h1 font-bold text-[#241F1A]/90">{tradeMeta.activeCount}</span> {isEng ? 'In drawing & submission phase' : 'Đang vẽ & chờ nộp tranh'}
-          </p>
-        </div>
-
-        {/* Card 3: Completed */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isEng ? 'COMPLETED TRADES' : 'GIAO DỊCH HOÀN TẤT'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#2F6B63]/10 text-[#2F6B63]">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#2F6B63] tracking-tight">
-            {tradeMeta.completedCount}
-          </h3>
-          <p className="text-[11px] text-[#6E6459]">
-            {isEng ? 'Mutual delivery & verified' : 'Hai bên đã trao đổi thành công'}
-          </p>
-        </div>
-
-        {/* Card 4: Disputed */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isEng ? 'DISPUTES & CLAIMS' : 'TRANH CHẤP & KHIẾU NẠI'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#A8321C]/10 text-[#A8321C]">
-              <ShieldAlert className="w-4 h-4" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#A8321C] tracking-tight">
-            {disputeMeta.totalCount || tradeMeta.disputedCount}
-          </h3>
-          <p className="text-[11px] text-[#6E6459]">
-            {(disputeMeta.totalCount || tradeMeta.disputedCount) > 0 ? (
-              <span className="text-[#A8321C] font-medium">{isEng ? 'Claims pending arbitration' : 'Khiếu nại cần quản trị viên phân xử'}</span>
-            ) : (
-              <span className="text-[#2F6B63] font-medium">{isEng ? 'No pending trade disputes' : 'Không có khiếu nại tồn đọng'}</span>
-            )}
-          </p>
-        </div>
-
-        {/* Card 5: Cancelled / Rejected */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isEng ? 'CANCELLED / REJECTED' : 'ĐÃ HỦY / TỪ CHỐI'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#E5D8C2] text-[#746A5F]">
-              <XCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#746A5F] tracking-tight">
-            {tradeMeta.cancelledCount}
-          </h3>
-          <p className="text-[11px] text-[#6E6459]">
-            {isEng ? 'Cancelled or declined by artists' : 'Kèo đã bị hủy hoặc đối tác từ chối'}
-          </p>
-        </div>
-      </div>
-
-      {/* 3. Navigation Tabs Bar (Directly under Header Title like in Admin Event page) */}
-      <nav className="glass-container rounded-2xl p-1.5 backdrop-blur-xl bg-[#FFFCF6]/90 flex gap-1.5 overflow-x-auto mb-6">
         <button
           type="button"
-          onClick={() => setActiveTab('trades')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'trades'
-              ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
-              : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-            }`}
+          className="btn"
+          onClick={() => void (activeTab === 'trades' ? fetchTrades(tradeMeta.page) : fetchDisputes(disputeMeta.page))}
+          disabled={tradeLoading || disputeLoading}
         >
-          <Layers size={14} />
-          <span>{isEng ? 'Trade Management' : 'Quản lý Giao dịch'}</span>
-          {tradeMeta.totalCount > 0 && (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${activeTab === 'trades'
-                  ? 'bg-brand-navy/20 text-[#241F1A]'
-                  : 'bg-[#F0E7D8] text-[#746A5F]'
-                }`}
-            >
-              {tradeMeta.totalCount}
-            </span>
-          )}
+          <RefreshCw size={14} className={tradeLoading || disputeLoading ? 'animate-spin' : ''} />
+          {isEng ? 'Refresh' : 'Làm mới'}
         </button>
+      </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('disputes')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'disputes'
-              ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
-              : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-            }`}
-        >
-          <ShieldAlert
-            size={14}
-            className={disputeMeta.totalCount > 0 && activeTab !== 'disputes' ? 'text-[#A8321C] animate-pulse' : ''}
-          />
-          <span>{isEng ? 'Dispute Resolution' : 'Giải quyết Tranh chấp'}</span>
-          {disputeMeta.totalCount > 0 && (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${activeTab === 'disputes'
-                  ? 'bg-brand-navy/20 text-[#241F1A]'
-                  : 'bg-[#A8321C]/20 text-[#A8321C]'
-                }`}
-            >
-              {disputeMeta.totalCount}
-            </span>
-          )}
+      <StatCards
+        items={[
+          { label: isEng ? 'Total sessions' : 'Tổng số phiên', value: tradeMeta.totalCount, icon: <ArrowLeftRight className="w-3.5 h-3.5" /> },
+          { label: isEng ? 'In progress' : 'Đang thực hiện', value: tradeMeta.activeCount, icon: <Clock className="w-3.5 h-3.5" />, tone: 'orange' },
+          { label: isEng ? 'Completed' : 'Hoàn tất', value: tradeMeta.completedCount, icon: <CheckCircle2 className="w-3.5 h-3.5" />, tone: 'green' },
+          {
+            label: isEng ? 'Disputes & claims' : 'Tranh chấp & khiếu nại',
+            value: disputeMeta.totalCount || tradeMeta.disputedCount,
+            icon: <ShieldAlert className="w-3.5 h-3.5" />,
+            tone: 'red',
+          },
+          { label: isEng ? 'Cancelled / rejected' : 'Đã hủy / từ chối', value: tradeMeta.cancelledCount, icon: <XCircle className="w-3.5 h-3.5" />, tone: 'gray' },
+        ]}
+      />
+
+      <div className="seg" role="group" style={{ marginTop: 16, marginBottom: 16 }}>
+        <button type="button" className={activeTab === 'trades' ? 'on' : undefined} onClick={() => setActiveTab('trades')}>
+          <Layers size={14} style={{ display: 'inline', marginRight: 6 }} />
+          {isEng ? 'Trade Management' : 'Quản lý Giao dịch'}
         </button>
-      </nav>
+        <button type="button" className={activeTab === 'disputes' ? 'on' : undefined} onClick={() => setActiveTab('disputes')}>
+          <ShieldAlert size={14} style={{ display: 'inline', marginRight: 6 }} />
+          {isEng ? 'Dispute Resolution' : 'Giải quyết Tranh chấp'}
+          {disputeMeta.totalCount > 0 ? ` (${disputeMeta.totalCount})` : ''}
+        </button>
+      </div>
 
       {/* ========================================================= */}
       {/* TAB 1: TRADE MANAGEMENT */}
       {/* ========================================================= */}
       {activeTab === 'trades' && (
-        <div className="space-y-6">
-          {/* Filters & Search */}
-          <div className="rounded-2xl border border-[#221E1A]/10 bg-[#F7F2E9]/70 backdrop-blur-lg p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-            {/* Search Input */}
-            <div className="relative flex-1">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#746A5F] pointer-events-none" />
-              <input
-                type="text"
-                value={tradeSearch}
-                onChange={(e) => setTradeSearch(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && fetchTrades(1)}
-                placeholder={isEng ? 'Search by title, artist, email or Trade ID...' : 'Tìm theo tiêu đề, nghệ sĩ, email hoặc mã trao đổi ID...'}
-                className="w-full h-10 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-2 pl-9 pr-9 text-xs text-[#241F1A] text-[#746A5F] transition hover:border-[#221E1A]/20 focus:border-brand-periwinkle focus:outline-none focus:ring-1 focus:ring-brand-periwinkle"
-              />
-              {tradeSearch && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTradeSearch('');
-                    setTimeout(() => fetchTrades(1), 0);
-                  }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#746A5F] hover:text-[#241F1A] p-0.5 cursor-pointer"
-                  title={isEng ? 'Clear search' : 'Xóa tìm kiếm'}
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-
-            {/* Status Dropdown */}
-            <div className="relative shrink-0 min-w-[170px] sm:min-w-[190px]">
-              <select
-                value={tradeFilter}
-                onChange={(e) => setTradeFilter(e.target.value)}
-                className="w-full h-10 appearance-none rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-2 pl-3.5 pr-9 text-xs font-semibold text-[#241F1A] transition hover:border-[#221E1A]/20 focus:border-brand-periwinkle focus:outline-none focus:ring-1 focus:ring-brand-periwinkle cursor-pointer"
-              >
-                <option value="ALL" className="bg-[#F7F2E9] text-[#241F1A]">
-                  {isEng ? 'All Statuses' : 'Tất cả trạng thái'}
-                </option>
-                <option value="Proposed" className="bg-[#F7F2E9] text-[#241F1A]">
-                  {isEng ? 'Proposed' : 'Chờ duyệt'}
-                </option>
-                <option value="Accepted" className="bg-[#F7F2E9] text-[#241F1A]">
-                  {isEng ? 'In Progress' : 'Đang vẽ'}
-                </option>
-                <option value="BothSubmitted" className="bg-[#F7F2E9] text-[#241F1A]">
-                  {isEng ? 'Both Submitted' : 'Đã nộp bài'}
-                </option>
-                <option value="Completed" className="bg-[#F7F2E9] text-[#241F1A]">
-                  {isEng ? 'Completed' : 'Hoàn tất'}
-                </option>
-                <option value="Disputed" className="bg-[#F7F2E9] text-[#241F1A]">
-                  {isEng ? 'Disputed' : 'Tranh chấp'}
-                </option>
-                <option value="Cancelled" className="bg-[#F7F2E9] text-[#241F1A]">
-                  {isEng ? 'Cancelled' : 'Đã hủy'}
-                </option>
-              </select>
-              <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#746A5F]" />
-            </div>
-          </div>
-
-          {/* Trade Table */}
-          <div className="overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9]/40 backdrop-blur-md">
-            {tradeLoading ? (
-              <div className="py-24 text-center">
-                <RefreshCw size={24} className="mx-auto mb-3 animate-spin text-brand-periwinkle" />
-                <p className="text-xs text-[#746A5F]">
-                  {isEng ? 'Loading Art Trades...' : 'Đang tải danh sách giao dịch trao đổi tranh...'}
-                </p>
-              </div>
-            ) : trades.length === 0 ? (
-              <div className="py-20 text-center text-[#746A5F] text-xs">
-                {isEng ? 'No matching art trades found.' : 'Không tìm thấy lượt trao đổi tranh nào phù hợp.'}
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-[#746A5F]">
-                  <thead className="bg-[#FFFCF6] text-[11px] font-bold uppercase tracking-wider text-[#746A5F] border-b border-[#221E1A]/10">
-                    <tr>
-                      <th className="py-3.5 px-4">{isEng ? 'Trade Info' : 'Thông tin trao đổi'}</th>
-                      <th className="py-3.5 px-4">{isEng ? 'Side A (Initiator)' : 'Side A (Khởi tạo)'}</th>
-                      <th className="py-3.5 px-4">{isEng ? 'Side B (Partner)' : 'Side B (Đối tác)'}</th>
-                      <th className="py-3.5 px-4">{isEng ? 'Status' : 'Trạng thái'}</th>
-                      <th className="py-3.5 px-4">{isEng ? 'Deadlines & Timeline' : 'Hạn nộp & Thời gian'}</th>
-                      <th className="py-3.5 px-4 text-right">{isEng ? 'Actions' : 'Thao tác'}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#221E1A]/10">
-                    {trades.map((item) => {
-                      const st = TRADE_STATUS_LABELS[item.status] || {
-                        labelVi: item.status,
-                        labelEn: item.status,
-                        color: 'bg-[#F0E7D8] text-[#241F1A]',
-                        border: 'border-[#221E1A]/20',
-                      };
-
-                      return (
-                        <tr key={item.id} className="hover:bg-[#FFFCF6] transition">
-                          <td className="py-3.5 px-4">
-                            <div className="font-bold text-[#241F1A] max-w-[200px] truncate" title={item.title}>
-                              {item.title}
-                            </div>
-                            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-mono text-[#746A5F]">
-                              <span>#{item.id.substring(0, 8)}</span>
-                              <button
-                                onClick={() => handleCopy(item.id)}
-                                className="hover:text-brand-periwinkle"
-                                title={isEng ? 'Copy ID' : 'Sao chép ID'}
-                              >
-                                <Copy size={11} />
-                              </button>
-                            </div>
-                          </td>
-
-                          {/* Side A */}
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-2">
-                              {item.initiatorPreviewUrl ? (
-                                <div
-                                  className="relative size-10 rounded-lg overflow-hidden border border-[#221E1A]/10 cursor-pointer shrink-0"
-                                  onClick={() => setLightboxUrl(item.initiatorPreviewUrl || null)}
-                                >
-                                  <Image
-                                    src={item.initiatorPreviewUrl}
-                                    alt="Side A Art"
-                                    fill
-                                    unoptimized
-                                    className="object-cover"
-                                  />
-                                </div>
-                              ) : (
-                                <div className="size-10 rounded-lg bg-[#FFFCF6] border border-[#221E1A]/10 flex items-center justify-center text-[10px] text-[#746A5F] shrink-0">
-                                  {isEng ? 'Not submitted' : 'Chưa nộp'}
-                                </div>
-                              )}
-                              <div className="min-w-0">
-                                <span className="font-semibold text-[#241F1A] block truncate max-w-[130px]">
-                                  {item.initiator?.fullName || (isEng ? 'Artist A' : 'Nghệ sĩ A')}
-                                </span>
-                                <div className="flex items-center gap-1 mt-0.5">
-                                  {item.initiatorSubmittedAt ? (
-                                    <span className="text-[10px] text-[#2F6B63] font-mono">
-                                      {isEng ? 'Submitted' : 'Đã nộp'}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[10px] text-[#746A5F] font-mono">
-                                      {isEng ? 'Pending' : 'Chờ nộp'}
-                                    </span>
-                                  )}
-                                  {item.isInitiatorConfirmed && (
-                                    <span className="text-[10px] text-[#8A6A1F] font-mono">
-                                      {isEng ? ' · Confirmed' : ' · Đã duyệt'}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Side B */}
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-2">
-                              {item.receiverPreviewUrl ? (
-                                <div
-                                  className="relative size-10 rounded-lg overflow-hidden border border-[#221E1A]/10 cursor-pointer shrink-0"
-                                  onClick={() => setLightboxUrl(item.receiverPreviewUrl || null)}
-                                >
-                                  <Image
-                                    src={item.receiverPreviewUrl}
-                                    alt="Side B Art"
-                                    fill
-                                    unoptimized
-                                    className="object-cover"
-                                  />
-                                </div>
-                              ) : (
-                                <div className="size-10 rounded-lg bg-[#FFFCF6] border border-[#221E1A]/10 flex items-center justify-center text-[10px] text-[#746A5F] shrink-0">
-                                  {isEng ? 'Not submitted' : 'Chưa nộp'}
-                                </div>
-                              )}
-                              <div className="min-w-0">
-                                <span className="font-semibold text-[#241F1A] block truncate max-w-[130px]">
-                                  {item.receiver?.fullName || (isEng ? 'Artist B' : 'Nghệ sĩ B')}
-                                </span>
-                                <div className="flex items-center gap-1 mt-0.5">
-                                  {item.receiverSubmittedAt ? (
-                                    <span className="text-[10px] text-[#2F6B63] font-mono">
-                                      {isEng ? 'Submitted' : 'Đã nộp'}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[10px] text-[#746A5F] font-mono">
-                                      {isEng ? 'Pending' : 'Chờ nộp'}
-                                    </span>
-                                  )}
-                                  {item.isReceiverConfirmed && (
-                                    <span className="text-[10px] text-[#8A6A1F] font-mono">
-                                      {isEng ? ' · Confirmed' : ' · Đã duyệt'}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* Status */}
-                          <td className="py-3.5 px-4">
-                            <span
-                              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${st.color} ${st.border}`}
-                            >
-                              {isEng ? st.labelEn : st.labelVi}
-                            </span>
-                          </td>
-
-                          {/* Deadlines */}
-                          <td className="py-3.5 px-4 text-[11px]">
-                            <div className="text-[#746A5F]">
-                              {isEng ? 'Created: ' : 'Tạo: '}
-                              <span className="text-[#241F1A] font-mono">{formatDate(item.createdAt, isEng)}</span>
-                            </div>
-                            {item.submissionDeadlineAt && (
-                              <div className="text-[#746A5F] mt-0.5">
-                                {isEng ? 'Deadline: ' : 'Hạn nộp: '}
-                                <span className="text-[#8A6A1F] font-mono">
-                                  {formatDate(item.submissionDeadlineAt, isEng)}
-                                </span>
-                              </div>
-                            )}
-                          </td>
-
-                          {/* Actions */}
-                          <td className="py-3.5 px-4 text-right">
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                onClick={() => setInspectingTrade(item)}
-                                className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-2.5 py-1.5 text-[11px] font-semibold text-[#746A5F] hover:text-[#241F1A] hover:bg-[#F0E7D8] transition"
-                                title={isEng ? 'View details & artwork inspection' : 'Xem chi tiết & thanh tra tranh'}
-                              >
-                                <Eye size={13} className="inline mr-1" />
-                                {isEng ? 'Inspect' : 'Chi tiết'}
-                              </button>
-
-                              {item.status !== 'Completed' && item.status !== 'Cancelled' && (
-                                <button
-                                  onClick={() => setCancellingTrade(item)}
-                                  className="rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#A8321C] hover:bg-[#A8321C]/20 transition"
-                                  title={isEng ? 'Intervene to cancel trade' : 'Can thiệp dừng giao dịch'}
-                                >
-                                  {isEng ? 'Force Cancel' : 'Cưỡng chế hủy'}
-                                </button>
-                              )}
-
-                              {item.status === 'Disputed' && (
-                                <button
-                                  onClick={() => setActiveTab('disputes')}
-                                  className="rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/20 px-2.5 py-1.5 text-[11px] font-semibold text-[#A8321C] hover:bg-[#A8321C]/20 transition animate-pulse"
-                                >
-                                  {isEng ? 'Arbitrate' : 'Xử khiếu nại'}
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* Pagination */}
-            {tradeMeta.totalPages > 1 && (
-              <div className="flex items-center justify-between border-t border-[#221E1A]/10 p-4 text-xs text-[#746A5F]">
-                <span>
-                  {isEng
-                    ? `Page ${tradeMeta.page} of ${tradeMeta.totalPages} (${tradeMeta.totalCount} trades)`
-                    : `Trang ${tradeMeta.page} / ${tradeMeta.totalPages} (${tradeMeta.totalCount} giao dịch)`}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    disabled={tradeMeta.page <= 1}
-                    onClick={() => fetchTrades(tradeMeta.page - 1)}
-                    className="rounded-xl border border-[#221E1A]/10 px-3 py-1.5 text-xs font-semibold text-[#241F1A] hover:bg-[#FFFCF6] disabled:opacity-40"
-                  >
-                    {isEng ? 'Previous' : 'Trang trước'}
-                  </button>
-                  <button
-                    disabled={tradeMeta.page >= tradeMeta.totalPages}
-                    onClick={() => fetchTrades(tradeMeta.page + 1)}
-                    className="rounded-xl border border-[#221E1A]/10 px-3 py-1.5 text-xs font-semibold text-[#241F1A] hover:bg-[#FFFCF6] disabled:opacity-40"
-                  >
-                    {isEng ? 'Next' : 'Trang sau'}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <AdminDataTable<ArtTradeDto>
+          title={isEng ? 'Art trades' : 'Giao dịch trao đổi tranh'}
+          rows={trades}
+          rowKey={(item) => item.id}
+          columns={tradeColumns}
+          totalCount={tradeMeta.totalCount}
+          searchValue={tradeSearch}
+          onSearchChange={(v) => {
+            setTradeSearch(v);
+            void fetchTrades(1);
+          }}
+          searchPlaceholder={isEng ? 'Search by title, artist, email or Trade ID...' : 'Tìm theo tiêu đề, nghệ sĩ, email hoặc mã trao đổi...'}
+          tabs={[
+            { key: 'ALL', label: isEng ? 'All Statuses' : 'Tất cả trạng thái' },
+            { key: 'Proposed', label: isEng ? 'Proposed' : 'Chờ duyệt' },
+            { key: 'Accepted', label: isEng ? 'In Progress' : 'Đang vẽ' },
+            { key: 'BothSubmitted', label: isEng ? 'Both Submitted' : 'Đã nộp bài' },
+            { key: 'Completed', label: isEng ? 'Completed' : 'Hoàn tất' },
+            { key: 'Disputed', label: isEng ? 'Disputed' : 'Tranh chấp' },
+            { key: 'Cancelled', label: isEng ? 'Cancelled' : 'Đã hủy' },
+          ]}
+          activeTab={tradeFilter}
+          onTabChange={setTradeFilter}
+          page={Math.max(0, tradeMeta.page - 1)}
+          pageSize={tradeMeta.pageSize}
+          onPageChange={(page) => fetchTrades(page + 1)}
+          loading={tradeLoading}
+          emptyTitle={isEng ? 'No matching art trades found' : 'Không tìm thấy lượt trao đổi tranh nào phù hợp'}
+        />
       )}
 
       {/* ========================================================= */}
@@ -855,65 +569,27 @@ export function TradeOperationsConsole() {
       {activeTab === 'disputes' && (
         <div className="space-y-6">
           {/* Filter Bar */}
-          <div className="rounded-2xl border border-[#221E1A]/10 bg-[#F7F2E9]/70 backdrop-blur-lg p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-              {/* Status Filter */}
-              <div className="relative shrink-0 min-w-[170px]">
-                <select
-                  value={disputeFilter}
-                  onChange={(e) => setDisputeFilter(e.target.value)}
-                  className="w-full h-10 appearance-none rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-2 pl-3.5 pr-9 text-xs font-semibold text-[#241F1A] transition hover:border-[#221E1A]/20 focus:border-[#A8321C]/30 focus:outline-none focus:ring-1 focus:ring-[#A8321C]/30 cursor-pointer"
-                >
-                  <option value="ALL" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'All Statuses' : 'Tất cả trạng thái'}
-                  </option>
-                  <option value="Pending" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'Pending Resolution' : 'Chờ giải quyết'}
-                  </option>
-                  <option value="Resolved" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'Resolved' : 'Đã giải quyết'}
-                  </option>
-                  <option value="Dismissed" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'Dismissed' : 'Đã bác bỏ'}
-                  </option>
-                </select>
-                <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#746A5F]" />
-              </div>
+          <div className="card" style={{ padding: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <select value={disputeFilter} onChange={(e) => setDisputeFilter(e.target.value)} className="inp" style={{ width: 'auto' }}>
+                <option value="ALL">{isEng ? 'All Statuses' : 'Tất cả trạng thái'}</option>
+                <option value="Pending">{isEng ? 'Pending Resolution' : 'Chờ giải quyết'}</option>
+                <option value="Resolved">{isEng ? 'Resolved' : 'Đã giải quyết'}</option>
+                <option value="Dismissed">{isEng ? 'Dismissed' : 'Đã bác bỏ'}</option>
+              </select>
 
-              {/* Category Filter */}
-              <div className="relative shrink-0 min-w-[190px]">
-                <select
-                  value={disputeCategoryFilter}
-                  onChange={(e) => setDisputeCategoryFilter(e.target.value)}
-                  className="w-full h-10 appearance-none rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-2 pl-3.5 pr-9 text-xs font-semibold text-[#241F1A] transition hover:border-[#221E1A]/20 focus:border-[#A8321C]/30 focus:outline-none focus:ring-1 focus:ring-[#A8321C]/30 cursor-pointer"
-                >
-                  <option value="ALL" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'All Violation Categories' : 'Tất cả phân loại vi phạm'}
-                  </option>
-                  <option value="AiArt" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'AI-Generated Artwork' : 'Tranh tạo bằng AI'}
-                  </option>
-                  <option value="Plagiarism" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'Plagiarism / Art Theft' : 'Đạo nhái / Sao chép'}
-                  </option>
-                  <option value="AgreementBreach" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'Character / Prompt Mismatch' : 'Sai lệch yêu cầu / OC'}
-                  </option>
-                  <option value="DeadlineMissed" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'Missed Deadline / Ghosting' : 'Quá hạn / Không bàn giao'}
-                  </option>
-                  <option value="TosViolation" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'TOS / Policy Violation' : 'Vi phạm chính sách nền tảng'}
-                  </option>
-                  <option value="Other" className="bg-[#F7F2E9] text-[#241F1A]">
-                    {isEng ? 'Other Trade Violation' : 'Lý do vi phạm khác'}
-                  </option>
-                </select>
-                <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#746A5F]" />
-              </div>
+              <select value={disputeCategoryFilter} onChange={(e) => setDisputeCategoryFilter(e.target.value)} className="inp" style={{ width: 'auto' }}>
+                <option value="ALL">{isEng ? 'All Violation Categories' : 'Tất cả phân loại vi phạm'}</option>
+                <option value="AiArt">{isEng ? 'AI-Generated Artwork' : 'Tranh tạo bằng AI'}</option>
+                <option value="Plagiarism">{isEng ? 'Plagiarism / Art Theft' : 'Đạo nhái / Sao chép'}</option>
+                <option value="AgreementBreach">{isEng ? 'Character / Prompt Mismatch' : 'Sai lệch yêu cầu / OC'}</option>
+                <option value="DeadlineMissed">{isEng ? 'Missed Deadline / Ghosting' : 'Quá hạn / Không bàn giao'}</option>
+                <option value="TosViolation">{isEng ? 'TOS / Policy Violation' : 'Vi phạm chính sách nền tảng'}</option>
+                <option value="Other">{isEng ? 'Other Trade Violation' : 'Lý do vi phạm khác'}</option>
+              </select>
             </div>
 
-            <div className="text-xs text-[#746A5F]">
+            <div className="muted" style={{ fontSize: 12.5 }}>
               {isEng
                 ? 'Policy: At-fault verdicts automatically freeze 1 Art Trade slot for 30 days (TradeSlotFreeze).'
                 : 'Chế tài: Phán quyết có lỗi sẽ tự động đóng băng 1 lượt trao đổi tranh trong 30 ngày (TradeSlotFreeze).'}
@@ -923,38 +599,21 @@ export function TradeOperationsConsole() {
           {/* Disputes List */}
           <div className="space-y-4">
             {disputeLoading ? (
-              <div className="py-24 text-center">
-                <RefreshCw size={24} className="mx-auto mb-3 animate-spin text-[#A8321C]" />
-                <p className="text-xs text-[#746A5F]">
-                  {isEng ? 'Loading dispute claims...' : 'Đang tải danh sách khiếu nại tranh chấp...'}
-                </p>
+              <div className="empty">
+                <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} />
+                {isEng ? 'Loading dispute claims...' : 'Đang tải danh sách khiếu nại tranh chấp...'}
               </div>
             ) : disputes.length === 0 ? (
-              <div className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] py-20 text-center text-xs text-[#746A5F]">
-                {isEng ? 'No dispute claims require resolution.' : 'Không có hồ sơ tranh chấp nào cần xử lý.'}
-              </div>
+              <div className="empty card">{isEng ? 'No dispute claims require resolution.' : 'Không có hồ sơ tranh chấp nào cần xử lý.'}</div>
             ) : (
               disputes.map((item) => (
-                <article
-                  key={item.id}
-                  className="rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9]/40 backdrop-blur-md p-5 sm:p-6 transition hover:border-[#221E1A]/20 space-y-4"
-                >
+                <article key={item.id} className="card panel space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#221E1A]/10 pb-4">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${item.status === 'Pending'
-                            ? 'bg-[#A8321C]/20 text-[#A8321C] border-[#A8321C]/40 animate-pulse'
-                            : 'bg-[#2F6B63]/20 text-[#2F6B63] border-[#2F6B63]/40'
-                          }`}
-                      >
-                        {item.status === 'Pending'
-                          ? isEng
-                            ? 'Pending Arbitration'
-                            : 'Chờ phân xử'
-                          : isEng
-                            ? 'Resolved'
-                            : 'Đã phân xử'}
-                      </span>
+                      <StatusBadge
+                        label={item.status === 'Pending' ? (isEng ? 'Pending Arbitration' : 'Chờ phân xử') : isEng ? 'Resolved' : 'Đã phân xử'}
+                        tone={item.status === 'Pending' ? 'r' : 'g'}
+                      />
 
                       {/* Violation Category Pill */}
                       {(() => {
@@ -1102,33 +761,15 @@ export function TradeOperationsConsole() {
       {/* ========================================================= */}
       {/* MODAL: INSPECT TRADE DETAILS */}
       {/* ========================================================= */}
-      {inspectingTrade && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#E5D8C2] backdrop-blur-md p-4 sm:p-6"
-          onClick={() => setInspectingTrade(null)}
-        >
-          <div
-            className="relative flex flex-col max-h-[90vh] max-w-4xl w-full rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#221E1A]/10 p-5">
-              <div>
-                <h3 className="font-h1 text-base font-bold text-[#241F1A]">
-                  {isEng ? 'Inspect Art Trade Details' : 'Thanh tra Giao dịch Trao đổi tranh'}
-                </h3>
-                <span className="text-xs font-mono text-[#746A5F]">ID: {inspectingTrade.id}</span>
-              </div>
-              <button
-                onClick={() => setInspectingTrade(null)}
-                className="flex size-8 items-center justify-center rounded-full bg-[#F0E7D8] text-[#746A5F] hover:text-[#241F1A]"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto space-y-6">
+      <AdminModal
+        open={!!inspectingTrade}
+        onClose={() => setInspectingTrade(null)}
+        title={isEng ? 'Inspect Art Trade Details' : 'Thanh tra Giao dịch Trao đổi tranh'}
+        description={inspectingTrade ? `ID: ${inspectingTrade.id}` : undefined}
+        cancelLabel={isEng ? 'Close' : 'Đóng'}
+      >
+        {inspectingTrade && (
+          <div className="space-y-6">
               {/* Trade Title & Notes */}
               <div>
                 <h4 className="text-lg font-bold text-[#241F1A]">{inspectingTrade.title}</h4>
@@ -1299,57 +940,31 @@ export function TradeOperationsConsole() {
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="border-t border-[#221E1A]/10 p-4 flex justify-end">
-              <button
-                onClick={() => setInspectingTrade(null)}
-                className="rounded-xl bg-[#F0E7D8] px-5 py-2 text-xs font-semibold text-[#241F1A] hover:bg-[#F0E7D8]"
-              >
-                {isEng ? 'Close' : 'Đóng'}
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModal>
 
       {/* ========================================================= */}
       {/* MODAL: FORCE CANCEL TRADE */}
       {/* ========================================================= */}
-      {cancellingTrade && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#E5D8C2] backdrop-blur-md p-4"
-          onClick={() => setCancellingTrade(null)}
-        >
-          <div
-            className="relative max-w-lg w-full rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#221E1A]/10 pb-3">
-              <h3 className="font-h1 text-base font-bold text-[#A8321C] flex items-center gap-2">
-                <AlertTriangle size={18} /> {isEng ? 'Force Cancel Trade' : 'Cưỡng chế Hủy Giao Dịch'}
-              </h3>
-              <button onClick={() => setCancellingTrade(null)} className="text-[#746A5F] hover:text-[#241F1A]">
-                <X size={16} />
-              </button>
-            </div>
-
-            <p className="text-xs text-[#746A5F]">
-              {isEng ? (
-                <>
-                  You are intervening as Administrator to cancel trade: &quot;
-                  <strong className="text-[#241F1A]">{cancellingTrade.title}</strong>&quot;.
-                </>
-              ) : (
-                <>
-                  Bạn đang can thiệp với tư cách Quản trị viên để hủy bỏ giao dịch: &quot;
-                  <strong className="text-[#241F1A]">{cancellingTrade.title}</strong>&quot;.
-                </>
-              )}
-            </p>
-
+      <AdminModal
+        open={!!cancellingTrade}
+        onClose={() => setCancellingTrade(null)}
+        title={isEng ? 'Force Cancel Trade' : 'Cưỡng chế Hủy Giao Dịch'}
+        description={
+          cancellingTrade
+            ? isEng
+              ? `You are intervening as Administrator to cancel trade: "${cancellingTrade.title}".`
+              : `Bạn đang can thiệp với tư cách Quản trị viên để hủy bỏ giao dịch: "${cancellingTrade.title}".`
+            : undefined
+        }
+        cancelLabel={isEng ? 'Cancel' : 'Hủy bỏ'}
+        confirmLabel={isEng ? 'Confirm Cancellation' : 'Xác nhận Hủy giao dịch'}
+        confirmTone="danger"
+        confirmLoading={cancellingSubmitting}
+        onConfirm={handleForceCancelSubmit}
+      >
+        {cancellingTrade && (
             <div className="space-y-3 text-xs">
               <div>
                 <label className="block text-[#746A5F] mb-1 font-semibold">
@@ -1400,55 +1015,23 @@ export function TradeOperationsConsole() {
                 </div>
               )}
             </div>
-
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#221E1A]/10">
-              <button
-                onClick={() => setCancellingTrade(null)}
-                className="rounded-xl bg-[#F0E7D8] px-4 py-2 text-xs font-semibold text-[#746A5F] hover:bg-[#F0E7D8]"
-              >
-                {isEng ? 'Cancel' : 'Hủy bỏ'}
-              </button>
-              <button
-                onClick={handleForceCancelSubmit}
-                disabled={cancellingSubmitting}
-                className="rounded-xl bg-[#A8321C]/12 px-5 py-2 text-xs font-bold text-[#241F1A] hover:bg-[#A8321C]/12 disabled:opacity-50"
-              >
-                {cancellingSubmitting
-                  ? isEng
-                    ? 'Processing...'
-                    : 'Đang xử lý...'
-                  : isEng
-                    ? 'Confirm Cancellation'
-                    : 'Xác nhận Hủy giao dịch'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        )}
+      </AdminModal>
 
       {/* ========================================================= */}
       {/* MODAL: ARBITRATE DISPUTE */}
       {/* ========================================================= */}
-      {arbitratingDispute && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#E5D8C2] backdrop-blur-md p-4"
-          onClick={() => setArbitratingDispute(null)}
-        >
-          <div
-            className="relative max-w-xl w-full rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#221E1A]/10 pb-3">
-              <h3 className="font-h1 text-base font-bold text-[#A8321C] flex items-center gap-2">
-                <Gavel size={18} /> {isEng ? 'Arbitrate Art Trade Dispute' : 'Phán quyết Tranh chấp trao đổi tranh'}
-              </h3>
-              <button onClick={() => setArbitratingDispute(null)} className="text-[#746A5F] hover:text-[#241F1A]">
-                <X size={16} />
-              </button>
-            </div>
-
+      <AdminModal
+        open={!!arbitratingDispute}
+        onClose={() => setArbitratingDispute(null)}
+        title={isEng ? 'Arbitrate Art Trade Dispute' : 'Phán quyết Tranh chấp trao đổi tranh'}
+        cancelLabel={isEng ? 'Cancel' : 'Hủy'}
+        confirmLabel={isEng ? 'Issue Verdict' : 'Ban hành Phán quyết'}
+        confirmLoading={arbitratingSubmitting}
+        onConfirm={handleResolveDisputeSubmit}
+      >
+        {arbitratingDispute && (
+          <div className="space-y-4">
             <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs space-y-2">
               <div>
                 {isEng ? 'Claim: ' : 'Khiếu nại: '}
@@ -1563,31 +1146,9 @@ export function TradeOperationsConsole() {
                 className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs text-[#241F1A] focus:border-[#A8321C]/30 focus:outline-none"
               />
             </div>
-
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#221E1A]/10">
-              <button
-                onClick={() => setArbitratingDispute(null)}
-                className="rounded-xl bg-[#F0E7D8] px-4 py-2 text-xs font-semibold text-[#746A5F] hover:bg-[#F0E7D8]"
-              >
-                {isEng ? 'Cancel' : 'Hủy'}
-              </button>
-              <button
-                onClick={handleResolveDisputeSubmit}
-                disabled={arbitratingSubmitting}
-                className="rounded-xl bg-gradient-to-r from-[#A8321C] to-[#A8321C] px-5 py-2 text-xs font-bold text-[#241F1A] hover:brightness-110 disabled:opacity-50"
-              >
-                {arbitratingSubmitting
-                  ? isEng
-                    ? 'Arbitrating...'
-                    : 'Đang phân xử...'
-                  : isEng
-                    ? 'Issue Verdict'
-                    : 'Ban hành Phán quyết'}
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModal>
 
       {/* ========================================================= */}
       {/* LIGHTBOX MODAL */}

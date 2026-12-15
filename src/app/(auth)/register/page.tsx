@@ -1,26 +1,56 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authService } from '@/services/auth.service';
 import { useLanguage } from '@/context/language-context';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useGoogleAuth } from '@/features/auth/hooks/use-google-auth';
 import { AccountPasswordSetupForm } from '@/features/auth/components/account-password-setup-form';
-import {
-  AUTH_INPUT_CLASS,
-  AUTH_INPUT_WRAP_CLASS,
-  AUTH_LABEL_CLASS,
-  AUTH_PRIMARY_BTN_CLASS,
-  AuthShell,
-  GoogleAuthButton,
-} from '@/features/auth/components/auth-shell';
+import { GoogleAuthButton } from '@/features/auth/components/auth-shell';
+import { marketplaceService } from '@/features/marketplace/services/marketplace.service';
+
+/** Chỉ dùng khi chưa tải được tác phẩm thật từ marketplace (mất mạng, API lỗi...). */
+const FALLBACK_WALL_IMGS = [
+  'https://i.pinimg.com/736x/5f/5a/7d/5f5a7dbb5e6ff15a99de43c6a2476c00.jpg',
+  'https://i.pinimg.com/736x/63/18/0a/63180ae4ea26794e3047eab348136875.jpg',
+  'https://i.pinimg.com/736x/56/60/14/566014bf244ce8e2067fce2d8f56c655.jpg',
+  'https://i.pinimg.com/736x/57/cc/43/57cc438cf9de075d1a1af02bdf9b9926.jpg',
+  'https://i.pinimg.com/736x/fd/22/7a/fd227a3f80d191c2e828b0147cbe7bf0.jpg',
+  'https://i.pinimg.com/736x/2d/85/d7/2d85d71ec023dd2128afa292b4c95b55.jpg',
+  'https://i.pinimg.com/736x/c2/22/c9/c222c94b9c0e0d1b1a2fd1d8a963e183.jpg',
+  'https://i.pinimg.com/736x/eb/02/b5/eb02b57e277e201c713820be5d16e03b.jpg',
+  'https://i.pinimg.com/736x/7f/84/aa/7f84aa4a1be06d45315d937cf75eb927.jpg',
+];
+
+/** `.auth .wall .col` scrolls each column via CSS `animation: up`; needs duplicated content to loop seamlessly. */
+function buildWallColumns(images: string[]) {
+  return [0, 1, 2].map((c) => {
+    const col = images.filter((_, i) => i % 3 === c);
+    return [...col, ...col];
+  });
+}
+
+function WaveText({ text }: { text: string }) {
+  return (
+    <em className="wave">
+      {[...text].map((ch, i) =>
+        ch === ' ' ? (
+          ' '
+        ) : (
+          <span key={i} className="ch" style={{ ['--i' as string]: i }}>
+            {ch}
+          </span>
+        ),
+      )}
+    </em>
+  );
+}
 
 interface RegisterFormValues {
   fullName: string;
@@ -31,9 +61,18 @@ interface RegisterFormValues {
 
 type VerifyState = 'idle' | 'sending' | 'sent' | 'confirming' | 'verified';
 
+function passwordScore(pw: string) {
+  let s = 0;
+  if (pw.length >= 6) s++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
+  if (/\d/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 10) s++;
+  return s;
+}
+
 export default function RegisterPage() {
   const router = useRouter();
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const isEng = lang === 'ENG';
   const setAuth = useAuthStore((state) => state.setAuth);
 
@@ -52,12 +91,43 @@ export default function RegisterPage() {
           .min(6, isEng ? 'Password must be at least 6 characters' : 'Mật khẩu phải có ít nhất 6 ký tự'),
         terms: z.boolean().refine((val) => val === true, {
           message: isEng
-            ? 'Please read and agree to the Platform Guidelines & Personal Data Protection Policy'
-            : 'Vui lòng đọc và đồng ý với Quy chế nền tảng & Chính sách bảo vệ dữ liệu cá nhân',
+            ? 'Please agree to the Platform Rules & Personal Data Policy'
+            : 'Vui lòng đồng ý với Quy chế nền tảng & Chính sách bảo vệ dữ liệu cá nhân',
         }),
       }),
-    [isEng]
+    [isEng],
   );
+
+  const [wallImages, setWallImages] = useState<string[]>(FALLBACK_WALL_IMGS);
+
+  useEffect(() => {
+    let active = true;
+    marketplaceService
+      .getArtworksPage({ page: 1, pageSize: 60 })
+      .then((res) => {
+        if (!active) return;
+        const live = res.items
+          .filter((item) => item.moderationStatus === 'Approved' && item.imageUrl)
+          .map((item) => item.thumbnailUrl || item.imageUrl);
+        if (live.length >= 9) setWallImages(live);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const wallColumns = useMemo(() => buildWallColumns(wallImages), [wallImages]);
+
+  const [roleChoice, setRoleChoice] = useState<'buyer' | 'artist'>('buyer');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [formErr, setFormErr] = useState('');
+  const [verifyState, setVerifyState] = useState<VerifyState>('idle');
+  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [verificationTicket, setVerificationTicket] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   const [googleRegistration, setGoogleRegistration] = useState<{
     ticket: string;
@@ -81,16 +151,8 @@ export default function RegisterPage() {
     },
     (passwordSetupTicket, email, fullName) => {
       setPasswordSetup({ ticket: passwordSetupTicket, email, fullName });
-    }
+    },
   );
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [verifyState, setVerifyState] = useState<VerifyState>('idle');
-  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
-  const [verificationCode, setVerificationCode] = useState('');
-  const [verificationTicket, setVerificationTicket] = useState<string | null>(null);
-  const [resendCooldown, setResendCooldown] = useState(0);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -109,6 +171,9 @@ export default function RegisterPage() {
   });
 
   const emailValue = useWatch({ control, name: 'email' });
+  const passwordValue = useWatch({ control, name: 'password' }) || '';
+  const pwScore = passwordScore(passwordValue);
+
   const emailRegistration = register('email');
   const handleEmailChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     void emailRegistration.onChange(event);
@@ -120,32 +185,21 @@ export default function RegisterPage() {
   };
 
   const handleSendCode = async () => {
-    if (!emailValue || errors.email) {
-      toast.error(
-        isEng ? 'Please enter a valid email address first.' : 'Vui lòng nhập email hợp lệ trước.'
-      );
+    if (!emailValue || !emailValue.includes('@')) {
+      toast.error(isEng ? 'Please enter a valid email address first.' : 'Vui lòng nhập email hợp lệ trước.');
       return;
     }
-
     setVerifyState('sending');
     try {
       await authService.sendVerificationCode(emailValue);
       setVerifyState('sent');
       setResendCooldown(60);
       toast.success(
-        isEng
-          ? 'Verification code sent, please check your inbox.'
-          : 'Đã gửi mã xác minh, vui lòng kiểm tra hộp thư.'
+        isEng ? 'Verification code sent, please check your inbox.' : 'Đã gửi mã xác minh, vui lòng kiểm tra hộp thư.',
       );
     } catch (err) {
       setVerifyState('idle');
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : isEng
-            ? 'Failed to send verification code.'
-            : 'Gửi mã xác minh thất bại.'
-      );
+      toast.error(err instanceof Error ? err.message : 'Gửi mã xác minh thất bại.');
     }
   };
 
@@ -154,7 +208,6 @@ export default function RegisterPage() {
       toast.error(isEng ? 'Please enter the verification code.' : 'Vui lòng nhập mã xác minh.');
       return;
     }
-
     setVerifyState('confirming');
     try {
       const result = await authService.confirmVerificationCode(emailValue, verificationCode.trim());
@@ -164,359 +217,312 @@ export default function RegisterPage() {
       toast.success(isEng ? 'Email verified!' : 'Xác thực email thành công!');
     } catch (err) {
       setVerifyState('sent');
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : isEng
-            ? 'Invalid or expired code.'
-            : 'Mã xác minh không đúng hoặc đã hết hạn.'
-      );
+      toast.error(err instanceof Error ? err.message : 'Mã xác minh không đúng hoặc đã hết hạn.');
     }
   };
 
   const onSubmit = async (data: RegisterFormValues) => {
+    setFormErr('');
     if (verifyState !== 'verified' || !verificationTicket) {
-      toast.error(
-        isEng
-          ? 'Please verify your email before registering.'
-          : 'Vui lòng xác thực email trước khi đăng ký.'
-      );
+      const msg = isEng ? 'Please verify your email before registering.' : 'Vui lòng xác thực email trước khi đăng ký.';
+      setFormErr(msg);
+      toast.error(msg);
       return;
     }
 
     setIsLoading(true);
     try {
-      const authResponse = await authService.register({
+      const res = await authService.register({
         fullName: data.fullName,
         email: data.email,
         password: data.password,
         verificationTicket,
       });
-      setAuth(authResponse);
-      toast.success(
-        isEng
-          ? `Account created! Welcome, ${authResponse.user.fullName}!`
-          : `Đã tạo tài khoản! Chào mừng ${authResponse.user.fullName}!`
-      );
-      router.push('/');
+      setAuth(res);
+      toast.success(isEng ? 'Account created!' : 'Đăng ký tài khoản thành công!');
+      router.push(roleChoice === 'artist' ? '/become-creator' : '/client/owned-artworks');
     } catch (err: unknown) {
-      const errorObj = err as { message?: string };
-      toast.error(
-        errorObj.message ||
-          (isEng
-            ? 'Registration failed. Email might already be registered.'
-            : 'Đăng ký thất bại. Email có thể đã được sử dụng.')
-      );
+      const msg = err instanceof Error ? err.message : 'Đăng ký thất bại. Vui lòng thử lại.';
+      setFormErr(msg);
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }
   };
 
-  return (
-    <AuthShell>
-      {passwordSetup ? (
-        <AccountPasswordSetupForm
-          introText={
-            <>
-              <p className="text-sm text-[#6E6459]">
-                {isEng ? 'Welcome back' : 'Chào mừng trở lại'}
-                {passwordSetup.fullName ? `, ${passwordSetup.fullName}` : ''}!{' '}
-                {isEng ? 'Signed in as' : 'Đăng nhập với'}{' '}
-                <span className="font-medium text-[#241F1A]">{passwordSetup.email}</span>.
-              </p>
-              <p className="mt-2 text-sm text-[#6E6459]">
-                {isEng
-                  ? "This account doesn't have a username and password yet — set them now before continuing."
-                  : 'Tài khoản này chưa có tên đăng nhập và mật khẩu — hãy thiết lập ngay trước khi tiếp tục.'}
-              </p>
-            </>
-          }
-          submitLabel={isEng ? 'Finish & Continue' : 'Hoàn tất & Tiếp tục'}
-          submittingLabel={isEng ? 'Saving...' : 'Đang lưu...'}
-          onSubmit={(username, password) =>
-            authService.completeAccountPasswordSetup({
-              email: passwordSetup.email,
-              setupTicket: passwordSetup.ticket,
-              username,
-              password,
-            })
-          }
-          onSuccess={(authResponse) => {
-            setAuth(authResponse);
-            setPasswordSetup(null);
-            toast.success(
-              isEng
-                ? `Welcome back, ${authResponse.user.fullName}!`
-                : `Chào mừng trở lại, ${authResponse.user.fullName}!`
-            );
-            router.push('/');
-          }}
-          onCancel={() => setPasswordSetup(null)}
-        />
-      ) : googleRegistration ? (
-        <AccountPasswordSetupForm
-          introText={
-            <>
-              <p className="text-sm text-[#6E6459]">
-                {isEng ? 'Welcome' : 'Chào mừng'}
-                {googleRegistration.fullName ? `, ${googleRegistration.fullName}` : ''}!{' '}
-                {isEng ? 'Signed in with Google as' : 'Đăng nhập Google bằng'}{' '}
-                <span className="font-medium text-[#241F1A]">{googleRegistration.email}</span>.
-              </p>
-              <p className="mt-2 text-sm text-[#6E6459]">
-                {isEng
-                  ? "Google accounts don't come with a password here — choose a username and password to finish creating your account."
-                  : 'Tài khoản Google cần thiết lập tên đăng nhập và mật khẩu để hoàn tất tạo tài khoản.'}
-              </p>
-            </>
-          }
-          submitLabel={isEng ? 'Finish Creating Account' : 'Hoàn tất tạo tài khoản'}
-          submittingLabel={isEng ? 'Creating Account...' : 'Đang tạo tài khoản...'}
-          onSubmit={(username, password) =>
-            authService.completeGoogleRegistration({
-              registrationTicket: googleRegistration.ticket,
-              username,
-              password,
-            })
-          }
-          onSuccess={(authResponse) => {
-            setAuth(authResponse);
-            setGoogleRegistration(null);
-            toast.success(
-              isEng
-                ? `Account created! Welcome, ${authResponse.user.fullName}!`
-                : `Đã tạo tài khoản! Chào mừng ${authResponse.user.fullName}!`
-            );
-            router.push('/');
-          }}
-          onCancel={() => setGoogleRegistration(null)}
-        />
-      ) : (
-        <>
-          <header className="mb-6">
-            <h1 className="font-h1 text-2xl font-bold text-[#241F1A] sm:text-3xl">
-              {isEng ? 'Create Account' : 'Tạo tài khoản'}
-            </h1>
-            <p className="mt-1.5 text-sm text-[#6E6459]">
-              {isEng
-                ? 'Join DILLUSTRATION to commission artists, join auctions, and trade art.'
-                : 'Tham gia DILLUSTRATION để đặt vẽ tranh, đấu giá và giao lưu tác phẩm.'}
-            </p>
-          </header>
+  const meterColors = ['', '#d9453a', '#e08b26', '#2a7b4f', '#23663a'];
+  const meterLabels = ['', 'Yếu', 'Trung bình', 'Khá mạnh', 'Mạnh'];
 
-          <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
-            {/* Full Name */}
-            <div className="space-y-1.5">
-              <label className={AUTH_LABEL_CLASS} htmlFor="fullName">
-                {isEng ? 'Full Name' : 'Họ và tên'}
-              </label>
-              <div className={AUTH_INPUT_WRAP_CLASS}>
-                <User className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-[#746A5F]" aria-hidden />
+  return (
+    <main className="auth">
+      <aside className="art">
+        <div className="wall" id="wall">
+          {wallColumns.map((col, i) => (
+            <div className="col" key={i}>
+              {col.map((src, j) => (
+                <img key={j} src={src} alt="" />
+              ))}
+            </div>
+          ))}
+        </div>
+        <Link className="logo" href="/">
+          <em>dillustration</em>
+          <sup>®</sup>
+        </Link>
+        <div className="quote intro" style={{ ['--d' as string]: 300 }}>
+          <span className="tag">{isEng ? 'An invitation for you' : 'Lời mời dành cho bạn'}</span>
+          <h2>
+            {isEng ? 'Let your art be ' : 'Để tranh của bạn được '}
+            <WaveText text={isEng ? 'found' : 'tìm thấy'} />
+          </h2>
+          <p>
+            {isEng
+              ? 'Join the dillustration Collective — commission, bid and share your work with people who truly love art.'
+              : 'Gia nhập dillustration Collective — đặt vẽ, đấu giá và giao lưu tác phẩm cùng những người thật sự yêu tranh.'}
+          </p>
+        </div>
+      </aside>
+
+      <section className="form-side">
+        <Link className="home" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+          <span>{isEng ? 'Back to home' : 'Về trang chủ'}</span>
+        </Link>
+
+        <div className="lang" id="lang" data-l={isEng ? 'en' : 'vi'}>
+          <i />
+          <button type="button" className={!isEng ? 'on' : undefined} onClick={() => setLang('VIE')}>
+            VI
+          </button>
+          <button type="button" className={isEng ? 'on' : undefined} onClick={() => setLang('ENG')}>
+            EN
+          </button>
+        </div>
+
+        <h1 className="intro" style={{ ['--d' as string]: 120 }}>
+          {isEng ? (
+            <>
+              Create an <em>account</em>
+            </>
+          ) : (
+            <>
+              Tạo <em>tài khoản</em>
+            </>
+          )}
+        </h1>
+        <p className="lead intro" style={{ ['--d' as string]: 220 }}>
+          {isEng
+            ? 'Join DILLUSTRATION to commission art, bid in auctions and share your work.'
+            : 'Tham gia DILLUSTRATION để đặt vẽ tranh, đấu giá và giao lưu tác phẩm.'}
+        </p>
+
+        {passwordSetup ? (
+          <AccountPasswordSetupForm
+            introText={`Thiết lập tên đăng nhập và mật khẩu cho tài khoản ${passwordSetup.email}`}
+            submitLabel="Hoàn tất & Đăng nhập"
+            submittingLabel="Đang lưu…"
+            onSubmit={(username, password) =>
+              authService.completeAccountPasswordSetup({
+                email: passwordSetup.email,
+                setupTicket: passwordSetup.ticket,
+                username,
+                password,
+              })
+            }
+            onSuccess={(authRes) => {
+              setAuth(authRes);
+              router.push('/client/owned-artworks');
+            }}
+            onCancel={() => setPasswordSetup(null)}
+          />
+        ) : googleRegistration ? (
+          <AccountPasswordSetupForm
+            introText={`Hoàn tất đăng ký Google cho ${googleRegistration.email}`}
+            submitLabel="Hoàn tất đăng ký"
+            submittingLabel="Đang tạo tài khoản…"
+            onSubmit={(username, password) =>
+              authService.completeGoogleRegistration({
+                registrationTicket: googleRegistration.ticket,
+                username,
+                password,
+              })
+            }
+            onSuccess={(authRes) => {
+              setAuth(authRes);
+              router.push('/client/owned-artworks');
+            }}
+            onCancel={() => setGoogleRegistration(null)}
+          />
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} className="intro" style={{ ['--d' as string]: 320 }} noValidate>
+            <div className="role">
+              <label>
                 <input
-                  {...register('fullName')}
-                  id="fullName"
-                  className={`${AUTH_INPUT_CLASS} px-3.5`}
-                  placeholder={isEng ? 'Enter your full name' : 'Nhập họ và tên của bạn'}
-                  type="text"
-                  autoComplete="name"
-                  disabled={isLoading}
+                  type="radio"
+                  name="roleChoice"
+                  checked={roleChoice === 'buyer'}
+                  onChange={() => setRoleChoice('buyer')}
                 />
-              </div>
-              {errors.fullName && <p className="text-xs text-[#A8321C]">{errors.fullName.message}</p>}
+                <span>
+                  <b>{isEng ? 'Collector' : 'Người yêu tranh'}</b>
+                  <small>{isEng ? 'Commission, buy, bid' : 'Đặt vẽ, mua, đấu giá'}</small>
+                </span>
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="roleChoice"
+                  checked={roleChoice === 'artist'}
+                  onChange={() => setRoleChoice('artist')}
+                />
+                <span>
+                  <b>{isEng ? 'Artist' : 'Họa sĩ'}</b>
+                  <small>{isEng ? 'Open a shop, take orders' : 'Mở gian hàng, nhận đơn'}</small>
+                </span>
+              </label>
             </div>
 
-            {/* Email Address + OTP verification */}
-            <div className="space-y-2">
-              <label className={AUTH_LABEL_CLASS} htmlFor="email">
-                {isEng ? 'Email Address' : 'Địa chỉ Email'}
-              </label>
-              <div className={AUTH_INPUT_WRAP_CLASS}>
-                <Mail className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-[#746A5F]" aria-hidden />
+            <label className="field">
+              <span>{isEng ? 'Full name' : 'Họ và tên'}</span>
+              <input
+                className="input"
+                autoComplete="name"
+                placeholder={isEng ? 'Jane Doe' : 'Nguyễn Văn A'}
+                {...register('fullName')}
+              />
+              {errors.fullName && <span className="err">{errors.fullName.message}</span>}
+            </label>
+
+            <div className="field">
+              <label htmlFor="m">{isEng ? 'Email address' : 'Địa chỉ Email'}</label>
+              <div className="with-btn">
                 <input
-                  {...emailRegistration}
-                  id="email"
-                  onChange={handleEmailChange}
-                  className={`${AUTH_INPUT_CLASS} pl-3.5 pr-28`}
-                  placeholder="name@example.com"
+                  className="input"
+                  id="m"
                   type="email"
                   autoComplete="email"
-                  disabled={isLoading}
+                  placeholder={isEng ? 'you@email.com' : 'ban@email.com'}
+                  {...emailRegistration}
+                  onChange={handleEmailChange}
                 />
                 <button
+                  className="btn outline"
                   type="button"
+                  disabled={verifyState === 'sending' || resendCooldown > 0 || verifyState === 'verified'}
                   onClick={handleSendCode}
-                  disabled={
-                    isLoading ||
-                    verifyState === 'sending' ||
-                    verifyState === 'verified' ||
-                    !emailValue ||
-                    !!errors.email ||
-                    resendCooldown > 0
-                  }
-                  className="absolute right-2 cursor-pointer rounded-lg border border-[#B24A26]/30 bg-[#B24A26]/15 px-3 py-1.5 text-xs font-semibold text-[#8C3718] transition-colors hover:bg-[#B24A26]/25 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {verifyState === 'verified'
-                    ? isEng
-                      ? 'Verified'
-                      : 'Đã xác thực'
+                    ? 'Đã xác thực'
                     : verifyState === 'sending'
-                      ? isEng
-                        ? 'Sending...'
-                        : 'Đang gửi...'
+                      ? 'Đang gửi…'
                       : resendCooldown > 0
-                        ? isEng
-                          ? `Resend (${resendCooldown}s)`
-                          : `Gửi lại (${resendCooldown}s)`
-                        : verifyState === 'sent' || verifyState === 'confirming'
-                          ? isEng
-                            ? 'Resend code'
-                            : 'Gửi lại mã'
-                          : isEng
-                            ? 'Send code'
-                            : 'Gửi mã'}
+                        ? `Gửi lại (${resendCooldown}s)`
+                        : isEng
+                          ? 'Send code'
+                          : 'Gửi mã'}
                 </button>
               </div>
-              {errors.email && <p className="text-xs text-[#A8321C]">{errors.email.message}</p>}
+              {errors.email && <span className="err">{errors.email.message}</span>}
 
-              {verifyState === 'verified' ? (
-                <p className="flex items-center gap-1.5 text-xs font-medium text-[#2F6B63]">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                  {isEng ? 'Email verified' : 'Email đã được xác thực'}
-                </p>
-              ) : (
-                (verifyState === 'sent' || verifyState === 'confirming') && (
-                  <div className="flex gap-2">
-                    <input
-                      value={verificationCode}
-                      onChange={(e) => setVerificationCode(e.target.value)}
-                      className="h-11 w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/90 px-4 text-sm tracking-widest text-[#241F1A] placeholder:text-[#746A5F] focus:border-[#B24A26] focus:outline-none focus:ring-1 focus:ring-[#B24A26]"
-                      placeholder={isEng ? '6-digit code' : 'Mã 6 chữ số'}
-                      maxLength={6}
-                      disabled={verifyState === 'confirming'}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleConfirmCode}
-                      disabled={verifyState === 'confirming'}
-                      className="h-11 shrink-0 cursor-pointer rounded-xl bg-[#B24A26] px-4 text-xs font-bold text-[#F7F2E9] transition-colors hover:bg-[#8C3718] disabled:opacity-60"
-                    >
-                      {verifyState === 'confirming'
-                        ? isEng
-                          ? 'Checking...'
-                          : 'Đang kiểm tra...'
-                        : isEng
-                          ? 'Confirm'
-                          : 'Xác nhận'}
-                    </button>
-                  </div>
-                )
+              {(verifyState === 'sent' || verifyState === 'confirming') && (
+                <div className="otp" style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <input
+                    className="input"
+                    placeholder="Nhập mã OTP từ email"
+                    value={verificationCode}
+                    onChange={(e) => setVerificationCode(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn sm"
+                    disabled={verifyState === 'confirming'}
+                    onClick={handleConfirmCode}
+                  >
+                    {verifyState === 'confirming' ? 'Đang kiểm…' : 'Xác nhận'}
+                  </button>
+                </div>
               )}
             </div>
 
-            {/* Password */}
-            <div className="space-y-1.5">
-              <label className={AUTH_LABEL_CLASS} htmlFor="password">
-                {isEng ? 'Password' : 'Mật khẩu'}
-              </label>
-              <div className={AUTH_INPUT_WRAP_CLASS}>
-                <Lock className="pointer-events-none ml-3.5 h-4 w-4 shrink-0 text-[#746A5F]" aria-hidden />
+            <label className="field">
+              <span>{isEng ? 'Password' : 'Mật khẩu'}</span>
+              <div className="pw">
                 <input
-                  {...register('password')}
-                  id="password"
-                  className={`${AUTH_INPUT_CLASS} pl-3.5 pr-11`}
-                  placeholder="••••••••••••"
+                  className="input"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
-                  disabled={isLoading}
+                  placeholder="••••••••"
+                  {...register('password')}
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3.5 cursor-pointer text-[#746A5F] transition-colors hover:text-[#241F1A]"
-                  aria-label={isEng ? 'Toggle password visibility' : 'Hiện/ẩn mật khẩu'}
+                  aria-label="Hiện mật khẩu"
+                  onClick={() => setShowPassword((v) => !v)}
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" aria-hidden />
-                  ) : (
-                    <Eye className="h-4 w-4" aria-hidden />
-                  )}
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
                 </button>
               </div>
-              {errors.password && <p className="text-xs text-[#A8321C]">{errors.password.message}</p>}
-            </div>
+              <div className="meter">
+                {[1, 2, 3, 4].map((idx) => (
+                  <i
+                    key={idx}
+                    style={{
+                      background: pwScore >= idx ? meterColors[pwScore] : undefined,
+                    }}
+                  />
+                ))}
+              </div>
+              {passwordValue && (
+                <span className="meter-l" style={{ color: meterColors[pwScore] }}>
+                  Độ mạnh mật khẩu: {meterLabels[pwScore]}
+                </span>
+              )}
+              {errors.password && <span className="err">{errors.password.message}</span>}
+            </label>
 
-            {/* PDPL & Platform Terms Checkbox */}
-            <div className="flex items-start gap-2.5 pt-0.5">
-              <input
-                {...register('terms')}
-                id="terms"
-                type="checkbox"
-                className="mt-0.5 h-4 w-4 cursor-pointer rounded border-[#221E1A]/10 bg-[#F0E7D8] text-[#B24A26] focus:ring-[#B24A26]"
-              />
-              <label htmlFor="terms" className="cursor-pointer text-xs leading-relaxed text-[#6E6459]">
-                {isEng ? (
-                  <>
-                    I agree to the{' '}
-                    <Link href="/guide" className="text-[#B24A26] underline hover:text-[#241F1A]">
-                      Platform Guidelines
-                    </Link>{' '}
-                    and the processing of account information under the{' '}
-                    <Link href="/privacy" className="text-[#B24A26] underline hover:text-[#241F1A]">
-                      Personal Data Protection Policy
-                    </Link>
-                    .
-                  </>
-                ) : (
-                  <>
-                    Tôi đồng ý với{' '}
-                    <Link href="/guide" className="text-[#B24A26] underline hover:text-[#241F1A]"> Quy chế nền tảng </Link>{' '}
-                    và việc xử lý thông tin tài khoản theo{' '}
-                    <Link href="/privacy" className="text-[#B24A26] underline hover:text-[#241F1A]"> Chính sách bảo vệ dữ liệu cá nhân </Link>
-                    .
-                  </>
-                )}
-              </label>
-            </div>
-            {errors.terms && <p className="text-xs text-[#A8321C]">{errors.terms.message}</p>}
-
-            <button
-              type="submit"
-              disabled={isLoading || verifyState !== 'verified'}
-              className={AUTH_PRIMARY_BTN_CLASS}
-            >
+            <label className="check">
+              <input type="checkbox" {...register('terms')} />
               <span>
-                {isLoading
-                  ? isEng
-                    ? 'Creating Account...'
-                    : 'Đang tạo tài khoản...'
-                  : isEng
-                    ? 'Create Account'
-                    : 'Đăng ký tài khoản'}
+                Tôi đồng ý với <Link href="/guide">Quy chế nền tảng</Link> và việc xử lý thông tin tài khoản theo{' '}
+                <Link href="/privacy">Chính sách bảo vệ dữ liệu cá nhân</Link>.
               </span>
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </button>
-          </form>
+            </label>
+            {errors.terms && <span className="err">{errors.terms.message}</span>}
 
-          <div className="mt-6 space-y-4 border-t border-[#221E1A]/10 pt-5">
-            <div className="flex items-center gap-4">
-              <div className="h-px flex-1 bg-[#F0E7D8]" />
-              <span className="text-[10px] uppercase tracking-widest text-[#746A5F]">
-                {isEng ? 'Or continue with' : 'Hoặc tiếp tục với'}
-              </span>
-              <div className="h-px flex-1 bg-[#F0E7D8]" />
-            </div>
+            {formErr && (
+              <div className="err" aria-live="polite">
+                {formErr}
+              </div>
+            )}
+
+            <button className="btn block" type="submit" disabled={isLoading}>
+              <span>{isLoading ? 'Đang tạo tài khoản…' : isEng ? 'Create account' : 'Đăng ký tài khoản'}</span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </button>
+
+            <div className="or">{isEng ? 'OR CONTINUE WITH' : 'HOẶC TIẾP TỤC VỚI'}</div>
 
             <GoogleAuthButton onClick={() => googleLogin()} />
 
-            <p className="text-center text-xs text-[#6E6459]">
-              {isEng ? 'Already have an account?' : 'Đã có tài khoản?'}{' '}
-              <Link href="/login" className="font-bold text-[#B24A26] transition-colors hover:text-[#241F1A] hover:underline">
-                {isEng ? 'Sign In' : 'Đăng nhập'}
-              </Link>
+            <p className="swap">
+              <span>{isEng ? 'Already have an account?' : 'Đã có tài khoản?'}</span>{' '}
+              <Link href="/login">{isEng ? 'Log in' : 'Đăng nhập'}</Link>
             </p>
-          </div>
-        </>
-      )}
-    </AuthShell>
+          </form>
+        )}
+
+        <p className="legal">
+          © 2026 DILLUSTRATION · <Link href="/privacy">{isEng ? 'Privacy' : 'Bảo mật'}</Link> ·{' '}
+          <Link href="/guide">{isEng ? 'Guide' : 'Hướng dẫn'}</Link>
+        </p>
+      </section>
+    </main>
   );
 }

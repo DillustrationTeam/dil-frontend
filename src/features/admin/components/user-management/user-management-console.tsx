@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useUsers } from '@/features/admin/hooks/use-users';
+import { AdminDrawer } from '@/features/admin/components/shared/admin-drawer';
 import {
   UserHeader,
   UserTable,
@@ -13,7 +14,6 @@ export function UserManagementConsole() {
     items,
     meta,
     filters,
-    selectedUserId,
     selectedUser,
     isUsersLoading,
     isDetailLoading,
@@ -32,17 +32,18 @@ export function UserManagementConsole() {
   } = useUsers();
 
   const [activeActionMode, setActiveActionMode] = useState<'sanction' | 'roles'>('sanction');
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const handleInspect = (userId: string, targetMode?: 'sanction' | 'roles') => {
     void inspectUser(userId);
+    setDrawerOpen(true);
     if (targetMode) {
       setActiveActionMode(targetMode);
     }
   };
 
   return (
-    <div className="space-y-8 pb-8">
-      {/* 1. Top Header with Title, Stats & Filter Controls */}
+    <div className="wrap">
       <UserHeader
         activeCount={meta.activeCount}
         lockedCount={meta.lockedCount}
@@ -57,29 +58,37 @@ export function UserManagementConsole() {
         onRefresh={() => void loadUsers()}
       />
 
-      {/* 2. Searchable User Accounts Table with Always-Visible Pagination (pageSize = 10) */}
       <UserTable
         items={items}
         meta={meta}
-        selectedUserId={selectedUserId}
+        selectedUserId={selectedUser?.id ?? null}
         isLoading={isUsersLoading}
         error={usersError}
         onInspect={handleInspect}
         onPageChange={setPage}
       />
 
-      {/* 3. Detailed Account Governance Console: User Detail on Left, Actions (Apply Sanction / Edit Role) on Right */}
-      <UserInspectionSection
-        user={selectedUser}
-        activeActionMode={activeActionMode}
-        onActionModeChange={setActiveActionMode}
-        isLoading={isDetailLoading}
-        isSanctionSubmitting={isSanctionSubmitting}
-        isRolesSubmitting={isRolesSubmitting}
-        onApplySanction={applySanction}
-        onUpdateRoles={updateUserRoles}
-        onClose={selectedUser ? clearSelectedUser : undefined}
-      />
+      <AdminDrawer
+        open={drawerOpen}
+        onClose={() => {
+          setDrawerOpen(false);
+          clearSelectedUser();
+        }}
+        wide
+        title={selectedUser ? `@${selectedUser.userName}` : ''}
+        subtitle={selectedUser?.email}
+      >
+        <UserInspectionSection
+          user={selectedUser}
+          activeActionMode={activeActionMode}
+          onActionModeChange={setActiveActionMode}
+          isLoading={isDetailLoading}
+          isSanctionSubmitting={isSanctionSubmitting}
+          isRolesSubmitting={isRolesSubmitting}
+          onApplySanction={applySanction}
+          onUpdateRoles={updateUserRoles}
+        />
+      </AdminDrawer>
     </div>
   );
 }

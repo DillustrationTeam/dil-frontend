@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useDisputes } from '@/features/admin/hooks/use-disputes';
+import { AdminDrawer } from '@/features/admin/components/shared/admin-drawer';
 import {
   DisputeHeader,
   DisputeQueueTable,
@@ -22,24 +23,22 @@ export function DisputeArbitrationConsole() {
     queueError,
     loadQueue,
     inspectDispute,
+    clearSelectedDispute,
     setStatusFilter,
     setSearchFilter,
     setPage,
     resolveDispute,
   } = useDisputes();
 
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   const handleInspectDispute = async (disputeId: string) => {
+    setDrawerOpen(true);
     await inspectDispute(disputeId);
-    // Smooth scroll down to arbitration section on mobile / smaller viewports
-    const element = document.getElementById('arbitration-dossier');
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* 1. Statistics, Filters & Search Header */}
+    <div className="wrap">
       <DisputeHeader
         pendingCount={meta.pendingCount}
         underReviewCount={meta.underReviewCount}
@@ -53,41 +52,48 @@ export function DisputeArbitrationConsole() {
         onRefresh={() => loadQueue()}
       />
 
-      {/* Error alert banner if queue fetch fails */}
       {queueError && (
-        <div className="p-4 rounded-2xl bg-[#A8321C]/10 border border-[#A8321C]/40 flex items-center justify-between text-xs text-[#A8321C]">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[#A8321C]" />
-            <span>{queueError}</span>
-          </div>
-          <button
-            onClick={() => loadQueue()}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#A8321C]/20 hover:bg-[#A8321C]/20 text-[#241F1A] font-bold transition-all cursor-pointer"
-          >
+        <div className="box soft" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--red)' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <AlertCircle className="w-4 h-4" />
+            {queueError}
+          </span>
+          <button type="button" className="btn sm" onClick={() => loadQueue()}>
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Retry</span>
+            Retry
           </button>
         </div>
       )}
 
-      {/* 2. Dispute Queue Table */}
       <DisputeQueueTable
         items={items}
         meta={meta}
         selectedDisputeId={selectedDisputeId}
         isLoading={isQueueLoading}
         error={queueError}
+        activeStatus={filters.status}
+        onStatusChange={setStatusFilter}
         onInspect={handleInspectDispute}
         onPageChange={setPage}
       />
 
-      {/* 3. Deep Arbitration Section (Evidence & Chat Snapshot + Settlement Form) */}
-      <DisputeArbitrationSection
-        dispute={selectedDispute}
-        isLoading={isInspectionLoading}
-        isSubmitting={isArbitrationSubmitting}
-        onResolve={resolveDispute}
-      />
+      <AdminDrawer
+        open={drawerOpen}
+        onClose={() => {
+          setDrawerOpen(false);
+          clearSelectedDispute();
+        }}
+        wide
+        title={selectedDispute ? selectedDispute.commissionTitle : 'Arbitration dossier'}
+        subtitle={selectedDispute ? `#DSP-${selectedDispute.disputeId.substring(0, 8).toUpperCase()}` : undefined}
+      >
+        <DisputeArbitrationSection
+          dispute={selectedDispute}
+          isLoading={isInspectionLoading}
+          isSubmitting={isArbitrationSubmitting}
+          onResolve={resolveDispute}
+        />
+      </AdminDrawer>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { RefreshCw, ShieldAlert } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { formatUniformDateTime } from '@/lib/date-utils';
 import { useLanguage } from '@/context/language-context';
 import { useAuthStore } from '@/store/use-auth-store';
@@ -15,10 +15,13 @@ import { RiskReviewDialog } from './risk-review-dialog';
 import type {
   AuctionRiskAssessmentDto,
   RiskAlertFilters,
+  RiskAlertListItemDto,
   RiskAlertPage,
 } from '../types/auction-risk.types';
 import { riskStatusLabels } from '../types/auction-risk.types';
 import type { BidDto } from '../types/auction.types';
+import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
 /**
  * Hàng chờ rủi ro của AI Bid Fraud Detection.
@@ -43,11 +46,11 @@ const LEVEL_TABS = [
   { key: 'Medium', label: 'Vừa' },
 ] as const;
 
-function rowStatusTone(status: string) {
-  if (status === 'Confirmed') return 'confirmed';
-  if (status === 'Dismissed') return 'dismissed';
-  if (status === 'UnderReview') return 'reviewing';
-  return 'open';
+function rowStatusTone(status: string): StatusTone {
+  if (status === 'Confirmed') return 'r';
+  if (status === 'Dismissed') return 'n';
+  if (status === 'UnderReview') return 'o';
+  return 'b';
 }
 
 function timeAgo(iso: string | null | undefined, t: (s: string) => string): string {
@@ -266,205 +269,116 @@ export function AdminRiskQueue() {
     [],
   );
 
+  const columns: AdminTableColumn<RiskAlertListItemDto>[] = [
+    {
+      key: 'score',
+      label: t('Điểm'),
+      render: (row) => (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <RiskScore score={row.score} />
+          <RiskBadge level={row.riskLevel} label={row.riskLevelLabel} />
+          {row.status !== 'Open' && <StatusBadge label={t(riskStatusLabels[row.status] ?? row.status)} tone={rowStatusTone(row.status)} />}
+        </div>
+      ),
+    },
+    {
+      key: 'auction',
+      label: t('Phiên'),
+      render: (row) => (
+        <div className="who">
+          {row.thumbnailUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={row.thumbnailUrl} alt="" className="art sm" style={{ objectFit: 'cover' }} />
+          ) : (
+            <div className="art sm" />
+          )}
+          <span>
+            <b>{row.auctionTitle}</b>
+            <small className="mono">{formatVnd(row.currentPrice)}</small>
+          </span>
+        </div>
+      ),
+    },
+    { key: 'summary', label: t('Dấu hiệu'), render: (row) => <span className="muted">{row.summary}</span> },
+    { key: 'lastBid', label: t('Bid cuối'), render: (row) => <span className="muted">{timeAgo(row.lastBidAt, t)}</span> },
+    { key: 'detected', label: t('Phát hiện'), render: (row) => <span className="muted mono">{formatUniformDateTime(row.detectedAt)}</span> },
+    {
+      key: 'actions',
+      label: t('Thao tác'),
+      numeric: true,
+      render: (row) => (
+        <button type="button" className="btn sm" onClick={() => void openSheet(row.auctionId, row.assessmentId)}>
+          {t('Xem phiếu')}
+        </button>
+      ),
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--hair)] bg-[var(--ink-2)] p-1.5">
-          {STATUS_TABS.map((tab) => {
-            const active = status === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setStatus(tab.key)}
-                aria-pressed={active}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                  active
-                    ? 'bg-[var(--lumen)] text-[var(--ink)] shadow-md'
-                    : 'text-[var(--ash)] hover:bg-[var(--ink-3)] hover:text-[var(--ivory)]'
-                }`}
-              >
-                {t(tab.label)}
-              </button>
-            );
-          })}
+      <div className="seg" role="group" style={{ flexWrap: 'wrap' }}>
+        {STATUS_TABS.map((tab) => (
+          <button key={tab.key} type="button" className={status === tab.key ? 'on' : undefined} onClick={() => setStatus(tab.key)}>
+            {t(tab.label)}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+        <div className="seg" role="group" style={{ flexWrap: 'wrap' }}>
+          {LEVEL_TABS.map((tab) => (
+            <button key={tab.key} type="button" className={level === tab.key ? 'on' : undefined} onClick={() => setLevel(tab.key)}>
+              {t(tab.label)}
+            </button>
+          ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--hair)] bg-[var(--ink-2)] p-1.5">
-            {LEVEL_TABS.map((tab) => {
-              const active = level === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setLevel(tab.key)}
-                  aria-pressed={active}
-                  className={`rounded-xl px-3 py-1.5 text-[11px] font-semibold ${
-                    active ? 'bg-[var(--ivory)] text-[var(--ink)]' : 'text-[var(--ash)] hover:text-[var(--ivory)]'
-                  }`}
-                >
-                  {t(tab.label)}
-                </button>
-              );
-            })}
-          </div>
+        <button type="button" className="btn sm" onClick={() => setSortDesc((previous) => !previous)}>
+          {t(sortDesc ? 'Điểm cao → thấp' : 'Điểm thấp → cao')}
+        </button>
 
-          <button type="button" onClick={() => setSortDesc((previous) => !previous)} className="btn btn--outline btn--sm">
-            {t(sortDesc ? 'Điểm cao → thấp' : 'Điểm thấp → cao')}
-          </button>
-
-          <button
-            type="button"
-            onClick={async () => {
-              setRefreshing(true);
-              await load(false);
-              setRefreshing(false);
-            }}
-            disabled={loading || refreshing}
-            className="icon-btn"
-            aria-label={t('Quét lại hàng chờ')}
-            title={t('Quét lại hàng chờ')}
-          >
-            <RefreshCw size={15} className={refreshing ? 'animate-spin motion-reduce:animate-none' : ''} />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="iconbtn"
+          onClick={async () => {
+            setRefreshing(true);
+            await load(false);
+            setRefreshing(false);
+          }}
+          disabled={loading || refreshing}
+          aria-label={t('Quét lại hàng chờ')}
+          title={t('Quét lại hàng chờ')}
+        >
+          <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+        </button>
       </div>
 
       {error && (
-        <div role="alert" className="risk-sheet__alert">
+        <div role="alert" className="box soft" style={{ color: 'var(--red)' }}>
           {error}
         </div>
       )}
 
-      {loading ? (
-        <div className="space-y-3" aria-busy="true">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="skeleton h-[68px] w-full rounded-xl" />
-          ))}
-          <span className="sr-only" role="status" aria-live="polite">
-            {t('Đang tải hàng chờ rủi ro')}
-          </span>
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="empty">
-          <ShieldAlert size={44} className="empty__art" aria-hidden />
-          <h2>{t('Không có phiên nào cần kiểm tra')}</h2>
-          <p>{t('Hàng chờ tự làm mới mỗi 5 phút. Bạn có thể quét lại ngay nếu vừa chốt phiên.')}</p>
-          <div className="empty__actions">
-            <button type="button" className="btn btn--outline btn--sm" onClick={() => void load(false)}>
-              {t('Quét lại ngay')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="hidden overflow-hidden rounded-3xl border border-[var(--hair)] bg-[var(--ink-2)] md:block">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[var(--hair)] text-[11px] font-bold uppercase tracking-wider text-[var(--ash-dim)]">
-                  <th scope="col" className="px-5 py-4">{t('Điểm')}</th>
-                  <th scope="col" className="px-5 py-4">{t('Phiên')}</th>
-                  <th scope="col" className="px-5 py-4">{t('Dấu hiệu')}</th>
-                  <th scope="col" className="px-5 py-4">{t('Bid cuối')}</th>
-                  <th scope="col" className="px-5 py-4">{t('Phát hiện')}</th>
-                  <th scope="col" className="px-5 py-4 text-right">{t('Thao tác')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--hair)]">
-                {rows.map((row) => (
-                  <tr
-                    key={row.assessmentId}
-                    className={`auc-riskrow auc-riskrow--${rowStatusTone(row.status)} hover:bg-[var(--ink-3)]`}
-                  >
-                    <td className="px-5 py-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <RiskScore score={row.score} />
-                        <RiskBadge level={row.riskLevel} label={row.riskLevelLabel} />
-                        {row.status !== 'Open' && (
-                          <span className={`risk-status risk-status--${rowStatusTone(row.status)}`}>
-                            {t(riskStatusLabels[row.status] ?? row.status)}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="max-w-[260px] px-5 py-4">
-                      <div className="flex items-center gap-2">
-                        {row.thumbnailUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={row.thumbnailUrl} alt="" className="h-11 w-11 shrink-0 rounded-2xl object-cover" />
-                        ) : (
-                          <div className="h-11 w-11 shrink-0 rounded-2xl bg-[var(--ink-3)]" aria-hidden="true" />
-                        )}
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-[var(--ivory)]" title={row.auctionTitle}>
-                            {row.auctionTitle}
-                          </p>
-                          <p className="text-[11px] text-[var(--ash)] tabular-nums">{formatVnd(row.currentPrice)}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="max-w-[240px] px-5 py-4">
-                      <p className="truncate text-[11px] text-[var(--ash)]" title={row.summary}>
-                        {row.summary}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4 text-[11px] text-[var(--ash)]">{timeAgo(row.lastBidAt, t)}</td>
-                    <td className="px-5 py-4 text-[11px] text-[var(--ash-dim)] tabular-nums">
-                      {formatUniformDateTime(row.detectedAt)}
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <button
-                        type="button"
-                        className="btn btn--outline btn--sm"
-                        onClick={() => void openSheet(row.auctionId, row.assessmentId)}
-                      >
-                        {t('Xem phiếu')}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <AdminDataTable<RiskAlertListItemDto>
+        title={t('Hàng chờ rủi ro')}
+        rows={rows}
+        rowKey={(row) => row.assessmentId}
+        columns={columns}
+        totalCount={rows.length}
+        page={0}
+        pageSize={Math.max(rows.length, 1)}
+        loading={loading}
+        onRowClick={(row) => void openSheet(row.auctionId, row.assessmentId)}
+        emptyTitle={t('Không có phiên nào cần kiểm tra')}
+        emptyHint={t('Hàng chờ tự làm mới mỗi 5 phút. Bạn có thể quét lại ngay nếu vừa chốt phiên.')}
+      />
 
-          <ul className="space-y-3 md:hidden">
-            {rows.map((row) => (
-              <li key={row.assessmentId}>
-                <button
-                  type="button"
-                  onClick={() => void openSheet(row.auctionId, row.assessmentId)}
-                  className={`auc-riskcard auc-riskcard--${rowStatusTone(row.status)} w-full rounded-2xl border border-[var(--hair)] bg-[var(--ink-2)] p-4 text-left`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <RiskScore score={row.score} />
-                    <div className="flex items-center gap-1.5">
-                      <RiskBadge level={row.riskLevel} label={row.riskLevelLabel} />
-                      {row.status !== 'Open' && (
-                        <span className={`risk-status risk-status--${rowStatusTone(row.status)}`}>
-                          {t(riskStatusLabels[row.status] ?? row.status)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <p className="mt-2 truncate text-sm font-semibold text-[var(--ivory)]">{row.auctionTitle}</p>
-                  <p className="mt-1 line-clamp-2 text-[11px] text-[var(--ash)]">{row.summary}</p>
-                  <p className="mt-2 text-[11px] text-[var(--ash-dim)]">
-                    {t('Phát hiện')} {formatUniformDateTime(row.detectedAt)}
-                  </p>
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          {page.hasMore && (
-            <div className="flex justify-center">
-              <button type="button" className="btn btn--outline" disabled={loadingMore} onClick={() => void load(true)}>
-                {t(loadingMore ? 'Đang tải thêm…' : 'Tải thêm')}
-              </button>
-            </div>
-          )}
-        </>
+      {!loading && page.hasMore && (
+        <div className="flex justify-center">
+          <button type="button" className="btn" disabled={loadingMore} onClick={() => void load(true)}>
+            {t(loadingMore ? 'Đang tải thêm…' : 'Tải thêm')}
+          </button>
+        </div>
       )}
 
       <RiskDetailDrawer
