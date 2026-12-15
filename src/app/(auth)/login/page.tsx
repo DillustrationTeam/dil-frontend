@@ -31,6 +31,28 @@ const WALL_IMGS = [
   'https://i.pinimg.com/736x/7f/84/aa/7f84aa4a1be06d45315d937cf75eb927.jpg',
 ];
 
+/** `.auth .wall .col` scrolls each column via CSS `animation: up`; needs duplicated content to loop seamlessly. */
+const WALL_COLUMNS = [0, 1, 2].map((c) => {
+  const col = WALL_IMGS.filter((_, i) => i % 3 === c);
+  return [...col, ...col];
+});
+
+function WaveText({ text }: { text: string }) {
+  return (
+    <em className="wave">
+      {[...text].map((ch, i) =>
+        ch === ' ' ? (
+          ' '
+        ) : (
+          <span key={i} className="ch" style={{ ['--i' as string]: i }}>
+            {ch}
+          </span>
+        ),
+      )}
+    </em>
+  );
+}
+
 const seedAccounts = [
   { label: 'Client', email: 'client.demo@dillustration.test', password: 'Demo@123456' },
   { label: 'Creator', email: 'creator.demo@dillustration.test', password: 'Demo@123456' },
@@ -188,8 +210,12 @@ export default function LoginPage() {
     <main className="auth">
       <aside className="art">
         <div className="wall" id="wall">
-          {WALL_IMGS.map((src, i) => (
-            <img key={i} src={src} alt="" />
+          {WALL_COLUMNS.map((col, i) => (
+            <div className="col" key={i}>
+              {col.map((src, j) => (
+                <img key={j} src={src} alt="" />
+              ))}
+            </div>
           ))}
         </div>
         <Link className="logo" href="/">
@@ -200,7 +226,7 @@ export default function LoginPage() {
           <span className="tag">{isEng ? 'Welcome back' : 'Chào mừng trở lại'}</span>
           <h2>
             {isEng ? 'The gallery ' : 'Phòng tranh '}
-            <em className="wave">{isEng ? 'missed you' : 'nhớ bạn'}</em>
+            <WaveText text={isEng ? 'missed you' : 'nhớ bạn'} />
           </h2>
           <p>
             {isEng

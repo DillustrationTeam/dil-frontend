@@ -4,12 +4,31 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAdminDashboard } from '@/features/admin/hooks/use-admin-dashboard';
 import { formatUniformDateTime } from '@/lib/date-utils';
+import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import { AdminDrawer } from '@/features/admin/components/shared/admin-drawer';
+import { StatusBadge } from '@/features/admin/components/shared/status-badge';
+import type { AdminRecentTransactionDto } from '@/features/admin/types/admin.types';
 
 function formatMoney(v: number): string {
   if (v >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(2).replace('.', ',')} tỷ ₫`;
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1).replace('.', ',')} tr ₫`;
   return `${v.toLocaleString('vi-VN')} ₫`;
 }
+
+/** No relative-time field from the API — approximate from `createdAt` for the live feed. */
+function timeAgo(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const minutes = Math.floor(diffMs / 60_000);
+  if (minutes < 1) return 'vừa xong';
+  if (minutes < 60) return `${minutes} phút trước`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} giờ trước`;
+  const days = Math.floor(hours / 24);
+  return `${days} ngày trước`;
+}
+
+const TX_PAGE_SIZE = 8;
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * 56;
 
 export function AdminDashboardConsole() {
   const {
@@ -29,20 +48,77 @@ export function AdminDashboardConsole() {
   } = useAdminDashboard();
 
   const [txQuery, setTxQuery] = useState('');
+  const [txTab, setTxTab] = useState<'all' | 'in' | 'out'>('all');
+  const [txPage, setTxPage] = useState(0);
+  const [selectedTx, setSelectedTx] = useState<AdminRecentTransactionDto | null>(null);
+
+  const isCredit = (t: AdminRecentTransactionDto) => {
+    const d = t.direction?.toLowerCase();
+    return d === 'credit' || d === 'in';
+  };
 
   const filteredTx = useMemo(() => {
     const q = txQuery.trim().toLowerCase();
-    if (!q) return recentTransactions.slice(0, 12);
-    return recentTransactions
-      .filter(
-        (t) =>
-          t.userName?.toLowerCase().includes(q) ||
-          t.userEmail?.toLowerCase().includes(q) ||
-          t.type?.toLowerCase().includes(q) ||
-          t.note?.toLowerCase().includes(q),
-      )
-      .slice(0, 12);
-  }, [recentTransactions, txQuery]);
+    return recentTransactions.filter((t) => {
+      if (txTab === 'in' && !isCredit(t)) return false;
+      if (txTab === 'out' && isCredit(t)) return false;
+      if (!q) return true;
+      return (
+        t.userName?.toLowerCase().includes(q) ||
+        t.userEmail?.toLowerCase().includes(q) ||
+        t.type?.toLowerCase().includes(q) ||
+        t.note?.toLowerCase().includes(q)
+      );
+    });
+  }, [recentTransactions, txQuery, txTab]);
+
+  const pagedTx = useMemo(
+    () => filteredTx.slice(txPage * TX_PAGE_SIZE, txPage * TX_PAGE_SIZE + TX_PAGE_SIZE),
+    [filteredTx, txPage],
+  );
+
+  const txColumns: AdminTableColumn<AdminRecentTransactionDto>[] = [
+    {
+      key: 'user',
+      label: 'Người dùng',
+      render: (tx) => (
+        <div className="who">
+          <div>
+            <b>{tx.userName || 'Thành viên'}</b>
+            <small>{tx.userEmail}</small>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'type',
+      label: 'Loại',
+      render: (tx) => <StatusBadge label={tx.type} tone={isCredit(tx) ? 'g' : 'n'} />,
+    },
+    { key: 'note', label: 'Ghi chú', render: (tx) => <span className="muted">{tx.note || '—'}</span> },
+    {
+      key: 'amount',
+      label: 'Số tiền',
+      numeric: true,
+      render: (tx) => (
+        <b style={{ color: isCredit(tx) ? 'var(--green)' : 'var(--ink)' }}>
+          {isCredit(tx) ? '+' : '-'}
+          {tx.amount.toLocaleString('vi-VN')} ₫
+        </b>
+      ),
+    },
+    {
+      key: 'balanceAfter',
+      label: 'Số dư sau',
+      numeric: true,
+      render: (tx) => `${tx.balanceAfter.toLocaleString('vi-VN')} ₫`,
+    },
+    {
+      key: 'createdAt',
+      label: 'Thời gian',
+      render: (tx) => <span className="muted">{formatUniformDateTime(tx.createdAt)}</span>,
+    },
+  ];
 
   const gmvPath = useMemo(() => {
     if (!revenueTrend.length) return '';
@@ -60,6 +136,31 @@ export function AdminDashboardConsole() {
   }, [revenueTrend]);
 
   const rangeLabel = days === 7 ? '7N' : days === 90 ? '90N' : days === 365 ? '12T' : '30N';
+
+  // "Hoạt động theo nghiệp vụ": chia theo SỐ LƯỢNG (counts có sẵn), không phải GMV — API chưa
+  // trả doanh thu theo từng nghiệp vụ nên không dựng được donut theo tỷ trọng doanh thu thật.
+  const donutSegments = useMemo(() => {
+    const raw = [
+      { key: 'commissions', label: 'Đặt vẽ', color: '#882221', value: commissionMetrics?.totalCommissions ?? 0 },
+      {
+        key: 'auctions',
+        label: 'Đấu giá',
+        color: '#15B79E',
+        value: (auctionMetrics?.activeCount ?? 0) + (auctionMetrics?.completedSettledCount ?? 0),
+      },
+      { key: 'trades', label: 'Đổi tranh', color: '#7A5AF8', value: tradeMetrics?.totalTrades ?? 0 },
+    ];
+    const total = raw.reduce((sum, s) => sum + s.value, 0);
+    let cumulative = 0;
+    return raw.map((s) => {
+      const pct = total > 0 ? s.value / total : 0;
+      const dash = pct * DONUT_CIRCUMFERENCE;
+      const offset = -cumulative * DONUT_CIRCUMFERENCE;
+      cumulative += pct;
+      return { ...s, pct, dash, offset };
+    });
+  }, [commissionMetrics, auctionMetrics, tradeMetrics]);
+  const donutTotal = donutSegments.reduce((sum, s) => sum + s.value, 0);
 
   const queueTotal =
     (actionRequiredQueue?.pendingCreatorApplicationsCount ?? 0) +
@@ -133,7 +234,7 @@ export function AdminDashboardConsole() {
               </svg>
             </span>
             Tổng GMV
-            <span className="per rl">{rangeLabel}</span>
+            <span className="per">{rangeLabel}</span>
           </div>
           <div className="val">{formatMoney(financialKpis?.totalGmv ?? 0)}</div>
           <div className="delta">
@@ -163,7 +264,7 @@ export function AdminDashboardConsole() {
               </svg>
             </span>
             Doanh thu phí nền tảng
-            <span className="per rl">{rangeLabel}</span>
+            <span className="per">{rangeLabel}</span>
           </div>
           <div className="val">{formatMoney(financialKpis?.netPlatformRevenue ?? 0)}</div>
           <div className="delta">
@@ -192,7 +293,7 @@ export function AdminDashboardConsole() {
               </svg>
             </span>
             Đơn đặt vẽ hoàn tất
-            <span className="per rl">{rangeLabel}</span>
+            <span className="per">{rangeLabel}</span>
           </div>
           <div className="val">{(commissionMetrics?.completedCount ?? 0).toLocaleString('vi-VN')}</div>
           <div className="delta">
@@ -222,7 +323,7 @@ export function AdminDashboardConsole() {
               </svg>
             </span>
             Người dùng hệ thống
-            <span className="per rl">{rangeLabel}</span>
+            <span className="per">{rangeLabel}</span>
           </div>
           <div className="val">{(userMetrics?.totalUsers ?? 0).toLocaleString('vi-VN')}</div>
           <div className="delta">
@@ -361,29 +462,46 @@ export function AdminDashboardConsole() {
         <section className="card panel">
           <div className="ph">
             <h2>Hoạt động theo nghiệp vụ</h2>
-            <span className="sub">{days} ngày qua</span>
+            {/* Theo số lượng, không phải theo GMV — API chưa trả breakdown doanh thu theo nghiệp vụ. */}
+            <span className="sub">theo số lượng · {days} ngày qua</span>
           </div>
-          <div className="lst" style={{ marginTop: 18 }}>
-            <div className="li">
-              <i style={{ background: '#882221' }} />
-              <span>Tổng đơn đặt vẽ</span>
-              <span className="n">{commissionMetrics?.totalCommissions ?? 0}</span>
+          <div className="donut">
+            <svg viewBox="0 0 150 150" aria-hidden="true">
+              {donutTotal > 0 ? (
+                donutSegments.map((s) =>
+                  s.pct > 0 ? (
+                    <circle
+                      key={s.key}
+                      cx="75"
+                      cy="75"
+                      r="56"
+                      fill="none"
+                      stroke={s.color}
+                      strokeWidth="18"
+                      strokeDasharray={`${s.dash} ${DONUT_CIRCUMFERENCE - s.dash}`}
+                      strokeDashoffset={s.offset}
+                    />
+                  ) : null,
+                )
+              ) : (
+                <circle cx="75" cy="75" r="56" fill="none" stroke="var(--line)" strokeWidth="18" />
+              )}
+            </svg>
+            <div className="c">
+              <b>{donutTotal.toLocaleString('vi-VN')}</b>
+              <small>Tổng (số lượng)</small>
             </div>
-            <div className="li">
-              <i style={{ background: '#15B79E' }} />
-              <span>Đấu giá đang mở</span>
-              <span className="n">{auctionMetrics?.activeCount ?? 0}</span>
-            </div>
-            <div className="li">
-              <i style={{ background: '#F79009' }} />
-              <span>Đấu giá đã chốt</span>
-              <span className="n">{auctionMetrics?.completedSettledCount ?? 0}</span>
-            </div>
-            <div className="li">
-              <i style={{ background: '#7A5AF8' }} />
-              <span>Tổng giao dịch đổi tranh</span>
-              <span className="n">{tradeMetrics?.totalTrades ?? 0}</span>
-            </div>
+          </div>
+          <div className="lst">
+            {donutSegments.map((s) => (
+              <div className="li" key={s.key}>
+                <i style={{ background: s.color }} />
+                <span>{s.label}</span>
+                <span className="p">{donutTotal > 0 ? `${Math.round(s.pct * 100)}%` : '—'}</span>
+                <span className="n">{s.value.toLocaleString('vi-VN')}</span>
+                <span className="c">—</span>
+              </div>
+            ))}
             <div className="li">
               <i style={{ background: '#12B76A' }} />
               <span>Tổng số dư ví nền tảng</span>
@@ -393,69 +511,105 @@ export function AdminDashboardConsole() {
         </section>
       </div>
 
-      {/* Recent Transactions Table */}
-      <section className="card tcard">
-        <div className="thead">
-          <div className="r">
-            <h2>
-              Nhật ký giao dịch gần đây <span>{filteredTx.length} bút toán</span>
-            </h2>
+      {/* Recent Transactions + Live Feed */}
+      <div className="row2">
+        <AdminDataTable<AdminRecentTransactionDto>
+          title="Nhật ký giao dịch gần đây"
+          rows={pagedTx}
+          rowKey={(tx) => tx.id}
+          columns={txColumns}
+          totalCount={filteredTx.length}
+          tabs={[
+            { key: 'all', label: 'Tất cả', count: recentTransactions.length },
+            { key: 'in', label: 'Tiền vào', count: recentTransactions.filter(isCredit).length },
+            { key: 'out', label: 'Tiền ra', count: recentTransactions.filter((t) => !isCredit(t)).length },
+          ]}
+          activeTab={txTab}
+          onTabChange={(key) => {
+            setTxTab(key as typeof txTab);
+            setTxPage(0);
+          }}
+          searchValue={txQuery}
+          onSearchChange={(v) => {
+            setTxQuery(v);
+            setTxPage(0);
+          }}
+          searchPlaceholder="Tìm người dùng, loại, ghi chú"
+          onRowClick={setSelectedTx}
+          page={txPage}
+          pageSize={TX_PAGE_SIZE}
+          onPageChange={setTxPage}
+          emptyTitle="Chưa có giao dịch phù hợp"
+          emptyHint="Thử xóa từ khóa tìm kiếm hoặc chọn khoảng thời gian dài hơn."
+        />
+
+        <section className="card feed">
+          <div className="ph" style={{ marginBottom: 6 }}>
+            <h2>Hoạt động trực tiếp</h2>
+            <span className="live">Live</span>
           </div>
-        </div>
-        <div className="tscroll">
-          {filteredTx.length === 0 ? (
+          {recentTransactions.length === 0 ? (
             <div className="empty sm">
-              <b>Chưa có giao dịch phù hợp</b>
-              <span>Thử xóa từ khóa tìm kiếm hoặc chọn khoảng thời gian dài hơn.</span>
+              <span>Chưa có hoạt động nào.</span>
             </div>
           ) : (
-            <table className="dash-t">
-              <thead>
-                <tr>
-                  <th>Người dùng</th>
-                  <th>Loại</th>
-                  <th>Ghi chú</th>
-                  <th className="num">Số tiền</th>
-                  <th className="num">Số dư sau</th>
-                  <th>Thời gian</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredTx.map((tx) => {
-                  const isIn = tx.direction?.toLowerCase() === 'credit' || tx.direction?.toLowerCase() === 'in';
-                  return (
-                    <tr key={tx.id}>
-                      <td>
-                        <div className="who">
-                          <div>
-                            <b>{tx.userName || 'Thành viên'}</b>
-                            <small>{tx.userEmail}</small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <span className={`st ${isIn ? 'g' : 'a'}`}>
-                          <i />
-                          {tx.type}
-                        </span>
-                      </td>
-                      <td className="muted">{tx.note || '—'}</td>
-                      <td className="num">
-                        <b style={{ color: isIn ? 'var(--green)' : 'var(--ink)' }}>
-                          {isIn ? '+' : '-'}
-                          {tx.amount.toLocaleString('vi-VN')} ₫
-                        </b>
-                      </td>
-                      <td className="num">{tx.balanceAfter.toLocaleString('vi-VN')} ₫</td>
-                      <td className="muted">{formatUniformDateTime(tx.createdAt)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            recentTransactions.slice(0, 7).map((tx) => (
+              <div className="ev" key={tx.id}>
+                <span className="chipico">
+                  <svg className="ico" viewBox="0 0 24 24">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <path d="M2 10h20" />
+                  </svg>
+                </span>
+                <div className="tx">
+                  <b>{tx.userName || 'Thành viên'}</b> {tx.type}
+                  <small>
+                    {tx.note || 'Ví giao dịch'} · {timeAgo(tx.createdAt)}
+                  </small>
+                </div>
+                <span className={`amt${isCredit(tx) ? '' : ' a'}`}>
+                  {isCredit(tx) ? '+' : '-'}
+                  {tx.amount.toLocaleString('vi-VN')} ₫
+                </span>
+              </div>
+            ))
           )}
-        </div>
-      </section>
+        </section>
+      </div>
+
+      <AdminDrawer
+        open={!!selectedTx}
+        onClose={() => setSelectedTx(null)}
+        title={selectedTx ? formatMoney(selectedTx.amount) : ''}
+        subtitle={selectedTx ? `${selectedTx.userName} · ${formatUniformDateTime(selectedTx.createdAt)}` : ''}
+        badge={
+          selectedTx ? <StatusBadge label={selectedTx.type} tone={isCredit(selectedTx) ? 'g' : 'n'} /> : undefined
+        }
+      >
+        {selectedTx ? (
+          <div className="sec">
+            <h4>Chi tiết giao dịch</h4>
+            <dl className="kv">
+              <dt>Người dùng</dt>
+              <dd>
+                {selectedTx.userName} ({selectedTx.userEmail})
+              </dd>
+              <dt>Loại</dt>
+              <dd>{selectedTx.type}</dd>
+              <dt>Chiều</dt>
+              <dd>{isCredit(selectedTx) ? 'Tiền vào' : 'Tiền ra'}</dd>
+              <dt>Số tiền</dt>
+              <dd>{selectedTx.amount.toLocaleString('vi-VN')} ₫</dd>
+              <dt>Số dư sau</dt>
+              <dd>{selectedTx.balanceAfter.toLocaleString('vi-VN')} ₫</dd>
+              <dt>Ghi chú</dt>
+              <dd>{selectedTx.note || '—'}</dd>
+              <dt>Thời gian</dt>
+              <dd>{formatUniformDateTime(selectedTx.createdAt)}</dd>
+            </dl>
+          </div>
+        ) : null}
+      </AdminDrawer>
     </>
   );
 }

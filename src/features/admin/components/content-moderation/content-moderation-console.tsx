@@ -1,7 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useModeration } from '@/features/admin/hooks/use-moderation';
+import { useLanguage } from '@/context/language-context';
+import { AdminDrawer } from '@/features/admin/components/shared/admin-drawer';
 import {
   ModerationHeader,
   ModerationQueueTable,
@@ -9,6 +11,8 @@ import {
 } from './components';
 
 export function ContentModerationConsole() {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const {
     items,
     meta,
@@ -28,9 +32,15 @@ export function ContentModerationConsole() {
     updateArtworkMetadata,
   } = useModeration();
 
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const handleInspect = (artworkId: string) => {
+    void inspectArtwork(artworkId);
+    setDrawerOpen(true);
+  };
+
   return (
-    <div className="space-y-8 pb-8">
-      {/* 1. Top Header with Title, Stats & Filter Controls */}
+    <div className="wrap">
       <ModerationHeader
         pendingCount={meta.pendingCount}
         activeStatus={filters.status}
@@ -41,26 +51,34 @@ export function ContentModerationConsole() {
         onRefresh={() => void loadQueue()}
       />
 
-      {/* 2. Flagged Artwork Queue Table */}
       <ModerationQueueTable
         items={items}
         meta={meta}
         selectedArtworkId={selectedArtwork?.artworkId}
         isLoading={isQueueLoading}
         error={queueError}
-        onInspect={inspectArtwork}
+        onInspect={handleInspect}
         onPageChange={setPage}
       />
 
-      {/* 3. Detailed Inspection & Moderator Decision Panel */}
-      <ModerationInspectionPanel
-        artwork={selectedArtwork}
-        isLoading={isInspectionLoading}
-        isSubmitting={isDecisionSubmitting}
-        onExecuteDecision={executeDecision}
-        onUpdateMetadata={updateArtworkMetadata}
-        onClose={selectedArtwork ? clearSelectedArtwork : undefined}
-      />
+      <AdminDrawer
+        open={drawerOpen}
+        onClose={() => {
+          setDrawerOpen(false);
+          clearSelectedArtwork();
+        }}
+        wide
+        title={isVie ? 'Bảng kiểm tra tác phẩm' : 'Inspection console'}
+        subtitle={selectedArtwork ? `${isVie ? 'Mục' : 'Item'} #${selectedArtwork.artworkId.substring(0, 8)}` : undefined}
+      >
+        <ModerationInspectionPanel
+          artwork={selectedArtwork}
+          isLoading={isInspectionLoading}
+          isSubmitting={isDecisionSubmitting}
+          onExecuteDecision={executeDecision}
+          onUpdateMetadata={updateArtworkMetadata}
+        />
+      </AdminDrawer>
     </div>
   );
 }

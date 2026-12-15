@@ -19,6 +19,9 @@ import {
 import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import { auctionService, auctionError } from '../services/auction.service';
 import type { PhysicalDeliveryListItemDto } from '../types/auction.types';
+import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import { StatCards } from '@/features/admin/components/shared/stat-cards';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
 function formatVnd(value?: number | null) {
   if (value === null || value === undefined) return '0 ₫';
@@ -29,64 +32,16 @@ function formatVnd(value?: number | null) {
   }).format(value);
 }
 
-const statusBadgeConfig: Record<
-  string,
-  { label: string; bg: string; text: string; border: string }
-> = {
-  AwaitingPhysical: {
-    label: 'Chờ người mua chọn',
-    bg: 'bg-[#8A6A1F]/10',
-    text: 'text-[#8A6A1F]',
-    border: 'border-[#8A6A1F]/40',
-  },
-  AwaitingShipment: {
-    label: 'Chờ gửi hàng',
-    bg: 'bg-[#B24A26]/10',
-    text: 'text-[#B24A26]',
-    border: 'border-[#B24A26]/40',
-  },
-  InTransit: {
-    label: 'Đang vận chuyển',
-    bg: 'bg-[#2C5A86]/10',
-    text: 'text-[#2C5A86]',
-    border: 'border-[#2C5A86]/40',
-  },
-  Delivered: {
-    label: 'Đã giao thành công',
-    bg: 'bg-[#2F6B63]/10',
-    text: 'text-[#2F6B63]',
-    border: 'border-[#2F6B63]/40',
-  },
-  Completed: {
-    label: 'Hoàn tất & Giải ngân',
-    bg: 'bg-[#2F6B63]/10',
-    text: 'text-[#2F6B63]',
-    border: 'border-[#2F6B63]/40',
-  },
-  Disputed: {
-    label: 'Khiếu nại',
-    bg: 'bg-[#A8321C]/10',
-    text: 'text-[#A8321C]',
-    border: 'border-[#A8321C]/40',
-  },
-  Resolved: {
-    label: 'Khiếu nại đã đóng',
-    bg: 'bg-[#8A6A1F]/10',
-    text: 'text-[#8A6A1F]',
-    border: 'border-[#8A6A1F]/40',
-  },
-  DigitalAccepted: {
-    label: 'Đã nhận bản điện tử',
-    bg: 'bg-[#2F6B63]/10',
-    text: 'text-[#2F6B63]',
-    border: 'border-[#2F6B63]/40',
-  },
-  Active: {
-    label: 'Đang đấu giá',
-    bg: 'bg-[#5F3F86]/10',
-    text: 'text-[#5F3F86]',
-    border: 'border-[#5F3F86]/40',
-  },
+const statusBadgeConfig: Record<string, { label: string; tone: StatusTone }> = {
+  AwaitingPhysical: { label: 'Chờ người mua chọn', tone: 'o' },
+  AwaitingShipment: { label: 'Chờ gửi hàng', tone: 'o' },
+  InTransit: { label: 'Đang vận chuyển', tone: 'b' },
+  Delivered: { label: 'Đã giao thành công', tone: 'g' },
+  Completed: { label: 'Hoàn tất & Giải ngân', tone: 'g' },
+  Disputed: { label: 'Khiếu nại', tone: 'r' },
+  Resolved: { label: 'Khiếu nại đã đóng', tone: 'o' },
+  DigitalAccepted: { label: 'Đã nhận bản điện tử', tone: 'g' },
+  Active: { label: 'Đang đấu giá', tone: 'b' },
 };
 
 export function AdminDeliveryDashboard() {
@@ -188,357 +143,227 @@ export function AdminDeliveryDashboard() {
     );
   });
 
-  return (
-    <div className="space-y-6">
-      {/* Title bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-[#241F1A] flex items-center gap-2.5 font-h1">
-            <Truck className="text-[#8A6A1F]" size={26} />
-            Giám sát Vận chuyển &amp; Ký quỹ Bưu cục
-          </h1>
-          <p className="text-xs text-outline mt-1"> Quản trị đối soát vận đơn, bảo lãnh thanh toán ký quỹ sàn và xử lý khiếu nại tranh vật lý. </p>
+  const columns: AdminTableColumn<PhysicalDeliveryListItemDto>[] = [
+    {
+      key: 'artwork',
+      label: 'Tác phẩm & Phiên',
+      render: (item) => (
+        <div className="who">
+          <div className="art sm" style={{ position: 'relative' }}>
+            <Image src={item.artworkImageUrl || '/weblogo.png'} alt={item.artworkTitle} fill unoptimized className="object-cover" />
+          </div>
+          <span>
+            <b>{item.artworkTitle}</b>
+            <small className="mono muted">ID: {item.auctionId.slice(0, 8)}...</small>
+            <br />
+            <small style={{ fontWeight: 600, color: 'var(--accent)' }}>{formatVnd(item.finalPrice ?? item.currentPrice)}</small>
+          </span>
         </div>
-
-        <button
-          type="button"
-          onClick={fetchDeliveries}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2 text-xs font-semibold text-[#241F1A] hover:bg-[#F0E7D8] transition disabled:opacity-50 self-start sm:self-auto"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới dữ liệu </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4">
-          <p className="text-[11px] font-medium text-outline">Tổng đơn vật lý</p>
-          <p className="mt-1 font-h1 text-xl font-bold text-[#241F1A]">{totalCount}</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#8A6A1F]/30 bg-[#8A6A1F]/5 p-4">
-          <p className="text-[11px] font-medium text-[#8A6A1F]">Chờ gửi bưu điện</p>
-          <p className="mt-1 font-h1 text-xl font-bold text-[#8A6A1F]">{awaitingShipmentCount}</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#2C5A86]/30 bg-[#2C5A86]/5 p-4">
-          <p className="text-[11px] font-medium text-[#2C5A86]">Đang trên đường giao</p>
-          <p className="mt-1 font-h1 text-xl font-bold text-[#2C5A86]">{inTransitCount}</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#2F6B63]/30 bg-[#2F6B63]/5 p-4">
-          <p className="text-[11px] font-medium text-[#2F6B63]">Tiền ký quỹ tạm giữ</p>
-          <p className="mt-1 font-h1 text-sm font-bold text-[#2F6B63]">{formatVnd(totalEscrowHold)}</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#A8321C]/30 bg-[#A8321C]/5 p-4">
-          <p className="text-[11px] font-medium text-[#A8321C]">Đơn khiếu nại</p>
-          <p className="mt-1 font-h1 text-xl font-bold text-[#A8321C]">{disputedCount}</p>
-        </div>
-      </div>
-
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#221E1A]/10 pb-4">
-        {/* Status Pills */}
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { key: 'ALL', label: 'Tất cả' },
-            { key: 'Active', label: 'Đang đấu giá' },
-            { key: 'AwaitingShipment', label: 'Chờ gửi hàng' },
-            { key: 'InTransit', label: 'Đang giao' },
-            { key: 'Delivered', label: 'Đã nhận' },
-            { key: 'Disputed', label: 'Khiếu nại' },
-          ].map((tab) => (
+      ),
+    },
+    {
+      key: 'people',
+      label: 'Họa sĩ & Người thắng',
+      render: (item) => (
+        <span style={{ fontSize: 12.5 }}>
+          Họa sĩ: <b>{item.sellerName}</b>
+          <br />
+          <span className="muted">
+            Người thắng: <b style={{ color: 'inherit' }}>{item.winnerName || 'Chưa chốt'}</b>
+          </span>
+          {item.delivery?.recipientPhone ? (
+            <>
+              <br />
+              <small className="muted">SĐT: {item.delivery.recipientPhone}</small>
+            </>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      key: 'tracking',
+      label: 'Vận đơn & Bưu cục',
+      render: (item) =>
+        item.delivery?.trackingCode ? (
+          <span style={{ fontSize: 12.5 }}>
+            <span className="mono">
+              {item.delivery.carrierName}: <b style={{ color: 'var(--accent)' }}>{item.delivery.trackingCode}</b>
+            </span>
+            {item.delivery.trackingUrl ? (
+              <>
+                <br />
+                <a href={item.delivery.trackingUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>
+                  Tra cứu bưu cục <ExternalLink size={10} style={{ display: 'inline' }} />
+                </a>
+              </>
+            ) : null}
+            {item.delivery.shippedAt ? (
+              <>
+                <br />
+                <small className="muted">Gửi lúc: {formatUniformDate(item.delivery.shippedAt)}</small>
+              </>
+            ) : null}
+          </span>
+        ) : (
+          <span className="muted">Chưa tạo vận đơn</span>
+        ),
+    },
+    {
+      key: 'status',
+      label: 'Trạng thái & Ký quỹ',
+      render: (item) => {
+        const delivery = item.delivery;
+        const statusKey = delivery?.status ?? item.auctionStatus;
+        const paidEarly = item.auctionStatus === 'Completed' && delivery?.status !== 'Delivered' && delivery?.status !== 'Cancelled';
+        const badge = statusBadgeConfig[statusKey] ?? { label: statusKey, tone: 'n' as StatusTone };
+        return (
+          <span>
+            <StatusBadge label={paidEarly ? `${badge.label} · đã giải ngân trước` : badge.label} tone={badge.tone} />
+            <br />
+            <small className="muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+              <ShieldCheck size={12} /> Ký quỹ: <span className="mono">{item.escrowStatus}</span>
+            </small>
+          </span>
+        );
+      },
+    },
+    {
+      key: 'proof',
+      label: 'Biên lai bưu điện',
+      render: (item) => {
+        const delivery = item.delivery;
+        return (
+          <span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {delivery?.shippingReceiptUrl ? (
+                <button type="button" className="btn sm" onClick={() => setPreviewImage({ url: delivery.shippingReceiptUrl!, title: `Biên lai gửi hàng — ${item.artworkTitle}` })}>
+                  <FileText size={11} /> Phiếu gửi
+                </button>
+              ) : (
+                <span className="muted">—</span>
+              )}
+              {delivery?.packageImageUrl && (
+                <button type="button" className="btn sm" onClick={() => setPreviewImage({ url: delivery.packageImageUrl!, title: `Ảnh kiện hàng đóng gói — ${item.artworkTitle}` })}>
+                  <Eye size={11} /> Ảnh kiện
+                </button>
+              )}
+              {delivery?.arrivalProofUrl && (
+                <button type="button" className="btn sm" onClick={() => setPreviewImage({ url: delivery.arrivalProofUrl!, title: `Ảnh bưu kiện đã đến nơi — ${item.artworkTitle}` })}>
+                  <Eye size={11} /> Ảnh đến nơi
+                </button>
+              )}
+            </div>
+            {delivery?.sellerReportedDeliveredAt ? (
+              <small style={{ color: 'var(--green)', display: 'block', marginTop: 4 }}>
+                Người bán báo tới nơi: {formatUniformDateTime(delivery.sellerReportedDeliveredAt)}
+              </small>
+            ) : null}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      label: 'Thao tác',
+      numeric: true,
+      render: (item) => (
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+          {(item.delivery?.status === 'Disputed' || item.auctionStatus === 'Disputed') && (
             <button
-              key={tab.key}
               type="button"
-              onClick={() => setStatusFilter(tab.key)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                statusFilter === tab.key
-                  ? 'bg-[#8A6A1F]/10 text-[#241F1A] shadow-sm'
-                  : 'bg-[#FFFCF6] text-outline hover:text-[#241F1A]'
-              }`}
+              className="btn sm danger"
+              onClick={() => {
+                setResolveTarget(item);
+                // Không điền sẵn lời người mua vào ô ghi chú phân xử — đây là nhật ký phán quyết
+                // của admin; điền sẵn khiến log audit bị hiểu là do admin viết.
+                setResolveNote('');
+              }}
             >
-              {tab.label}
+              Phân xử
             </button>
-          ))}
+          )}
+          <Link href={`/auctions/${item.auctionId}`} className="btn sm">
+            Chi tiết <ArrowUpRight size={13} />
+          </Link>
         </div>
+      ),
+    },
+  ];
 
-        {/* Search */}
-        <div className="relative min-w-[280px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tác phẩm, mã vận đơn, người mua..."
-            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-1.5 pl-8 pr-3 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#8A6A1F]/30 focus:outline-none"
-          />
+  return (
+    <div className="wrap">
+      {/* Title bar */}
+      <div className="pagehead">
+        <div>
+          <h1>Giám sát Vận chuyển &amp; Ký quỹ Bưu cục</h1>
+          <p className="desc">Quản trị đối soát vận đơn, bảo lãnh thanh toán ký quỹ sàn và xử lý khiếu nại tranh vật lý.</p>
         </div>
+        <button type="button" className="btn" onClick={fetchDeliveries} disabled={loading}>
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới dữ liệu
+        </button>
       </div>
 
-      {/* Error state */}
+      <StatCards
+        items={[
+          { label: 'Tổng đơn vật lý', value: totalCount, icon: <Package className="w-3.5 h-3.5" /> },
+          { label: 'Chờ gửi bưu điện', value: awaitingShipmentCount, tone: 'orange' },
+          { label: 'Đang trên đường giao', value: inTransitCount },
+          { label: 'Tiền ký quỹ tạm giữ', value: formatVnd(totalEscrowHold), icon: <ShieldCheck className="w-3.5 h-3.5" />, tone: 'green' },
+          { label: 'Đơn khiếu nại', value: disputedCount, icon: <AlertTriangle className="w-3.5 h-3.5" />, tone: 'red' },
+        ]}
+      />
+
       {error && (
-        <div className="rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-xs text-[#A8321C] flex items-center gap-2">
+        <div className="box soft" style={{ color: 'var(--red)', display: 'flex', alignItems: 'center', gap: 8 }}>
           <AlertTriangle size={16} />
           {error}
         </div>
       )}
 
-      {/* Loading state */}
-      {loading && (
-        <div className="py-20 text-center">
-          <RefreshCw size={24} className="mx-auto animate-spin text-[#8A6A1F]" />
-          <p className="mt-3 text-xs text-outline">Đang tải dữ liệu giám sát vận chuyển...</p>
-        </div>
-      )}
+      <AdminDataTable<PhysicalDeliveryListItemDto>
+        title="Đơn giao nhận"
+        rows={filteredItems}
+        rowKey={(item) => item.auctionId}
+        columns={columns}
+        totalCount={filteredItems.length}
+        tabs={[
+          { key: 'ALL', label: 'Tất cả' },
+          { key: 'Active', label: 'Đang đấu giá' },
+          { key: 'AwaitingShipment', label: 'Chờ gửi hàng' },
+          { key: 'InTransit', label: 'Đang giao' },
+          { key: 'Delivered', label: 'Đã nhận' },
+          { key: 'Disputed', label: 'Khiếu nại' },
+        ]}
+        activeTab={statusFilter}
+        onTabChange={setStatusFilter}
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Tìm theo tác phẩm, mã vận đơn, người mua..."
+        page={0}
+        pageSize={Math.max(filteredItems.length, 1)}
+        loading={loading}
+        emptyTitle="Không tìm thấy đơn giao nhận nào"
+        emptyHint="Hãy thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm."
+      />
 
-      {/* Empty State */}
-      {!loading && filteredItems.length === 0 && (
-        <div className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] py-16 text-center">
-          <Package size={40} className="mx-auto text-outline/50" />
-          <h3 className="mt-3 text-sm font-semibold text-[#241F1A]">Không tìm thấy đơn giao nhận nào</h3>
-          <p className="mt-1 text-xs text-outline">Hãy thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.</p>
-        </div>
-      )}
-
-      {/* Table danh sách đơn vận chuyển */}
-      {!loading && filteredItems.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]">
-          <table className="w-full text-left text-xs text-on-surface">
-            <thead className="border-b border-[#221E1A]/10 bg-[#F0E7D8] font-semibold text-outline text-[11px]">
-              <tr>
-                <th className="px-4 py-3">Tác phẩm &amp; Phiên</th>
-                <th className="px-4 py-3">Họa sĩ &amp; Người thắng</th>
-                <th className="px-4 py-3">Vận đơn &amp; Bưu cục</th>
-                <th className="px-4 py-3">Trạng thái &amp; Ký quỹ</th>
-                <th className="px-4 py-3">Biên lai bưu điện</th>
-                <th className="px-4 py-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#221E1A]/10">
-              {filteredItems.map((item) => {
-                const delivery = item.delivery;
-                const statusKey = delivery?.status ?? item.auctionStatus;
-                const paidEarly =
-                  item.auctionStatus === 'Completed' &&
-                  delivery?.status !== 'Delivered' &&
-                  delivery?.status !== 'Cancelled';
-                const badge = statusBadgeConfig[statusKey] ?? {
-                  label: statusKey,
-                  bg: 'bg-[#F0E7D8]',
-                  text: 'text-[#241F1A]',
-                  border: 'border-[#221E1A]/20',
-                };
-
-                return (
-                  <tr key={item.auctionId} className="hover:bg-[#FFFCF6] transition">
-                    {/* Tác phẩm */}
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#F0E7D8] border border-[#221E1A]/10">
-                          <Image
-                            src={item.artworkImageUrl || '/weblogo.png'}
-                            alt={item.artworkTitle}
-                            fill
-                            unoptimized
-                            className="object-cover"
-                          />
-                        </div>
-                        <div className="min-w-0 max-w-[200px]">
-                          <p className="font-semibold text-[#241F1A] truncate" title={item.artworkTitle}>
-                            {item.artworkTitle}
-                          </p>
-                          <p className="text-[10px] font-mono text-outline truncate">
-                            ID: {item.auctionId.slice(0, 8)}...
-                          </p>
-                          <p className="text-[11px] font-bold text-[#8A6A1F]">
-                            {formatVnd(item.finalPrice ?? item.currentPrice)}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Họa sĩ & Người thắng */}
-                    <td className="px-4 py-3.5 space-y-1">
-                      <p className="text-[#241F1A]"> Họa sĩ: <strong className="text-brand-periwinkle">{item.sellerName}</strong>
-                      </p>
-                      <p className="text-outline"> Người thắng: <strong className="text-[#241F1A]">{item.winnerName || 'Chưa chốt'}</strong>
-                      </p>
-                      {delivery?.recipientPhone && (
-                        <p className="text-[10px] text-outline">SĐT: {delivery.recipientPhone}</p>
-                      )}
-                    </td>
-
-                    {/* Vận đơn & Bưu cục */}
-                    <td className="px-4 py-3.5 space-y-1">
-                      {delivery?.trackingCode ? (
-                        <>
-                          <p className="text-[#241F1A] font-mono font-semibold">
-                            {delivery.carrierName}: <span className="text-[#8A6A1F]">{delivery.trackingCode}</span>
-                          </p>
-                          {delivery.trackingUrl && (
-                            <a
-                              href={delivery.trackingUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-brand-periwinkle underline hover:text-[#241F1A]"
-                            > Tra cứu bưu cục <ExternalLink size={10} />
-                            </a>
-                          )}
-                          {delivery.shippedAt && (
-                            <p className="text-[10px] text-outline">
-                              Gửi lúc: {formatUniformDate(delivery.shippedAt)}
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-outline italic text-[11px]">Chưa tạo vận đơn</span>
-                      )}
-                    </td>
-
-                    {/* Trạng thái & Ký quỹ */}
-                    <td className="px-4 py-3.5 space-y-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${badge.bg} ${badge.text} ${badge.border}`}
-                      >
-                        <Truck size={10} />
-                        {badge.label}
-                        {paidEarly && <span className="text-[10px] font-normal text-[#8A6A1F]"> · đã giải ngân trước</span>}
-                      </span>
-                      <div className="flex items-center gap-1 text-[11px] text-outline">
-                        <ShieldCheck size={12} className="text-[#2F6B63]" />
-                        <span>Ký quỹ: </span>
-                        <strong className="text-[#241F1A] font-mono text-[10px]">{item.escrowStatus}</strong>
-                      </div>
-                    </td>
-
-                    {/* Bằng chứng & Biên lai bưu điện */}
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-2">
-                        {delivery?.shippingReceiptUrl ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewImage({
-                                url: delivery.shippingReceiptUrl!,
-                                title: `Biên lai gửi hàng — ${item.artworkTitle}`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 px-2 py-1 text-[11px] font-semibold text-[#8A6A1F] hover:bg-[#8A6A1F]/20 transition"
-                          >
-                            <FileText size={11} /> Phiếu gửi </button>
-                        ) : (
-                          <span className="text-[11px] text-outline/50">—</span>
-                        )}
-
-                        {delivery?.packageImageUrl && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewImage({
-                                url: delivery.packageImageUrl!,
-                                title: `Ảnh kiện hàng đóng gói — ${item.artworkTitle}`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#221E1A]/20 bg-[#FFFCF6] px-2 py-1 text-[11px] font-semibold text-[#241F1A] hover:bg-[#F0E7D8] transition"
-                          >
-                            <Eye size={11} /> Ảnh kiện </button>
-                        )}
-
-                        {/* Ảnh bưu kiện ĐÃ ĐẾN NƠI do người bán báo — dùng để đối soát khiếu nại */}
-                        {delivery?.arrivalProofUrl && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewImage({
-                                url: delivery.arrivalProofUrl!,
-                                title: `Ảnh bưu kiện đã đến nơi — ${item.artworkTitle}`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#2F6B63]/40 bg-[#2F6B63]/10 px-2 py-1 text-[11px] font-semibold text-[#2F6B63] hover:bg-[#2F6B63]/20 transition"
-                          >
-                            <Eye size={11} /> Ảnh đến nơi </button>
-                        )}
-                      </div>
-                      {delivery?.sellerReportedDeliveredAt && (
-                        <p className="mt-1 text-[10px] text-[#2F6B63]">
-                          Người bán báo tới nơi: {formatUniformDateTime(delivery.sellerReportedDeliveredAt)}
-                        </p>
-                      )}
-                    </td>
-
-                    {/* Thao tác */}
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {(item.delivery?.status === 'Disputed' || item.auctionStatus === 'Disputed') && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setResolveTarget(item);
-                              // KHÔNG điền sẵn lời người mua vào ô ghi chú phân xử: đây là nhật ký phán quyết của
-      // admin, điền sẵn khiến log audit bị hiểu là do admin viết. Lý do của người mua đã
-      // hiển thị riêng ở khối bằng chứng phía trên.
-      setResolveNote('');
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/15 px-3 py-1.5 text-[11px] font-bold text-[#A8321C] hover:bg-[#A8321C]/20 transition"
-                          > Phân xử </button>
-                        )}
-                        <Link
-                          href={`/auctions/${item.auctionId}`}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#F0E7D8] px-3 py-1.5 text-[11px] font-semibold text-[#241F1A] hover:bg-[#8A6A1F]/10 hover:text-[#241F1A] transition"
-                        > Chi tiết <ArrowUpRight size={13} />
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Modal xem phóng to ảnh biên lai / bưu kiện.
-          z-[80] để luôn nổi trên modal phân xử (z-50): nếu cùng z-50 thì modal
-          phân xử render sau sẽ đè lên, bấm ảnh bằng chứng không thấy gì. */}
+      {/* Modal xem phóng to ảnh biên lai / bưu kiện. z-index cao hơn modal phân xử để luôn nổi trên nó. */}
       {previewImage && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#E5D8C2] p-4 backdrop-blur-sm"
-          onClick={() => setPreviewImage(null)}
-        >
-          <div
-            className="relative max-w-2xl w-full rounded-2xl border border-[#221E1A]/20 bg-brand-navy p-5 space-y-3"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#221E1A]/10 pb-3">
-              <h4 className="font-semibold text-[#241F1A] text-sm truncate">{previewImage.title}</h4>
-              <button
-                type="button"
-                onClick={() => setPreviewImage(null)}
-                className="rounded-lg p-1 text-outline hover:text-[#241F1A] transition"
-              >
+        <div className="mbg open" style={{ zIndex: 80 }} onClick={() => setPreviewImage(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()}>
+            <div className="mh" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{previewImage.title}</h3>
+              <button type="button" className="iconbtn" onClick={() => setPreviewImage(null)}>
                 <X size={18} />
               </button>
             </div>
-
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F0E7D8] border border-[#221E1A]/10">
-              <Image
-                src={previewImage.url}
-                alt={previewImage.title}
-                fill
-                unoptimized
-                className="object-contain"
-              />
+            <div className="mb">
+              <div className="art md" style={{ position: 'relative' }}>
+                <Image src={previewImage.url} alt={previewImage.title} fill unoptimized className="object-contain" />
+              </div>
             </div>
-
-            <div className="flex justify-end pt-1">
-              <a
-                href={previewImage.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-[#8A6A1F] underline hover:text-[#241F1A]"
-              > Mở ảnh gốc trong tab mới <ExternalLink size={12} />
+            <div className="mf" style={{ justifyContent: 'flex-start' }}>
+              <a href={previewImage.url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="inline-flex items-center gap-1.5">
+                Mở ảnh gốc trong tab mới <ExternalLink size={12} />
               </a>
             </div>
           </div>
@@ -547,112 +372,106 @@ export function AdminDeliveryDashboard() {
 
       {/* Modal phân xử khiếu nại giao nhận */}
       {resolveTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#F0E7D8]/85 p-4 backdrop-blur-md">
-          <div className="w-full max-w-lg rounded-3xl border border-[#A8321C]/40 bg-[#F7F2E9] p-6 shadow-2xl">
-            <h3 className="font-h1 text-base font-bold text-[#A8321C]">Phân xử khiếu nại giao nhận</h3>
-            <p className="mt-1 text-xs text-on-surface-variant"> Phiên <strong className="text-[#241F1A]">{resolveTarget.artworkTitle}</strong> — ký quỹ <strong className="text-[#241F1A]"> {formatVnd(resolveTarget.finalPrice ?? resolveTarget.currentPrice)}</strong> đang bị đóng băng. </p>
-
-            {resolveTarget.delivery?.disputeReason && (
-              <p className="mt-3 rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/25 p-3 text-xs text-on-surface-variant"> Lý do người mua nêu: <span className="text-[#241F1A]">{resolveTarget.delivery.disputeReason}</span>
+        <div className="mbg open">
+          <div className="modal">
+            <div className="mh">
+              <h3 style={{ color: 'var(--red)' }}>Phân xử khiếu nại giao nhận</h3>
+              <p>
+                Phiên <b>{resolveTarget.artworkTitle}</b> — ký quỹ <b>{formatVnd(resolveTarget.finalPrice ?? resolveTarget.currentPrice)}</b> đang bị đóng băng.
               </p>
-            )}
+            </div>
 
-            {/* Ký quỹ đã giải ngân: không còn quỹ để hoàn, chỉ đóng được hồ sơ.
-                Nói rõ trước khi Admin bấm, để không tưởng hệ thống lỗi. */}
-            {resolveTarget.escrowStatus === 'Released' && (
-              <p className="mt-3 rounded-xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 p-3 text-xs text-[#8A6A1F]">
-                <strong>Ký quỹ đã giải ngân cho người bán.</strong> Sàn không thu hồi được khoản tiền này nữa,
- nên chỉ có thể <strong>đóng hồ sơ</strong>. Cả người mua và người bán sẽ nhận thông báo, người mua
- được mở quyền đánh giá người bán. </p>
-            )}
-
-            {(() => {
-              // Gộp ảnh cũ (1 URL, có thể phân tách bằng dấu phẩy) với danh sách ảnh mới (tối đa 5).
-              const legacy = resolveTarget.delivery?.disputeEvidenceUrl
-                ? resolveTarget.delivery.disputeEvidenceUrl.split(',').map((u) => u.trim()).filter(Boolean)
-                : [];
-              const gallery = Array.from(
-                new Set([...(resolveTarget.delivery?.disputeImageUrls ?? []), ...legacy].filter(Boolean)),
-              );
-              const videoUrl = resolveTarget.delivery?.disputeVideoUrl ?? null;
-              if (gallery.length === 0 && !videoUrl) return null;
-
-              return (
-                <div className="mt-3 rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-3">
-                  <p className="text-[11px] font-semibold text-[#A8321C]">
-                    Bằng chứng người mua tải lên ({gallery.length} ảnh{videoUrl ? ' + 1 video' : ''}):
-                  </p>
-                  {gallery.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {gallery.map((url, idx) => (
-                        <button
-                          key={url}
-                          type="button"
-                          onClick={() => setPreviewImage({ url, title: `Bằng chứng khiếu nại #${idx + 1}` })}
-                          className="relative h-20 w-20 cursor-zoom-in overflow-hidden rounded-lg border border-[#221E1A]/20 transition hover:border-[#A8321C]/30 hover:ring-2 hover:ring-[#A8321C]/40"
-                        >
-                          <Image src={url} alt={`Bằng chứng ${idx + 1}`} fill unoptimized className="object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {videoUrl && (
-                    <div className="mt-2 space-y-1">
-                      <p className="text-[11px] font-semibold text-[#A8321C]">Video bằng chứng:</p>
-                      { }
-                      <video src={videoUrl} controls className="max-h-56 w-full rounded-lg border border-[#221E1A]/10" />
-                      <a
-                        href={videoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[10px] text-brand-periwinkle underline"
-                      > Mở video ở tab mới <ExternalLink size={10} />
-                      </a>
-                    </div>
-                  )}
+            <div className="mb">
+              {resolveTarget.delivery?.disputeReason && (
+                <div className="box soft">
+                  Lý do người mua nêu: <span>{resolveTarget.delivery.disputeReason}</span>
                 </div>
-              );
-            })()}
+              )}
 
-            <label className="mt-4 block text-[11px] font-semibold text-on-surface-variant"> Ghi chú phân xử (lưu vào nhật ký) </label>
-            <textarea
-              value={resolveNote}
-              onChange={(e) => setResolveNote(e.target.value)}
-              rows={3}
-              placeholder="Ví dụ: Ảnh biên lai cho thấy tranh nguyên vẹn, bác khiếu nại."
-              className="mt-1 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#A8321C]/30 focus:outline-none"
-            />
+              {/* Ký quỹ đã giải ngân: không còn quỹ để hoàn, chỉ đóng được hồ sơ. */}
+              {resolveTarget.escrowStatus === 'Released' && (
+                <div className="box soft" style={{ color: '#B54708' }}>
+                  <b>Ký quỹ đã giải ngân cho người bán.</b> Sàn không thu hồi được khoản tiền này nữa, nên chỉ có thể{' '}
+                  <b>đóng hồ sơ</b>. Cả người mua và người bán sẽ nhận thông báo, người mua được mở quyền đánh giá người bán.
+                </div>
+              )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-[#221E1A]/10 pt-4">
+              {(() => {
+                const legacy = resolveTarget.delivery?.disputeEvidenceUrl
+                  ? resolveTarget.delivery.disputeEvidenceUrl.split(',').map((u) => u.trim()).filter(Boolean)
+                  : [];
+                const gallery = Array.from(new Set([...(resolveTarget.delivery?.disputeImageUrls ?? []), ...legacy].filter(Boolean)));
+                const videoUrl = resolveTarget.delivery?.disputeVideoUrl ?? null;
+                if (gallery.length === 0 && !videoUrl) return null;
+
+                return (
+                  <div className="box soft">
+                    <p style={{ fontWeight: 600, color: 'var(--red)', margin: 0 }}>
+                      Bằng chứng người mua tải lên ({gallery.length} ảnh{videoUrl ? ' + 1 video' : ''}):
+                    </p>
+                    {gallery.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                        {gallery.map((url, idx) => (
+                          <button
+                            key={url}
+                            type="button"
+                            onClick={() => setPreviewImage({ url, title: `Bằng chứng khiếu nại #${idx + 1}` })}
+                            className="art sm"
+                            style={{ width: 80, height: 80, position: 'relative', cursor: 'zoom-in' }}
+                          >
+                            <Image src={url} alt={`Bằng chứng ${idx + 1}`} fill unoptimized className="object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {videoUrl && (
+                      <div style={{ marginTop: 8 }}>
+                        <p style={{ fontWeight: 600, color: 'var(--red)', margin: '0 0 6px' }}>Video bằng chứng:</p>
+                        <video src={videoUrl} controls style={{ maxHeight: 220, width: '100%', borderRadius: 10, border: '1px solid var(--line)' }} />
+                        <a href={videoUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', fontSize: 11 }} className="inline-flex items-center gap-1">
+                          Mở video ở tab mới <ExternalLink size={10} />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div className="field">
+                <label>Ghi chú phân xử (lưu vào nhật ký)</label>
+                <textarea
+                  className="inp"
+                  value={resolveNote}
+                  onChange={(e) => setResolveNote(e.target.value)}
+                  rows={3}
+                  placeholder="Ví dụ: Ảnh biên lai cho thấy tranh nguyên vẹn, bác khiếu nại."
+                />
+              </div>
+            </div>
+
+            <div className="mf">
               <button
                 type="button"
+                className="btn"
                 onClick={() => {
                   setResolveTarget(null);
                   setResolveNote('');
                 }}
                 disabled={resolving}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-outline hover:text-[#241F1A] transition disabled:opacity-50"
-              > Đóng </button>
-              <button
-                type="button"
-                onClick={() => handleResolve('release')}
-                disabled={resolving}
-                className="rounded-xl border border-[#2F6B63]/40 bg-[#2F6B63]/15 px-4 py-2 text-xs font-bold text-[#2F6B63] hover:bg-[#2F6B63]/20 transition disabled:opacity-50"
-              > Bác khiếu nại — giải ngân cho người bán </button>
+              >
+                Đóng
+              </button>
+              <button type="button" className="btn primary" onClick={() => handleResolve('release')} disabled={resolving}>
+                Bác khiếu nại — giải ngân cho người bán
+              </button>
               {resolveTarget.escrowStatus === 'Released' ? (
-                <button
-                  type="button"
-                  onClick={() => handleResolve('close')}
-                  disabled={resolving}
-                  className="rounded-xl bg-[#A8321C]/12 px-4 py-2 text-xs font-bold text-[#241F1A] hover:bg-[#A8321C]/10 transition disabled:opacity-50"
-                > Đóng khiếu nại — không hoàn được tiền </button>
+                <button type="button" className="btn danger" onClick={() => handleResolve('close')} disabled={resolving}>
+                  Đóng khiếu nại — không hoàn được tiền
+                </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => handleResolve('refund')}
-                  disabled={resolving}
-                  className="rounded-xl bg-[#A8321C]/12 px-4 py-2 text-xs font-bold text-[#241F1A] hover:bg-[#A8321C]/10 transition disabled:opacity-50"
-                > Chấp nhận — hoàn tiền cho người mua </button>
+                <button type="button" className="btn danger" onClick={() => handleResolve('refund')} disabled={resolving}>
+                  Chấp nhận — hoàn tiền cho người mua
+                </button>
               )}
             </div>
           </div>
