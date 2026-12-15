@@ -36,8 +36,7 @@ const ADMIN_NAV_GROUPS: { title: string; items: AdminNavEntry[] }[] = [
     title: 'Người dùng & Creator',
     items: [
       { href: '/admin/users', label: 'Người dùng', icon: 'users', adminOnly: true },
-      { href: '/admin/creator-verifications', label: 'Duyệt xác minh', icon: 'shield' },
-      { href: '/admin/creator-applications', label: 'Đơn đăng ký Creator', icon: 'form' },
+      { href: '/admin/creator-verifications', label: 'Duyệt đơn', icon: 'shield' },
     ],
   },
   {

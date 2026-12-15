@@ -1,31 +1,24 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArtworkScanPanel } from '@/features/artwork-ai';
 import { Loader2, Plus, Save, ShieldCheck, Tags, X } from 'lucide-react';
 import {
   categoriesService,
   type CategoryDto,
 } from '@/features/marketplace/services/categories.service';
-import {
-  ArtworkInspectionDetailDto,
-  ModerationActionType,
-} from '@/features/admin/types/moderation.types';
+import { ArtworkInspectionDetailDto } from '@/features/admin/types/moderation.types';
 import { useLanguage } from '@/context/language-context';
+import { ArtworkScanPanel } from '@/features/artwork-ai';
 import { ArtworkPreviewCard } from './artwork-preview-card';
 import { AiScanMetricsCard } from './ai-scan-metrics-card';
 import { ArtworkDuplicateCheckCard } from './artwork-duplicate-check-card';
-import { ModerationDecisionForm } from './moderation-decision-form';
 
 interface ModerationInspectionPanelProps {
   artwork: ArtworkInspectionDetailDto | null;
   isLoading: boolean;
   isSubmitting: boolean;
-  onExecuteDecision: (
-    artworkId: string,
-    action: ModerationActionType,
-    moderationNote?: string
-  ) => Promise<boolean>;
+  onApprove: (artworkId: string) => void;
+  onRequestReject: (artworkId: string) => void;
   onUpdateMetadata?: (
     artworkId: string,
     payload: { categoryId?: string | null; tags?: string[] }
@@ -60,108 +53,106 @@ function ModerationMetadataEditor({
   const handleSave = async () => {
     setSaving(true);
     try {
-      await onSave(artwork.artworkId, {
-        categoryId: categoryId || null,
-        tags,
-      });
+      await onSave(artwork.artworkId, { categoryId: categoryId || null, tags });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="rounded-2xl border border-[#221E1A]/10 bg-[#F0E7D8]/25 p-4 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8C3718]">
-          <Tags className="w-3.5 h-3.5 text-[#B24A26]" />
-          <span>{isVie ? 'Phân loại Danh mục & Tag con' : 'Category & Sub-Tags'}</span>
-        </div>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void handleSave()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#B24A26] hover:bg-[#8C3718] px-3 py-1.5 text-[11px] font-bold text-[#F7F2E9] transition disabled:opacity-50 cursor-pointer"
-        >
+    <div className="box soft" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 13 }}>
+          <Tags className="w-3.5 h-3.5" />
+          {isVie ? 'Phân loại danh mục & tag con' : 'Category & sub-tags'}
+        </span>
+        <button type="button" className="btn sm" disabled={saving} onClick={() => void handleSave()}>
           <Save className="w-3 h-3" />
-          <span>{saving ? (isVie ? 'Đang lưu...' : 'Saving...') : (isVie ? 'Lưu phân loại' : 'Save Category & Tags')}</span>
+          {saving ? (isVie ? 'Đang lưu...' : 'Saving...') : isVie ? 'Lưu phân loại' : 'Save'}
         </button>
       </div>
 
-      <div className="space-y-2.5 text-xs">
-        <label className="block text-[11px] text-[#6E6459]">
-          {isVie ? 'Danh mục lớn (Category)' : 'Category'}
-          <select
-            value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] px-3 py-2 text-xs text-[#241F1A] outline-none focus:border-[#B24A26]"
-          >
-            <option value="">{isVie ? '-- Chưa chọn danh mục --' : '-- Select a category --'}</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </label>
+      <label className="field" style={{ gap: 4 }}>
+        <span style={{ fontSize: 12 }}>{isVie ? 'Danh mục lớn' : 'Category'}</span>
+        <select className="inp" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <option value="">{isVie ? '-- Chưa chọn danh mục --' : '-- Select a category --'}</option>
+          {categories.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {cat.name}
+            </option>
+          ))}
+        </select>
+      </label>
 
-        <div>
-          <span className="block text-[11px] text-[#6E6459] mb-1">
-            {isVie ? `Tag con (${tags.length}/10)` : `Sub-tags (${tags.length}/10)`}
-          </span>
-          <div className="flex gap-1.5">
-            <input
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddTag();
-                }
-              }}
-              placeholder={isVie ? 'Thêm tag mới...' : 'Add new tag...'}
-              className="min-w-0 flex-1 rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] px-3 py-1.5 text-xs text-[#241F1A] outline-none focus:border-[#B24A26]"
-            />
-            <button
-              type="button"
-              onClick={handleAddTag}
-              className="inline-flex items-center justify-center rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] hover:bg-[#F0E7D8] px-2.5 text-[#B24A26] cursor-pointer"
-              aria-label={isVie ? 'Thêm tag' : 'Add tag'}
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          {tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#B24A26]/15 border border-[#B24A26]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#8C3718]"
-                >
-                  #{tag}
-                  <button
-                    type="button"
-                    onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
-                    className="hover:text-[#241F1A] cursor-pointer"
-                    aria-label={`Xóa tag ${tag}`}
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
+      <div>
+        <span className="muted" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>
+          {isVie ? `Tag con (${tags.length}/10)` : `Sub-tags (${tags.length}/10)`}
+        </span>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <input
+            className="inp"
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddTag();
+              }
+            }}
+            placeholder={isVie ? 'Thêm tag mới...' : 'Add new tag...'}
+          />
+          <button type="button" className="btn" aria-label={isVie ? 'Thêm tag' : 'Add tag'} onClick={handleAddTag}>
+            <Plus className="w-3.5 h-3.5" />
+          </button>
         </div>
+        {tags.length > 0 ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+            {tags.map((tag) => (
+              <span key={tag} className="tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                #{tag}
+                <button
+                  type="button"
+                  onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
+                  aria-label={`Xóa tag ${tag}`}
+                  style={{ display: 'inline-flex' }}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   );
 }
 
-/** Rendered inside `AdminDrawer` (see `ContentModerationConsole`) — the drawer owns title/close. */
+/** Picks the AI confidence field matching the flag reason; richer than the queue card's single safeScore. */
+function sourceLabel(artwork: ArtworkInspectionDetailDto, isVie: boolean): string {
+  const reason = (artwork.flagReason || '').toLowerCase();
+  const pct = (v: number) => Math.round(v * 100);
+  if ((reason.includes('ai') || reason.includes('generat')) && artwork.aiDetectionScore != null) {
+    return isVie ? `AI · độ tin cậy ${pct(artwork.aiDetectionScore)}%` : `AI · ${pct(artwork.aiDetectionScore)}% confidence`;
+  }
+  if ((reason.includes('18+') || reason.includes('nsfw') || reason.includes('người lớn')) && artwork.adultScore != null) {
+    return isVie ? `AI · độ tin cậy ${pct(artwork.adultScore)}%` : `AI · ${pct(artwork.adultScore)}% confidence`;
+  }
+  if (reason.includes('bạo lực') && artwork.violenceScore != null) {
+    return isVie ? `AI · độ tin cậy ${pct(artwork.violenceScore)}%` : `AI · ${pct(artwork.violenceScore)}% confidence`;
+  }
+  if (artwork.safeScore != null) {
+    return isVie ? `AI · độ tin cậy ${pct(1 - artwork.safeScore)}%` : `AI · ${pct(1 - artwork.safeScore)}% confidence`;
+  }
+  return isVie ? 'Người dùng báo cáo' : 'User reported';
+}
+
+/** Rendered inside `AdminDrawer` (see `ContentModerationConsole`) — the drawer owns title/badge/footer actions. */
 export function ModerationInspectionPanel({
   artwork,
   isLoading,
   isSubmitting,
-  onExecuteDecision,
+  onApprove,
+  onRequestReject,
   onUpdateMetadata,
 }: ModerationInspectionPanelProps) {
   const { lang } = useLanguage();
@@ -180,6 +171,18 @@ export function ModerationInspectionPanel({
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!artwork || isSubmitting) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (event.key === 'a' || event.key === 'A') onApprove(artwork.artworkId);
+      if (event.key === 'r' || event.key === 'R') onRequestReject(artwork.artworkId);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [artwork, isSubmitting, onApprove, onRequestReject]);
 
   if (isLoading && !artwork) {
     return (
@@ -203,40 +206,55 @@ export function ModerationInspectionPanel({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Detailed Inspection Panel (Selected Item) matching SCR-20 grid */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* Left Column: Image Preview & AI Tags (50% / col-span-6) */}
-        <div className="md:col-span-6">
-          <ArtworkPreviewCard artwork={artwork} />
-        </div>
+    <>
+      <ArtworkDuplicateCheckCard
+        key={`dup-${artwork.artworkId}`}
+        artworkId={artwork.artworkId}
+        reportedTitle={artwork.title}
+        reportedThumbnailUrl={artwork.thumbnailUrl || artwork.imageUrl}
+        reportedCreatorName={artwork.creatorName}
+      />
 
-        {/* Right Column: AI NSFW Metrics Breakdown & Moderator Action Form (50% / col-span-6) */}
-        <div className="md:col-span-6 glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-6 space-y-6 flex flex-col justify-between">
-          {/* Category & Tag Correction Editor */}
-          {onUpdateMetadata && (
-            <ModerationMetadataEditor
-              key={`${artwork.artworkId}:${artwork.categoryId ?? ''}:${artwork.tags.map((t) => t.name).join(',')}`}
-              artwork={artwork}
-              categories={categories}
-              onSave={onUpdateMetadata}
-            />
-          )}
-
-          {/* AI Confidence Scores */}
-          <AiScanMetricsCard artwork={artwork} />
-          <ArtworkDuplicateCheckCard key={`dup-${artwork.artworkId}`} artworkId={artwork.artworkId} />
-          <ArtworkScanPanel key={artwork.artworkId} artworkId={artwork.artworkId} canRetry={['Pending', 'Flagged'].includes(artwork.moderationStatus)} />
-
-          {/* Moderator Decision Form */}
-          <ModerationDecisionForm
-            artworkId={artwork.artworkId}
-            isSubmitting={isSubmitting}
-            currentStatus={artwork.moderationStatus}
-            onExecuteDecision={onExecuteDecision}
-          />
-        </div>
+      <div className="sec">
+        <h4>{isVie ? 'Thông tin' : 'Information'}</h4>
+        <dl className="kv">
+          <dt>{isVie ? 'Loại nội dung' : 'Content type'}</dt>
+          <dd>{artwork.categoryName || artwork.style || (isVie ? 'Tác phẩm' : 'Artwork')}</dd>
+          <dt>{isVie ? 'Lý do gắn cờ' : 'Flag reason'}</dt>
+          <dd>{artwork.flagReason || '—'}</dd>
+          <dt>{isVie ? 'Nguồn' : 'Source'}</dt>
+          <dd>{sourceLabel(artwork, isVie)}</dd>
+          <dt>{isVie ? 'Nhãn AI người đăng khai báo' : 'Uploader-declared AI label'}</dt>
+          <dd>{artwork.isAiGenerated ? (isVie ? 'Có' : 'Yes') : isVie ? 'Không áp dụng' : 'Not applicable'}</dd>
+        </dl>
       </div>
-    </div>
+
+      <ArtworkPreviewCard artwork={artwork} />
+
+      {onUpdateMetadata ? (
+        <ModerationMetadataEditor
+          key={`${artwork.artworkId}:${artwork.categoryId ?? ''}:${artwork.tags.map((t) => t.name).join(',')}`}
+          artwork={artwork}
+          categories={categories}
+          onSave={onUpdateMetadata}
+        />
+      ) : null}
+
+      <div className="sec">
+        <AiScanMetricsCard artwork={artwork} />
+      </div>
+
+      <ArtworkScanPanel
+        key={artwork.artworkId}
+        artworkId={artwork.artworkId}
+        canRetry={['Pending', 'Flagged'].includes(artwork.moderationStatus)}
+      />
+
+      <div className="muted" style={{ fontSize: 12.5 }}>
+        {isVie ? 'Phím tắt: A cho phép · R gỡ' : 'Shortcuts: A approve · R remove'}
+      </div>
+    </>
   );
 }
+
+export default ModerationInspectionPanel;

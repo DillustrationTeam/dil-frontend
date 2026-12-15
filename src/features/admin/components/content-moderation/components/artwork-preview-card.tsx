@@ -7,14 +7,12 @@ import {
   Tag,
   Bot,
   User,
-  Calendar,
   Sparkles,
   X,
   ImageOff,
 } from 'lucide-react';
 import { ArtworkInspectionDetailDto } from '@/features/admin/types/moderation.types';
 import { useLanguage } from '@/context/language-context';
-import { formatUniformDate } from '@/lib/date-utils';
 
 interface ArtworkPreviewCardProps {
   artwork: ArtworkInspectionDetailDto;
@@ -55,7 +53,7 @@ export function ArtworkPreviewCard({ artwork }: ArtworkPreviewCardProps) {
   };
 
   return (
-    <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-6 space-y-5">
+    <div className="glass-container bg-white border border-[#221E1A]/10 rounded-[28px] p-6 space-y-5">
       {/* Title & Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -146,49 +144,24 @@ export function ArtworkPreviewCard({ artwork }: ArtworkPreviewCardProps) {
         )}
       </div>
 
-      {/* Creator Profile snippet */}
-      <div className="flex items-center justify-between p-3 rounded-xl bg-[#F0E7D8] border border-[#221E1A]/10 text-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-[#A8321C]/20 border border-[#A8321C]/40 overflow-hidden relative shrink-0 flex items-center justify-center text-[#A8321C]">
-            {artwork.creatorAvatarUrl && !avatarError ? (
-              <Image
-                src={artwork.creatorAvatarUrl}
-                alt={artwork.creatorName}
-                fill
-                sizes="36px"
-                className="object-cover"
-                unoptimized
-                onError={() => setAvatarError(true)}
-              />
-            ) : (
-              <User className="w-4 h-4" />
-            )}
-          </div>
-          <div>
-            <span className="font-bold text-[#241F1A] block font-body">
-              {artwork.creatorName}
-            </span>
-            <span className="text-[10px] text-[#6E6459] block">
-              @{artwork.creatorUsername || 'creator'}
-            </span>
-          </div>
-        </div>
-
-        <div className="text-right text-[10px] text-[#6E6459]">
-          <span className="flex items-center gap-1 justify-end">
-            <Calendar className="w-3 h-3" />
-            <span>
-              {artwork.createdAt
-                ? formatUniformDate(artwork.createdAt)
-                : 'Recent'}
-            </span>
-          </span>
-          {(artwork.categoryName || artwork.style) && (
-            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#B24A26]/15 border border-[#B24A26]/30 font-semibold text-[#8C3718] text-[10px]">
-              {artwork.categoryName || artwork.style}
-            </span>
+      {/* Creator identity — icon + name only */}
+      <div className="flex items-center gap-3 p-3 rounded-xl bg-white border border-[#221E1A]/10 text-xs">
+        <div className="w-9 h-9 rounded-full bg-[#A8321C]/20 border border-[#A8321C]/40 overflow-hidden relative shrink-0 flex items-center justify-center text-[#A8321C]">
+          {artwork.creatorAvatarUrl && !avatarError ? (
+            <Image
+              src={artwork.creatorAvatarUrl}
+              alt={artwork.creatorName}
+              fill
+              sizes="36px"
+              className="object-cover"
+              unoptimized
+              onError={() => setAvatarError(true)}
+            />
+          ) : (
+            <User className="w-4 h-4" />
           )}
         </div>
+        <span className="font-bold text-[#241F1A] font-body">{artwork.creatorName}</span>
       </div>
 
       {/* Stored artwork tags do not include AI provenance. */}
