@@ -47,6 +47,15 @@ export function OwnedArtworksScreen() {
     void loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items
@@ -177,6 +186,12 @@ export function OwnedArtworksScreen() {
                 className="gcard"
                 key={o.id}
                 onClick={() => setSelected(o)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelected(o);
+                  }
+                }}
                 role="button"
                 tabIndex={0}
               >
@@ -204,12 +219,23 @@ export function OwnedArtworksScreen() {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
+                      gap: 8,
+                      flexWrap: 'wrap',
                       marginTop: 2,
                     }}
                   >
-                    <b style={{ fontSize: 14 }}>{fmtVnd(o.price)}</b>
+                    <b style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{fmtVnd(o.price)}</b>
                     {(o.exclusiveBadge || o.sourceType === 'Auction') && (
-                      <span className="flag" style={{ margin: 0 }}>
+                      <span
+                        className="flag"
+                        style={{
+                          margin: 0,
+                          whiteSpace: 'nowrap',
+                          maxWidth: '100%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
                         {o.exclusiveBadge || 'Độc bản 1/1'}
                       </span>
                     )}
@@ -243,7 +269,7 @@ export function OwnedArtworksScreen() {
             if (e.target === e.currentTarget) setSelected(null);
           }}
         >
-          <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal" role="dialog" aria-modal="true" style={{ width: 'min(560px, 100%)' }}>
             <div className="mhd">
               <div>
                 <h3>{selected.title}</h3>
@@ -252,7 +278,12 @@ export function OwnedArtworksScreen() {
                   {formatUniformDate(selected.acquiredAt)}
                 </p>
               </div>
-              <button type="button" className="iconbtn" onClick={() => setSelected(null)}>
+              <button
+                type="button"
+                className="iconbtn"
+                aria-label="Đóng"
+                onClick={() => setSelected(null)}
+              >
                 ✕
               </button>
             </div>
@@ -261,12 +292,12 @@ export function OwnedArtworksScreen() {
                 src={selected.imageUrl || selected.thumbnailUrl || '/weblogo.png'}
                 alt={selected.title}
                 style={{
+                  display: 'block',
                   width: '100%',
-                  maxHeight: 320,
+                  maxHeight: 340,
                   objectFit: 'contain',
                   borderRadius: 10,
-                  background: '#1d1112',
-                  marginBottom: 14,
+                  background: '#161213',
                 }}
               />
               <div className="kv">
