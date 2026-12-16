@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useLanguage } from '@/context/language-context';
 import { apiClient } from '@/lib/api-client';
+import { formatUniformDate } from '@/lib/date-utils';
 import type { ApiResponse } from '@/types/api.types';
 import { normalizeEventStatus, type EventListItemDto } from '@/features/event/types/event.types';
 import type { MarketplaceArtwork } from '../services/marketplace.service';
@@ -146,7 +147,7 @@ export function SectionEventSpotlight() {
                 <p className="text-xs text-[#746A5F]">
                   {isVie ? `${evt.submissionCount} bài dự thi` : `${evt.submissionCount} submissions`} ·{' '}
                   {new Date(evt.submissionEndAt) > new Date()
-                    ? `${isVie ? 'Hết hạn' : 'Closes'} ${new Date(evt.submissionEndAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US')}`
+                    ? `${isVie ? 'Hết hạn' : 'Closes'} ${formatUniformDate(evt.submissionEndAt)}`
                     : isVie ? 'Đã kết thúc nhận bài' : 'Submissions closed'}
                 </p>
               </div>

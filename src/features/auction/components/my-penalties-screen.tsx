@@ -18,6 +18,7 @@ import {
   Undo2,
   Video,
 } from 'lucide-react';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import { auctionError, auctionService } from '../services/auction.service';
 import type { MyAuctionPenaltyDto, MyPenaltySummary } from '../types/auction.types';
 import { SellerPenaltyLadder } from './seller-penalty-ladder';
@@ -31,8 +32,7 @@ const levelLabel: Record<number, string> = {
 };
 
 function formatDate(value?: string | null) {
-  if (!value) return '—';
-  return new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+  return formatUniformDateTime(value, { fallback: '—' });
 }
 
 /** Câu chữ cho người bán đọc: kết quả phân xử quyết định tiền đi đâu. */
@@ -157,7 +157,7 @@ export function MyPenaltiesScreen() {
             )}
           </p>
           <p className="mt-0.5 text-[11px] text-on-surface-variant">
-            {isBanned ? `Mở lại sau ${bannedUntil!.toLocaleString('vi-VN')}.` : 'Bạn vẫn đăng bán tranh được.'}
+            {isBanned ? `Mở lại sau ${formatUniformDateTime(bannedUntil)}.` : 'Bạn vẫn đăng bán tranh được.'}
           </p>
         </div>
 
@@ -304,8 +304,8 @@ export function MyPenaltiesScreen() {
                         >
                           <Ban size={11} />
                           {banAt.getTime() > Date.now()
-                            ? `Khoá đăng bán tới ${banAt.toLocaleString('vi-VN')}`
-                            : `Đã hết khoá bán (${banAt.toLocaleDateString('vi-VN')})`}
+                            ? `Khoá đăng bán tới ${formatUniformDateTime(banAt)}`
+                            : `Đã hết khoá bán (${formatUniformDate(banAt)})`}
                         </span>
                       )}
                       {item.surchargePercent == null && item.sessionsTotal === 0 && !banAt && (

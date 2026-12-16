@@ -47,6 +47,7 @@ import { JuryArtworkLightbox } from './jury-artwork-lightbox';
 import { EventSearchFilterBar } from '../event/event-search-filter-bar';
 import { PrizeList } from '../event/prize-list';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface EventJuryScreenProps {
   eventId: string;
@@ -55,14 +56,7 @@ interface EventJuryScreenProps {
 type FilterTab = 'all' | 'pending' | 'graded';
 
 function formatDisplayDate(dateStr?: string | null): string {
-  if (!dateStr) return 'Nov 28, 2026';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return 'Nov 28, 2026';
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  return formatUniformDate(dateStr, { fallback: '28/11/2026' });
 }
 
 export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
@@ -75,6 +69,8 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
   const [event, setEvent] = useState<EventDetailDto | null>(null);
   const [criteria, setCriteria] = useState<JuryCriterion[]>([]);
   const [submissions, setSubmissions] = useState<JurySubmissionItem[]>([]);
+  // Scope of the currently loaded submissions, used to detect account switches.
+  const [submissionsScope, setSubmissionsScope] = useState<string | null>(null);
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
 
   // Filter & Search states
@@ -109,6 +105,8 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
 
   const currentUser = useAuthStore((state) => state.user);
   const effectiveUserId = currentUser?.id ?? null;
+  // Scope key for the scoring form: changes whenever the signed-in user changes.
+  const juryScope = effectiveUserId ? effectiveUserId.toLowerCase() : 'anonymous';
 
   // Fetch event, criteria, and submissions
   useEffect(() => {
@@ -137,6 +135,7 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
 
         if (!isMounted) return;
         setSubmissions(subItems);
+        setSubmissionsScope(juryScope);
 
         if (subItems.length > 0) {
           const firstPending = subItems.find((s) => !s.isGraded);
@@ -153,7 +152,7 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
     return () => {
       isMounted = false;
     };
-  }, [eventId, effectiveUserId]);
+  }, [eventId, effectiveUserId, juryScope]);
 
   const currentJury = useMemo(() => {
     if (!juries || juries.length === 0 || !effectiveUserId) return null;
@@ -181,9 +180,18 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
   }, [submissions, selectedSubmissionId]);
 
   const [prevSubmissionId, setPrevSubmissionId] = useState<string | null>(null);
+  const [prevJuryScope, setPrevJuryScope] = useState<string | null>(null);
 
-  if (activeSubmission && activeSubmission.id !== prevSubmissionId) {
+  // The scoring form must be re-initialised whenever the selected submission
+  // changes OR the signed-in jury member changes. Otherwise the sliders keep the
+  // scores of the previous jury member instead of starting from 0.
+  if (
+    activeSubmission &&
+    submissionsScope === juryScope &&
+    (activeSubmission.id !== prevSubmissionId || juryScope !== prevJuryScope)
+  ) {
     setPrevSubmissionId(activeSubmission.id);
+    setPrevJuryScope(juryScope);
 
     const draft = juryService.getDraft(eventId, activeSubmission.id);
 
@@ -540,11 +548,7 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
               <span className="flex items-center gap-1">
                 <Calendar size={14} /> {isVie ? 'Bắt đầu' : 'Started'}{' '}
                 {event?.submissionStartAt
-                  ? new Date(event.submissionStartAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })
+                  ? formatUniformDate(event.submissionStartAt)
                   : '01/10/2026'}
               </span>
               <span>•</span>
@@ -882,7 +886,11 @@ export function EventJuryScreen({ eventId }: EventJuryScreenProps) {
                             value={currentScore}
                             disabled={Boolean(activeSubmission.isLocked) || !isJudgingPhase}
                             onChange={(e) => handleScoreChange(crit.id, parseFloat(e.target.value) || 0, crit.maxScore)}
-                            className={`w-full accent-[#B24A26] ${Boolean(activeSubmission.isLocked) || !isJudgingPhase ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                            style={{
+                              '--slider-pct': `${crit.maxScore > 0 ? Math.min(100, Math.max(0, (currentScore / crit.maxScore) * 100)) : 0}%`,
+                              '--slider-fill': '#B24A26',
+                            } as React.CSSProperties}
+                            className={`dil-slider w-full ${Boolean(activeSubmission.isLocked) || !isJudgingPhase ? 'cursor-not-allowed' : 'cursor-pointer'
                               }`}
                           />
                         </div>

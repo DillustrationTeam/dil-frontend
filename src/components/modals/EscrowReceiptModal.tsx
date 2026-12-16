@@ -3,6 +3,7 @@
 import { Wordmark } from '@/components/brand/wordmark';
 import React, { useState } from 'react';
 import { X, Printer, ArrowRight, Copy, Check } from 'lucide-react';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import type { Commission } from '@/types/commission.types';
 
 interface EscrowReceiptModalProps {
@@ -155,7 +156,7 @@ export default function EscrowReceiptModal({
                   </div>
                 </div>
                 <span className="font-mono text-[10px] text-[#746A5F]">
-                  {new Date().toLocaleDateString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}
+                  {formatUniformDateTime(new Date())}
                 </span>
               </div>
             </div>

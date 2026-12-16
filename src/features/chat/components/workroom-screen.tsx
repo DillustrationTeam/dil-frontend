@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatUniformDate, formatUniformDateTime, formatUniformTime } from '@/lib/date-utils';
 import { useLanguage } from '@/context/language-context';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
@@ -1173,7 +1174,7 @@ export function WorkroomScreen({ roomId, userId }: { roomId: string; userId: str
                                 <span><strong>Họa sĩ nhận:</strong> {new Intl.NumberFormat('vi-VN').format(commission.dispute.artistPayAmount)} VND</span>
                               )}
                               {commission.dispute.resolvedAt && (
-                                <span className="text-[#2F6B63]"><strong>Ngày giải quyết:</strong> {new Date(commission.dispute.resolvedAt).toLocaleString('vi-VN')}</span>
+                                <span className="text-[#2F6B63]"><strong>Ngày giải quyết:</strong> {formatUniformDateTime(commission.dispute.resolvedAt)}</span>
                               )}
                             </div>
                           </div>
@@ -1197,7 +1198,7 @@ export function WorkroomScreen({ roomId, userId }: { roomId: string; userId: str
                         <p className="text-[11px] text-[#8A6A1F] leading-relaxed mt-0.5"> Hồ sơ khiếu nại đã được chuyển đến Ban Trọng tài sàn để thẩm định. Tiền ký quỹ được tạm khóa an toàn cho đến khi có phán quyết chính thức. </p>
                         <div className="mt-2 space-y-1 border-t border-[#8A6A1F]/30 pt-2 text-[11px]">
                           <p><strong>Lý do:</strong> {commission.dispute.reason}</p>
-                          <p><strong>Ngày tạo:</strong> {new Date(commission.dispute.createdAt).toLocaleString('vi-VN')}</p>
+                          <p><strong>Ngày tạo:</strong> {formatUniformDateTime(commission.dispute.createdAt)}</p>
                         </div>
                       </div>
                     </div>
@@ -1233,7 +1234,7 @@ export function WorkroomScreen({ roomId, userId }: { roomId: string; userId: str
                         <div key={msg.messageId} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                           <div className="mb-1 flex items-center gap-2 text-[10px] text-outline">
                             <span className="font-semibold text-on-surface">{isMe ? 'Bạn' : msg.senderFullName || 'Đối tác'}</span>
-                            <span>{new Date(msg.sentAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
+                            <span>{formatUniformTime(msg.sentAt)}</span>
                           </div>
 
                           <div
@@ -1963,7 +1964,7 @@ export function WorkroomScreen({ roomId, userId }: { roomId: string; userId: str
                                 </div>
                                 {commission.review.createdAt && (
                                   <span className="text-[11px] text-[#746A5F] font-medium">
-                                    {new Date(commission.review.createdAt).toLocaleDateString('vi-VN')}
+                                    {formatUniformDate(commission.review.createdAt)}
                                   </span>
                                 )}
                               </div>

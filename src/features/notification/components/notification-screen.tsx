@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage } from '@/lib/api-error';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { notificationService } from '../services/notification.service';
 import { useNotificationHub } from '../hooks/use-notification-hub';
 import { useLanguage } from '@/context/language-context';
@@ -82,6 +83,8 @@ function getIcon(type: string) {
     case 'InvitationCanceled':
         case 'InvitationExpired':
       return <Award size={18} className="text-outline" />;
+    case 'JuryJudgingPhaseStarted':
+      return <Gavel size={18} className="text-[#B24A26]" />;
     case 'ArtTradeProposed':
       return <ArrowLeftRight size={18} className="text-[#8A6A1F]" />;
     case 'ArtTradeAccepted':
@@ -125,6 +128,7 @@ function getRefLink({ refType, refId, notificationType, notificationTitle, body 
   if (key === 'arttrade' && refId) return { url: `/art-trades/${refId}`, label: isEng ? 'View art trade' : 'Xem chi tiết trao đổi' };
   if (key === 'tradedispute' && refId) return { url: `/art-trades/${refId}`, label: isEng ? 'View art trade' : 'Xem chi tiết trao đổi' };
   if (key === 'event' && refId) return { url: `/events/${refId}`, label: isEng ? 'View event' : 'Xem sự kiện' };
+  if (key === 'eventjury' && refId) return { url: `/creator/events/${refId}/jury`, label: isEng ? 'Go to scoring' : 'Vào chấm điểm' };
   return null;
 }
 
@@ -169,7 +173,7 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
       setUnreadCount(res.unreadCount);
       setNextCursor(res.nextCursor);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tải được danh sách thông báo.');
+      setError(err instanceof Error ? err.message : (isEng ? 'Unable to load notifications.' : 'Không tải được danh sách thông báo.'));
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -378,7 +382,7 @@ export function NotificationScreen({ userId }: { userId: string | null }) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold">{t(n.notificationTitle)}</span>
                     <span className="flex items-center gap-1 font-mono text-[11px] text-outline">
-                      <Clock size={12} /> {new Date(n.createdAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
+                      <Clock size={12} /> {formatUniformDateTime(n.createdAt)}
                     </span>
                   </div>
 

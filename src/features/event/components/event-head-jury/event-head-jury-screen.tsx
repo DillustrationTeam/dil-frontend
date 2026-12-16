@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Gavel,
@@ -26,6 +26,7 @@ import type { CreatorProfileDto } from '@/features/creator-studio/types/creator-
 import type { EventDetailDto } from '../../types/event.types';
 import { eventStatusBadgeStyles, eventStatusLabels, normalizeEventStatus, getEventStatusLabel } from '../../types/event.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import type {
   JuryCriterion,
   JurySubmissionItem,
@@ -62,6 +63,8 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
   const [event, setEvent] = useState<EventDetailDto | null>(null);
   const [criteria, setCriteria] = useState<JuryCriterion[]>([]);
   const [submissions, setSubmissions] = useState<JurySubmissionItem[]>([]);
+  // Scope of the currently loaded submissions, used to detect account switches.
+  const [submissionsScope, setSubmissionsScope] = useState<string | null>(null);
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
   const [headData, setHeadData] = useState<HeadJuryWorkspaceData | null>(null);
   const [juries, setJuries] = useState<JuryMemberInfo[]>([]);
@@ -69,6 +72,8 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
 
   const currentUser = useAuthStore((state) => state.user);
   const effectiveUserId = currentUser?.id ?? null;
+  // Scope key for the scoring form: changes whenever the signed-in user changes.
+  const juryScope = effectiveUserId ? effectiveUserId.toLowerCase() : 'anonymous';
 
   // Queue search & filters for Tab 'score'
   const [searchQuery, setSearchQuery] = useState('');
@@ -106,12 +111,12 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
 
-  // Load workspace data
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadWorkspace() {
-      setLoading(true);
+  // Load (and reload) workspace data. `isInitial` controls the full-page loading
+  // spinner and the default-submission selection, so this can also be called
+  // silently to refresh progress numbers after a score is submitted.
+  const loadHeadJuryData = useCallback(
+    async (isInitial: boolean) => {
+      if (isInitial) setLoading(true);
       try {
         const eventData = await eventService.detail(eventId);
         const [criteriaData, headWorkspace, subItems, eventJuries, profileData] = await Promise.all([
@@ -121,8 +126,6 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
           juryService.getEventJuries(eventId).catch(() => []),
           effectiveUserId ? creatorProfileService.getMyProfile().catch(() => null) : Promise.resolve(null),
         ]);
-
-        if (!isMounted) return;
 
         setJuries(eventJuries || []);
         setMyCreatorProfile(profileData);
@@ -178,21 +181,24 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
         setHeadData(finalHeadWorkspace);
 
         setSubmissions(subItems);
-        if (subItems.length > 0) {
+        setSubmissionsScope(juryScope);
+        if (isInitial && subItems.length > 0) {
           setSelectedSubmissionId(subItems[0].id);
         }
+        return subItems;
       } catch (err: unknown) {
         toast.error(err instanceof Error ? err.message : 'Failed to load Head Jury Workspace data.');
+        return null;
       } finally {
-        if (isMounted) setLoading(false);
+        if (isInitial) setLoading(false);
       }
-    }
+    },
+    [eventId, effectiveUserId, juryScope]
+  );
 
-    void loadWorkspace();
-    return () => {
-      isMounted = false;
-    };
-  }, [eventId, effectiveUserId]);
+  useEffect(() => {
+    void loadHeadJuryData(true);
+  }, [loadHeadJuryData]);
 
   const currentJury = useMemo(() => {
     if (!juries || juries.length === 0 || !effectiveUserId) return null;
@@ -228,9 +234,18 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
   }, [submissions, activeSubmission]);
 
   const [prevSubmissionId, setPrevSubmissionId] = useState<string | null>(null);
+  const [prevJuryScope, setPrevJuryScope] = useState<string | null>(null);
 
-  if (activeSubmission && activeSubmission.id !== prevSubmissionId) {
+  // The scoring form must be re-initialised whenever the selected submission
+  // changes OR the signed-in jury member changes. Otherwise the sliders keep the
+  // scores of the previous jury member instead of starting from 0.
+  if (
+    activeSubmission &&
+    submissionsScope === juryScope &&
+    (activeSubmission.id !== prevSubmissionId || juryScope !== prevJuryScope)
+  ) {
     setPrevSubmissionId(activeSubmission.id);
+    setPrevJuryScope(juryScope);
     const draft = juryService.getDraft(eventId, activeSubmission.id);
     const initialScores: Record<string, number> = {};
     criteria.forEach((crit) => {
@@ -350,20 +365,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
         })),
       });
 
-      setSubmissions((prev) =>
-        prev.map((s) =>
-          s.id === activeSubmission.id
-            ? {
-              ...s,
-              isGraded: true,
-              gradedScore: totalScore,
-              notes,
-              criteriaScores: scores,
-              isLocked: true,
-            }
-            : s
-        )
-      );
+      const refreshedSubmissions = await loadHeadJuryData(false);
 
       toast.success(
         isVie
@@ -371,7 +373,8 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
           : `Head Jury evaluation submitted: ${totalScore} / ${maxTotalScore} pts!`
       );
 
-      const nextPending = submissions.find((s, idx) => idx > activeIndex && !s.isGraded);
+      const subsForNext = refreshedSubmissions ?? submissions;
+      const nextPending = subsForNext.find((s, idx) => idx > activeIndex && !s.isGraded);
       if (nextPending) {
         setSelectedSubmissionId(nextPending.id);
       }
@@ -745,7 +748,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
   const statusStr = event.status != null ? normalizeEventStatus(event.status) : 'Judging';
   const statusLabel = getEventStatusLabel(statusStr, isVie);
   const deadlineFormatted = event.judgingEndAt
-    ? new Date(event.judgingEndAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    ? formatUniformDate(event.judgingEndAt)
     : (isVie ? 'Chưa xác định' : 'To be determined');
 
   return (
@@ -846,11 +849,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
               <span className="flex items-center gap-1">
                 <Calendar size={14} /> {isVie ? 'Bắt đầu' : 'Started'}{' '}
                 {event?.submissionStartAt
-                  ? new Date(event.submissionStartAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })
+                  ? formatUniformDate(event.submissionStartAt)
                   : '01/10/2026'}
               </span>
               <span>•</span>
@@ -948,7 +947,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('score')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'score'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
@@ -958,7 +957,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('progress')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'progress'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
@@ -968,7 +967,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('scores')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'scores'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
@@ -978,7 +977,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('arbitration')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'arbitration'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >
@@ -988,7 +987,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
             type="button"
             onClick={() => setActiveTab('approve')}
             className={`px-4 py-2 rounded-xl font-sora font-bold text-xs whitespace-nowrap transition-all cursor-pointer ${activeTab === 'approve'
-                ? 'bg-[#B24A26] text-[#F7F2E9] shadow-lg shadow-[#B24A26]/20'
+                ? 'bg-[#B24A26] text-[#F7F2E9]'
                 : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
               }`}
           >

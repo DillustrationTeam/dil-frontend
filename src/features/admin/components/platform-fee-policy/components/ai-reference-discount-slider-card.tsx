@@ -57,7 +57,11 @@ export function AiReferenceDiscountSliderCard({
           step="1"
           value={discountPercent}
           onChange={handleSliderChange}
-          className="w-full h-2.5 bg-[#F7F2E9] rounded-lg appearance-none cursor-pointer accent-[#2F6B63] transition-all"
+          style={{
+            '--slider-pct': `${Math.min(100, Math.max(0, (discountPercent / 30) * 100))}%`,
+            '--slider-fill': '#2F6B63',
+          } as React.CSSProperties}
+          className="dil-slider w-full cursor-pointer transition-all"
         />
 
         <div className="flex justify-between text-[10px] text-[#6E6459] font-mono px-1">

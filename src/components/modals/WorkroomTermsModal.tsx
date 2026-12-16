@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Check, FileText, Scale, ShieldCheck } from 'lucide-react';
 import type { Commission } from '@/types/commission.types';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { CreatorTermsOverview } from '@/components/terms/CreatorTermsOverview';
 
 interface WorkroomTermsModalProps {
@@ -55,7 +56,7 @@ export default function WorkroomTermsModal({
             <p><span className="text-[#746A5F]">Đơn hàng:</span> <strong className="text-[#241F1A]">{commission.title}</strong></p>
             <p><span className="text-[#746A5F]">Giá trị hợp đồng:</span> <strong className="text-[#241F1A]">{(commission.finalPrice ?? commission.totalPrice ?? 0).toLocaleString('vi-VN')}đ</strong>{commission.isStagedEscrow && (commission.nextEscrowDepositAmount ?? 0) > 0 ? <span className="ml-1.5 text-[#3B4C86]">(Đợt này: {(commission.nextEscrowDepositAmount ?? 0).toLocaleString('vi-VN')}đ)</span> : null}</p>
             <p><span className="text-[#746A5F]">Giấy phép:</span> <strong className="text-[#241F1A]">{commission.licenseType === 'Commercial' ? 'Thương mại' : 'Cá nhân'}</strong></p>
-            <p><span className="text-[#746A5F]">Hạn bàn giao:</span> <strong className="text-[#241F1A]">{commission.deadlineAt ? new Date(commission.deadlineAt).toLocaleString('vi-VN') : 'Chưa xác định'}</strong></p>
+            <p><span className="text-[#746A5F]">Hạn bàn giao:</span> <strong className="text-[#241F1A]">{commission.deadlineAt ? formatUniformDateTime(commission.deadlineAt) : 'Chưa xác định'}</strong></p>
           </div>
 
           <div className="mt-5 space-y-5 text-sm leading-6 text-[#746A5F]">

@@ -2,6 +2,7 @@
 
 import { Ban, Check, FilePlus2, Lock, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import type {
   CreatorCustomClauseDto,
   CreatorExtendedTermsDto,
@@ -197,7 +198,7 @@ export function CreatorTermsOverview({
           {data.updatedAt && (
             <p className="mt-0.5 text-[11px] text-[#746A5F]">
               {isVie ? 'Cập nhật lần cuối:' : 'Last updated:'}{' '}
-              {new Date(data.updatedAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-GB')}
+              {formatUniformDate(data.updatedAt)}
             </p>
           )}
         </div>

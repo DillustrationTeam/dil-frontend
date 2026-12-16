@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { creatorApplicationReviewService } from '@/features/admin/services/creator-application-review.service';
 import { isPortfolioImageUrl } from '@/lib/portfolio-link';
@@ -15,12 +14,17 @@ import {
   ListApplicationsMeta,
 } from '@/features/admin/types/creator-application-review.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
+import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import { AdminDrawer } from '@/features/admin/components/shared/admin-drawer';
+import { StatCards } from '@/features/admin/components/shared/stat-cards';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
-const statusBadgeClass: Record<ApplicationStatusName, string> = {
-  Pending: 'bg-[#5F3F86]/20 text-[#5F3F86] border-[#5F3F86]/40',
-  Approved: 'bg-[#2F6B63]/20 text-[#2F6B63] border-[#2F6B63]/40',
-  Rejected: 'bg-[#A8321C]/20 text-[#A8321C] border-[#A8321C]/40',
-  AdditionalProofRequested: 'bg-[#8A6A1F]/20 text-[#8A6A1F] border-[#8A6A1F]/40',
+const statusTone: Record<ApplicationStatusName, StatusTone> = {
+  Pending: 'n',
+  Approved: 'g',
+  Rejected: 'r',
+  AdditionalProofRequested: 'o',
 };
 
 const getStatusLabel = (status: ApplicationStatusName, isVie: boolean) => {
@@ -37,6 +41,35 @@ const getStatusLabel = (status: ApplicationStatusName, isVie: boolean) => {
       return status;
   }
 };
+
+function ApplicantAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string | null }) {
+  const [imgError, setImgError] = useState(false);
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase();
+
+  return (
+    <span className="av" style={{ background: 'var(--accent)', overflow: 'hidden' }}>
+      {avatarUrl && !imgError ? (
+        <Image
+          src={avatarUrl}
+          alt={name}
+          width={30}
+          height={30}
+          className="h-full w-full object-cover"
+          unoptimized
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        initials || '?'
+      )}
+    </span>
+  );
+}
 
 type PendingAction = 'reject' | 'more-proof' | null;
 
@@ -165,366 +198,273 @@ export function CreatorApplicationReviewPanel() {
   const canReview =
     selectedApplication?.status === 'Pending' || selectedApplication?.status === 'AdditionalProofRequested';
 
-  return (
-    <div className="mx-auto max-w-7xl">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-h1 text-2xl font-extrabold text-[#241F1A]">
-            {isVie ? 'Kiểm duyệt & Xác minh Hồ sơ Họa sĩ' : 'Creator Verification & Application Queue'}
-          </h1>
-        </div>
-        {meta && (
-          <span className="w-fit rounded-full border border-[#5F3F86]/40 bg-[#5F3F86]/20 px-3 py-1 text-xs font-bold text-[#5F3F86]">
-            {isVie ? `${meta.pendingCount} Hồ sơ chờ duyệt` : `${meta.pendingCount} Applicants Pending`}
+  const columns: AdminTableColumn<CreatorApplicationDto>[] = [
+    {
+      key: 'applicant',
+      label: isVie ? 'Ứng viên' : 'Applicant',
+      render: (app) => (
+        <div className="who">
+          <ApplicantAvatar name={app.applicantName} avatarUrl={app.applicantAvatarUrl} />
+          <span>
+            <b>{app.applicantName}</b>
+            <small>{app.applicantEmail}</small>
           </span>
-        )}
-      </div>
-
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => {
-                setStatusFilter(tab.key);
-                setPage(1);
-                resetSelection();
-              }}
-              className={`rounded-full border px-4 py-2 text-xs font-bold transition ${
-                statusFilter === tab.key
-                  ? 'creator-verif-tab-active border-[#A8321C]/40 bg-[#A8321C]/20 text-[#A8321C]'
-                  : 'creator-verif-tab border-[#221E1A]/10 text-[#6E6459] hover:text-[#241F1A]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
         </div>
+      ),
+    },
+    {
+      key: 'style',
+      label: isVie ? 'Phong cách' : 'Style',
+      render: (app) => app.primaryStyle ?? (isVie ? 'Chưa ghi phong cách' : 'No style specified'),
+    },
+    {
+      key: 'submittedAt',
+      label: isVie ? 'Ngày gửi' : 'Submitted',
+      render: (app) => <span className="muted">{formatUniformDate(app.submittedAt)}</span>,
+    },
+    {
+      key: 'status',
+      label: isVie ? 'Trạng thái' : 'Status',
+      render: (app) => <StatusBadge label={getStatusLabel(app.status, isVie)} tone={statusTone[app.status]} />,
+    },
+  ];
 
-        {/* Search bar */}
-        <div className="relative w-full sm:w-72">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isVie ? 'Tìm theo tên ứng viên (Bùi Thị Lan...)' : 'Search by applicant name...'}
-            className="creator-verif-search w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] py-2 pl-9 pr-8 text-xs text-[#241F1A] placeholder-[#6E6459] outline-none transition focus:border-[#A8321C]/40"
-          />
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#6E6459]" />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-2.5 text-[#6E6459] hover:text-[#241F1A]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+  return (
+    <div className="wrap">
+      <div className="pagehead">
+        <div>
+          <h1>{isVie ? 'Kiểm duyệt & Xác minh Hồ sơ Họa sĩ' : 'Creator Verification & Application Queue'}</h1>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Danh sách đơn */}
-        <div className="glass-container flex min-h-[420px] flex-col rounded-3xl border border-[#221E1A]/10 p-4 lg:col-span-5">
-          {isLoading ? (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-sm text-[#6E6459]">
-              <p>{isVie ? 'Đang tải danh sách...' : 'Loading...'}</p>
-            </div>
-          ) : applications.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-sm text-[#6E6459]">
-              <p>{isVie ? 'Không có đơn nào ở trạng thái này.' : 'No applications with this status.'}</p>
-            </div>
-          ) : filteredApplications.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-sm text-[#6E6459]">
-              <p>{isVie ? 'Không tìm thấy hồ sơ phù hợp.' : 'No matching applications found.'}</p>
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="mt-2 text-xs font-bold text-[#A8321C] hover:underline"
-              >
-                {isVie ? 'Xóa từ khóa tìm kiếm' : 'Clear search'}
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-1 flex-col justify-between">
-              <ul className="space-y-2">
-                {filteredApplications.map((application) => (
-                  <li key={application.id}>
-                    <button
-                      type="button"
-                      onClick={() => handleSelect(application.id)}
-                      className={`w-full rounded-2xl border p-4 text-left transition ${
-                        selectedId === application.id
-                          ? 'creator-verif-item-selected border-[#A8321C]/40 bg-[#A8321C]/10'
-                          : 'border-[#221E1A]/10 bg-[#FFFCF6] hover:border-[#221E1A]/20'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold text-[#241F1A]">{application.applicantName}</p>
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusBadgeClass[application.status]}`}
-                        >
-                          {getStatusLabel(application.status, isVie)}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs text-[#6E6459]">{application.applicantEmail}</p>
-                      <p className="mt-1 text-[10px] uppercase tracking-wider text-[#6E6459]">
-                        {application.primaryStyle ?? (isVie ? 'Chưa ghi phong cách' : 'No style specified')} · {new Date(application.submittedAt).toLocaleDateString('vi-VN')}
-                      </p>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+      {meta ? (
+        <StatCards
+          items={[
+            {
+              label: isVie ? 'Hồ sơ chờ duyệt' : 'Applicants pending',
+              value: meta.pendingCount,
+            },
+          ]}
+        />
+      ) : null}
 
-              {meta && meta.totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-between text-xs text-[#6E6459]">
-                  <button
-                    type="button"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="creator-verif-page-btn rounded-lg border border-[#221E1A]/10 px-3 py-1.5 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    {isVie ? 'Trước' : 'Previous'}
-                  </button>
-                  <span>
-                    {isVie ? `Trang ${meta.page} / ${meta.totalPages}` : `Page ${meta.page} / ${meta.totalPages}`}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={page >= meta.totalPages}
-                    onClick={() => setPage((p) => p + 1)}
-                    className="creator-verif-page-btn rounded-lg border border-[#221E1A]/10 px-3 py-1.5 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    {isVie ? 'Sau' : 'Next'}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+      <AdminDataTable<CreatorApplicationDto>
+        title={isVie ? 'Đơn đăng ký Creator' : 'Creator applications'}
+        rows={filteredApplications}
+        rowKey={(app) => app.id}
+        columns={columns}
+        totalCount={meta?.totalCount ?? filteredApplications.length}
+        tabs={tabs.map((tab) => ({ key: tab.key, label: tab.label }))}
+        activeTab={statusFilter}
+        onTabChange={(key) => {
+          setStatusFilter(key as ApplicationStatusName | 'All');
+          setPage(1);
+          resetSelection();
+        }}
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={isVie ? 'Tìm theo tên ứng viên...' : 'Search by applicant name...'}
+        onRowClick={(app) => handleSelect(app.id)}
+        page={Math.max(0, (meta?.page ?? page) - 1)}
+        pageSize={10}
+        onPageChange={(p) => setPage(p + 1)}
+        loading={isLoading}
+        emptyTitle={isVie ? 'Không có đơn nào ở trạng thái này' : 'No applications with this status'}
+      />
 
-        {/* Chi tiết đơn */}
-        <div className="glass-container flex min-h-[420px] flex-col rounded-3xl border border-[#221E1A]/10 p-6 lg:col-span-7">
-          {!selectedApplication ? (
-            <div className="flex flex-1 items-center justify-center py-16 text-center text-sm text-[#6E6459]">
-              <p>{isVie ? 'Chọn 1 đơn để xem chi tiết.' : 'Select an application to view details.'}</p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <div className="flex flex-col gap-2 border-b border-[#221E1A]/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h3 className="font-h1 text-lg font-bold text-[#241F1A]">{selectedApplication.applicantName}</h3>
-                  <p className="text-xs text-[#6E6459]">
-                    {selectedApplication.applicantEmail} · {selectedApplication.primaryStyle ?? (isVie ? 'Chưa ghi phong cách' : 'No style specified')}
-                  </p>
-                </div>
-                <span
-                  className={`w-fit rounded-full border px-3 py-1 text-xs font-bold ${statusBadgeClass[selectedApplication.status]}`}
+      <AdminDrawer
+        open={!!selectedApplication}
+        onClose={resetSelection}
+        wide
+        title={selectedApplication?.applicantName ?? ''}
+        subtitle={
+          selectedApplication
+            ? `${selectedApplication.applicantEmail} · ${selectedApplication.primaryStyle ?? (isVie ? 'Chưa ghi phong cách' : 'No style specified')}`
+            : ''
+        }
+        badge={
+          selectedApplication ? (
+            <StatusBadge
+              label={getStatusLabel(selectedApplication.status, isVie)}
+              tone={statusTone[selectedApplication.status]}
+            />
+          ) : undefined
+        }
+      >
+        {selectedApplication ? (
+          <>
+            <div className="sec">
+              <h4>{isVie ? 'Ảnh CCCD/CMND' : 'ID Proof Documents'}</h4>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(0)}
+                  className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[color:var(--line)] transition hover:opacity-90"
                 >
-                  {getStatusLabel(selectedApplication.status, isVie)}
-                </span>
+                  <Image src={selectedApplication.idProofUrl} alt={isVie ? 'Mặt trước CCCD' : 'ID Front'} fill unoptimized className="object-cover" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(1)}
+                  className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[color:var(--line)] transition hover:opacity-90"
+                >
+                  <Image src={selectedApplication.idProofBackUrl} alt={isVie ? 'Mặt sau CCCD' : 'ID Back'} fill unoptimized className="object-cover" />
+                </button>
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <span className="block text-xs font-bold text-[#241F1A]">{isVie ? 'Ảnh CCCD/CMND' : 'ID Proof Documents'}</span>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIndex(0)}
-                    className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[#221E1A]/10 transition hover:opacity-90"
-                  >
-                    <Image src={selectedApplication.idProofUrl} alt={isVie ? 'Mặt trước CCCD' : 'ID Front'} fill unoptimized className="object-cover" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIndex(1)}
-                    className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[#221E1A]/10 transition hover:opacity-90"
-                  >
-                    <Image src={selectedApplication.idProofBackUrl} alt={isVie ? 'Mặt sau CCCD' : 'ID Back'} fill unoptimized className="object-cover" />
-                  </button>
+            {selectedApplication.portfolioLinks.some((link) => isPortfolioImageUrl(link)) && (
+              <div className="sec">
+                <h4>{isVie ? 'Sản phẩm mẫu (ảnh upload)' : 'Sample Artworks'}</h4>
+                <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                  {selectedApplication.portfolioLinks
+                    .filter((link) => isPortfolioImageUrl(link))
+                    .map((link, sampleIndex) => (
+                      <button
+                        key={link}
+                        type="button"
+                        onClick={() => setLightboxIndex(2 + sampleIndex)}
+                        className="relative aspect-square overflow-hidden rounded-xl border border-[color:var(--line)] transition hover:opacity-90"
+                      >
+                        <Image src={link} alt="Portfolio sample" fill unoptimized className="object-cover" />
+                      </button>
+                    ))}
                 </div>
               </div>
+            )}
 
-              <div className="space-y-2">
-                <span className="block text-xs font-bold text-[#241F1A]">{isVie ? 'Phong cách chính' : 'Primary Style'}</span>
-                {selectedApplication.primaryStyle ? (
-                  <p className="text-xs text-[#B24A26]">{selectedApplication.primaryStyle}</p>
-                ) : (
-                  <EmptyFieldNote />
-                )}
-              </div>
-
-              <div className="space-y-3">
-                {selectedApplication.portfolioLinks.some((link) => isPortfolioImageUrl(link)) && (
-                  <div className="space-y-2">
-                    <span className="block text-xs font-bold text-[#241F1A]">{isVie ? 'Sản phẩm mẫu (ảnh upload)' : 'Sample Artworks'}</span>
-                    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                      {selectedApplication.portfolioLinks
-                        .filter((link) => isPortfolioImageUrl(link))
-                        .map((link, sampleIndex) => (
-                          <button
-                            key={link}
-                            type="button"
-                            onClick={() => setLightboxIndex(2 + sampleIndex)}
-                            className="relative aspect-square overflow-hidden rounded-xl border border-[#221E1A]/10 transition hover:opacity-90"
-                          >
-                            <Image src={link} alt="Portfolio sample" fill unoptimized className="object-cover" />
-                          </button>
-                        ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <span className="block text-xs font-bold text-[#241F1A]">{isVie ? 'Liên kết hồ sơ tác phẩm (Behance/ArtStation...)' : 'Portfolio Links'}</span>
-                  {selectedApplication.portfolioLinks.some((link) => !isPortfolioImageUrl(link)) ? (
-                    <ul className="space-y-1 text-xs">
-                      {selectedApplication.portfolioLinks
-                        .filter((link) => !isPortfolioImageUrl(link))
-                        .map((link) => (
-                          <li key={link}>
-                            <a href={link} target="_blank" rel="noreferrer" className="text-[#B24A26] hover:underline break-all">
-                              {link}
-                            </a>
-                          </li>
-                        ))}
-                    </ul>
-                  ) : (
-                    <EmptyFieldNote />
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <span className="block text-xs font-bold text-[#241F1A]">{isVie ? 'Video Speedpaint minh chứng' : 'Speedpaint proof'}</span>
-                {selectedApplication.speedpaintVideoUrls && selectedApplication.speedpaintVideoUrls.length > 0 ? (
-                  <ul className="space-y-1 text-xs">
-                    {selectedApplication.speedpaintVideoUrls.map((link) => (
+            <div className="sec">
+              <h4>{isVie ? 'Liên kết hồ sơ tác phẩm (Behance/ArtStation...)' : 'Portfolio Links'}</h4>
+              {selectedApplication.portfolioLinks.some((link) => !isPortfolioImageUrl(link)) ? (
+                <ul className="space-y-1 text-xs">
+                  {selectedApplication.portfolioLinks
+                    .filter((link) => !isPortfolioImageUrl(link))
+                    .map((link) => (
                       <li key={link}>
-                        <a href={link} target="_blank" rel="noreferrer" className="text-[#B24A26] hover:underline break-all">
+                        <a href={link} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="hover:underline break-all">
                           {link}
                         </a>
                       </li>
                     ))}
-                  </ul>
-                ) : (
-                  <EmptyFieldNote />
-                )}
-              </div>
-
-              {selectedApplication.socialLinks && selectedApplication.socialLinks.length > 0 && (
-                <div className="space-y-2">
-                  <span className="block text-xs font-bold text-[#241F1A]">{isVie ? 'Mạng xã hội' : 'Social links'}</span>
-                  <ul className="space-y-1 text-xs">
-                    {selectedApplication.socialLinks.map((link) => (
-                      <li key={link}>
-                        <a href={link} target="_blank" rel="noreferrer" className="text-[#B24A26] hover:underline break-all">
-                          {link}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {!canReview && selectedApplication.reviewedByModName && (
-                <div className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 text-xs text-[#6E6459]">
-                  <p>
-                    {isVie ? 'Đã duyệt bởi ' : 'Reviewed by '}
-                    <span className="text-[#241F1A]">{selectedApplication.reviewedByModName}</span>{' '}
-                    {isVie ? 'lúc ' : 'at '}
-                    {selectedApplication.reviewedAt && new Date(selectedApplication.reviewedAt).toLocaleString('vi-VN')}
-                  </p>
-                  {selectedApplication.reviewNote && <p className="mt-1">{isVie ? 'Ghi chú: ' : 'Note: '}{selectedApplication.reviewNote}</p>}
-                </div>
-              )}
-
-              {canReview && (
-                <div className="space-y-4 border-t border-[#221E1A]/10 pt-4">
-                  <label className="flex items-center gap-2 text-xs text-[#6E6459]">
-                    <input
-                      type="checkbox"
-                      checked={grantBadge}
-                      onChange={(event) => setGrantBadge(event.target.checked)}
-                      className="h-4 w-4 rounded border-[#221E1A]/20 bg-[#FFFCF6]"
-                    />
-                    {isVie ? 'Cấp huy hiệu xác thực vẽ tay (IsAiVerified) khi duyệt' : 'Grant AI-verified badge on approval'}
-                  </label>
-
-                  {pendingAction && (
-                    <div className="space-y-2">
-                      <label className="text-xs uppercase tracking-wider text-[#6E6459]">
-                        {isVie
-                          ? `Lý do ${pendingAction === 'reject' ? 'từ chối' : 'yêu cầu bổ sung'} (bắt buộc)`
-                          : `Reason for ${pendingAction === 'reject' ? 'rejection' : 'additional proof'} (required)`}
-                      </label>
-                      <textarea
-                        value={reviewNote}
-                        onChange={(event) => setReviewNote(event.target.value)}
-                        className="min-h-[100px] w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#A8321C]/30"
-                        placeholder={isVie ? 'Nhập lý do...' : 'Enter reason...'}
-                      />
-                    </div>
-                  )}
-
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    {!pendingAction ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={handleApprove}
-                          disabled={isSubmitting}
-                          className="app-review-approve flex-1 rounded-2xl border border-[#166534] bg-[#2F6B63]/15 py-3.5 text-sm font-extrabold text-[#166534] transition hover:bg-[#2F6B63]/25 disabled:opacity-60 cursor-pointer"
-                        >
-                          {isVie ? '✓ Phê duyệt & Cấp quyền Họa sĩ' : '✓ Approve & Grant Creator Role'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPendingAction('more-proof')}
-                          disabled={isSubmitting}
-                          className="app-review-proof rounded-2xl border border-[#8A6A1F]/45 bg-[#8A6A1F]/20 px-5 py-3.5 text-sm font-bold text-[#6F5314] transition hover:bg-[#8A6A1F]/30 disabled:opacity-60 cursor-pointer"
-                        >
-                          {isVie ? 'Yêu cầu thêm minh chứng' : 'Request Additional Proof'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPendingAction('reject')}
-                          disabled={isSubmitting}
-                          className="app-review-reject rounded-2xl border border-[#A8321C]/45 bg-[#A8321C]/20 px-5 py-3.5 text-sm font-bold text-[#8F2916] transition hover:bg-[#A8321C]/30 disabled:opacity-60 cursor-pointer"
-                        >
-                          {isVie ? 'Từ chối' : 'Reject'}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          onClick={handleConfirmNote}
-                          disabled={isSubmitting}
-                          className="flex-1 rounded-2xl bg-[#B24A26] py-3.5 text-sm font-extrabold text-[#FFFCF6] disabled:opacity-60"
-                        >
-                          {isSubmitting ? (isVie ? 'Đang gửi...' : 'Submitting...') : (isVie ? 'Xác nhận' : 'Confirm')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPendingAction(null);
-                            setReviewNote('');
-                          }}
-                          className="rounded-2xl border border-[#221E1A]/10 px-5 py-3.5 text-sm text-[#241F1A]"
-                        >
-                          {isVie ? 'Huỷ' : 'Cancel'}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
+                </ul>
+              ) : (
+                <EmptyFieldNote />
               )}
             </div>
-          )}
-        </div>
-      </div>
+
+            <div className="sec">
+              <h4>{isVie ? 'Video Speedpaint minh chứng' : 'Speedpaint proof'}</h4>
+              {selectedApplication.speedpaintVideoUrls && selectedApplication.speedpaintVideoUrls.length > 0 ? (
+                <ul className="space-y-1 text-xs">
+                  {selectedApplication.speedpaintVideoUrls.map((link) => (
+                    <li key={link}>
+                      <a href={link} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="hover:underline break-all">
+                        {link}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyFieldNote />
+              )}
+            </div>
+
+            {selectedApplication.socialLinks && selectedApplication.socialLinks.length > 0 && (
+              <div className="sec">
+                <h4>{isVie ? 'Mạng xã hội' : 'Social links'}</h4>
+                <ul className="space-y-1 text-xs">
+                  {selectedApplication.socialLinks.map((link) => (
+                    <li key={link}>
+                      <a href={link} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="hover:underline break-all">
+                        {link}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {!canReview && selectedApplication.reviewedByModName && (
+              <div className="box soft">
+                <p>
+                  {isVie ? 'Đã duyệt bởi ' : 'Reviewed by '}
+                  <b>{selectedApplication.reviewedByModName}</b>{' '}
+                  {isVie ? 'lúc ' : 'at '}
+                  {selectedApplication.reviewedAt && formatUniformDateTime(selectedApplication.reviewedAt)}
+                </p>
+                {selectedApplication.reviewNote && (
+                  <p className="muted">
+                    {isVie ? 'Ghi chú: ' : 'Note: '}
+                    {selectedApplication.reviewNote}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {canReview && (
+              <div className="sec">
+                <label className="chk-row">
+                  <input
+                    type="checkbox"
+                    className="cbx"
+                    checked={grantBadge}
+                    onChange={(event) => setGrantBadge(event.target.checked)}
+                  />
+                  {isVie ? 'Cấp huy hiệu xác thực vẽ tay (IsAiVerified) khi duyệt' : 'Grant AI-verified badge on approval'}
+                </label>
+
+                {pendingAction && (
+                  <div className="field" style={{ marginTop: 12 }}>
+                    <label>
+                      {isVie
+                        ? `Lý do ${pendingAction === 'reject' ? 'từ chối' : 'yêu cầu bổ sung'} (bắt buộc)`
+                        : `Reason for ${pendingAction === 'reject' ? 'rejection' : 'additional proof'} (required)`}
+                    </label>
+                    <textarea
+                      className="inp"
+                      value={reviewNote}
+                      onChange={(event) => setReviewNote(event.target.value)}
+                      placeholder={isVie ? 'Nhập lý do...' : 'Enter reason...'}
+                    />
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
+                  {!pendingAction ? (
+                    <>
+                      <button type="button" className="btn primary" onClick={handleApprove} disabled={isSubmitting}>
+                        {isVie ? '✓ Phê duyệt & Cấp quyền Họa sĩ' : '✓ Approve & Grant Creator Role'}
+                      </button>
+                      <button type="button" className="btn" onClick={() => setPendingAction('more-proof')} disabled={isSubmitting}>
+                        {isVie ? 'Yêu cầu thêm minh chứng' : 'Request Additional Proof'}
+                      </button>
+                      <button type="button" className="btn danger" onClick={() => setPendingAction('reject')} disabled={isSubmitting}>
+                        {isVie ? 'Từ chối' : 'Reject'}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="btn primary" onClick={handleConfirmNote} disabled={isSubmitting}>
+                        {isSubmitting ? (isVie ? 'Đang gửi...' : 'Submitting...') : isVie ? 'Xác nhận' : 'Confirm'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                          setPendingAction(null);
+                          setReviewNote('');
+                        }}
+                      >
+                        {isVie ? 'Huỷ' : 'Cancel'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
+        ) : null}
+      </AdminDrawer>
 
       {lightboxIndex !== null && galleryImages.length > 0 && (
         <ImageLightbox

@@ -1,0 +1,1513 @@
+/* Auto-extracted & scoped from account.html */
+
+@keyframes tin {
+from{transform:translateY(8px);opacity:0}
+}
+
+@layer base {
+.artora-account {
+  --bg:#F5F6F8; --card:#FFFFFF; --ink:#0B0D12; --muted:#667085; --line:#E7E9EE; --line-soft:#F0F1F4;
+  --accent:#882221; --accent-soft:#F7ECEC; --green:#12B76A; --green-soft:rgba(18,183,106,.1);
+  --red:#F04438; --red-soft:rgba(240,68,56,.1); --orange:#F79009; --orange-soft:rgba(247,144,9,.12);
+  --chip:rgba(102,112,133,.12); --shadow:0 1px 2px rgba(16,24,40,.04); --shadow-2:0 1px 2px rgba(16,24,40,.06);
+}
+.artora-account, .artora-account * {
+  box-sizing:border-box
+}
+.artora-account {
+  margin:0
+}
+.artora-account {
+  background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"
+}
+.artora-account a {
+  color:inherit;text-decoration:none
+}
+.artora-account button, .artora-account input {
+  font:inherit;color:inherit
+}
+.artora-account button {
+  cursor:pointer
+}
+.artora-account svg {
+  flex:none
+}
+.artora-account kbd {
+  font-family:inherit;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px;background:#fff
+}
+.artora-account h1 {
+  margin:0;font-size:24px;font-weight:600;letter-spacing:-.48px;line-height:1.25
+}
+.artora-account table {
+  width:100%;border-collapse:separate;border-spacing:0;min-width:700px
+}
+.artora-account th, .artora-account td {
+  padding:0 12px;height:58px;border-top:1px solid var(--line);text-align:left;font-size:13.5px;white-space:nowrap
+}
+.artora-account thead th {
+  height:40px;background:#F9FAFB;font-size:12.5px;font-weight:500;color:var(--muted)
+}
+.artora-account tbody tr {
+  cursor:pointer
+}
+.artora-account tbody tr:hover td {
+  background:#FAFAFB
+}
+.artora-account textarea, .artora-account select {
+  font-family:inherit;color:inherit
+}
+
+}
+
+@layer components {
+.artora-account .ico {
+  width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round
+}
+.artora-account .app {
+  display:flex;min-height:100vh
+}
+.artora-account .side {
+  width:264px;flex:none;border-right:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto
+}
+.artora-account .main {
+  flex:1;min-width:0;padding:28px 36px 48px
+}
+.artora-account .wrap {
+  max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:20px
+}
+.artora-account .brand {
+  display:flex;align-items:center;gap:10px;padding:4px 4px 10px
+}
+.artora-account .logo {
+  width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center
+}
+.artora-account .brand b {
+  display:block;font-size:14.5px;font-weight:600;letter-spacing:-.01em
+}
+.artora-account .brand small {
+  display:block;font-size:12.5px;color:var(--muted);margin-top:1px
+}
+.artora-account .brand .act {
+  margin-left:auto;display:flex;gap:2px;color:var(--muted)
+}
+.artora-account .iconbtn {
+  width:30px;height:30px;border-radius:8px;border:0;background:none;display:grid;place-items:center;color:var(--muted)
+}
+.artora-account .iconbtn:hover {
+  background:var(--chip);color:var(--ink)
+}
+.artora-account .sidesearch {
+  display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--muted);box-shadow:var(--shadow);margin-bottom:14px
+}
+.artora-account .sidesearch input {
+  border:0;outline:0;background:none;flex:1;min-width:0;font-size:14px
+}
+.artora-account .group {
+  font-size:11.5px;font-weight:500;color:var(--muted);padding:8px 10px 4px
+}
+.artora-account .nav {
+  display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:9px;font-size:14px;font-weight:500;color:#475467
+}
+.artora-account .nav .ico {
+  color:var(--muted)
+}
+.artora-account .nav:hover {
+  background:rgba(102,112,133,.08);color:var(--ink)
+}
+.artora-account .nav.on {
+  background:var(--accent-soft);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px #E9CDCC
+}
+.artora-account .nav.on .ico {
+  color:var(--ink)
+}
+.artora-account .nav .badge {
+  margin-left:auto
+}
+.artora-account .badge {
+  font-size:11.5px;font-weight:600;color:var(--muted);background:var(--chip);border-radius:99px;padding:1px 7px;line-height:18px
+}
+.artora-account .badge.blue {
+  background:var(--accent);color:#fff
+}
+.artora-account .badge.red {
+  background:var(--red-soft);color:#D92D20
+}
+.artora-account .plan {
+  margin-top:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow)
+}
+.artora-account .plan .row {
+  display:flex;justify-content:space-between;font-size:12.5px;font-weight:600
+}
+.artora-account .plan .row span {
+  color:var(--muted);font-weight:500
+}
+.artora-account .bar {
+  height:6px;border-radius:99px;background:var(--line-soft);margin:10px 0 8px;overflow:hidden
+}
+.artora-account .bar i {
+  display:block;height:100%;background:var(--accent);border-radius:99px
+}
+.artora-account .plan p {
+  margin:0 0 12px;font-size:12.5px;color:var(--muted)
+}
+.artora-account .btn {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff;box-shadow:var(--shadow);white-space:nowrap
+}
+.artora-account .btn:hover {
+  background:#FAFAFB
+}
+.artora-account .btn.primary {
+  background:var(--accent);border-color:var(--accent);color:#fff
+}
+.artora-account .btn.primary:hover {
+  background:#721C1B
+}
+.artora-account .btn.sm {
+  height:34px;font-size:13px;padding:0 12px
+}
+.artora-account .btn.block {
+  width:100%
+}
+.artora-account .me {
+  display:flex;align-items:center;gap:10px;padding:12px 4px 0
+}
+.artora-account .av {
+  width:32px;height:32px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:600;color:#fff;flex:none
+}
+.artora-account .me b {
+  display:block;font-size:14px;font-weight:600
+}
+.artora-account .me small {
+  display:block;font-size:12.5px;color:var(--muted)
+}
+.artora-account .head {
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px
+}
+.artora-account .crumb {
+  font-size:13.5px;color:var(--muted);font-weight:500
+}
+.artora-account .tools {
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap
+}
+.artora-account .search {
+  display:flex;align-items:center;gap:8px;height:38px;width:220px;padding:0 10px 0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:var(--shadow);color:var(--muted)
+}
+.artora-account .search input {
+  border:0;outline:0;flex:1;min-width:0;background:none;font-size:14px
+}
+.artora-account .bell {
+  position:relative;width:38px;padding:0
+}
+.artora-account .bell .dot {
+  position:absolute;top:-6px;right:-6px;width:19px;height:19px;padding:0;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg);box-shadow:0 1px 2px rgba(16,24,40,.18)
+}
+.artora-account .filters {
+  display:flex;gap:14px;align-items:center;flex-wrap:wrap
+}
+.artora-account .seg {
+  display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:var(--shadow)
+}
+.artora-account .seg button {
+  border:1px solid transparent;background:none;height:27px;padding:0 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--muted)
+}
+.artora-account .seg button:hover {
+  color:var(--ink)
+}
+.artora-account .seg button.on {
+  background:var(--accent-soft);border-color:#E9CDCC;color:var(--ink);font-weight:600
+}
+.artora-account .switch {
+  display:flex;align-items:center;gap:8px;border:0;background:none;font-size:13.5px;font-weight:500;color:#475467;padding:0
+}
+.artora-account .switch .trk {
+  width:32px;height:18px;border-radius:99px;background:#D0D5DD;position:relative;transition:background .18s
+}
+.artora-account .switch .trk::after {
+  content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.2);transition:left .18s
+}
+.artora-account .switch[aria-pressed="true"] .trk {
+  background:var(--accent)
+}
+.artora-account .switch[aria-pressed="true"] .trk::after {
+  left:16px
+}
+.artora-account .card {
+  background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)
+}
+.artora-account .kpis {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px
+}
+.artora-account .kpi {
+  padding:18px 18px 0;display:flex;flex-direction:column;overflow:hidden
+}
+.artora-account .kpi .top {
+  display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;color:var(--muted)
+}
+.artora-account .kpi .top .per {
+  margin-left:auto;font-size:12px;font-weight:500;color:#98A2B3
+}
+.artora-account .chipico {
+  width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)
+}
+.artora-account .chipico .ico {
+  width:14px;height:14px
+}
+.artora-account .val {
+  font-size:28px;font-weight:600;letter-spacing:-.56px;margin-top:12px;line-height:1.15
+}
+.artora-account .delta {
+  display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:500;color:var(--muted)
+}
+.artora-account .pill {
+  display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;border-radius:6px;padding:2px 6px
+}
+.artora-account .pill.up {
+  color:var(--green);background:var(--green-soft)
+}
+.artora-account .pill.down {
+  color:var(--red);background:var(--red-soft)
+}
+.artora-account .pill .ico {
+  width:11px;height:11px;stroke-width:2.4
+}
+.artora-account .spark {
+  display:block;width:calc(100% + 0px);height:44px;margin-top:14px
+}
+.artora-account .queue {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding:6px;gap:6px
+}
+.artora-account .q {
+  display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px
+}
+.artora-account .q:hover {
+  background:#F9FAFB
+}
+.artora-account .q .chipico {
+  width:36px;height:36px;border-radius:9px
+}
+.artora-account .q .chipico .ico {
+  width:16px;height:16px
+}
+.artora-account .q b {
+  display:block;font-size:18px;font-weight:600;letter-spacing:-.3px
+}
+.artora-account .q small {
+  display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-top:1px
+}
+.artora-account .q .go {
+  margin-left:auto;color:#98A2B3
+}
+.artora-account .chipico.green {
+  background:var(--green-soft);color:var(--green)
+}
+.artora-account .chipico.red {
+  background:var(--red-soft);color:var(--red)
+}
+.artora-account .chipico.orange {
+  background:var(--orange-soft);color:#DC6803
+}
+.artora-account .chipico.gray {
+  background:var(--chip);color:#475467
+}
+.artora-account .row2 {
+  display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px
+}
+.artora-account .panel {
+  padding:20px
+}
+.artora-account .ph {
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap
+}
+.artora-account .ph h2 {
+  margin:0;font-size:14px;font-weight:500;color:var(--muted)
+}
+.artora-account .ph h2.strong {
+  font-size:15px;font-weight:600;color:var(--ink)
+}
+.artora-account .ph .sub {
+  font-size:13px;color:var(--muted);font-weight:500
+}
+.artora-account .big {
+  display:flex;align-items:baseline;gap:10px;margin-top:6px
+}
+.artora-account .big b {
+  font-size:28px;font-weight:600;letter-spacing:-.56px
+}
+.artora-account .trend {
+  display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:600
+}
+.artora-account .trend.up {
+  color:var(--green)
+}
+.artora-account .trend.down {
+  color:var(--red)
+}
+.artora-account .legend {
+  display:flex;gap:6px;align-items:center
+}
+.artora-account .legend span {
+  display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);padding:4px 9px;border-radius:7px
+}
+.artora-account .legend span.on {
+  border:1px solid var(--line);color:var(--ink);box-shadow:var(--shadow)
+}
+.artora-account .legend .d {
+  width:8px;height:8px;border-radius:99px;background:var(--accent)
+}
+.artora-account .legend .dash {
+  width:14px;border-top:2px dashed #98A2B3
+}
+.artora-account .chart {
+  display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;margin-top:20px
+}
+.artora-account .yax {
+  display:flex;flex-direction:column;justify-content:space-between;height:250px;font-size:12px;color:var(--muted);text-align:right;margin-top:-7px;padding-bottom:0
+}
+.artora-account .plot {
+  position:relative;height:250px
+}
+.artora-account .plot svg {
+  display:block;width:100%;height:100%;overflow:visible
+}
+.artora-account .xax {
+  display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:10px 0 0 52px
+}
+.artora-account .tip {
+  position:absolute;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(16,24,40,.08);padding:10px 12px;font-size:12px;color:var(--muted);white-space:nowrap
+}
+.artora-account .tip b {
+  display:block;color:var(--ink);font-size:14px;font-weight:600;margin-top:2px
+}
+.artora-account .marker {
+  position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:99px;background:#fff;border:2.5px solid var(--accent);box-shadow:0 0 0 4px rgba(136,34,33,.15)
+}
+.artora-account.nocmp .cmp {
+  display:none
+}
+.artora-account .donut {
+  position:relative;width:150px;height:150px;margin:18px auto 20px
+}
+.artora-account .donut svg {
+  width:100%;height:100%;transform:rotate(-90deg)
+}
+.artora-account .donut .c {
+  position:absolute;inset:0;display:grid;place-content:center;text-align:center
+}
+.artora-account .donut .c b {
+  font-size:24px;font-weight:600;letter-spacing:-.5px
+}
+.artora-account .donut .c small {
+  font-size:12.5px;color:var(--muted);font-weight:500
+}
+.artora-account .lst {
+  display:flex;flex-direction:column
+}
+.artora-account .li {
+  display:grid;grid-template-columns:10px minmax(0,1fr) 48px 64px 50px;align-items:center;gap:10px;padding:8px 0;font-size:13.5px;font-weight:500
+}
+.artora-account .li i {
+  width:8px;height:8px;border-radius:99px
+}
+.artora-account .li .p {
+  color:var(--muted);text-align:right
+}
+.artora-account .li .n {
+  font-weight:600;text-align:right
+}
+.artora-account .li .c {
+  font-size:12.5px;font-weight:600;text-align:right
+}
+.artora-account .up-t {
+  color:var(--green)
+}
+.artora-account .down-t {
+  color:var(--red)
+}
+.artora-account .tcard {
+  overflow:hidden
+}
+.artora-account .thead {
+  padding:18px 20px 14px;display:flex;flex-direction:column;gap:14px
+}
+.artora-account .thead .r {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap
+}
+.artora-account .thead h2 {
+  margin:0;font-size:16px;font-weight:600
+}
+.artora-account .thead h2 span {
+  font-size:13px;color:var(--muted);font-weight:500;margin-left:6px
+}
+.artora-account .tabs {
+  display:flex;gap:6px;flex-wrap:wrap
+}
+.artora-account .tabs button {
+  height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;font-size:12.5px;font-weight:500;color:var(--muted)
+}
+.artora-account .tabs button span {
+  color:#98A2B3;margin-left:4px
+}
+.artora-account .tabs button.on {
+  background:var(--chip);border-color:transparent;color:var(--ink)
+}
+.artora-account .tabs button.on span {
+  color:#475467
+}
+.artora-account .tscroll {
+  overflow-x:auto
+}
+.artora-account th .s {
+  display:inline-flex;align-items:center;gap:4px
+}
+.artora-account th .s .ico {
+  width:12px;height:12px;color:#98A2B3
+}
+.artora-account td.num, .artora-account th.num {
+  text-align:right
+}
+.artora-account .cb {
+  width:16px;height:16px;border:1.5px solid #D0D5DD;border-radius:4px;display:block;background:#fff;cursor:pointer
+}
+.artora-account .cb.chk {
+  background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27white%27 stroke-width=%273.5%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M5 12l5 5 9-10%27/%3E%3C/svg%3E") center/11px no-repeat;border-color:var(--accent)
+}
+.artora-account .who {
+  display:flex;align-items:center;gap:10px
+}
+.artora-account .who .av {
+  width:30px;height:30px;font-size:11px
+}
+.artora-account .who b {
+  display:block;font-weight:500
+}
+.artora-account .who small {
+  display:block;font-size:12.5px;color:var(--muted)
+}
+.artora-account .tag {
+  display:inline-block;font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:6px;padding:3px 8px
+}
+.artora-account .st {
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;border-radius:999px;padding:3px 9px 3px 7px
+}
+.artora-account .st::before {
+  content:"";width:6px;height:6px;border-radius:99px;background:currentColor
+}
+.artora-account .st.g {
+  color:var(--green);background:var(--green-soft)
+}
+.artora-account .st.b {
+  color:var(--accent);background:var(--accent-soft)
+}
+.artora-account .st.r {
+  color:var(--red);background:var(--red-soft)
+}
+.artora-account .st.o {
+  color:#DC6803;background:var(--orange-soft)
+}
+.artora-account .st.n {
+  color:#475467;background:var(--chip)
+}
+.artora-account .prog {
+  display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:500
+}
+.artora-account .prog .bar {
+  width:64px;margin:0;height:5px
+}
+.artora-account .tfoot {
+  display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);font-weight:500
+}
+.artora-account .pg {
+  display:flex;align-items:center;gap:6px
+}
+.artora-account .pg .btn {
+  width:30px;height:30px;padding:0;border-radius:8px
+}
+.artora-account .feed {
+  padding:18px 20px
+}
+.artora-account .live {
+  display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--green)
+}
+.artora-account .live::before {
+  content:"";width:7px;height:7px;border-radius:99px;background:var(--green);box-shadow:0 0 0 3px rgba(18,183,106,.18)
+}
+.artora-account .ev {
+  display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-soft)
+}
+.artora-account .ev:last-child {
+  border-bottom:0
+}
+.artora-account .ev .chipico {
+  width:32px;height:32px;border-radius:8px
+}
+.artora-account .ev .chipico .ico {
+  width:15px;height:15px
+}
+.artora-account .ev .tx {
+  flex:1;min-width:0;font-size:13.5px;line-height:1.4;color:var(--muted)
+}
+.artora-account .ev .tx b {
+  color:var(--ink);font-weight:600
+}
+.artora-account .ev .tx small {
+  display:block;font-size:12.5px;color:#98A2B3;margin-top:2px;font-weight:500
+}
+.artora-account .ev .amt {
+  font-size:13.5px;font-weight:600;padding-top:1px
+}
+.artora-account .ev .amt.a {
+  color:var(--accent)
+}
+@media (max-width:1100px) {
+.artora-account .row2 {
+  grid-template-columns:minmax(0,1fr)
+}
+}
+@media (max-width:860px) {
+.artora-account .app {
+  flex-direction:column
+}
+.artora-account .side {
+  width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line)
+}
+.artora-account .side .plan, .artora-account .side .me, .artora-account .side .group, .artora-account .side .nav, .artora-account .side .sidesearch {
+  display:none
+}
+.artora-account .side.open .group, .artora-account .side.open .sidesearch {
+  display:block
+}
+.artora-account .side.open .nav {
+  display:flex
+}
+.artora-account .brand {
+  padding-bottom:4px
+}
+.artora-account .main {
+  padding:20px 16px 40px
+}
+.artora-account .search {
+  width:100%
+}
+}
+.artora-account .side {
+  gap:2px
+}
+.artora-account .side > * {
+  flex-shrink:0
+}
+.artora-account .nav {
+  height:34px;font-size:13.5px
+}
+.artora-account .group {
+  padding:12px 10px 4px
+}
+.artora-account .nav .badge:empty {
+  display:none
+}
+.artora-account .pagehead {
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px
+}
+.artora-account .pagehead p.desc {
+  margin:6px 0 0;font-size:14px;color:var(--muted);max-width:720px;line-height:1.5
+}
+.artora-account .stats {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px
+}
+.artora-account .stat {
+  padding:16px 18px
+}
+.artora-account .stat .l {
+  font-size:13px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:8px
+}
+.artora-account .stat .v {
+  font-size:24px;font-weight:600;letter-spacing:-.48px;margin-top:8px
+}
+.artora-account .stat .s {
+  font-size:12.5px;color:var(--muted);font-weight:500;margin-top:4px
+}
+.artora-account tbody tr.sel td {
+  background:#FBF4F4
+}
+.artora-account .empty {
+  padding:56px 20px;text-align:center;color:var(--muted)
+}
+.artora-account .empty b {
+  display:block;color:var(--ink);font-size:15px;margin-bottom:4px
+}
+.artora-account .bulk {
+  display:flex;align-items:center;gap:10px;padding:10px 20px;background:var(--accent-soft);border-top:1px solid #E9CDCC;font-size:13px;font-weight:500
+}
+.artora-account .bulk .btn {
+  height:30px;font-size:12.5px
+}
+.artora-account .flag {
+  display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:#B54708;background:var(--orange-soft);border-radius:6px;padding:2px 6px;margin-left:6px
+}
+.artora-account .flag.r {
+  color:#D92D20;background:var(--red-soft)
+}
+.artora-account .mono {
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px
+}
+.artora-account .muted {
+  color:var(--muted)
+}
+.artora-account .plus {
+  color:var(--green);font-weight:600
+}
+.artora-account .minus {
+  color:var(--red);font-weight:600
+}
+.artora-account .prio {
+  display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600
+}
+.artora-account .prio i {
+  width:8px;height:8px;border-radius:2px
+}
+.artora-account .score {
+  display:inline-flex;align-items:center;gap:8px;font-weight:600
+}
+.artora-account .score .bar {
+  width:56px;margin:0;height:5px
+}
+.artora-account .dbg {
+  position:fixed;inset:0;background:rgba(11,13,18,.28);z-index:50;opacity:0;pointer-events:none;transition:opacity .18s
+}
+.artora-account .dbg.open {
+  opacity:1;pointer-events:auto
+}
+.artora-account .drawer {
+  position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:#fff;z-index:51;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s cubic-bezier(.2,.8,.2,1)
+}
+.artora-account .drawer.open {
+  transform:none;box-shadow:-12px 0 40px rgba(16,24,40,.12)
+}
+.artora-account .drawer.wide {
+  width:min(780px,100vw)
+}
+.artora-account .dh {
+  padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start
+}
+.artora-account .dh h3 {
+  margin:0;font-size:17px;font-weight:600;letter-spacing:-.2px
+}
+.artora-account .dh .sub {
+  font-size:13px;color:var(--muted);margin-top:4px;font-weight:500
+}
+.artora-account .dh .iconbtn {
+  margin-left:auto
+}
+.artora-account .db {
+  flex:1;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:20px
+}
+.artora-account .df {
+  padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;background:#FCFCFD
+}
+.artora-account .btn.danger {
+  color:#D92D20;border-color:#FDA29B
+}
+.artora-account .btn.danger:hover {
+  background:#FEF3F2
+}
+.artora-account .btn.dangerfill {
+  background:#D92D20;border-color:#D92D20;color:#fff
+}
+.artora-account .sec h4 {
+  margin:0 0 10px;font-size:12.5px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0
+}
+.artora-account .kv {
+  display:grid;grid-template-columns:150px minmax(0,1fr);gap:9px 14px;font-size:13.5px
+}
+.artora-account .kv dt {
+  color:var(--muted);font-weight:500
+}
+.artora-account .kv dd {
+  margin:0;font-weight:500
+}
+.artora-account .box {
+  border:1px solid var(--line);border-radius:12px;padding:14px
+}
+.artora-account .box.soft {
+  background:#F9FAFB;border-color:var(--line-soft)
+}
+.artora-account .tl {
+  display:flex;flex-direction:column;gap:0;position:relative
+}
+.artora-account .tl .it {
+  display:flex;gap:12px;padding-bottom:14px;position:relative
+}
+.artora-account .tl .it::before {
+  content:"";position:absolute;left:7px;top:18px;bottom:0;width:2px;background:var(--line-soft)
+}
+.artora-account .tl .it:last-child::before {
+  display:none
+}
+.artora-account .tl .dot {
+  width:16px;height:16px;border-radius:99px;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);background:#D0D5DD;flex:none;margin-top:2px;position:relative;z-index:1
+}
+.artora-account .tl .dot.ok {
+  background:var(--green);box-shadow:0 0 0 1.5px #A6F4C5
+}
+.artora-account .tl .dot.cur {
+  background:var(--accent);box-shadow:0 0 0 4px rgba(136,34,33,.18)
+}
+.artora-account .tl .dot.bad {
+  background:var(--red);box-shadow:0 0 0 1.5px #FECDCA
+}
+.artora-account .tl b {
+  display:block;font-size:13.5px;font-weight:600
+}
+.artora-account .tl small {
+  display:block;font-size:12.5px;color:var(--muted);margin-top:2px
+}
+.artora-account .checks {
+  display:flex;flex-direction:column;gap:8px
+}
+.artora-account .chk-row {
+  display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500
+}
+.artora-account .chk-row .ok {
+  color:var(--green)
+}
+.artora-account .chk-row .no {
+  color:var(--red)
+}
+.artora-account .chk-row .wait {
+  color:#98A2B3
+}
+.artora-account .subtabs {
+  display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 0
+}
+.artora-account .subtabs button {
+  border:0;background:none;padding:9px 10px;font-size:13px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px
+}
+.artora-account .subtabs button.on {
+  color:var(--ink);border-color:var(--accent);font-weight:600
+}
+.artora-account .subtabs.page {
+  margin:0
+}
+.artora-account .art {
+  border-radius:10px;position:relative;overflow:hidden;background:#EEF0F5
+}
+.artora-account .art.sm {
+  width:40px;height:40px;border-radius:8px;flex:none
+}
+.artora-account .art.md {
+  width:100%;aspect-ratio:4/3
+}
+.artora-account .art img {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block
+}
+.artora-account .grid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:16px 20px 20px
+}
+.artora-account .gcard {
+  border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column;cursor:pointer;transition:box-shadow .15s
+}
+.artora-account .gcard:hover {
+  box-shadow:0 6px 18px rgba(16,24,40,.08)
+}
+.artora-account .gcard .art {
+  border-radius:0
+}
+.artora-account .gcard .gb {
+  padding:12px;display:flex;flex-direction:column;gap:6px
+}
+.artora-account .gcard .gb b {
+  font-size:13.5px;font-weight:600
+}
+.artora-account .gcard .gb small {
+  font-size:12.5px;color:var(--muted)
+}
+.artora-account .gcard .ga {
+  display:flex;gap:6px;padding:0 12px 12px
+}
+.artora-account .gcard .ga .btn {
+  flex:1;height:32px;font-size:12.5px
+}
+.artora-account .aib {
+  position:absolute;top:8px;left:8px;background:rgba(11,13,18,.72);color:#fff;font-size:11.5px;font-weight:600;border-radius:6px;padding:3px 7px;backdrop-filter:blur(4px)
+}
+.artora-account .side2 {
+  display:grid;grid-template-columns:1fr 1fr;gap:12px
+}
+.artora-account .form {
+  display:flex;flex-direction:column;gap:16px
+}
+.artora-account .frow {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px
+}
+.artora-account .field {
+  display:flex;flex-direction:column;gap:6px
+}
+.artora-account .field label, .artora-account .flabel {
+  font-size:13px;font-weight:500;color:#344054
+}
+.artora-account .field .hint {
+  font-size:12px;color:var(--muted)
+}
+.artora-account .inp, .artora-account select.inp, .artora-account textarea.inp {
+  height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;font-size:14px;box-shadow:var(--shadow);outline:none;width:100%
+}
+.artora-account textarea.inp {
+  height:auto;min-height:88px;padding:10px 12px;resize:vertical;line-height:1.5
+}
+.artora-account .inp:focus {
+  border-color:#C98F8E;box-shadow:0 0 0 4px rgba(136,34,33,.12)
+}
+.artora-account .inp[disabled] {
+  background:#F9FAFB;color:#98A2B3
+}
+.artora-account .unit {
+  position:relative
+}
+.artora-account .unit .inp {
+  padding-right:44px
+}
+.artora-account .unit span {
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);font-weight:500
+}
+.artora-account .lock {
+  display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#B54708;font-weight:600;margin-left:6px
+}
+.artora-account .lock .ico {
+  width:12px;height:12px
+}
+.artora-account .tg {
+  display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line-soft)
+}
+.artora-account .tg:last-child {
+  border-bottom:0
+}
+.artora-account .tg b {
+  display:block;font-size:14px;font-weight:500
+}
+.artora-account .tg small {
+  display:block;font-size:12.5px;color:var(--muted);margin-top:2px
+}
+.artora-account .sw {
+  width:36px;height:20px;border-radius:99px;background:#D0D5DD;position:relative;border:0;flex:none;transition:background .18s;padding:0
+}
+.artora-account .sw::after {
+  content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.2);transition:left .18s
+}
+.artora-account .sw.on {
+  background:var(--accent)
+}
+.artora-account .sw.on::after {
+  left:18px
+}
+.artora-account .cols2 {
+  display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start
+}
+.artora-account .panel h3 {
+  margin:0 0 4px;font-size:15px;font-weight:600
+}
+.artora-account .panel > p.muted {
+  margin:0 0 14px;font-size:13px
+}
+.artora-account .stepper {
+  display:flex;gap:4px;flex-wrap:wrap
+}
+.artora-account .step {
+  display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border-radius:10px;font-size:13px;font-weight:500;color:var(--muted);border:0;background:none
+}
+.artora-account .step i {
+  width:22px;height:22px;border-radius:99px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:600;background:var(--chip);color:#475467
+}
+.artora-account .step.on {
+  background:#fff;color:var(--ink);font-weight:600;box-shadow:var(--shadow-2),inset 0 0 0 1px var(--line)
+}
+.artora-account .step.on i {
+  background:var(--accent);color:#fff
+}
+.artora-account .step.done i {
+  background:var(--green-soft);color:var(--green)
+}
+.artora-account .slider {
+  width:100%;accent-color:var(--accent)
+}
+.artora-account .alloc {
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px
+}
+.artora-account .alloc div {
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px
+}
+.artora-account .alloc small {
+  display:block;font-size:12px;color:var(--muted);font-weight:500
+}
+.artora-account .alloc b {
+  display:block;font-size:16px;font-weight:600;margin-top:2px
+}
+.artora-account .drop {
+  border:1.5px dashed #D0D5DD;border-radius:14px;padding:36px 20px;text-align:center;background:#FCFCFD;color:var(--muted);font-size:13.5px;cursor:pointer
+}
+.artora-account .drop:hover {
+  border-color:#C98F8E;background:#FCF6F6
+}
+.artora-account .drop b {
+  color:var(--accent)
+}
+.artora-account .matrix th, .artora-account .matrix td {
+  height:44px;text-align:center
+}
+.artora-account .matrix th:first-child, .artora-account .matrix td:first-child {
+  text-align:left
+}
+.artora-account .matrix tbody tr {
+  cursor:default
+}
+.artora-account .cbx {
+  width:16px;height:16px;accent-color:var(--accent);cursor:pointer
+}
+.artora-account .tree {
+  display:flex;flex-direction:column
+}
+.artora-account .tree .n {
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-size:13.5px;font-weight:500
+}
+.artora-account .tree .n:hover {
+  background:#F9FAFB
+}
+.artora-account .tree .n.c {
+  padding-left:34px;color:#475467
+}
+.artora-account .tree .n .muted {
+  margin-left:auto;font-size:12.5px
+}
+.artora-account .chat {
+  display:flex;flex-direction:column;gap:10px
+}
+.artora-account .msg {
+  max-width:85%;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.5;background:#F2F4F7
+}
+.artora-account .msg.mine {
+  align-self:flex-end;background:var(--accent-soft)
+}
+.artora-account .msg.note {
+  background:#FFFAEB;border:1px dashed #FEC84B;max-width:100%
+}
+.artora-account .msg small {
+  display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px;font-weight:600
+}
+.artora-account .mbg {
+  position:fixed;inset:0;background:rgba(11,13,18,.36);z-index:60;display:none;align-items:center;justify-content:center;padding:20px
+}
+.artora-account .mbg.open {
+  display:flex
+}
+.artora-account .modal {
+  background:#fff;border-radius:16px;width:min(480px,100%);box-shadow:0 24px 48px rgba(16,24,40,.18);display:flex;flex-direction:column;max-height:90vh
+}
+.artora-account .modal .mh {
+  padding:20px 22px 6px
+}
+.artora-account .modal .mh h3 {
+  margin:0;font-size:17px;font-weight:600
+}
+.artora-account .modal .mh p {
+  margin:6px 0 0;font-size:13.5px;color:var(--muted);line-height:1.5
+}
+.artora-account .modal .mb {
+  padding:14px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:14px
+}
+.artora-account .modal .mf {
+  padding:14px 22px 20px;display:flex;gap:8px;justify-content:flex-end
+}
+.artora-account .toasts {
+  position:fixed;right:20px;bottom:20px;z-index:70;display:flex;flex-direction:column;gap:8px
+}
+.artora-account .toast {
+  background:#0B0D12;color:#fff;border-radius:12px;padding:12px 14px;font-size:13.5px;font-weight:500;display:flex;gap:10px;align-items:center;box-shadow:0 12px 28px rgba(16,24,40,.24);animation:tin .22s ease;max-width:380px
+}
+.artora-account .toast .ico {
+  color:#32D583
+}
+.artora-account .wordmark {
+  display:inline-flex;align-items:center;gap:0;color:#241F1A;line-height:1
+}
+.artora-account .wordmark__text {
+  font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:600;font-size:22px;letter-spacing:-.03em;line-height:1
+}
+.artora-account .wordmark-dot {
+  width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:4px;transform:translateY(-8px);flex:none
+}
+.artora-account .brand .wm-sub {
+  display:block;font-size:12px;color:var(--muted);margin-top:5px;font-weight:500
+}
+.artora-account .lcard .wordmark {
+  margin-bottom:22px
+}
+.artora-account .lcard .wordmark__text {
+  font-size:30px
+}
+.artora-account .lcard .wordmark-dot {
+  width:9px;height:9px;transform:translateY(-11px)
+}
+.artora-account .login {
+  min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg)
+}
+.artora-account .lcard {
+  width:min(400px,100%);padding:28px
+}
+.artora-account .lcard .logo {
+  width:40px;height:40px;border-radius:11px;margin-bottom:18px
+}
+.artora-account .lcard h1 {
+  font-size:24px;letter-spacing:-.4px
+}
+.artora-account .otp {
+  display:flex;gap:8px
+}
+.artora-account .otp input {
+  width:46px;height:52px;text-align:center;font-size:20px;font-weight:600;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);outline:none
+}
+.artora-account .otp input:focus {
+  border-color:#C98F8E;box-shadow:0 0 0 4px rgba(136,34,33,.12)
+}
+.artora-account .u360 {
+  display:flex;gap:16px;align-items:center;padding:20px
+}
+.artora-account .u360 .av {
+  width:56px;height:56px;font-size:18px
+}
+.artora-account .u360 h1 {
+  margin:0;font-size:20px;font-weight:600;letter-spacing:-.3px
+}
+@media (max-width:1100px) {
+.artora-account .cols2 {
+  grid-template-columns:minmax(0,1fr)
+}
+}
+@media (max-width:640px) {
+.artora-account .kv {
+  grid-template-columns:1fr
+}
+.artora-account .alloc {
+  grid-template-columns:1fr
+}
+.artora-account .side2 {
+  grid-template-columns:1fr
+}
+}
+.artora-account .st {
+  white-space:nowrap
+}
+.artora-account .drawer:not(.open) {
+  visibility:hidden;transition:transform .22s,visibility 0s .22s
+}
+.artora-account .dash-t {
+  min-width:640px
+}
+.artora-account .dash-t th, .artora-account .dash-t td {
+  padding:0 9px
+}
+.artora-account .dash-t .prog .bar {
+  width:40px
+}
+.artora-account .dash-t .who small {
+  white-space:nowrap
+}
+.artora-account .side {
+  gap:3px;padding:14px 16px 16px;overflow:visible
+}
+.artora-account .side #nav {
+  flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px
+}
+.artora-account .side #nav>* {
+  flex-shrink:0
+}
+.artora-account .side #nav {
+  scrollbar-width:thin;margin-right:-6px;padding-right:6px
+}
+.artora-account .side .nav {
+  height:40px;font-size:14px;gap:12px;border-radius:10px
+}
+.artora-account .side .nav span {
+  flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.artora-account .side .group {
+  font-family:Inter,system-ui,sans-serif;font-style:normal;font-size:12px;font-weight:600;color:#98A2B3;letter-spacing:.01em;padding:8px 10px 0
+}
+.artora-account .side .brand {
+  padding:2px 4px 4px
+}
+.artora-account .side #nav .group:first-child {
+  padding-top:14px
+}
+.artora-account .main {
+  padding:24px 36px 16px
+}
+.artora-account .wrap {
+  min-height:calc(100vh - 40px)
+}
+.artora-account .wrap>.card:last-child, .artora-account .wrap>section:last-child {
+  flex:1
+}
+.artora-account .wrap>.cols2:last-child {
+  flex:1;align-items:stretch
+}
+.artora-account .wrap>.cols2:last-child>.card, .artora-account .wrap>.cols2:last-child>div>.card:last-child {
+  flex:1
+}
+.artora-account .tcard {
+  display:flex;flex-direction:column
+}
+.artora-account .tcard>.rows, .artora-account .tcard>.tscroll, .artora-account .tcard>.grid, .artora-account .tcard>.empty {
+  flex:1
+}
+.artora-account .tcard>.grid {
+  align-content:start
+}
+.artora-account .pagehead {
+  min-height:44px
+}
+.artora-account .acct {
+  position:relative;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)
+}
+.artora-account .chip {
+  display:flex;align-items:center;gap:10px;width:100%;height:56px;padding:0 10px 0 8px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow);text-align:left
+}
+.artora-account .chip:hover {
+  border-color:#E9CDCC
+}
+.artora-account .side {
+  transition:width .2s ease,padding .2s ease
+}
+.artora-account .app.collapsed .side {
+  width:80px;padding-left:12px;padding-right:12px
+}
+.artora-account .app.collapsed .side .wordmark, .artora-account .app.collapsed .side .nav span:not(.badge), .artora-account .app.collapsed .side .chip .who2, .artora-account .app.collapsed .side .chip>svg {
+  display:none
+}
+.artora-account .app.collapsed .side .brand {
+  justify-content:center;padding-left:0;padding-right:0
+}
+.artora-account .app.collapsed .side .brand .act {
+  margin:0
+}
+.artora-account .app.collapsed .side .group {
+  font-size:0;padding:10px 0 0;height:11px;border-bottom:1px solid var(--line);margin:0 8px 6px
+}
+.artora-account .app.collapsed .side .nav {
+  justify-content:center;padding:0
+}
+.artora-account .app.collapsed .side .nav .badge {
+  position:absolute;margin:0;transform:translate(13px,-11px);font-size:10px;padding:0 5px;line-height:16px
+}
+.artora-account .app.collapsed .side .nav {
+  position:relative
+}
+.artora-account .app.collapsed .chip {
+  justify-content:center;padding:0;height:54px
+}
+.artora-account .app.collapsed .umenu {
+  right:auto;width:250px
+}
+.artora-account .chip .av {
+  width:38px;height:38px
+}
+.artora-account .chip .who2 {
+  flex:1;min-width:0
+}
+.artora-account .chip b {
+  display:block;font-size:14px;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.artora-account .chip small {
+  display:block;margin-top:4px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)
+}
+.artora-account .pop {
+  position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(16,24,40,.12);z-index:40;opacity:0;visibility:hidden;transform:translateY(6px);transition:.18s
+}
+.artora-account .pop.open {
+  opacity:1;visibility:visible;transform:none
+}
+.artora-account .umenu {
+  left:0;right:0;bottom:calc(100% + 8px);padding:8px
+}
+.artora-account .npanel {
+  right:0;top:calc(100% + 8px);width:340px;padding:6px
+}
+.artora-account .umenu .hd {
+  display:flex;align-items:center;gap:10px;padding:8px 10px 10px;border-bottom:1px solid var(--line-soft);margin-bottom:6px
+}
+.artora-account .umenu .hd b {
+  display:block;font-size:14px
+}
+.artora-account .umenu .hd small {
+  display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis
+}
+.artora-account .umenu a, .artora-account .umenu button {
+  display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;border:0;background:none;font-size:13.5px;font-weight:500;text-align:left
+}
+.artora-account .umenu a:hover, .artora-account .umenu button:hover {
+  background:var(--accent-soft);color:var(--accent)
+}
+.artora-account .umenu .ico {
+  color:var(--muted)
+}
+.artora-account .umenu a:hover .ico, .artora-account .umenu button:hover .ico {
+  color:var(--accent)
+}
+.artora-account .umenu .hi .ico {
+  color:var(--muted)
+}
+.artora-account .umenu .sep {
+  height:1px;background:var(--line-soft);margin:6px 0
+}
+.artora-account .umenu .hi {
+  color:var(--accent)
+}
+.artora-account .npanel h4 {
+  margin:0;padding:10px 12px;font-size:14px;border-bottom:1px solid var(--line-soft)
+}
+.artora-account .ni {
+  display:flex;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;color:#344054
+}
+.artora-account .ni:hover {
+  background:#FAFAFB
+}
+.artora-account .ni small {
+  display:block;font-size:12px;color:#98A2B3;margin-top:2px
+}
+.artora-account .ndot {
+  width:8px;height:8px;border-radius:99px;background:var(--accent);margin-top:6px;flex:none
+}
+.artora-account .notif-dot:empty {
+  display:none
+}
+.artora-account .empty {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:40px 20px;text-align:center;color:var(--muted)
+}
+.artora-account .empty .illus {
+  display:block;margin:0 auto 6px;height:auto
+}
+.artora-account .empty b {
+  margin:0;font-size:16px
+}
+.artora-account .empty span {
+  max-width:440px;line-height:1.5
+}
+.artora-account .empty .eb {
+  display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap
+}
+.artora-account .empty.sm {
+  padding:18px 12px
+}
+.artora-account .empty.sm b {
+  font-size:14.5px
+}
+.artora-account .empty.sm span {
+  font-size:13px
+}
+.artora-account .dchips {
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px
+}
+.artora-account .dchips button {
+  height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:14px;box-shadow:var(--shadow)
+}
+.artora-account .dchips button.on {
+  border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:0 0 0 3px rgba(136,34,33,.1)
+}
+.artora-account .chipt {
+  height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:500;color:#475467
+}
+.artora-account .chipt.on {
+  background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600
+}
+.artora-account .avimg {
+  display:block;border-radius:50%;object-fit:cover;flex:none;background:var(--accent-soft)
+}
+.artora-account .pcard {
+  overflow:hidden
+}
+.artora-account .pcover {
+  height:220px;background-position:center;background-size:cover;background-repeat:no-repeat;position:relative
+}
+.artora-account .pcover::after {
+  content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(30,8,8,.35))
+}
+.artora-account .pcbtn {
+  position:absolute;right:18px;bottom:16px;z-index:1;background:rgba(255,255,255,.94)
+}
+.artora-account .phead {
+  display:flex;align-items:flex-end;gap:20px;padding:0 24px 22px;flex-wrap:wrap
+}
+.artora-account .pav {
+  margin-top:-58px;padding:5px;background:#fff;border-radius:50%;box-shadow:0 6px 18px rgba(16,24,40,.14);position:relative;z-index:1;flex:none
+}
+.artora-account .pinfo {
+  flex:1;min-width:240px;padding-top:16px
+}
+.artora-account .pinfo h1 {
+  margin:0;font-size:24px
+}
+.artora-account .psub {
+  color:var(--muted);font-size:13.5px;margin-top:4px
+}
+.artora-account .pstats {
+  display:flex;gap:28px;margin-top:14px;flex-wrap:wrap
+}
+.artora-account .pstats b {
+  display:block;font-size:18px;font-weight:600
+}
+.artora-account .pstats small {
+  color:var(--muted);font-size:12.5px;font-weight:500
+}
+.artora-account .phead .tools {
+  padding-bottom:6px
+}
+.artora-account .pbio {
+  margin:8px 0 18px;font-size:13.5px;line-height:1.6;color:#475467
+}
+.artora-account .pmeta {
+  display:flex;flex-direction:column;gap:12px;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--line-soft)
+}
+.artora-account .pmeta div {
+  display:flex;align-items:center;gap:10px;font-size:13.5px;min-width:0
+}
+.artora-account .pmeta .ico {
+  color:var(--accent)
+}
+.artora-account .pmeta span {
+  color:var(--muted);min-width:92px
+}
+.artora-account .pmeta b {
+  font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.artora-account .plink {
+  display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;font-weight:500;margin-bottom:8px;min-width:0;color:#344054
+}
+.artora-account .plink:hover {
+  border-color:#E9CDCC;color:var(--accent)
+}
+.artora-account .plink .ico {
+  color:var(--accent)
+}
+.artora-account .plink span {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.artora-account .scover {
+  height:140px;border-radius:12px;background-position:center;background-size:cover;position:relative;margin-top:12px
+}
+.artora-account .sav {
+  position:absolute;left:16px;bottom:-42px;padding:4px;background:#fff;border-radius:50%;box-shadow:0 4px 12px rgba(16,24,40,.14)
+}
+.artora-account label.btn {
+  cursor:pointer
+}
+.artora-account .stats .stat .l .ico {
+  width:16px;height:16px
+}
+.artora-account .tabs {
+  flex-wrap:wrap
+}
+.artora-account .cols2.cprof {
+  grid-template-columns:340px minmax(0,1fr)
+}
+.artora-account .cols2.cset {
+  grid-template-columns:360px minmax(0,1fr)
+}
+.artora-account .main {
+  min-width:0;flex:1;overflow-x:clip
+}
+@media (max-width:1000px) {
+.artora-account .cols2.cprof, .artora-account .cols2.cset {
+  grid-template-columns:minmax(0,1fr)
+}
+}
+@media (max-width:860px) {
+.artora-account .main {
+  padding:18px 16px 24px
+}
+.artora-account .pagehead {
+  gap:12px
+}
+.artora-account .pagehead h1 {
+  font-size:22px
+}
+.artora-account .pagehead .tools {
+  flex-wrap:wrap;gap:8px
+}
+.artora-account .subtabs {
+  overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none
+}
+.artora-account .subtabs button {
+  white-space:nowrap;flex:none
+}
+.artora-account .stats {
+  grid-template-columns:repeat(2,minmax(0,1fr))
+}
+.artora-account .pcover {
+  height:150px
+}
+.artora-account .phead {
+  padding:0 16px 18px;gap:14px
+}
+.artora-account .pav {
+  margin-top:-46px
+}
+.artora-account .pav .avimg {
+  width:88px!important;height:88px!important
+}
+.artora-account .pstats {
+  gap:12px 20px
+}
+.artora-account .phead .tools {
+  width:100%
+}
+.artora-account .thead .r {
+  flex-wrap:wrap;gap:10px
+}
+.artora-account .thead .tools {
+  flex-wrap:wrap
+}
+}
+@media (max-width:480px) {
+.artora-account .stats {
+  grid-template-columns:minmax(0,1fr)
+}
+.artora-account .pinfo {
+  min-width:0
+}
+}
+.artora-account .phead {
+  align-items:flex-start
+}
+.artora-account .phead .tools {
+  align-self:flex-end
+}
+@media (max-width:860px) {
+.artora-account .phead {
+  flex-direction:column;align-items:flex-start
+}
+.artora-account .pinfo {
+  padding-top:0;min-width:0;width:100%
+}
+.artora-account .pstats {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
+}
+.artora-account .phead .tools {
+  align-self:stretch;flex-wrap:wrap
+}
+}
+@media (max-width:860px) {
+.artora-account .wrap {
+  min-height:0
+}
+.artora-account .npanel {
+  width:300px
+}
+.artora-account .dchips {
+  grid-template-columns:repeat(2,1fr)
+}
+.artora-account .side .acct {
+  display:none
+}
+.artora-account .side.open .acct {
+  display:block
+}
+}
+
+}

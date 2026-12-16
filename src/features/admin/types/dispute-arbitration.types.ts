@@ -154,6 +154,8 @@ export interface SubmissionDisputeDto {
   raisedById: string;
   raisedByName?: string | null;
   category?: string | null;
+  /** Nguồn gốc hồ sơ: 'User' (người dùng gửi) hoặc 'System' (hệ thống tự phát hiện chênh lệch điểm). */
+  source?: string | null;
   priority: SubmissionDisputePriority;
   reason: string;
   evidenceUrls?: string | null;

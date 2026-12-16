@@ -6,9 +6,10 @@
    Không @import Google Fonts ở đây: import qua CSS không kèm subset
    `vietnamese` nên chữ có dấu rơi về font hệ thống và bị lệch nét.
    ============================================================ */
+@layer theme, base, components, utilities;
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 @import "tailwindcss";
-@import "../styles/gallery.css";
+@import "../styles/gallery-scoped.css";
 
 :root {
   /* ---- legacy token names, remapped onto the paper palette ----
@@ -60,17 +61,17 @@
   --font-mono: var(--font-body-grotesk), Inter, var(--font-stack-fallback);
 }
 
-body {
+:where(body:not(:has(.artora-public, .artora-account, .artora-admin))) {
   font-family: var(--font-body-grotesk), var(--font-stack-fallback);
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-.font-h1 {
+:where(body:not(:has(.artora-public, .artora-account, .artora-admin))) h1,
+:where(body:not(:has(.artora-public, .artora-account, .artora-admin))) h2,
+:where(body:not(:has(.artora-public, .artora-account, .artora-admin))) h3,
+:where(body:not(:has(.artora-public, .artora-account, .artora-admin))) h4,
+:where(body:not(:has(.artora-public, .artora-account, .artora-admin))) h5,
+:where(body:not(:has(.artora-public, .artora-account, .artora-admin))) h6,
+:where(body:not(:has(.artora-public, .artora-account, .artora-admin))) .font-h1 {
   font-family: var(--font-heading), var(--font-stack-fallback);
 }
 
@@ -84,6 +85,60 @@ h6,
 
 .font-mono {
   font-family: var(--font-body-grotesk), var(--font-stack-fallback) !important;
+}
+
+/* Ẩn nền giấy cũ (body::before/::after) và đổi màu nền đúng chuẩn khi đang ở UI Artora mới */
+body:has(.artora-public)::before,
+body:has(.artora-public)::after,
+body:has(.artora-account)::before,
+body:has(.artora-account)::after,
+body:has(.artora-admin)::before,
+body:has(.artora-admin)::after {
+  display: none !important;
+}
+body:has(.artora-public) {
+  background: #fffcf1;
+  color: #2e0206;
+}
+.artora-public {
+  overflow-x: clip !important;
+}
+.artora-public .container {
+  max-width: var(--max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+.artora-public .btn.block,
+.artora-admin .btn.block {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.artora-public .btn.outline {
+  outline: none;
+}
+body:has(.artora-account),
+body:has(.artora-admin) {
+  background: #F5F6F8;
+  color: #0B0D12;
+}
+body:has(.artora-public, .artora-account, .artora-admin) .legacy-floating-chrome {
+  display: none !important;
+}
+
+.overlay-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  background: rgba(20, 17, 14, 0.55);
+  backdrop-filter: blur(4px);
 }
 
 /* react-hot-toast tự đặt pointer-events: auto cứng trên div nội dung của nó, nên chỉ set

@@ -6,6 +6,7 @@ import { paymentService } from '../services/payment.service';
 import type { RevenueBreakdownDto, RevenuePointDto, RevenueSnapshotDto, RevenueSummaryDto } from '../types/payment.types';
 import { RevenueChart } from './revenue-chart';
 import { AccountPageFooter, AccountPageHeading, AccountShell } from './account-shell';
+import { formatUniformDate } from '@/lib/date-utils';
 
 function formatVnd(value: number) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
@@ -232,7 +233,7 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
               <tbody className="divide-y divide-[#221E1A]/10 font-mono">
                 {snapshots.map((s) => (
                   <tr key={s.revenueSnapshotId} className="hover:bg-[#FFFCF6]">
-                    <td className="py-3 text-on-surface">{new Date(s.snapshotDate).toLocaleDateString('vi-VN')}</td>
+                    <td className="py-3 text-on-surface">{formatUniformDate(s.snapshotDate)}</td>
                     <td className="py-3 text-on-surface-variant">{s.scope}</td>
                     <td className="py-3 text-right text-on-surface">{formatVnd(s.grossAmount)}</td>
                     <td className="py-3 text-right text-on-surface-variant">{formatVnd(s.auctionGrossAmount ?? 0)}</td>

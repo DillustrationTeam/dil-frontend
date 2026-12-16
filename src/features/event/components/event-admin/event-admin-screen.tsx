@@ -24,12 +24,14 @@ import { PermissionsTab } from './permissions-tab/permissions-tab';
 import { DisputesTab } from './disputes-tab/disputes-tab';
 import { PublishTab } from './publish-tab/publish-tab';
 import { useLanguage } from '@/context/language-context';
+import { AdminModal } from '@/features/admin/components/shared/admin-modal';
+import { StatCards } from '@/features/admin/components/shared/stat-cards';
 
 export type AdminEventsTab = 'create' | 'permissions' | 'disputes' | 'publish';
 
 
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 export function EventAdminScreen() {
   const { lang } = useLanguage();
@@ -94,6 +96,7 @@ export function EventAdminScreen() {
   const [keyword, setKeyword] = useState<string>('');
   const [page, setPage] = useState<number>(1);
   const [pageSize] = useState<number>(9);
+  const [tabRefreshKey, setTabRefreshKey] = useState<number>(0);
 
   const contestGridRef = useRef<HTMLDivElement>(null);
 
@@ -128,7 +131,7 @@ export function EventAdminScreen() {
         setStats(statsData);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể tải danh sách sự kiện.';
+      const msg = err instanceof Error ? err.message : (isVie ? 'Không thể tải danh sách sự kiện.' : 'Failed to load events.');
       setLoadError(msg);
       setEvents([]);
       toast.error(msg);
@@ -166,7 +169,7 @@ export function EventAdminScreen() {
         }
       } catch (err: unknown) {
         if (!ignore) {
-          const msg = err instanceof Error ? err.message : 'Không thể tải danh sách sự kiện.';
+          const msg = err instanceof Error ? err.message : (isVie ? 'Không thể tải danh sách sự kiện.' : 'Failed to load events.');
           setLoadError(msg);
           setEvents([]);
           toast.error(msg);
@@ -178,12 +181,19 @@ export function EventAdminScreen() {
       }
     }
 
-    void loadData();
+    if (activeTab === 'create') {
+      void loadData();
+    }
 
     return () => {
       ignore = true;
     };
-  }, [status, sortBy, keyword, page, pageSize]);
+  }, [status, sortBy, keyword, page, pageSize, activeTab, tabRefreshKey, isVie]);
+
+  const handleSelectTab = (tab: 'create' | 'permissions' | 'disputes' | 'publish') => {
+    setActiveTab(tab);
+    setTabRefreshKey((k) => k + 1);
+  };
 
   const handleDeleteEventClick = (evt: EventListItemDto) => {
     setEventToDelete(evt);
@@ -200,7 +210,7 @@ export function EventAdminScreen() {
           : `Event "${eventToDelete.title}" deleted successfully.`
       );
       setEvents((prev) => prev.filter((e) => e.id !== eventToDelete.id));
-      void eventService.getStats().then((data) => setStats(data)).catch(() => {});
+      void eventService.getStats().then((data) => setStats(data)).catch(() => { });
       setEventToDelete(null);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : (isVie ? 'Không thể xóa sự kiện.' : 'Failed to delete event.'));
@@ -210,206 +220,88 @@ export function EventAdminScreen() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-6 sm:px-6 text-[#241F1A]">
-      {/* 1. Header Title Section */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#221E1A]/10 pb-6">
+    <div className="wrap">
+      <div className="pagehead">
         <div>
-          <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-brand-periwinkle/30 bg-brand-periwinkle/10 px-3.5 py-1 text-xs font-semibold text-brand-periwinkle">
-            <Trophy size={13} className="text-[#8A6A1F]" />
-            <span>Admin Center · Event Operations</span>
-          </div>
-
-          <h1 className="font-h1 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#241F1A] leading-tight">
-            Illustration Contests & Events
-          </h1>
-
-          <p className="mt-2 text-sm text-[#B24A26] leading-relaxed max-w-3xl">
-            Manage platform illustration contests, configure submission rules, assign jury panel permissions, and publish verified contest results.
+          <h1>{isVie ? 'Sự kiện & Cuộc thi Minh họa' : 'Illustration Contests & Events'}</h1>
+          <p className="desc">
+            {isVie
+              ? 'Quản lý các cuộc thi minh họa, thiết lập thể lệ nộp bài, phân quyền hội đồng giám khảo và công bố kết quả xác thực.'
+              : 'Manage platform illustration contests, configure submission rules, assign jury panel permissions, and publish verified contest results.'}
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              void refreshEvents();
-            }}
-            disabled={loading}
-            className="flex items-center gap-2 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 py-2 text-xs font-semibold text-[#241F1A] transition hover:border-[#221E1A]/20 hover:bg-[#F0E7D8] active:scale-95 cursor-pointer"
-            title="Refresh contest list"
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin text-brand-periwinkle' : 'text-brand-periwinkle'} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-        </div>
+        <button type="button" className="btn" onClick={() => void refreshEvents()} disabled={loading}>
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          {isVie ? 'Làm mới' : 'Refresh'}
+        </button>
       </div>
 
-      {/* 2. Executive Overview KPI Cards (Consistent with System Overview) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 mb-8">
-        {/* Card 1: Total Events */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isVie ? 'TỔNG CUỘC THI & SỰ KIỆN' : 'TOTAL CONTESTS & EVENTS'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#8C3718]/10 text-[#8C3718]">
-              <Trophy className="w-4 h-4" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#8C3718] tracking-tight">
-            {stats.totalEventsCount || events.length}
-          </h3>
-          <p className="text-[11px] text-[#6E6459]">
-            <span className="font-h1 font-bold text-[#241F1A]/90">{stats.openEventsCount}</span>{' '}
-            {isVie ? 'Đang mở nhận bài thi' : 'Open for submissions'}
-          </p>
-        </div>
+      <StatCards
+        items={[
+          {
+            label: isVie ? 'Tổng cuộc thi & sự kiện' : 'Total contests & events',
+            value: stats.totalEventsCount || events.length,
+            hint: `${stats.openEventsCount} ${isVie ? 'đang mở nhận bài thi' : 'open for submissions'}`,
+            icon: <Trophy className="w-3.5 h-3.5" />,
+          },
+          {
+            label: isVie ? 'Tổng bài dự thi' : 'Total submissions',
+            value: stats.totalSubmissionsCount,
+            icon: <Layers className="w-3.5 h-3.5" />,
+            tone: 'green',
+          },
+          {
+            label: isVie ? 'Tổng giải thưởng' : 'Total prize pool',
+            value: stats.formattedTotalPrizePool || '0 ₫',
+            icon: <Trophy className="w-3.5 h-3.5" />,
+            tone: 'orange',
+          },
+          {
+            label: isVie ? 'Khiếu nại & cờ báo' : 'Disputes & flags',
+            value: openDisputesCount,
+            hint: openDisputesCount > 0 ? (isVie ? 'Cần phân xử' : 'Pending ruling') : isVie ? 'Không có tồn đọng' : 'No pending disputes',
+            icon: <AlertTriangle className="w-3.5 h-3.5" />,
+            tone: openDisputesCount > 0 ? 'red' : 'green',
+          },
+        ]}
+      />
 
-        {/* Card 2: Open Submissions */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isVie ? 'TỔNG BÀI DỰ THI' : 'TOTAL SUBMISSIONS'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#2F6B63]/10 text-[#2F6B63]">
-              <Layers className="w-4 h-4" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#2F6B63] tracking-tight">
-            {stats.totalSubmissionsCount}
-          </h3>
-          <p className="text-[11px] text-[#6E6459]">
-            {isVie ? 'Bài dự thi đã nộp trên toàn sàn' : 'Total submissions across platform'}
-          </p>
-        </div>
-
-        {/* Card 3: Prize Pool */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isVie ? 'TỔNG GIẢI THƯỞNG' : 'TOTAL PRIZE POOL'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#8A6A1F]/10 text-[#8A6A1F]">
-              <Trophy className="w-4 h-4 text-[#8A6A1F]" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#8A6A1F] tracking-tight">
-            {stats.formattedTotalPrizePool || '0 ₫'}
-          </h3>
-          <p className="text-[11px] text-[#8A6A1F] font-medium">
-            {isVie ? 'Quỹ giải thưởng cam kết bảo chứng' : 'Escrow-backed committed prize pool'}
-          </p>
-        </div>
-
-        {/* Card 4: Open Disputes / Jury Pending */}
-        <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg border border-[#221E1A]/10">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider font-h1">
-              {isVie ? 'KHIẾU NẠI & CỜ BÁO' : 'DISPUTES & FLAGS'}
-            </span>
-            <div className="p-1.5 rounded-lg bg-[#A8321C]/10 text-[#A8321C]">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-          </div>
-          <h3 className="font-h1 text-2xl font-extrabold text-[#A8321C] tracking-tight">
-            {openDisputesCount}
-          </h3>
-          <p className="text-[11px] text-[#6E6459]">
-            {openDisputesCount > 0 ? (
-              <span className="text-[#A8321C] font-medium">
-                {isVie ? 'Khiếu nại bài thi cần phân xử' : 'Submission disputes pending ruling'}
-              </span>
-            ) : (
-              <span className="text-[#2F6B63] font-medium">
-                {isVie ? 'Không có tranh chấp tồn đọng' : 'No pending disputes'}
-              </span>
-            )}
-          </p>
-        </div>
+      <div className="seg" role="group" style={{ marginTop: 16, marginBottom: 16, flexWrap: 'wrap' }}>
+        <button type="button" className={activeTab === 'create' ? 'on' : undefined} onClick={() => handleSelectTab('create')}>
+          {isVie ? 'Quản lý sự kiện' : 'Event Management'}
+        </button>
+        <button type="button" className={activeTab === 'permissions' ? 'on' : undefined} onClick={() => handleSelectTab('permissions')}>
+          {isVie ? 'Phân quyền Giám khảo' : 'Jury Permissions'}
+        </button>
+        <button type="button" className={activeTab === 'disputes' ? 'on' : undefined} onClick={() => handleSelectTab('disputes')}>
+          {isVie ? 'Xử lý khiếu nại' : 'Dispute Resolution'}
+          {openDisputesCount > 0 ? ` (${openDisputesCount})` : ''}
+        </button>
+        <button type="button" className={activeTab === 'publish' ? 'on' : undefined} onClick={() => handleSelectTab('publish')}>
+          {isVie ? 'Công bố kết quả' : 'Publish Results'}
+        </button>
       </div>
-
-      {/* 3. Navigation Tabs Bar (Directly under Illustration Contests & Events title) */}
-      <nav className="glass-container rounded-2xl p-1.5 backdrop-blur-xl bg-[#FFFCF6]/90 flex gap-1.5 overflow-x-auto mb-6">
-        <button
-          onClick={() => setActiveTab('create')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-            activeTab === 'create'
-              ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
-              : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-          }`}
-        >
-          Event Management
-        </button>
-        <button
-          onClick={() => setActiveTab('permissions')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-            activeTab === 'permissions'
-              ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
-              : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-          }`}
-        >
-          Jury Permissions
-        </button>
-        <button
-          onClick={() => setActiveTab('disputes')}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-            activeTab === 'disputes'
-              ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
-              : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-          }`}
-        >
-          <span>Dispute Resolution</span>
-          {openDisputesCount > 0 && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold leading-none ${
-                activeTab === 'disputes'
-                  ? 'bg-brand-navy/20 text-[#241F1A] border border-brand-navy/30'
-                  : 'bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 animate-pulse'
-              }`}
-              title={`${openDisputesCount} open submission dispute(s) awaiting review`}
-            >
-              {openDisputesCount}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => setActiveTab('publish')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-            activeTab === 'publish'
-              ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[inset_0_1px_0_rgba(255,255,255,0.5),0_0_20px_rgba(167,172,217,0.25)]'
-              : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
-          }`}
-        >
-          Publish Results
-        </button>
-      </nav>
 
       {/* Pending Disputes Signal Banner (visible on other tabs so admins never miss new disputes) */}
       {openDisputesCount > 0 && activeTab !== 'disputes' && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 px-4 py-3 text-xs text-[#8A6A1F]">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#8A6A1F]/20 text-[#8A6A1F] shrink-0">
-              <BellRing className="w-4 h-4" />
-            </span>
-            <div>
-              <p className="font-bold text-[#8A6A1F]">
+        <div className="box soft" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BellRing className="w-4 h-4" style={{ color: '#DC6803' }} />
+            <span>
+              <b style={{ display: 'block' }}>
                 {isVie
                   ? `Có ${openDisputesCount} khiếu nại bài dự thi đang chờ quản trị viên xử lý`
                   : `${openDisputesCount} pending submission dispute${openDisputesCount > 1 ? 's' : ''} require admin moderation`}
-              </p>
-              <p className="text-[11px] text-[#8A6A1F]">
+              </b>
+              <small className="muted">
                 {isVie
                   ? 'Báo cáo mới hoặc chưa giải quyết từ người dùng đã được đưa vào hàng đợi tab Xử lý khiếu nại.'
                   : 'New or unresolved client reports have been queued in the Dispute Resolution tab.'}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActiveTab('disputes')}
-            className="admin-dispute-queue-btn inline-flex items-center gap-1.5 rounded-xl border border-[#8A6A1F]/35 bg-[#8A6A1F]/20 px-3.5 py-2 text-xs font-bold text-[#241F1A] transition hover:bg-[#8A6A1F]/30 cursor-pointer shrink-0"
-          >
-            <span>{isVie ? 'Mở hàng đợi khiếu nại' : 'Open Dispute Queue'}</span>
+              </small>
+            </span>
+          </span>
+          <button type="button" className="btn sm" onClick={() => setActiveTab('disputes')}>
+            {isVie ? 'Mở hàng đợi khiếu nại' : 'Open Dispute Queue'}
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -420,86 +312,75 @@ export function EventAdminScreen() {
         {activeTab === 'create' && (
           <div className="space-y-6">
             {/* Filter Bar - ONLY present in Event Management Tab */}
-            <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]/80 backdrop-blur-xl mb-6">
-              <div className="relative flex-1 min-w-[220px]">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-periwinkle" />
+            <div className="card" style={{ padding: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 20 }}>
+              <label className="search" style={{ minWidth: 220, flex: 1 }}>
+                <Search className="w-4 h-4" />
                 <input
                   type="text"
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="Search contests..."
-                  className="w-full h-10 pl-9 pr-4 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-xl text-xs text-[#241F1A] text-[#746A5F] focus:outline-none focus:border-brand-periwinkle"
+                  placeholder={isVie ? 'Tìm cuộc thi...' : 'Search contests...'}
                 />
-              </div>
+              </label>
 
-              <div className="flex flex-wrap items-center gap-3">
-                {/* Status Dropdown */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                 <select
                   value={status}
                   onChange={(e) => {
                     setStatus(e.target.value);
                     setPage(1);
                   }}
-                  className="h-10 px-3.5 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-xl text-xs text-[#241F1A] focus:outline-none focus:border-brand-periwinkle cursor-pointer"
+                  className="inp"
+                  style={{ width: 'auto' }}
                 >
-                  <option value="" className="bg-[#F7F2E9]">All Statuses</option>
-                  <option value="Upcoming" className="bg-[#F7F2E9]">Waiting to Open</option>
-                  <option value="Open" className="bg-[#F7F2E9]">Open</option>
-                  <option value="Judging" className="bg-[#F7F2E9]">Judging</option>
-                  <option value="Ended" className="bg-[#F7F2E9]">Ended</option>
-                  <option value="Draft" className="bg-[#F7F2E9]">Draft</option>
+                  <option value="">{isVie ? 'Tất cả trạng thái' : 'All Statuses'}</option>
+                  <option value="Upcoming">{isVie ? 'Chờ mở cổng' : 'Waiting to Open'}</option>
+                  <option value="Open">{isVie ? 'Đang mở' : 'Open'}</option>
+                  <option value="Judging">{isVie ? 'Đang chấm điểm' : 'Judging'}</option>
+                  <option value="Ended">{isVie ? 'Đã kết thúc' : 'Ended'}</option>
+                  <option value="Draft">{isVie ? 'Bản nháp' : 'Draft'}</option>
                 </select>
 
-                {/* Sort By Dropdown */}
                 <select
                   value={sortBy}
                   onChange={(e) => {
                     setSortBy(e.target.value as EventSortOption);
                     setPage(1);
                   }}
-                  className="h-10 px-3.5 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-xl text-xs text-[#241F1A] focus:outline-none focus:border-brand-periwinkle cursor-pointer"
+                  className="inp"
+                  style={{ width: 'auto' }}
                 >
-                  <option value="latest" className="bg-[#F7F2E9]">Latest Created</option>
-                  <option value="title_asc" className="bg-[#F7F2E9]">Title (A-Z)</option>
-                  <option value="most_submissions" className="bg-[#F7F2E9]">Most Submissions</option>
-                  <option value="ending_soon" className="bg-[#F7F2E9]">Ending Soon</option>
+                  <option value="latest">{isVie ? 'Mới tạo nhất' : 'Latest Created'}</option>
+                  <option value="title_asc">{isVie ? 'Tiêu đề (A–Z)' : 'Title (A-Z)'}</option>
+                  <option value="most_submissions">{isVie ? 'Nhiều bài thi nhất' : 'Most Submissions'}</option>
+                  <option value="ending_soon">{isVie ? 'Sắp kết thúc' : 'Ending Soon'}</option>
                 </select>
 
-                {/* "+ Create Event" Button - Navigates to /admin/events/create */}
-                <button
-                  type="button"
-                  onClick={() => router.push('/admin/events/create')}
-                  className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#B24A26] to-[#2F6B63] text-[#241F1A] font-bold text-xs hover:brightness-110 transition-all shadow-[0_0_20px_rgba(167,172,217,0.3)] flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
+                <button type="button" className="btn primary" onClick={() => router.push('/admin/events/create')}>
                   <PlusCircle className="w-4 h-4" />
-                  <span>{isVie ? '+ Tạo sự kiện' : '+ Create Event'}</span>
+                  {isVie ? 'Tạo cuộc thi' : 'Create Event'}
                 </button>
               </div>
             </div>
 
             {/* Event Cards Grid */}
             {loadError ? (
-              <div
-                role="alert"
-                className="rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-8 text-center"
-              >
-                <AlertTriangle className="mx-auto h-10 w-10 text-[#A8321C] mb-3" />
-                <p className="text-base font-bold text-[#241F1A]">Không thể tải danh sách sự kiện</p>
-                <p className="mt-1 text-xs text-[#A8321C] max-w-xl mx-auto">{loadError}</p>
-                <button
-                  type="button"
-                  onClick={() => void refreshEvents()}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#A8321C]/20 border border-[#A8321C]/40 px-4 py-2 text-xs font-bold text-[#241F1A] hover:bg-[#A8321C]/20 transition cursor-pointer"
-                >
-                  <RefreshCw size={14} />
-                  <span>Thử tải lại</span>
-                </button>
+              <div role="alert" className="empty card" style={{ color: 'var(--red)' }}>
+                <AlertTriangle className="w-8 h-8" style={{ margin: '0 auto 12px' }} />
+                <b>{isVie ? 'Không thể tải danh sách sự kiện' : 'Failed to load events'}</b>
+                {loadError}
+                <div style={{ marginTop: 14 }}>
+                  <button type="button" className="btn sm" onClick={() => void refreshEvents()}>
+                    <RefreshCw size={14} />
+                    {isVie ? 'Thử tải lại' : 'Try Again'}
+                  </button>
+                </div>
               </div>
             ) : events.length === 0 ? (
-              <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]/50 p-12 text-center text-outline">
-                <Layers className="mx-auto h-12 w-12 text-brand-periwinkle/40 mb-3" />
-                <p className="text-base font-semibold text-[#241F1A]">No contests found</p>
-                <p className="mt-1 text-xs text-[#6E6459]">Try adjusting your search query or filter options.</p>
+              <div className="empty card">
+                <Layers className="w-8 h-8" style={{ margin: '0 auto 12px' }} />
+                <b>{isVie ? 'Không tìm thấy cuộc thi nào' : 'No contests found'}</b>
+                {isVie ? 'Hãy thử thay đổi từ khóa hoặc bộ lọc tìm kiếm.' : 'Try adjusting your search query or filter options.'}
               </div>
             ) : (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -523,48 +404,39 @@ export function EventAdminScreen() {
           </div>
         )}
 
-        {activeTab === 'permissions' && <PermissionsTab />}
-        {activeTab === 'disputes' && <DisputesTab />}
-        {activeTab === 'publish' && <PublishTab />}
+        {activeTab === 'permissions' && <PermissionsTab key={`perm-${tabRefreshKey}`} />}
+        {activeTab === 'disputes' && <DisputesTab key={`disp-${tabRefreshKey}`} />}
+        {activeTab === 'publish' && <PublishTab key={`pub-${tabRefreshKey}`} />}
       </div>
 
       {/* Delete Event Confirmation Modal */}
-      {mounted && eventToDelete && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#E5D8C2] backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="w-full max-w-md rounded-2xl border border-[#A8321C]/40 bg-[#FFFCF6] p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 text-left m-auto">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="p-2.5 rounded-xl bg-[#A8321C]/10 border border-[#A8321C]/30 text-[#A8321C]">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-[#241F1A] font-h1">Delete Event</h3>
-                <p className="text-xs text-[#A8321C] font-medium">Irreversible Action</p>
-              </div>
-            </div>
-            <p className="text-xs text-[#746A5F] leading-relaxed">
-              Are you sure you want to delete <span className="font-bold text-[#241F1A]">&ldquo;{eventToDelete.title}&rdquo;</span>? All associated submissions, votes, and panel assignments will be permanently removed.
+      {mounted && createPortal(
+        <AdminModal
+          open={!!eventToDelete}
+          onClose={() => setEventToDelete(null)}
+          title={isVie ? 'Xóa sự kiện' : 'Delete Event'}
+          description={isVie ? 'Hành động không thể hoàn tác' : 'Irreversible Action'}
+          cancelLabel={isVie ? 'Hủy' : 'Cancel'}
+          confirmLabel={isVie ? 'Xóa sự kiện' : 'Delete Event'}
+          confirmTone="danger"
+          confirmLoading={isDeleting}
+          loadingLabel={isVie ? 'Đang xóa...' : 'Deleting...'}
+          onConfirm={handleConfirmDeleteEvent}
+        >
+          {eventToDelete ? (
+            <p>
+              {isVie ? (
+                <>
+                  Bạn có chắc chắn muốn xóa <b>&ldquo;{eventToDelete.title}&rdquo;</b>? Toàn bộ bài dự thi, lượt bình chọn và phân công giám khảo liên quan sẽ bị xóa vĩnh viễn.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to delete <b>&ldquo;{eventToDelete.title}&rdquo;</b>? All associated submissions, votes, and panel assignments will be permanently removed.
+                </>
+              )}
             </p>
-
-            <div className="mt-6 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setEventToDelete(null)}
-                disabled={isDeleting}
-                className="px-4 py-2 rounded-xl border border-[#221E1A]/10 text-xs font-semibold text-[#746A5F] hover:bg-[#FFFCF6] transition-all cursor-pointer disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteEvent}
-                disabled={isDeleting}
-                className="px-4 py-2 rounded-xl bg-[#A8321C]/12 hover:bg-[#A8321C]/12 text-[#241F1A] text-xs font-bold transition-all shadow-[0_0_15px_rgba(239,68,68,0.3)] cursor-pointer disabled:opacity-50 flex items-center gap-2"
-              >
-                {isDeleting ? 'Deleting...' : 'Delete Event'}
-              </button>
-            </div>
-          </div>
-        </div>,
+          ) : null}
+        </AdminModal>,
         document.body
       )}
 

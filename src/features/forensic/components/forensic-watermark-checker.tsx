@@ -21,11 +21,14 @@ import {
   ExternalLink,
   X,
   LogIn,
+  Fingerprint,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import { ApiResponse } from '@/types/api.types';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
+import { StatusBadge } from '@/features/admin/components/shared/status-badge';
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1').trim().replace(/\/api\/v1\/?$/, '');
 
@@ -173,6 +176,21 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
   const [backfilling, setBackfilling] = useState(false);
   const [backfillMsg, setBackfillMsg] = useState<string | null>(null);
 
+  // Admin "Kiểm tra ảnh" panel — single-dropzone + URL + pick-from-profile entry point.
+  const [urlInput, setUrlInput] = useState('');
+  const [urlDecoding, setUrlDecoding] = useState(false);
+  const [pickedArtworkId, setPickedArtworkId] = useState('');
+  /** Session-only lookup audit trail — no backend endpoint persists this, so it resets on reload. */
+  const [lookupHistory, setLookupHistory] = useState<
+    { id: string; label: string; at: string; status: 'found' | 'none' }[]
+  >([]);
+
+  const pushLookupHistory = useCallback((label: string, found: boolean) => {
+    setLookupHistory((prev) =>
+      [{ id: `${Date.now()}-${Math.random()}`, label, at: new Date().toISOString(), status: found ? 'found' as const : 'none' as const }, ...prev].slice(0, 20),
+    );
+  }, []);
+
   const loadRecentReceipts = useCallback(async () => {
     if (!isAuthenticated || !isAdminMode) return;
     setLoadingRecent(true);
@@ -248,7 +266,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
     };
   }, [selectedFile, boostScreenshot]);
 
-  const runDecodeOnFile = async (file: File) => {
+  const runDecodeOnFile = async (file: File, historyLabel?: string) => {
     setDecoding(true);
     setDecodeError(null);
     try {
@@ -262,8 +280,12 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
         throw new Error(res.data?.error?.details?.join(', ') || (isVie ? 'Không thể kiểm tra tệp này.' : 'Unable to inspect this file.'));
       }
       setDecodeResult(res.data.data);
+      if (isAdminMode) {
+        pushLookupHistory(historyLabel || file.name, res.data.data.found && res.data.data.matches.length > 0);
+      }
     } catch (err: unknown) {
       setDecodeError(extractErrorMessage(err, isVie ? 'Không thể kiểm tra tệp này.' : 'Unable to inspect this file.', isVie));
+      if (isAdminMode) pushLookupHistory(historyLabel || file.name, false);
     } finally {
       setDecoding(false);
     }
@@ -314,6 +336,58 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
     }
   };
 
+  const handleUrlDecode = async () => {
+    const url = urlInput.trim();
+    if (!url) return;
+    setUrlDecoding(true);
+    setDecodeError(null);
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const guessedName = url.split('/').pop()?.split('?')[0] || 'url-image';
+      const file = new File([blob], guessedName, { type: blob.type || 'image/png' });
+      await runDecodeOnFile(file, isVie ? `Ảnh từ URL ${new URL(url).hostname}` : `Image from URL ${new URL(url).hostname}`);
+    } catch (err: unknown) {
+      setDecodeError(
+        extractErrorMessage(
+          err,
+          isVie
+            ? 'Không tải được ảnh từ URL này (có thể do CORS hoặc liên kết không hợp lệ).'
+            : 'Could not fetch the image from this URL (possibly CORS or an invalid link).',
+          isVie,
+        ),
+      );
+      if (isAdminMode) pushLookupHistory(isVie ? `Ảnh từ URL` : 'Image from URL', false);
+    } finally {
+      setUrlDecoding(false);
+    }
+  };
+
+  /** Distinct artworks already visible in the admin's recent-receipts feed, reused as the "pick from profile" source. */
+  const artworkPickerOptions = React.useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const r of recentReceipts) {
+      if (r.artworkId && !seen.has(r.artworkId)) seen.set(r.artworkId, r.artworkTitle);
+    }
+    return [...seen.entries()].map(([artworkId, title]) => ({ artworkId, title }));
+  }, [recentReceipts]);
+
+  const handleRunAdminCheck = async () => {
+    if (selectedFile) {
+      await runDecodeOnFile(selectedFile);
+      return;
+    }
+    if (urlInput.trim()) {
+      await handleUrlDecode();
+      return;
+    }
+    if (pickedArtworkId) {
+      const receipt = recentReceipts.find((r) => r.artworkId === pickedArtworkId);
+      if (receipt) await handleQuickTestReceipt(receipt);
+    }
+  };
+
   const handleTraceSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     const q = traceInput.trim();
@@ -343,8 +417,10 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
         throw new Error(res.data?.error?.details?.join(', ') || (isVie ? 'Không thể tra cứu biên lai.' : 'Unable to trace receipt.'));
       }
       setTraceResults(res.data.data);
+      if (isAdminMode) pushLookupHistory(cleanQuery, res.data.data.length > 0);
     } catch (err: unknown) {
       setTraceError(extractErrorMessage(err, isVie ? 'Lỗi tra cứu biên lai.' : 'Error tracing receipt.', isVie));
+      if (isAdminMode) pushLookupHistory(q, false);
     } finally {
       setTracing(false);
     }
@@ -393,7 +469,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
   const renderMatchesTable = (matches: ForensicTraceMatch[], showActions = false) => {
     if (matches.length === 0) {
       return (
-        <div className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 text-sm text-[#746A5F]">
+        <div className={`rounded-xl border border-[#221E1A]/10 ${isAdminMode ? 'bg-white' : 'bg-[#FFFCF6]'} p-5 text-sm text-[#746A5F]`}>
           {isVie ? 'Chưa có biên lai nào khớp.' : 'No matching receipts found.'}
         </div>
       );
@@ -416,7 +492,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
           return (
             <div
               key={m.receiptId}
-              className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 transition-colors hover:border-[#221E1A]/20"
+              className={`rounded-xl border border-[#221E1A]/10 ${isAdminMode ? 'bg-white' : 'bg-[#FFFCF6]'} p-4 transition-colors hover:border-[#221E1A]/20`}
             >
               {/* Hàng 1: Tên tác phẩm / đơn (bấm mở trang) + Loại + Thời gian */}
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -461,7 +537,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                           m.receiptToken
                         )}`}
                         download={`${m.receiptToken}.png`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] px-2.5 py-1 text-[11px] font-medium text-[#6E6459] transition hover:bg-[#F0E7D8] hover:text-[#241F1A]"
+                        className={`inline-flex items-center gap-1 rounded-lg border border-[#221E1A]/10 ${isAdminMode ? 'bg-white' : 'bg-[#FFFCF6]'} px-2.5 py-1 text-[11px] font-medium text-[#6E6459] transition hover:bg-[#F0E7D8] hover:text-[#241F1A]`}
                         title={isVie ? 'Tải ảnh PNG đã gắn thuỷ vân' : 'Download watermarked PNG'}
                       >
                         <Download className="h-3 w-3" />
@@ -470,7 +546,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                     </>
                   )}
                   <span className="text-xs text-[#746A5F]">
-                    {new Date(m.viewedAt).toLocaleString(isVie ? 'vi-VN' : 'en-US')}
+                    {formatUniformDateTime(m.viewedAt)}
                   </span>
                 </div>
               </div>
@@ -528,8 +604,258 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
     );
   };
 
+  if (isAdminMode) {
+    const runDisabled = decoding || urlDecoding || testingToken !== null || !isAuthenticated || (!selectedFile && !urlInput.trim() && !pickedArtworkId);
+
+    return (
+      <div className="wrap">
+        <div className="pagehead">
+          <div>
+            <h1>{isVie ? 'Kiểm tra watermark' : 'Watermark inspection'}</h1>
+            <p className="desc">
+              {isVie
+                ? 'Truy vết watermark ẩn để xác định chủ sở hữu và người nhận file khi có tranh chấp bản quyền.'
+                : 'Trace hidden watermarks to identify ownership and recipients when a copyright dispute arises.'}
+            </p>
+          </div>
+          {isStaff ? (
+            <button type="button" className="btn" onClick={handleBackfillPreviews} disabled={backfilling}>
+              {backfilling ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {backfilling ? (isVie ? 'Đang xử lý...' : 'Processing...') : isVie ? 'Cập nhật tranh cũ' : 'Backfill legacy artworks'}
+            </button>
+          ) : null}
+        </div>
+        {backfillMsg ? <p className="muted" style={{ fontSize: 13 }}>{backfillMsg}</p> : null}
+
+        <div className="cols2">
+          <section className="card panel">
+            <h3>{isVie ? 'Kiểm tra ảnh' : 'Inspect image'}</h3>
+            <p className="muted">
+              {isVie ? 'Tải ảnh, dán URL hoặc chọn từ hồ sơ có sẵn' : 'Upload an image, paste a URL, or pick an existing artwork'}
+            </p>
+
+            <div className="form">
+              <div
+                className="drop"
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleFilePick(e.dataTransfer.files?.[0] || null);
+                }}
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.psd,.psb,.clip,.ai,.pdf,.zip"
+                  onChange={(e) => handleFilePick(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+                {selectedFile ? (
+                  <>
+                    {isImageFile(selectedFile) ? (
+                      <canvas ref={previewCanvasRef} style={{ maxHeight: 220, width: 'auto', margin: '0 auto', borderRadius: 10 }} />
+                    ) : (
+                      <Upload style={{ width: 22, height: 22, color: '#98A2B3' }} />
+                    )}
+                    <div style={{ marginTop: 8, fontWeight: 600, color: 'var(--ink)' }}>
+                      {selectedFile.name} · {(selectedFile.size / 1024).toFixed(1)}KB
+                    </div>
+                    <button type="button" className="btn sm" onClick={handleClearFile} style={{ marginTop: 8 }}>
+                      <X className="h-3 w-3" />
+                      {isVie ? 'Xoá tệp' : 'Remove'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Upload style={{ width: 22, height: 22, color: '#98A2B3' }} />
+                    <div style={{ marginTop: 8 }}>
+                      <b>{isVie ? 'Bấm để chọn ảnh' : 'Click to choose a file'}</b> {isVie ? 'hoặc kéo thả vào đây' : 'or drag it here'}
+                    </div>
+                    <div style={{ fontSize: 12, marginTop: 4 }}>
+                      {isVie
+                        ? 'PNG, JPG, WEBP, GIF, PSD, CLIP, AI, PDF, ZIP · tối đa 100MB'
+                        : 'PNG, JPG, WEBP, GIF, PSD, CLIP, AI, PDF, ZIP · up to 100MB'}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {isImageFile(selectedFile) && selectedFile ? (
+                <label className="chk-row">
+                  <input type="checkbox" className="cbx" checked={boostScreenshot} onChange={() => setBoostScreenshot((v) => !v)} />
+                  {isVie ? 'Soi chữ chìm ảnh chụp màn hình' : 'Boost screenshot watermark'}
+                </label>
+              ) : null}
+
+              <div className="frow">
+                <div className="field">
+                  <label>{isVie ? 'Hoặc URL ảnh' : 'Or image URL'}</label>
+                  <input
+                    className="inp"
+                    placeholder="https://…"
+                    value={urlInput}
+                    onChange={(e) => {
+                      setUrlInput(e.target.value);
+                      if (e.target.value) setPickedArtworkId('');
+                    }}
+                  />
+                </div>
+                <div className="field">
+                  <label>{isVie ? 'Hoặc lấy từ hồ sơ' : 'Or pick an artwork'}</label>
+                  <select
+                    className="inp"
+                    value={pickedArtworkId}
+                    onChange={(e) => {
+                      setPickedArtworkId(e.target.value);
+                      if (e.target.value) setUrlInput('');
+                    }}
+                  >
+                    <option value="">—</option>
+                    {artworkPickerOptions.map((opt) => (
+                      <option key={opt.artworkId} value={opt.artworkId}>
+                        {opt.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <button type="button" className="btn primary" disabled={runDisabled} onClick={() => void handleRunAdminCheck()}>
+                  {decoding || urlDecoding || testingToken !== null ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Fingerprint className="h-4 w-4" />
+                  )}
+                  {isVie ? 'Chạy kiểm tra' : 'Run check'}
+                </button>
+              </div>
+
+              {decodeError ? (
+                <div className="box soft" style={{ color: 'var(--red)' }}>
+                  {decodeError}
+                </div>
+              ) : null}
+
+              {decodeResult ? (
+                <div style={{ marginTop: 6 }}>
+                  <div
+                    className="box soft"
+                    style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}
+                  >
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                      {decodeResult.found && decodeResult.matches.length > 0 ? (
+                        <ShieldCheck className="h-5 w-5" style={{ color: 'var(--green)', flexShrink: 0 }} />
+                      ) : (
+                        <ShieldAlert className="h-5 w-5" style={{ color: '#DC6803', flexShrink: 0 }} />
+                      )}
+                      <div>
+                        <b>
+                          {decodeResult.found && decodeResult.matches.length > 0
+                            ? isVie
+                              ? `Khớp nguồn gốc (${decodeResult.matchMethod})`
+                              : `Origin matched (${decodeResult.matchMethod})`
+                            : isVie
+                              ? 'Không tìm thấy biên lai nào khớp'
+                              : 'No matching receipt found'}
+                        </b>
+                        {decodeResult.message ? <p className="muted" style={{ fontSize: 12.5 }}>{decodeResult.message}</p> : null}
+                      </div>
+                    </div>
+                    <StatusBadge
+                      label={isVie ? `${decodeResult.totalMatches} biên lai khớp` : `${decodeResult.totalMatches} matches`}
+                      tone={decodeResult.totalMatches > 0 ? 'g' : 'n'}
+                    />
+                  </div>
+                  {decodeResult.matches.length > 0 ? <div style={{ marginTop: 12 }}>{renderMatchesTable(decodeResult.matches, true)}</div> : null}
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="card panel">
+            <h3>{isVie ? 'Lịch sử tra cứu' : 'Lookup history'}</h3>
+            <p className="muted">
+              {isVie
+                ? 'Dữ liệu nhạy cảm — ghi lại trong phiên làm việc này'
+                : 'Sensitive data — recorded for this working session'}
+            </p>
+            {lookupHistory.length === 0 ? (
+              <div className="empty sm">
+                <span>{isVie ? 'Chưa có lượt tra cứu nào trong phiên này.' : 'No lookups performed in this session yet.'}</span>
+              </div>
+            ) : (
+              lookupHistory.map((h) => (
+                <div className="tg" key={h.id}>
+                  <div>
+                    <b>{h.label}</b>
+                    <small>{formatUniformDateTime(h.at)}</small>
+                  </div>
+                  <StatusBadge
+                    label={h.status === 'found' ? (isVie ? 'Phát hiện' : 'Found') : isVie ? 'Không có' : 'None'}
+                    tone={h.status === 'found' ? 'g' : 'n'}
+                  />
+                </div>
+              ))
+            )}
+          </section>
+        </div>
+
+        <section className="card panel" style={{ marginTop: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <History className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+            <h3 style={{ margin: 0 }}>{isVie ? 'Tra cứu theo mã biên lai / đơn hàng' : 'Trace by receipt / commission ID'}</h3>
+          </div>
+          <p className="muted">
+            {isVie
+              ? 'Tìm theo mã biên lai (WR-..., PUB-..., WIP-..., FIN-...), mã tác phẩm hoặc mã đơn hàng.'
+              : 'Search by receipt token (WR-..., PUB-..., WIP-..., FIN-...), artwork ID, or commission ID.'}
+          </p>
+          <form onSubmit={handleTraceSearch} className="frow" style={{ marginTop: 10 }}>
+            <input
+              type="text"
+              className="inp"
+              value={traceInput}
+              onChange={(e) => setTraceInput(e.target.value)}
+              placeholder={isVie ? 'Mã đơn hàng hoặc mã biên lai...' : 'Commission ID or receipt token...'}
+            />
+            <button type="submit" className="btn primary" disabled={!traceInput.trim() || tracing || !isAuthenticated}>
+              {tracing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              {isVie ? 'Tra cứu' : 'Trace'}
+            </button>
+          </form>
+          {traceError ? (
+            <div className="box soft" style={{ marginTop: 10, color: 'var(--red)' }}>
+              {traceError}
+            </div>
+          ) : null}
+          {traceResults ? <div style={{ marginTop: 14 }}>{renderMatchesTable(traceResults, true)}</div> : null}
+
+          <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div>
+                <b>{isVie ? 'Biên lai gần đây trên hệ thống' : 'Recent system receipts'}</b>
+                <p className="muted" style={{ fontSize: 12.5, margin: '4px 0 0' }}>
+                  {isVie
+                    ? '15 biên lai mới nhất dùng để kiểm tra nhanh hoặc tải PNG đối chiếu.'
+                    : 'Latest 15 receipts for quick-testing or downloading PNGs for verification.'}
+                </p>
+              </div>
+              <button type="button" className="btn sm" onClick={loadRecentReceipts} disabled={loadingRecent || !isAuthenticated}>
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingRecent ? 'animate-spin' : ''}`} />
+                {isVie ? 'Làm mới' : 'Refresh'}
+              </button>
+            </div>
+            <div style={{ marginTop: 12 }}>{renderMatchesTable(recentReceipts, true)}</div>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-5xl space-y-8 py-6">
+    <div className="forensic-console mx-auto max-w-5xl space-y-8 py-6">
       <header className="space-y-1.5 border-b border-[#221E1A]/10 pb-5">
         <h1 className="text-2xl font-bold tracking-tight text-[#241F1A]">
           {isVie ? 'Kiểm tra thuỷ vân và truy vết nguồn gốc' : 'Watermark Inspection & Provenance Tracing'}
@@ -555,7 +881,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
           </div>
           <Link
             href="/login"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#B24A26] px-4 py-2 text-xs font-semibold text-[#FFFCF6] transition hover:bg-[#c2c6eb]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#B24A26] px-4 py-2 text-xs font-semibold text-[#FFFCF6] transition hover:brightness-110"
           >
             <LogIn className="h-3.5 w-3.5" />
             <span>{isVie ? 'Đăng nhập' : 'Sign In'}</span>
@@ -593,7 +919,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
       )}
 
       {/* Panel 1: Decode Suspect File */}
-      <section className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6">
+      <section className="rounded-2xl border border-[#221E1A]/20 bg-[#FFFCF6] p-6">
         <h2 className="text-base font-semibold text-[#241F1A]">
           {isVie ? '1. Kiểm tra tệp tin' : '1. Inspect File'}
         </h2>
@@ -611,7 +937,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
               e.preventDefault();
               handleFilePick(e.dataTransfer.files?.[0] || null);
             }}
-            className="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#221E1A]/20 bg-[#FFFCF6] px-6 py-8 text-center transition-colors hover:border-[#B24A26]/60 hover:bg-[#FFFCF6]"
+            className="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#221E1A]/30 bg-[#FFFCF6] px-6 py-8 text-center transition-colors hover:border-[#B24A26]/60 hover:bg-[#FFFCF6]"
           >
             <input
               ref={fileInputRef}
@@ -689,7 +1015,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
             <button
               type="submit"
               disabled={!selectedFile || decoding || !isAuthenticated}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#B24A26] px-5 py-2.5 text-sm font-semibold text-[#FFFCF6] transition hover:bg-[#c2c6eb] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#B24A26] px-5 py-2.5 text-sm font-semibold text-[#FFFCF6] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {decoding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               <span>
@@ -757,7 +1083,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
       </section>
 
       {/* Panel 2: Trace Receipt + Recent Receipts */}
-      <section className="space-y-6 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6">
+      <section className="space-y-6 rounded-2xl border border-[#221E1A]/20 bg-[#FFFCF6] p-6">
         <div>
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[#B24A26]" />
@@ -773,7 +1099,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
 
           {/* Hộp ghi chú hướng dẫn lấy mã rõ ràng */}
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <div className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-[#746A5F]">
+            <div className="rounded-xl border border-[#221E1A]/20 bg-[#FFFCF6] p-3 text-[#746A5F]">
               <span className="font-bold text-[#241F1A] block mb-0.5">
                 {isVie ? '📌 Lấy Mã đơn hàng (#CMD-...):' : '📌 Finding Commission ID (#CMD-...):'}
               </span>{' '}
@@ -783,7 +1109,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                 <>Open <strong>Workroom</strong> or <strong>My Commissions</strong> and copy the code shown at the top of the order (e.g. <code className="text-[#B24A26] font-mono">#CMD-454C01A4</code>).</>
               )}
             </div>
-            <div className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-[#746A5F]">
+            <div className="rounded-xl border border-[#221E1A]/20 bg-[#FFFCF6] p-3 text-[#746A5F]">
               <span className="font-bold text-[#241F1A] block mb-0.5">
                 {isVie ? '🔍 Lấy Mã biên lai (FIN-... / WIP-...):' : '🔍 Finding Receipt Token (FIN-... / WIP-...):'}
               </span>{' '}
@@ -803,7 +1129,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                   ? 'Nhập mã đơn hàng (ví dụ: #CMD-454C01A4) hoặc mã biên lai (FIN-..., WIP-...)...'
                   : 'Enter commission ID (e.g. #CMD-454C01A4) or receipt token (FIN-..., WIP-...)...'
               }
-              className="flex-1 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#746A5F] outline-none focus:border-[#B24A26]"
+              className="flex-1 rounded-xl border border-[#221E1A]/20 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#746A5F] outline-none focus:border-[#B24A26]"
             />
 
             <button

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { ProtectedArtworkViewer } from '@/features/marketplace/components/protected-artwork-viewer';
 import {
   X,
@@ -134,8 +135,18 @@ export default function ApprovalRevisionModal({
   useEffect(() => {
     if (!isOpen) return;
     syncCanvasSize();
+    const container = containerRef.current;
+    const observer = typeof ResizeObserver !== 'undefined' && container
+      ? new ResizeObserver(() => syncCanvasSize())
+      : null;
+    if (observer && container) {
+      observer.observe(container);
+    }
     window.addEventListener('resize', syncCanvasSize);
-    return () => window.removeEventListener('resize', syncCanvasSize);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncCanvasSize);
+    };
   }, [isOpen, syncCanvasSize, mode]);
 
   if (!isOpen) return null;
@@ -370,7 +381,7 @@ export default function ApprovalRevisionModal({
               className="relative w-full h-full flex items-center justify-center rounded-xl overflow-hidden shadow-2xl transition-transform duration-150"
             >
               {wipPreviewUrl ? (
-                <div className="w-full h-full pointer-events-none">
+                <div className="relative z-0 isolate w-full h-full pointer-events-none">
                   <ProtectedArtworkViewer
                     artworkId={milestoneId || commissionId}
                     fallbackImageUrl={wipPreviewUrl}
@@ -387,10 +398,12 @@ export default function ApprovalRevisionModal({
 
               {/* Saved Redline Image Layer (for Creator or Historical view) */}
               {revisionFeedbackImageUrl && showRedlineLayer && (
-                <img
+                <Image
                   src={revisionFeedbackImageUrl}
                   alt="Client Redline Layer"
-                  className="absolute inset-0 w-full h-full object-contain pointer-events-none z-10"
+                  fill
+                  unoptimized
+                  className="absolute inset-0 w-full h-full object-contain pointer-events-none z-20"
                 />
               )}
 
@@ -401,7 +414,7 @@ export default function ApprovalRevisionModal({
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
                   onPointerUp={handlePointerUp}
-                  className="absolute inset-0 w-full h-full z-20 cursor-crosshair"
+                  className="absolute inset-0 w-full h-full z-30 cursor-crosshair"
                 />
               )}
 
@@ -416,11 +429,11 @@ export default function ApprovalRevisionModal({
                       if (mode === 'revise') removePin(pin.id);
                     }}
                     title={mode === 'revise' ? `Điểm ${pin.id} (Bấm để xóa điểm)` : `Điểm ${pin.id}`}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 z-30 flex items-center justify-center w-6 h-6 rounded-full bg-[#A8321C]/12 text-[#241F1A] font-bold text-xs shadow-lg border-2 border-[#221E1A]/15 select-none cursor-pointer group hover:scale-125 transition-transform"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 z-40 flex items-center justify-center w-7 h-7 rounded-full bg-[#A8321C] text-[#FFFCF6] font-bold text-xs shadow-lg border-2 border-[#FFFCF6] select-none cursor-pointer group hover:scale-125 transition-transform"
                   >
                     <span>{pin.id}</span>
                     {mode === 'revise' && (
-                      <span className="absolute -top-1 -right-1 hidden group-hover:flex w-3.5 h-3.5 bg-[#F0E7D8] rounded-full items-center justify-center text-[9px] text-[#A8321C]">
+                      <span className="absolute -top-1.5 -right-1.5 hidden group-hover:flex w-4 h-4 bg-[#241F1A] rounded-full items-center justify-center text-[10px] text-[#FFFCF6] border border-[#FFFCF6]">
                         ×
                       </span>
                     )}
@@ -450,13 +463,13 @@ export default function ApprovalRevisionModal({
 
           {/* Floating Toolbar when in Revise Mode */}
           {mode === 'revise' && (
-            <div className="absolute bottom-4 z-30 flex items-center gap-1.5 p-1.5 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-2xl backdrop-blur-md shadow-xl">
+            <div className="absolute bottom-4 z-50 flex items-center gap-1.5 p-1.5 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-2xl backdrop-blur-md shadow-xl">
               <button
                 type="button"
                 onClick={() => setActiveTool('pin')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                   activeTool === 'pin'
-                    ? 'bg-[#A8321C]/12 text-[#241F1A] shadow-lg shadow-[#A8321C]'
+                    ? 'bg-[#A8321C] text-[#FFFCF6] shadow-md'
                     : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
                 }`}
                 title="Bấm lên tranh để đánh dấu điểm cần chỉnh sửa"
@@ -470,7 +483,7 @@ export default function ApprovalRevisionModal({
                 onClick={() => setActiveTool('draw')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                   activeTool === 'draw'
-                    ? 'bg-[#A8321C]/12 text-[#241F1A] shadow-lg shadow-[#A8321C]'
+                    ? 'bg-[#A8321C] text-[#FFFCF6] shadow-md'
                     : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
                 }`}
                 title="Vẽ nét đỏ khoanh vùng lên tranh"
@@ -536,7 +549,7 @@ export default function ApprovalRevisionModal({
                       onClose();
                       onOpenSubmitModal?.();
                     }}
-                    className="w-full rounded-xl bg-[#B24A26] px-4 py-3 font-semibold text-[#F7F2E9] hover:bg-[#F0E7D8] transition"
+                    className="w-full rounded-xl bg-[#B24A26] px-4 py-3 font-semibold text-[#F7F2E9] hover:brightness-110 transition"
                   > Nộp bản chỉnh sửa mới </button>
                 ) : null}
               </div>
@@ -554,7 +567,7 @@ export default function ApprovalRevisionModal({
                   <button
                     onClick={handleApprove}
                     disabled={isSubmitting}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#2F6B63]/12 text-[#F7F2E9] shadow-lg shadow-[#2F6B63] hover:bg-[#2F6B63]/10 transition-colors disabled:opacity-50"
+                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#2F6B63] text-[#F7F2E9] shadow-lg shadow-[#2F6B63]/30 hover:brightness-110 transition-colors disabled:opacity-50"
                   >
                     {isSubmitting ? 'Approving...' : 'Approve & Release Funds'}
                   </button>
@@ -570,7 +583,7 @@ export default function ApprovalRevisionModal({
                   <button
                     onClick={() => setMode('revise')}
                     disabled={revisionsLeft <= 0}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 hover:bg-[#8A6A1F]/20 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F] text-[#F7F2E9] border border-[#8A6A1F] hover:brightness-110 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     {revisionsLeft > 0 ? 'Mở Redline Canvas & Góp ý' : 'Đã hết lượt sửa miễn phí'}
                   </button>
@@ -616,7 +629,7 @@ export default function ApprovalRevisionModal({
                   <button
                     onClick={handleRequestRevision}
                     disabled={isSubmitting || !feedback.trim()}
-                    className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F]/12 text-[#F7F2E9] shadow-lg shadow-[#8A6A1F] hover:bg-[#8A6A1F]/10 transition-colors disabled:opacity-50"
+                    className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F] text-[#F7F2E9] shadow-lg shadow-[#8A6A1F]/30 hover:brightness-110 transition-colors disabled:opacity-50"
                   >
                     {isSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu sửa'}
                   </button>

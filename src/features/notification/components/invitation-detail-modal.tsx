@@ -9,6 +9,7 @@ import { getApiErrorMessage } from '@/lib/api-error';
 import { notificationService } from '../services/notification.service';
 import type { EventInvitationDto } from '../types/notification.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 interface InvitationDetailModalProps {
   invitationId: string | null;
@@ -59,7 +60,7 @@ export function InvitationDetailModal({
       })
       .catch((err: unknown) => {
         if (isMounted) {
-          setError(err instanceof Error ? err.message : 'Không tải được thông tin lời mời.');
+          setError(err instanceof Error ? err.message : (isEng ? 'Unable to load invitation details.' : 'Không tải được thông tin lời mời.'));
         }
       })
       .finally(() => {
@@ -69,7 +70,7 @@ export function InvitationDetailModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, invitationId]);
+  }, [isOpen, invitationId, isEng]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -134,7 +135,7 @@ export function InvitationDetailModal({
           {invitation?.eventBannerUrl ? (
             <Image
               src={invitation.eventBannerUrl}
-              alt={invitation.eventTitle || 'Banner sự kiện'}
+              alt={invitation.eventTitle || (isEng ? 'Event banner' : 'Banner sự kiện')}
               fill
               className="object-cover opacity-60"
             />
@@ -233,7 +234,7 @@ export function InvitationDetailModal({
                   <span className="flex items-center gap-1.5 text-outline">
                     <Calendar size={14} /> {isEng ? 'Sent at:' : 'Ngày gửi:'} </span>
                   <span className="font-medium text-[#241F1A]">
-                    {new Date(invitation.createdAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
+                    {formatUniformDateTime(invitation.createdAt)}
                   </span>
                 </div>
                 {invitation.respondedAt && (
@@ -241,7 +242,7 @@ export function InvitationDetailModal({
                     <span className="flex items-center gap-1.5 text-outline">
                       <Check size={14} /> {isEng ? 'Responded at:' : 'Thời gian phản hồi:'} </span>
                     <span className="font-medium text-[#241F1A]">
-                      {new Date(invitation.respondedAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
+                      {formatUniformDateTime(invitation.respondedAt)}
                     </span>
                   </div>
                 )}

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X, AlertTriangle, Info, CheckCircle2 } from 'lucide-react';
 import { commissionService } from '@/services/commission.service';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import type { Commission } from '@/types/commission.types';
 
 interface CancelRefundModalProps {
@@ -101,7 +102,7 @@ export default function CancelRefundModal({
                 <p className="font-semibold text-[#8A6A1F]">Yêu cầu hủy đang chờ phản hồi</p>
                 <p className="mt-2 text-xs"><strong>Lý do:</strong> {commission?.cancellationReason}</p>
                 {commission?.cancellationDetails ? <p className="mt-1 text-xs"><strong>Chi tiết:</strong> {commission.cancellationDetails}</p> : null}
-                {commission?.cancellationRequestExpiresAt ? <p className="mt-1 text-xs"><strong>Hạn phản hồi:</strong> {new Date(commission.cancellationRequestExpiresAt).toLocaleString('vi-VN')}</p> : null}
+                {commission?.cancellationRequestExpiresAt ? <p className="mt-1 text-xs"><strong>Hạn phản hồi:</strong> {formatUniformDateTime(commission.cancellationRequestExpiresAt)}</p> : null}
               </div>
               <p className="text-xs text-[#746A5F]">{canRespond ? 'Bạn có thể đồng ý hoặc từ chối yêu cầu này.' : 'Đang chờ bên còn lại phản hồi.'}</p>
             </div>

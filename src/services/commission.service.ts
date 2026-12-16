@@ -98,7 +98,7 @@ export const commissionService = {
     const res = await apiClient.get<ApiResponse<{
       version: string;
       totalBytes: number;
-      files: Array<{ id: string; name: string; sizeBytes: number; sha256: string; uploadedAt: string }>;
+      files: Array<{ id: string; name: string; sizeBytes: number; sha256: string; uploadedAt: string; previewUrl?: string | null }>;
     }>>(`/commissions/${id}/deliverables`);
     return res.data.data;
   },
@@ -106,7 +106,7 @@ export const commissionService = {
     const res = await apiClient.delete<ApiResponse<{
       version: string;
       totalBytes: number;
-      files: Array<{ id: string; name: string; sizeBytes: number; sha256: string; uploadedAt: string }>;
+      files: Array<{ id: string; name: string; sizeBytes: number; sha256: string; uploadedAt: string; previewUrl?: string | null }>;
     }>>(`/commissions/${id}/deliverables/${encodeURIComponent(fileId)}`);
     return res.data.data;
   },

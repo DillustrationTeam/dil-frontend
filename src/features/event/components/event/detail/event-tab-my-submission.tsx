@@ -19,6 +19,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import type { EventSubmissionDto } from '@/features/event/types/event.types';
 import type { JuryMemberInfo } from '@/features/event/types/jury.types';
 import type { TabType } from './event-detail-tab-nav';
@@ -232,7 +233,7 @@ export function EventTabMySubmission({
                 </Link>
                 <p className="mt-1 text-xs text-[#6E6459]">
                   {isVie ? 'Được nộp bởi' : 'Submitted by'} @{mySubmission.submitterName || currentUserFullName || (isVie ? 'Bạn' : 'You')} •{' '}
-                  {new Date(mySubmission.submittedAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US')}
+                  {formatUniformDate(mySubmission.submittedAt)}
                 </p>
               </div>
 
@@ -301,7 +302,7 @@ export function EventTabMySubmission({
                   <button
                     type="button"
                     onClick={onOpenSubmitModal}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-5 py-2.5 text-xs font-bold text-[#241F1A] shadow-md hover:brightness-110 active:scale-95 transition cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-5 py-2.5 text-xs font-bold text-[#FFFCF6] shadow-md hover:brightness-110 active:scale-95 transition cursor-pointer"
                   >
                     <Edit3 size={15} />
                     <span>{isVie ? 'Chỉnh sửa bài thi' : 'Edit Submission'}</span>
@@ -382,7 +383,7 @@ export function EventTabMySubmission({
               <button
                 type="button"
                 onClick={onOpenSubmitModal}
-                className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-8 py-3.5 text-xs font-bold text-[#241F1A] shadow-xl hover:brightness-110 active:scale-95 transition cursor-pointer"
+                className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-8 py-3.5 text-xs font-bold text-[#FFFCF6] shadow-xl hover:brightness-110 active:scale-95 transition cursor-pointer"
               >
                 <UploadCloud size={16} />
                 <span>{isVie ? 'Nộp tác phẩm' : 'Submit Artwork'}</span>

@@ -280,7 +280,7 @@ export function CreatorAddonManager({ packages }: Props) {
   }, [presets]);
 
   const inputClass =
-    'w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 py-2.5 text-xs text-[#241F1A] text-[#746A5F] outline-none focus:ring-2 focus:ring-[#B24A26]/30 focus:border-[#B24A26] transition';
+    'w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 py-2.5 text-xs text-[#241F1A] placeholder:text-[#746A5F] outline-none focus:ring-2 focus:ring-[#B24A26]/30 focus:border-[#B24A26] transition';
   const labelClass = 'block text-[11px] font-semibold text-[#746A5F] mb-1';
 
   return (
@@ -321,7 +321,7 @@ export function CreatorAddonManager({ packages }: Props) {
                 value={listSearch}
                 onChange={(e) => setListSearch(e.target.value)}
                 placeholder="Tìm phụ phí theo tên..."
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] pl-9 pr-3.5 py-2 text-xs text-[#241F1A] text-[#746A5F] outline-none focus:border-[#B24A26] transition"
+                className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] pl-9 pr-3.5 py-2 text-xs text-[#241F1A] placeholder:text-[#746A5F] outline-none focus:border-[#B24A26] transition"
               />
               {listSearch && (
                 <button

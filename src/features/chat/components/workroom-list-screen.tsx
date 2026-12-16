@@ -22,6 +22,7 @@ import { commissionService } from '@/services/commission.service';
 import type { Commission, CommissionStatus } from '@/types/commission.types';
 import { Reveal } from '@/components/motion';
 
+import { formatUniformDate } from '@/lib/date-utils';
 import { extractErrorMessage } from '@/lib/api-client';
 import { useLanguage } from '@/context/language-context';
 
@@ -65,7 +66,7 @@ function lastActivity(iso?: string | null): string {
   if (hours < 24) return `${hours} giờ trước`;
   const days = Math.floor(hours / 24);
   if (days < 30) return `${days} ngày trước`;
-  return new Date(iso).toLocaleDateString('vi-VN');
+  return formatUniformDate(iso);
 }
 
 function daysUntil(iso?: string | null): number | null {

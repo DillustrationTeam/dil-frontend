@@ -20,6 +20,7 @@ import { eventService, juryService, eventStatusLabels, normalizeEventStatus, Eve
 import type { EventListItemDto } from '@/features/event';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import { creatorProfileService } from '@/features/creator-studio/services/creator-profile.service';
 
 export default function CreatorJuryEventsListPage() {
@@ -391,11 +392,7 @@ export default function CreatorJuryEventsListPage() {
                       <span className="flex items-center gap-1 text-[#746A5F] shrink-0">
                         <Clock className="w-3.5 h-3.5" />
                         <span>
-                          {isVie ? 'Hạn chót: ' : 'Due: '}{new Date(evt.judgingEndAt || evt.submissionEndAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          })}
+                          {isVie ? 'Hạn chót: ' : 'Due: '}{formatUniformDate(evt.judgingEndAt || evt.submissionEndAt)}
                         </span>
                       </span>
                     </div>

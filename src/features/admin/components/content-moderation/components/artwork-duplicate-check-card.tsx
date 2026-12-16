@@ -2,31 +2,39 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { adminModerationService } from '@/features/admin/services/moderation.service';
 import { ArtworkDuplicateCheckResultDto } from '@/features/admin/types/moderation.types';
+import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
-const MATCH_TYPE_LABELS: Record<string, string> = {
-  ExactFile: 'Trùng tệp gốc',
-  ReuploadedWatermark: 'Dính thuỷ vân cũ trên sàn',
-  VisualSimilar: 'Hình ảnh tương đồng',
+const MATCH_TYPE_LABELS: Record<string, [string, string]> = {
+  ExactFile: ['Trùng tệp gốc', 'Exact file match'],
+  ReuploadedWatermark: ['Dính thuỷ vân cũ trên sàn', 'Reuploaded with existing watermark'],
+  VisualSimilar: ['Hình ảnh tương đồng', 'Visually similar'],
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  Approved: 'Đã duyệt',
-  Pending: 'Chờ duyệt',
-  Flagged: 'Bị gắn cờ',
-  Rejected: 'Đã từ chối',
-  Hidden: 'Đang ẩn',
+const STATUS_LABELS: Record<string, [string, string]> = {
+  Approved: ['Đã duyệt', 'Approved'],
+  Pending: ['Chờ duyệt', 'Pending'],
+  Flagged: ['Bị gắn cờ', 'Flagged'],
+  Rejected: ['Đã từ chối', 'Rejected'],
+  Hidden: ['Đang ẩn', 'Hidden'],
 };
 
-export function ArtworkDuplicateCheckCard({ artworkId }: { artworkId: string }) {
+export function ArtworkDuplicateCheckCard({
+  artworkId,
+  reportedTitle,
+  reportedThumbnailUrl,
+  reportedCreatorName,
+}: {
+  artworkId: string;
+  reportedTitle: string;
+  reportedThumbnailUrl: string | null | undefined;
+  reportedCreatorName: string;
+}) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [data, setData] = useState<ArtworkDuplicateCheckResultDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,127 +46,102 @@ export function ArtworkDuplicateCheckCard({ artworkId }: { artworkId: string }) 
       const res = await adminModerationService.checkArtworkDuplicates(artworkId);
       setData(res);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không kiểm tra được trùng lặp.');
+      setError(err instanceof Error ? err.message : isVie ? 'Không kiểm tra được trùng lặp.' : 'Could not check for duplicates.');
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artworkId]);
 
   useEffect(() => {
-    let active = true;
-    adminModerationService
-      .checkArtworkDuplicates(artworkId)
-      .then((res) => {
-        if (active) setData(res);
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(err instanceof Error ? err.message : 'Không kiểm tra được trùng lặp.');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [artworkId]);
+    void runCheck();
+  }, [runCheck]);
+
+  const topMatch = data?.matches[0];
+  const restMatches = data?.matches.slice(1) ?? [];
 
   return (
-    <section className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]/70 p-4 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <h3 className="font-h1 text-sm font-semibold text-[#241F1A]"> Kiểm tra trùng lặp tác phẩm </h3>
-          {data && !loading && (
-            <span className="text-[11px] text-[#6E6459]">
-              ({data.comparedArtworksCount} tranh đã đối chiếu)
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={runCheck}
-          disabled={loading}
-          className="mod-rescan-btn inline-flex items-center gap-1.5 rounded-lg border border-[#221E1A]/15 bg-[#F0E7D8] px-3 py-1.5 text-[11px] font-semibold text-[#241F1A] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E5D8C2] active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-          <span>Quét lại</span>
+    <div className="sec">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <h4 style={{ margin: 0 }}>{isVie ? 'So sánh với tác phẩm tương tự' : 'Compare with similar artwork'}</h4>
+        <button type="button" className="btn sm" onClick={() => void runCheck()} disabled={loading}>
+          <RefreshCw className={`w-3.5 h-3.5${loading ? ' animate-spin' : ''}`} />
+          {isVie ? 'Quét lại' : 'Rescan'}
         </button>
       </div>
 
-      {loading && (
-        <div className="flex items-center gap-2 text-xs text-[#6E6459] py-2">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B24A26]" />
-          <span>Đang đối chiếu tệp gốc, thuỷ vân và hình ảnh...</span>
+      {loading ? (
+        <div className="empty sm">
+          <span>{isVie ? 'Đang đối chiếu tệp gốc, thuỷ vân và hình ảnh...' : 'Comparing source file, watermark, and image...'}</span>
         </div>
-      )}
-
-      {!loading && error && (
-        <p className="text-xs text-[#A8321C]">{error}</p>
-      )}
-
-      {!loading && !error && data && !data.hasDuplicates && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#2F6B63]/35 bg-[#2F6B63]/20 px-3 py-2.5 text-xs text-[#2F6B63]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>Không phát hiện tranh trùng lặp trên hệ thống.</span>
+      ) : error ? (
+        <div className="box soft" style={{ color: 'var(--red)' }}>
+          {error}
         </div>
-      )}
+      ) : !data?.hasDuplicates || !topMatch ? (
+        <div className="box soft" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--green)' }} />
+          <span>{isVie ? 'Không phát hiện tranh trùng lặp trên hệ thống.' : 'No duplicate artwork detected on the platform.'}</span>
+        </div>
+      ) : (
+        <>
+          <div className="side2">
+            <div>
+              <div className="art md" style={{ position: 'relative' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={reportedThumbnailUrl || ''} alt={reportedTitle} />
+              </div>
+              <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>
+                {isVie ? 'Bị báo cáo' : 'Reported'} · {reportedCreatorName}
+              </div>
+            </div>
+            <div>
+              <div className="art md" style={{ position: 'relative' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={topMatch.thumbnailUrl || topMatch.imageUrl} alt={topMatch.title} />
+              </div>
+              <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>
+                {isVie ? 'Bản gốc' : 'Original'} · {topMatch.creatorName} · {formatUniformDate(topMatch.createdAt)} ·{' '}
+                {isVie ? 'độ giống' : 'similarity'} {topMatch.similarityPercent}%
+              </div>
+            </div>
+          </div>
 
-      {!loading && !error && data && data.hasDuplicates && (
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2 rounded-xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/20 px-3 py-2 text-xs text-[#8A6A1F]">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-[#8A6A1F]" />
+          <div className="box soft" style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <AlertTriangle className="w-4 h-4" style={{ color: '#DC6803' }} />
             <span>
-              Tìm thấy {data.matches.length} tác phẩm có dấu hiệu trùng khớp. Kiểm tra kỹ trước khi duyệt.
+              {isVie
+                ? `Tìm thấy ${data.matches.length} tác phẩm có dấu hiệu trùng khớp. Kiểm tra kỹ trước khi duyệt.`
+                : `Found ${data.matches.length} artwork(s) with a possible match. Review carefully before approving.`}
             </span>
           </div>
 
-          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-            {data.matches.map((m) => (
-              <div
-                key={m.artworkId}
-                className="flex items-center gap-3 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-2.5"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={m.thumbnailUrl || m.imageUrl}
-                  alt={m.title}
-                  className="h-12 w-12 shrink-0 rounded-lg border border-[#221E1A]/10 object-cover bg-[#FFFCF6]"
-                />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Link
-                      href={`/artworks/${m.artworkId}`}
-                      target="_blank"
-                      className="inline-flex items-center gap-1 truncate text-xs font-semibold text-[#241F1A] hover:text-[#A8321C] hover:underline"
-                    >
-                      <span className="truncate max-w-[160px]">{m.title}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0 text-[#B24A26]" />
+          {restMatches.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+              {restMatches.map((m) => (
+                <div key={m.artworkId} className="who" style={{ gap: 10 }}>
+                  <div className="art sm" style={{ position: 'relative' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={m.thumbnailUrl || m.imageUrl} alt={m.title} />
+                  </div>
+                  <span style={{ minWidth: 0 }}>
+                    <Link href={`/artworks/${m.artworkId}`} target="_blank">
+                      <b>{m.title}</b>
+                      <ExternalLink className="w-3 h-3" style={{ display: 'inline', marginLeft: 4 }} />
                     </Link>
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                        m.sameCreator
-                          ? 'border-[#8A6A1F]/40 bg-[#8A6A1F]/10 text-[#8A6A1F]'
-                          : 'border-[#A8321C]/40 bg-[#A8321C]/15 text-[#A8321C]'
-                      }`}
-                    >
-                      {m.sameCreator ? 'Cùng tác giả' : 'Khác tác giả'}
-                    </span>
-                    <span className="rounded-full border border-[#221E1A]/10 bg-[#FFFCF6] px-2 py-0.5 text-[10px] font-medium text-[#A8321C]">
-                      Giống {m.similarityPercent}% · {MATCH_TYPE_LABELS[m.matchType] || m.matchType}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#6E6459]">
-                    <span>Tác giả: <strong className="font-medium text-[#6E6459]">{m.creatorName}</strong></span>
-                    <span>Trạng thái: {STATUS_LABELS[m.moderationStatus] || m.moderationStatus}</span>
-                    <span>{new Date(m.createdAt).toLocaleDateString('vi-VN')}</span>
-                  </div>
+                    <small>
+                      {m.creatorName} · {m.similarityPercent}% · {isVie ? MATCH_TYPE_LABELS[m.matchType]?.[0] : MATCH_TYPE_LABELS[m.matchType]?.[1] || m.matchType} ·{' '}
+                      {isVie ? STATUS_LABELS[m.moderationStatus]?.[0] : STATUS_LABELS[m.moderationStatus]?.[1] || m.moderationStatus}
+                    </small>
+                  </span>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              ))}
+            </div>
+          ) : null}
+        </>
       )}
-    </section>
+    </div>
   );
 }
+
+export default ArtworkDuplicateCheckCard;

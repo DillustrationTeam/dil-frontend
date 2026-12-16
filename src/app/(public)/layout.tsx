@@ -1,7 +1,10 @@
 'use client';
 
 import React, { Suspense } from 'react';
-import { PublicHeader } from '@/components/navigation/PublicHeader';
+import '@/styles/artora-public.css';
+import { ArtoraPublicHeader } from '@/components/artora/ArtoraPublicHeader';
+import { ArtoraPublicFooter } from '@/components/artora/ArtoraPublicFooter';
+import { ArtoraRevealObserver } from '@/components/artora/ArtoraRevealObserver';
 
 export default function PublicLayout({
   children,
@@ -12,9 +15,11 @@ export default function PublicLayout({
 }) {
   return (
     <Suspense fallback={children}>
-      <div className="shell min-h-screen bg-[#F7F2E9] font-body text-[#241F1A] selection:bg-[#B24A26]/25 selection:text-[#241F1A]">
-        <PublicHeader />
-        <main>{children}</main>
+      <div className="artora-public min-h-screen flex flex-col">
+        <ArtoraRevealObserver />
+        <ArtoraPublicHeader />
+        <main className="flex-1">{children}</main>
+        <ArtoraPublicFooter />
       </div>
       {artworkModal}
     </Suspense>

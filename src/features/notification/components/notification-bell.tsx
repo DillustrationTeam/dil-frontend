@@ -9,6 +9,7 @@ import { getApiErrorMessage } from '@/lib/api-error';
 import { notificationService } from '../services/notification.service';
 import { useNotificationHub } from '../hooks/use-notification-hub';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import { notificationTypeLabels, notificationTypeLabelsEn, type NotificationDto } from '../types/notification.types';
 
 function getIcon(type: string, size = 15) {
@@ -71,6 +72,8 @@ function getIcon(type: string, size = 15) {
     case 'InvitationCanceled':
     case 'InvitationExpired':
       return <Award size={size} className="text-outline" />;
+    case 'JuryJudgingPhaseStarted':
+      return <Gavel size={size} className="text-[#B24A26]" />;
     default:
       return <Info size={size} className="text-outline" />;
   }
@@ -98,6 +101,7 @@ function getRefLink({ refType, refId, notificationType, notificationTitle, body 
   if ((key === 'arttrade' || key === 'tradedispute') && refId) return `/art-trades/${refId}`;
   if (key === 'submissiondispute') return '/admin/events?tab=disputes';
   if (key === 'event' && refId) return `/events/${refId}`;
+  if (key === 'eventjury' && refId) return `/creator/events/${refId}/jury`;
   if (key === 'bugreport') return '/notifications';
   return null;
 }
@@ -111,7 +115,7 @@ function formatRelativeTime(iso: string, isEng: boolean) {
   if (hours < 24) return isEng ? `${hours}h ago` : `${hours} giờ trước`;
   const days = Math.floor(hours / 24);
   if (days < 30) return isEng ? `${days}d ago` : `${days} ngày trước`;
-  return new Date(iso).toLocaleDateString(isEng ? 'en-US' : 'vi-VN');
+  return formatUniformDate(iso);
 }
 
 interface NotificationBellProps {
@@ -220,11 +224,11 @@ export function NotificationBell({
       setItems(res.items);
       setUnreadCount(res.unreadCount);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tải được thông báo.');
+      setError(err instanceof Error ? err.message : (isEng ? 'Unable to load notifications.' : 'Không tải được thông báo.'));
     } finally {
       setLoading(false);
     }
-  }, [userId, previewLimit]);
+  }, [userId, previewLimit, isEng]);
 
   // Real-time (UC45): thông báo mới hiện ngay, không phải chờ nhịp polling 60 giây.
   useNotificationHub((incoming) => {
@@ -301,7 +305,7 @@ export function NotificationBell({
       setUnreadCount(0);
       toast.success(isEng ? 'Marked all notifications as read.' : 'Đã đánh dấu tất cả là đã đọc.');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không đánh dấu được tất cả là đã đọc.';
+      const msg = err instanceof Error ? err.message : (isEng ? 'Unable to mark all as read.' : 'Không đánh dấu được tất cả là đã đọc.');
       setError(msg);
       toast.error(msg);
     } finally {
@@ -343,9 +347,8 @@ export function NotificationBell({
         <div
           role="dialog"
           aria-label={isEng ? 'Notification list' : 'Danh sách thông báo'}
-          className={`notif-panel absolute z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] shadow-2xl ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
+          className={`notif-panel absolute z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] shadow-2xl ${align === 'right' ? 'right-0' : 'left-0'
+            }`}
         >
           {/* Tiêu đề + hành động nhanh */}
           <div className="flex items-center justify-between border-b border-[#221E1A]/10 px-4 py-3">
@@ -403,9 +406,8 @@ export function NotificationBell({
                             handleOpenItem(item);
                           }
                         }}
-                        className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left ${
-                          item.isRead ? 'opacity-70' : ''
-                        } ${busyId === item.notificationId ? 'opacity-60 pointer-events-none' : ''}`}
+                        className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left ${item.isRead ? 'opacity-70' : ''
+                          } ${busyId === item.notificationId ? 'opacity-60 pointer-events-none' : ''}`}
                       >
                         <span className="mt-0.5 shrink-0">{getIcon(item.notificationType)}</span>
 

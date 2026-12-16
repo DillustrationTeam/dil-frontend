@@ -35,49 +35,32 @@ export function PlatformFeePolicyConsole() {
 
   if (loading && !policy) {
     return (
-      <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-12 flex flex-col items-center justify-center min-h-100 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full border-2 border-[#A8321C]/40 border-t-red-400 animate-spin flex items-center justify-center">
-          <SlidersHorizontal className="w-5 h-5 text-[#A8321C]" />
-        </div>
-        <div>
-          <h3 className="text-[#241F1A] font-h1 font-bold text-lg">
-            {isVie ? 'Đang tải Biểu phí & Chính sách Nền tảng' : 'Loading Platform Fee & Policy'}
-          </h3>
-          <p className="text-xs text-[#6E6459] mt-1 font-body">
-            {isVie ? 'Đang truy xuất thông số hệ thống từ máy chủ...' : 'Fetching live system parameters from server...'}
-          </p>
+      <div className="wrap">
+        <div className="empty">
+          <SlidersHorizontal className="w-8 h-8 animate-spin" style={{ margin: '0 auto 12px', color: 'var(--accent)' }} />
+          <b>{isVie ? 'Đang tải Biểu phí & Chính sách Nền tảng' : 'Loading Platform Fee & Policy'}</b>
+          {isVie ? 'Đang truy xuất thông số hệ thống từ máy chủ...' : 'Fetching live system parameters from server...'}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* 1. Header with Title, Actions & Live Status */}
-      <PolicyHeader
-        loading={loading}
-        updating={updating}
-        onRefresh={() => void loadPolicy()}
-      />
+    <div className="wrap">
+      <PolicyHeader loading={loading} updating={updating} onRefresh={() => void loadPolicy()} />
 
-      {/* 2. Error Banner (if any) */}
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 text-[#A8321C] text-xs">
-          <AlertCircle className="w-5 h-5 shrink-0 text-[#A8321C]" />
-          <span className="flex-1">{error}</span>
-          <button
-            type="button"
-            onClick={() => void loadPolicy()}
-            className="px-3 py-1.5 rounded-lg bg-[#A8321C]/20 hover:bg-[#A8321C]/20 text-[#A8321C] font-bold underline cursor-pointer"
-          >
+        <div className="box soft" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--red)' }}>
+          <AlertCircle className="w-5 h-5" />
+          <span style={{ flex: 1 }}>{error}</span>
+          <button type="button" className="btn sm" onClick={() => void loadPolicy()}>
             {isVie ? 'Thử lại' : 'Retry'}
           </button>
         </div>
       )}
 
-      {/* 3. Main Form Container */}
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-6 lg:p-8 space-y-8">
+      <form onSubmit={handleSubmit}>
+        <div className="card panel space-y-8">
           {/* Section: Fee Slider */}
           <FeeRateSliderCard
             feePercent={formValues.platformFeePercent}

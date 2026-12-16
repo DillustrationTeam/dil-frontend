@@ -3,25 +3,15 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { supportService, BugReportDto, BugReportStatus } from '@/services/support.service';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { Bug, CheckCircle2, Clock, ExternalLink, Loader2, Mail, MessageSquareReply, RefreshCw, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
-const STATUS_BADGE: Record<BugReportStatus, { vie: string; eng: string; className: string }> = {
-  0: {
-    vie: 'Chờ khắc phục',
-    eng: 'Pending Fix',
-    className: 'bg-[#A8321C]/10 text-[#A8321C] border border-[#A8321C]/30',
-  },
-  1: {
-    vie: 'Đang xử lý',
-    eng: 'In Progress',
-    className: 'bg-[#8A6A1F]/10 text-[#8A6A1F] border border-[#8A6A1F]/35',
-  },
-  2: {
-    vie: 'Đã xử lý',
-    eng: 'Resolved',
-    className: 'bg-[#2F6B63]/10 text-[#2F6B63] border border-[#2F6B63]/30',
-  },
+const STATUS_BADGE: Record<BugReportStatus, { vie: string; eng: string; tone: StatusTone }> = {
+  0: { vie: 'Chờ khắc phục', eng: 'Pending Fix', tone: 'r' },
+  1: { vie: 'Đang xử lý', eng: 'In Progress', tone: 'o' },
+  2: { vie: 'Đã xử lý', eng: 'Resolved', tone: 'g' },
 };
 
 export default function AdminBugReportsPage() {
@@ -148,58 +138,42 @@ export default function AdminBugReportsPage() {
   };
 
   return (
-    <div className="space-y-6" data-no-translate="true">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="wrap" data-no-translate="true">
+      <div className="pagehead">
         <div>
-          <div className="flex items-center gap-2.5">
-            <Bug className="h-6 w-6 text-[#B24A26]" />
-            <h1 className="font-h1 text-2xl font-bold text-[#241F1A]">
-              {isEng ? 'Bug Reports Management' : 'Quản lý Báo cáo Sự cố'}
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#746A5F]">
+          <h1>
+            <Bug className="h-5 w-5" style={{ display: 'inline', marginRight: 8, verticalAlign: -3 }} />
+            {isEng ? 'Bug Reports Management' : 'Quản lý Báo cáo Sự cố'}
+          </h1>
+          <p className="desc">
             {isEng
               ? 'Track and respond directly to users via in-app notifications or email.'
               : 'Theo dõi và phản hồi trực tiếp tới người dùng qua thông báo hệ thống hoặc email.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs text-[#241F1A] outline-none focus:border-[#B24A26]"
-          >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="inp" style={{ width: 'auto' }}>
             <option value="all">{isEng ? 'All statuses' : 'Tất cả trạng thái'}</option>
             <option value="open">{isEng ? 'Open' : 'Chờ xử lý'}</option>
             <option value="inprogress">{isEng ? 'In Progress' : 'Đang xử lý'}</option>
             <option value="resolved">{isEng ? 'Resolved' : 'Đã xử lý'}</option>
           </select>
 
-          <button
-            type="button"
-            onClick={() => fetchReports(filter)}
-            className="flex items-center gap-2 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs font-medium text-[#241F1A] hover:bg-[#F0E7D8]"
-          >
+          <button type="button" className="btn" onClick={() => fetchReports(filter)}>
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>{isEng ? 'Refresh' : 'Làm mới'}</span>
+            {isEng ? 'Refresh' : 'Làm mới'}
           </button>
         </div>
       </div>
 
       {loading ? (
-        <div className="py-20 text-center text-sm text-[#746A5F]">
-          {isEng ? 'Loading bug reports...' : 'Đang tải danh sách báo cáo...'}
-        </div>
+        <div className="empty card">{isEng ? 'Loading bug reports...' : 'Đang tải danh sách báo cáo...'}</div>
       ) : reports.length === 0 ? (
-        <div className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6]/50 py-20 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-[#2F6B63]" />
-          <p className="mt-3 text-sm font-medium text-[#241F1A]">
-            {isEng ? 'No bug reports right now!' : 'Hiện không có báo cáo sự cố nào!'}
-          </p>
-          <p className="mt-1 text-xs text-[#746A5F]">
-            {isEng ? 'All systems are running smoothly.' : 'Hệ thống đang hoạt động ổn định.'}
-          </p>
+        <div className="empty card">
+          <CheckCircle2 className="w-8 h-8" style={{ margin: '0 auto 12px', color: 'var(--green)' }} />
+          <b>{isEng ? 'No bug reports right now!' : 'Hiện không có báo cáo sự cố nào!'}</b>
+          {isEng ? 'All systems are running smoothly.' : 'Hệ thống đang hoạt động ổn định.'}
         </div>
       ) : (
         <div className="space-y-4">
@@ -209,116 +183,69 @@ export default function AdminBugReportsPage() {
             const isReplying = replyingId === report.id;
 
             return (
-              <div
-                key={report.id}
-                className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 shadow-sm transition-all hover:border-[#221E1A]/20"
-              >
+              <div key={report.id} className="card panel">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${badge.className}`}
-                      >
-                        {report.status === 2 ? (
-                          <CheckCircle2 className="h-3 w-3" />
-                        ) : (
-                          <Clock className="h-3 w-3" />
-                        )}
-                        <span>{isEng ? badge.eng : badge.vie}</span>
-                      </span>
-
-                      <h3 className="font-h1 text-base font-bold text-[#241F1A]">{report.title}</h3>
+                      <StatusBadge label={isEng ? badge.eng : badge.vie} tone={badge.tone} />
+                      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{report.title}</h3>
                     </div>
 
-                    <p className="whitespace-pre-wrap text-sm text-[#6E6459]">{report.description}</p>
+                    <p className="whitespace-pre-wrap" style={{ fontSize: 13.5, color: 'var(--muted)' }}>{report.description}</p>
 
-                    <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-[#746A5F]">
+                    <div className="flex flex-wrap items-center gap-4 pt-1" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
                       <span>
                         {isEng ? 'Reporter:' : 'Người gửi:'}{' '}
-                        <strong className="text-[#241F1A]/80">
-                          {report.reporterEmail || (isEng ? 'Anonymous' : 'Ẩn danh')}
-                        </strong>
+                        <b>{report.reporterEmail || (isEng ? 'Anonymous' : 'Ẩn danh')}</b>
                       </span>
                       <span>
-                        {isEng ? 'Reported at:' : 'Ngày báo:'}{' '}
-                        {new Date(report.createdAt).toLocaleString(isEng ? 'en-US' : 'vi-VN')}
+                        {isEng ? 'Reported at:' : 'Ngày báo:'} {formatUniformDateTime(report.createdAt)}
                       </span>
                       {report.pageUrl && (
-                        <a
-                          href={report.pageUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[#B24A26] hover:underline"
-                        >
+                        <a href={report.pageUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }} className="inline-flex items-center gap-1 hover:underline">
                           <ExternalLink className="h-3 w-3" />
-                          <span>{isEng ? 'Open affected page' : 'Xem trang bị lỗi'}</span>
+                          {isEng ? 'Open affected page' : 'Xem trang bị lỗi'}
                         </a>
                       )}
                     </div>
 
                     {report.adminNote && (
-                      <div className="mt-2 rounded-2xl border border-[#B24A26]/25 bg-[#F7F2E9]/80 px-3.5 py-2.5 text-xs text-[#241F1A]">
-                        <span className="font-semibold text-[#B24A26]">
-                          {isEng ? 'Admin reply:' : 'Phản hồi từ quản trị viên:'}
-                        </span>{' '}
+                      <div className="box soft">
+                        <b style={{ color: 'var(--accent)' }}>{isEng ? 'Admin reply:' : 'Phản hồi từ quản trị viên:'}</b>{' '}
                         <span className="whitespace-pre-wrap">{report.adminNote}</span>
                       </div>
                     )}
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openReplyBox(report)}
-                      className="flex items-center gap-1.5 rounded-2xl border border-[#B24A26]/35 bg-[#B24A26]/15 px-4 py-2.5 text-xs font-semibold text-[#8C3718] transition-colors hover:bg-[#B24A26]/25"
-                    >
+                    <button type="button" className="btn sm" onClick={() => openReplyBox(report)}>
                       <MessageSquareReply className="h-4 w-4" />
-                      <span>
-                        {report.adminNote
-                          ? isEng
-                            ? 'Edit Reply'
-                            : 'Sửa phản hồi'
-                          : isEng
-                            ? 'Reply'
-                            : 'Phản hồi'}
-                      </span>
+                      {report.adminNote ? (isEng ? 'Edit Reply' : 'Sửa phản hồi') : isEng ? 'Reply' : 'Phản hồi'}
                     </button>
 
                     {report.status !== 2 && (
-                      <button
-                        type="button"
-                        disabled={updatingId === report.id}
-                        onClick={() => handleResolve(report.id)}
-                        className="flex items-center gap-1.5 rounded-2xl bg-[#2F6B63]/20 px-4 py-2.5 text-xs font-semibold text-[#241F1A] transition-colors hover:bg-[#2F6B63]/12 disabled:opacity-50"
-                      >
+                      <button type="button" className="btn sm primary" disabled={updatingId === report.id} onClick={() => handleResolve(report.id)}>
                         <CheckCircle2 className="h-4 w-4" />
-                        <span>{isEng ? 'Mark Resolved' : 'Xong (Đã sửa)'}</span>
+                        {isEng ? 'Mark Resolved' : 'Xong (Đã sửa)'}
                       </button>
                     )}
                   </div>
                 </div>
 
                 {isReplying && (
-                  <form
-                    onSubmit={(e) => handleSendReply(e, report)}
-                    className="mt-4 space-y-3 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#746A5F]">
+                  <form onSubmit={(e) => handleSendReply(e, report)} className="box soft" style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div className="flex flex-wrap items-center justify-between gap-2" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
                       <div className="flex flex-wrap items-center gap-2">
                         <span>{isEng ? 'Delivery channels:' : 'Kênh gửi phản hồi:'}</span>
-                        {report.reporterId ? (
-                          <span className="rounded-full border border-[#B24A26]/30 bg-[#B24A26]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#8C3718]">
-                            {isEng ? 'In-app notification' : 'Thông báo trong app'}
-                          </span>
-                        ) : null}
+                        {report.reporterId ? <span className="tag">{isEng ? 'In-app notification' : 'Thông báo trong app'}</span> : null}
                         {hasEmail ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#2F6B63]/35 bg-[#2F6B63]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#2F6B63]">
-                            <Mail className="h-3 w-3" />
+                          <span className="tag">
+                            <Mail className="h-3 w-3" style={{ display: 'inline', marginRight: 3 }} />
                             Email: {report.reporterEmail}
                           </span>
                         ) : null}
                         {!report.reporterId && !hasEmail ? (
-                          <span className="text-[11px] text-[#8A6A1F]">
+                          <span style={{ color: '#B54708' }}>
                             {isEng
                               ? 'Anonymous reporter (reply saved on system only)'
                               : 'Người gửi ẩn danh (chỉ lưu nội dung phản hồi trên hệ thống)'}
@@ -326,11 +253,7 @@ export default function AdminBugReportsPage() {
                         ) : null}
                       </div>
 
-                      <select
-                        value={replyStatus}
-                        onChange={(e) => setReplyStatus(Number(e.target.value) as BugReportStatus)}
-                        className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-1.5 text-xs text-[#241F1A] outline-none focus:border-[#B24A26]"
-                      >
+                      <select value={replyStatus} onChange={(e) => setReplyStatus(Number(e.target.value) as BugReportStatus)} className="inp" style={{ width: 'auto' }}>
                         <option value={1}>{isEng ? 'In Progress' : 'Đang xử lý'}</option>
                         <option value={2}>{isEng ? 'Resolved' : 'Đã xử lý'}</option>
                       </select>
@@ -339,31 +262,19 @@ export default function AdminBugReportsPage() {
                     <textarea
                       required
                       rows={3}
+                      className="inp"
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
-                      placeholder={
-                        isEng
-                          ? 'Enter reply message for the user...'
-                          : 'Nhập nội dung phản hồi gửi tới người dùng...'
-                      }
-                      className="w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder:text-[#746A5F] outline-none focus:border-[#B24A26]"
+                      placeholder={isEng ? 'Enter reply message for the user...' : 'Nhập nội dung phản hồi gửi tới người dùng...'}
                     />
 
                     <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setReplyingId(null)}
-                        className="rounded-full px-4 py-2 text-xs font-medium text-[#746A5F] hover:text-[#241F1A]"
-                      >
+                      <button type="button" className="btn sm" onClick={() => setReplyingId(null)}>
                         {isEng ? 'Cancel' : 'Hủy'}
                       </button>
-                      <button
-                        type="submit"
-                        disabled={sendingReply}
-                        className="flex items-center gap-2 rounded-full bg-[#B24A26] px-5 py-2 text-xs font-bold text-[#F7F2E9] transition hover:bg-[#8C3718] disabled:opacity-50"
-                      >
+                      <button type="submit" className="btn sm primary" disabled={sendingReply}>
                         {sendingReply ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                        <span>{isEng ? 'Send Reply' : 'Gửi phản hồi'}</span>
+                        {isEng ? 'Send Reply' : 'Gửi phản hồi'}
                       </button>
                     </div>
                   </form>

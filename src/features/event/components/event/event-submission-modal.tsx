@@ -413,7 +413,7 @@ function EventSubmissionModalInner({
             <button
               type="submit"
               disabled={submitting || !isCreator}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-6 py-2.5 text-xs font-bold text-[#241F1A] shadow-lg transition hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-6 py-2.5 text-xs font-bold text-[#FFFCF6] shadow-lg transition hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <>

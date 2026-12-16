@@ -9,10 +9,10 @@ export const AUTH_LABEL_CLASS =
   'block text-[0.8125rem] font-medium text-[#6E6459]';
 
 export const AUTH_INPUT_WRAP_CLASS =
-  'relative flex items-center rounded-[14px] border border-[#221E1A]/12 bg-[#FFFCF6] transition-all duration-200 focus-within:border-[#B24A26] focus-within:ring-4 focus-within:ring-[#B24A26]/12';
+  'auth-input-wrap relative flex items-center overflow-hidden rounded-[14px] border border-[#221E1A]/12 bg-[#FFFCF6] transition-all duration-200 focus-within:border-[#B24A26] focus-within:ring-4 focus-within:ring-[#B24A26]/12';
 
 export const AUTH_INPUT_CLASS =
-  'h-12 w-full bg-transparent text-sm text-[#241F1A] placeholder:text-[#746A5F] focus:outline-none disabled:opacity-60';
+  'h-12 w-full rounded-[14px] bg-transparent text-sm text-[#241F1A] placeholder:text-[#746A5F] focus:outline-none disabled:opacity-60';
 
 export const AUTH_PRIMARY_BTN_CLASS =
   'auth-primary-btn flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C95E38] px-5 text-[0.9375rem] font-semibold text-[#FFFCF6] shadow-none transition-all duration-200 hover:bg-[#B24A26] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 [html[data-theme=ink]_&]:!bg-[#c8cbed] [html[data-theme=ink]_&]:!text-[#0f1221] [html[data-theme=ink]_&]:hover:!bg-[#dcdff7]';

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Clock, Crown, Sparkles, Vote, Award } from 'lucide-react';
 import type { EventDetailDto } from '../../types/event.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface EventStageProgressProps {
   event: EventDetailDto;
@@ -19,13 +20,7 @@ interface StageStep {
 }
 
 function formatShortDate(dateStr: string | null | undefined, isVie?: boolean): string {
-  if (!dateStr) return isVie ? 'Chưa rõ' : 'TBD';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return isVie ? 'Chưa rõ' : 'TBD';
-  return d.toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatUniformDate(dateStr, { fallback: isVie ? 'Chưa rõ' : 'TBD' });
 }
 
 export function EventStageProgress({ event }: EventStageProgressProps) {

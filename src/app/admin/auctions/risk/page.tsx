@@ -11,14 +11,15 @@ import { AdminRiskQueue } from '@/features/auction';
  */
 export default function AdminAuctionRiskPage() {
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-[10px] font-bold uppercase tracking-wider text-[#6E6459]">Kiểm duyệt đấu giá</p>
-        <h1 className="font-h1 text-2xl font-bold tracking-tight text-[#241F1A]">Hàng chờ rủi ro</h1>
-        <p className="mt-1 text-xs text-[#746A5F]">
-          Phiên bị bộ phát hiện gian lận gắn cờ, xếp theo điểm rủi ro. Mở phiếu để xem bằng chứng rồi
-          quyết định bỏ qua hoặc xác nhận.
-        </p>
+    <div className="wrap">
+      <div className="pagehead">
+        <div>
+          <h1>Hàng chờ rủi ro</h1>
+          <p className="desc">
+            Phiên bị bộ phát hiện gian lận gắn cờ, xếp theo điểm rủi ro. Mở phiếu để xem bằng chứng rồi
+            quyết định bỏ qua hoặc xác nhận.
+          </p>
+        </div>
       </div>
 
       <AdminRiskQueue />

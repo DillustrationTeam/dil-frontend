@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
+import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
+import { signalRLogger } from '@/lib/signalr-logger';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ensureFreshAccessToken as getSignalRAccessToken } from '@/lib/api-client';
 import { auctionHubUrl } from '../services/auction-hub';
@@ -80,7 +81,7 @@ export function useAuctionHub(
     const hubConnection: HubConnection = new HubConnectionBuilder()
           .withUrl(hubUrl, { accessTokenFactory: getSignalRAccessToken })
           .withAutomaticReconnect()
-          .configureLogging(LogLevel.Warning)
+          .configureLogging(signalRLogger)
           .build();
         connection = hubConnection;
 

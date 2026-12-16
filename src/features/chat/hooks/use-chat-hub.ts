@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
+import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
+import { signalRLogger } from '@/lib/signalr-logger';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ensureFreshAccessToken } from '@/lib/api-client';
 import type { ChatMessageDto } from '../types/chat.types';
@@ -81,7 +82,7 @@ export function useChatHub(roomId: string, callbacks: ChatHubCallbacks): ChatHub
     const connection: HubConnection = new HubConnectionBuilder()
       .withUrl(hubUrl, { accessTokenFactory: () => ensureFreshAccessToken() })
       .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
+      .configureLogging(signalRLogger)
       .build();
 
     connectionRef.current = connection;

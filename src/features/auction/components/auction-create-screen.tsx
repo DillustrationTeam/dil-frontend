@@ -15,6 +15,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useLanguage } from '@/context/language-context';
 import { auctionError, auctionService } from '../services/auction.service';
 import { EligibleArtworkSelector } from './eligible-artwork-selector';
 import { CommercialRightsModal } from './commercial-rights-modal';
@@ -59,6 +60,7 @@ function toLocalDateTimeInput(date: Date) {
 }
 
 export function AuctionCreateScreen({ userId }: { userId: string | null }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialArtworkId = searchParams.get('artworkId') || '';
@@ -193,7 +195,7 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                 className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-2.5 font-bold text-on-surface focus:border-brand-periwinkle focus:outline-none"
               />
               <span className="mt-1 block text-[11px] text-outline">
-                Hiển thị: {formatVnd(form.startPrice)}
+                {t(`Hiển thị: ${formatVnd(form.startPrice)}`)}
               </span>
             </div>
 
@@ -212,7 +214,7 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                 className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-2.5 font-bold text-on-surface focus:border-brand-periwinkle focus:outline-none"
               />
               <span className="mt-1 block text-[11px] text-outline">
-                Mỗi lần nâng giá tối thiểu: +{formatVnd(form.bidStep)}
+                {t(`Mỗi lần nâng giá tối thiểu: +${formatVnd(form.bidStep)}`)}
               </span>
             </div>
           </div>
@@ -281,8 +283,15 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
               <div className="space-y-1">
                 <label htmlFor="hasPhysicalCopy" className="text-sm font-semibold text-[#241F1A] flex items-center gap-2 cursor-pointer">
                   <Package size={16} className="text-[#8A6A1F]" /> Có thể cung cấp bản tranh vật lý cho người thắng cuộc </label>
-                <p className="text-xs text-outline"> Người xem sẽ thấy huy hiệu <span className="inline-flex items-center gap-1 align-middle text-[#8A6A1F] font-semibold"><Frame size={11} aria-hidden /> Có bản vật lý</span> để quyết định đấu giá.
- Nếu người thắng yêu cầu nhận tranh thật, tiền sẽ được sàn tạm giữ ký quỹ cho đến khi người mua ký nhận PoD từ bưu cục. </p>
+                <p className="text-xs text-outline">
+                  {t('Người xem sẽ thấy huy hiệu')}{' '}
+                  <span className="inline-flex items-center gap-1 align-middle text-[#8A6A1F] font-semibold">
+                    <Frame size={11} aria-hidden /> {t('Có bản vật lý')}
+                  </span>{' '}
+                  {t(
+                    'để quyết định đấu giá. Nếu người thắng yêu cầu nhận tranh thật, tiền sẽ được sàn tạm giữ ký quỹ cho đến khi người mua ký nhận PoD từ bưu cục.'
+                  )}
+                </p>
               </div>
             </div>
 

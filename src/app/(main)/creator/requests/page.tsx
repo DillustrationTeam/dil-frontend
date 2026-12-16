@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import ReferenceLightboxModal from '@/components/modals/ReferenceLightboxModal';
 import { commissionService } from '@/services/commission.service';
 import { useAuthStore } from '@/store/use-auth-store';
@@ -30,22 +31,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const formatMoney = (value?: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value ?? 0);
 
-const formatDate = (value?: string | null, isEng = false) => {
-  if (!value) return isEng ? 'No delivery date set' : 'Chưa đặt hạn giao';
-  return new Intl.DateTimeFormat(isEng ? 'en-US' : 'vi-VN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(value));
-};
-
-const formatSubmittedAt = (value: string, isEng = false) =>
-  new Intl.DateTimeFormat(isEng ? 'en-US' : 'vi-VN', {
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(value));
+const formatDate = (value?: string | null, isEng = false) =>
+  value ? formatUniformDate(value) : isEng ? 'No delivery date set' : 'Chưa đặt hạn giao';
 
 function getDaysUntilDeadline(deadlineAt?: string | null): number | null {
   if (!deadlineAt) return null;
@@ -467,7 +454,7 @@ export default function CreatorRequestsPage() {
                             <span className="text-[#746A5F]">
                               {request.deadlineAt
                                 ? `${isEng ? 'Due' : 'Hạn:'} ${formatDate(request.deadlineAt, isEng)}`
-                                : formatSubmittedAt(request.createdAt, isEng)}
+                                : formatUniformDateTime(request.createdAt)}
                             </span>
                           </div>
                         </button>
@@ -520,7 +507,7 @@ export default function CreatorRequestsPage() {
                         <span className="font-semibold text-[#6E6459]">
                           @{selectedRequest.clientName || selectedRequest.clientId}
                         </span>{' '}
-                        · {isEng ? 'Submitted' : 'Đã nộp'} {formatSubmittedAt(selectedRequest.createdAt, isEng)}
+                        · {isEng ? 'Submitted' : 'Đã nộp'} {formatUniformDateTime(selectedRequest.createdAt)}
                       </p>
                     </div>
                     <div className="flex flex-col items-end gap-1.5">
@@ -761,7 +748,7 @@ export default function CreatorRequestsPage() {
                                   negotiateNote: offer.note,
                                 });
                               }}
-                              className="rounded-lg bg-[#8A6A1F]/10 px-3 py-1.5 font-bold text-[#F7F2E9] disabled:opacity-60"
+                              className="rounded-lg bg-[#8A6A1F] px-3 py-1.5 font-bold text-[#F7F2E9] hover:brightness-110 disabled:opacity-60"
                             >
                               {isEng ? 'Confirm & send' : 'Xác nhận gửi đề xuất'}
                             </button>
@@ -803,7 +790,7 @@ export default function CreatorRequestsPage() {
                         />
                         <button
                           disabled={submitting}
-                          className="rounded-lg bg-[#A8321C]/10 px-4 py-2 text-xs font-bold text-[#FFFCF6] disabled:opacity-60"
+                          className="rounded-lg bg-[#A8321C] hover:bg-[#8E2816] px-4 py-2 text-xs font-bold text-[#FFFCF6] transition-colors disabled:opacity-60"
                         >
                           {isEng ? 'Confirm decline' : 'Xác nhận từ chối'}
                         </button>
@@ -815,7 +802,7 @@ export default function CreatorRequestsPage() {
                     <button
                       disabled={submitting}
                       onClick={() => void respond({ action: 'Accept' })}
-                      className="order-1 flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#F0E7D8] px-5 py-3 text-sm font-bold text-[#FFFCF6] transition hover:bg-[#dfe2ff] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="order-1 flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#A8321C] px-5 py-3 text-sm font-bold text-[#FFFCF6] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <CheckCircle2 className="h-4 w-4" />{' '}
                       {submitting

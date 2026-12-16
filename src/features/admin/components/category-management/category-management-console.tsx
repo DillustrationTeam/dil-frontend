@@ -1,14 +1,11 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   ArrowUpCircle,
-  Check,
   Edit3,
-  FolderKanban,
   GitMerge,
-  Loader2,
   Plus,
   RefreshCw,
   Search,
@@ -24,6 +21,9 @@ import {
   type TrendingTagDto,
   type UpsertCategoryRequest,
 } from '@/features/admin/services/categories.service';
+import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import { AdminModal } from '@/features/admin/components/shared/admin-modal';
+import { StatusBadge } from '@/features/admin/components/shared/status-badge';
 
 const EMPTY_FORM: UpsertCategoryRequest = {
   name: '',
@@ -54,6 +54,9 @@ export function CategoryManagementConsole() {
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [targetTagId, setTargetTagId] = useState<string>('');
   const [merging, setMerging] = useState(false);
+
+  const categoryFormRef = useRef<HTMLFormElement>(null);
+  const promoteFormRef = useRef<HTMLFormElement>(null);
 
   // Tag promote modal state
   const [promotingTag, setPromotingTag] = useState<TrendingTagDto | null>(null);
@@ -248,175 +251,88 @@ export function CategoryManagementConsole() {
     }
   };
 
+  const categoryColumns: AdminTableColumn<CategoryDto>[] = [
+    { key: 'order', label: isVie ? 'Thứ tự' : 'Order', render: (cat) => <span className="mono">#{cat.displayOrder}</span> },
+    { key: 'name', label: isVie ? 'Tên danh mục' : 'Category Name', render: (cat) => <b>{cat.name}</b> },
+    { key: 'slug', label: 'Slug', render: (cat) => <span className="mono muted">{cat.slug}</span> },
+    {
+      key: 'description',
+      label: isVie ? 'Mô tả' : 'Description',
+      render: (cat) => cat.description || <span className="muted">{isVie ? 'Chưa có mô tả' : 'No description'}</span>,
+    },
+    { key: 'artworkCount', label: isVie ? 'Số tranh' : 'Artworks', numeric: true, render: (cat) => cat.artworkCount },
+    {
+      key: 'status',
+      label: isVie ? 'Trạng thái' : 'Status',
+      render: (cat) => <StatusBadge label={cat.isActive ? (isVie ? 'Đang bật' : 'Active') : isVie ? 'Tạm ẩn' : 'Hidden'} tone={cat.isActive ? 'g' : 'n'} />,
+    },
+    {
+      key: 'actions',
+      label: isVie ? 'Thao tác' : 'Actions',
+      numeric: true,
+      render: (cat) => (
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+          <button type="button" className="btn sm" onClick={() => openEditModal(cat)}>
+            <Edit3 className="w-3 h-3" />
+            {isVie ? 'Sửa' : 'Edit'}
+          </button>
+          <button type="button" className="btn sm danger" disabled={busy} onClick={() => void handleDeleteCategory(cat)}>
+            <Trash2 className="w-3 h-3" />
+            {isVie ? 'Xóa' : 'Delete'}
+          </button>
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="space-y-8 pb-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="wrap">
+      <div className="pagehead">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#B24A26]">
-            {isVie ? 'Quản trị Phân loại & Khám phá' : 'Taxonomy & Discovery Governance'}
-          </p>
-          <h1 className="font-h1 text-2xl font-bold text-[#241F1A] mt-1 flex items-center gap-2.5">
-            <FolderKanban className="w-6 h-6 text-[#B24A26]" />
-            <span>{isVie ? 'Quản lý Danh mục lớn & Trending Tags' : 'Category & Trending Tag Management'}</span>
-          </h1>
-          <p className="text-xs text-[#6E6459] mt-1">
+          <h1>{isVie ? 'Quản lý Danh mục lớn & Trending Tags' : 'Category & Trending Tag Management'}</h1>
+          <p className="desc">
             {isVie
               ? 'Quản lý danh mục chuẩn trên xưởng vẽ họa sĩ, Marketplace, Rate Card và gộp/thăng hạng các tag xu hướng.'
               : 'Manage standard categories across Creator Studio, Marketplace, and Rate Cards, and merge or promote trending tags.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void loadOverview()}
-            disabled={loading}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] hover:bg-[#F0E7D8] text-xs font-semibold text-[#241F1A] transition cursor-pointer disabled:opacity-50"
-          >
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button type="button" className="btn" onClick={() => void loadOverview()} disabled={loading}>
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>{isVie ? 'Làm mới' : 'Refresh'}</span>
+            {isVie ? 'Làm mới' : 'Refresh'}
           </button>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B24A26] hover:bg-[#8C3718] text-[#F7F2E9] text-xs font-bold transition shadow cursor-pointer"
-          >
+          <button type="button" className="btn primary" onClick={openCreateModal}>
             <Plus className="w-4 h-4" />
-            <span>{isVie ? 'Thêm danh mục lớn' : 'Add Category'}</span>
+            {isVie ? 'Thêm danh mục lớn' : 'Add Category'}
           </button>
         </div>
       </div>
 
-      {/* Section 1: Broad Categories */}
-      <section className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#221E1A]/10 pb-3">
-          <div>
-            <h2 className="font-h1 text-base font-bold text-[#241F1A]">
-              {isVie ? `Danh mục lớn (${filteredCategories.length}/${categories.length})` : `Broad Categories (${filteredCategories.length}/${categories.length})`}
-            </h2>
-            <p className="text-xs text-[#6E6459]">
-              {isVie
-                ? 'Khuyến nghị duy trì 6–8 danh mục cốt lõi để AI Auto-Tagging và bộ lọc hoạt động chính xác.'
-                : 'Recommended: keep 6–8 core categories so AI Auto-Tagging and filters work accurately.'}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:w-60 sm:flex-initial">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#746A5F]" />
-              <input
-                type="text"
-                value={categorySearch}
-                onChange={(e) => setCategorySearch(e.target.value)}
-                placeholder={isVie ? 'Tìm theo tên hoặc slug...' : 'Search by name or slug...'}
-                aria-label={isVie ? 'Tìm danh mục theo tên hoặc slug' : 'Search categories by name or slug'}
-                className="admin-cat-control w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-1.5 pl-8 pr-7 text-xs text-[#241F1A] placeholder:text-[#746A5F] outline-none focus:border-[#B24A26]"
-              />
-              {categorySearch && (
-                <button
-                  type="button"
-                  onClick={() => setCategorySearch('')}
-                  aria-label={isVie ? 'Xóa tìm kiếm' : 'Clear search'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#746A5F] hover:text-[#241F1A] cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            <select
-              value={categoryStatusFilter}
-              onChange={(e) => setCategoryStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
-              aria-label={isVie ? 'Lọc theo trạng thái' : 'Filter by status'}
-              className="admin-cat-control rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-1.5 text-xs text-[#241F1A] outline-none focus:border-[#B24A26] cursor-pointer"
-            >
-              <option value="all">{isVie ? 'Tất cả trạng thái' : 'All statuses'}</option>
-              <option value="active">{isVie ? 'Đang bật' : 'Active'}</option>
-              <option value="inactive">{isVie ? 'Tạm ẩn' : 'Hidden'}</option>
-            </select>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="py-12 flex items-center justify-center gap-2 text-xs text-[#6E6459]">
-            <Loader2 className="w-4 h-4 animate-spin text-[#B24A26]" />
-            <span>{isVie ? 'Đang tải danh sách danh mục...' : 'Loading categories...'}</span>
-          </div>
-        ) : categories.length === 0 ? (
-          <p className="py-10 text-center text-xs text-[#6E6459]">
-            {isVie ? 'Chưa có danh mục nào.' : 'No categories yet.'}
-          </p>
-        ) : filteredCategories.length === 0 ? (
-          <p className="py-10 text-center text-xs text-[#6E6459]">
-            {isVie ? 'Không tìm thấy danh mục phù hợp.' : 'No matching categories found.'}
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-[10px] uppercase font-bold text-[#6E6459] border-b border-[#221E1A]/10">
-                <tr>
-                  <th className="py-3 px-3">{isVie ? 'Thứ tự' : 'Order'}</th>
-                  <th className="py-3 px-3">{isVie ? 'Tên danh mục' : 'Category Name'}</th>
-                  <th className="py-3 px-3">Slug</th>
-                  <th className="py-3 px-3">{isVie ? 'Mô tả' : 'Description'}</th>
-                  <th className="py-3 px-3">{isVie ? 'Số tranh' : 'Artworks'}</th>
-                  <th className="py-3 px-3">{isVie ? 'Trạng thái' : 'Status'}</th>
-                  <th className="py-3 px-3 text-right">{isVie ? 'Thao tác' : 'Actions'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#221E1A]/10 text-[#241F1A]/90">
-                {filteredCategories.map((cat) => (
-                  <tr key={cat.id} className="hover:bg-[#FFFCF6] transition">
-                    <td className="py-3 px-3 font-mono text-[#B24A26]">#{cat.displayOrder}</td>
-                    <td className="py-3 px-3 font-bold text-[#241F1A]">{cat.name}</td>
-                    <td className="py-3 px-3 font-mono text-[11px] text-[#6E6459]">{cat.slug}</td>
-                    <td className="py-3 px-3 text-[#6E6459] max-w-xs truncate">
-                      {cat.description || <span className="italic text-[#4A423A]">{isVie ? 'Chưa có mô tả' : 'No description'}</span>}
-                    </td>
-                    <td className="py-3 px-3 font-mono font-semibold text-[#8C3718]">
-                      {cat.artworkCount}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                          cat.isActive
-                            ? 'bg-[#2F6B63]/15 text-[#2F6B63] border-[#2F6B63]/40'
-                            : 'bg-[#F0E7D8] text-[#4A423A] border-[#221E1A]/10'
-                        }`}
-                      >
-                        {cat.isActive ? (isVie ? 'Đang bật' : 'Active') : (isVie ? 'Tạm ẩn' : 'Hidden')}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(cat)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FFFCF6] hover:bg-[#F0E7D8] border border-[#221E1A]/10 text-xs text-[#241F1A] transition cursor-pointer"
-                      >
-                        <Edit3 className="w-3 h-3" />
-                        <span>{isVie ? 'Sửa' : 'Edit'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteCategory(cat)}
-                        disabled={busy}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#A8321C]/10 hover:bg-[#A8321C]/20 border border-[#A8321C]/40 text-xs text-[#A8321C] transition cursor-pointer disabled:opacity-50"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>{isVie ? 'Xóa' : 'Delete'}</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <AdminDataTable<CategoryDto>
+        title={isVie ? 'Danh mục lớn' : 'Broad categories'}
+        rows={filteredCategories}
+        rowKey={(cat) => cat.id}
+        columns={categoryColumns}
+        totalCount={filteredCategories.length}
+        page={0}
+        pageSize={Math.max(filteredCategories.length, 1)}
+        searchValue={categorySearch}
+        onSearchChange={setCategorySearch}
+        searchPlaceholder={isVie ? 'Tìm theo tên hoặc slug...' : 'Search by name or slug...'}
+        tabs={[
+          { key: 'all', label: isVie ? 'Tất cả' : 'All', count: categories.length },
+          { key: 'active', label: isVie ? 'Đang bật' : 'Active', count: categories.filter((c) => c.isActive).length },
+          { key: 'inactive', label: isVie ? 'Tạm ẩn' : 'Hidden', count: categories.filter((c) => !c.isActive).length },
+        ]}
+        activeTab={categoryStatusFilter}
+        onTabChange={(key) => setCategoryStatusFilter(key as 'all' | 'active' | 'inactive')}
+        loading={loading}
+        emptyTitle={isVie ? 'Chưa có danh mục nào' : 'No categories yet'}
+      />
 
       {/* Section 2: Trending Tags & 1-Click Merge / Promote */}
-      <section className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-6 space-y-4">
+      <section className="card panel" style={{ marginTop: 20 }}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#221E1A]/10 pb-3">
           <div>
             <h2 className="font-h1 text-base font-bold text-[#241F1A] flex items-center gap-2">
@@ -552,225 +468,130 @@ export function CategoryManagementConsole() {
       </section>
 
       {/* Create / Edit Category Modal */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#F0E7D8]/75 p-4 backdrop-blur-sm"
-          onClick={() => !busy && setModalOpen(false)}
-        >
-          <form
-            onSubmit={handleSaveCategory}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 space-y-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-h1 text-lg font-bold text-[#241F1A]">
-                {editingCategory
-                  ? (isVie ? 'Cập nhật danh mục lớn' : 'Edit Category')
-                  : (isVie ? 'Tạo danh mục lớn mới' : 'Create New Category')}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-[#6E6459] hover:text-[#241F1A] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      <AdminModal
+        open={modalOpen}
+        onClose={() => !busy && setModalOpen(false)}
+        title={editingCategory ? (isVie ? 'Cập nhật danh mục lớn' : 'Edit Category') : isVie ? 'Tạo danh mục lớn mới' : 'Create New Category'}
+        cancelLabel={isVie ? 'Hủy' : 'Cancel'}
+        confirmLabel={isVie ? 'Lưu danh mục' : 'Save Category'}
+        confirmLoading={busy}
+        onConfirm={() => categoryFormRef.current?.requestSubmit()}
+      >
+        <form ref={categoryFormRef} onSubmit={handleSaveCategory} className="form">
+          <div className="field">
+            <label>{isVie ? 'Tên danh mục *' : 'Category Name *'}</label>
+            <input
+              required
+              maxLength={100}
+              className="inp"
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder={isVie ? 'Ví dụ: Anime / Manga' : 'e.g. Anime / Manga'}
+            />
+          </div>
+
+          <div className="field">
+            <label>{isVie ? 'Slug (tùy chọn, tự tạo nếu để trống)' : 'Slug (optional, auto-generated if blank)'}</label>
+            <input
+              maxLength={120}
+              className="inp mono"
+              value={form.slug ?? ''}
+              onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
+              placeholder="anime-manga"
+            />
+          </div>
+
+          <div className="field">
+            <label>{isVie ? 'Mô tả ngắn' : 'Short Description'}</label>
+            <textarea
+              maxLength={500}
+              rows={3}
+              className="inp"
+              value={form.description ?? ''}
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              placeholder={isVie ? 'Mô tả gu tranh của danh mục...' : 'Describe the art style of this category...'}
+            />
+          </div>
+
+          <div className="frow">
+            <div className="field">
+              <label>{isVie ? 'Thứ tự hiển thị' : 'Display Order'}</label>
+              <input
+                type="number"
+                min={0}
+                className="inp"
+                value={form.displayOrder}
+                onChange={(e) => setForm((f) => ({ ...f, displayOrder: Number(e.target.value) || 0 }))}
+              />
             </div>
-
-            <div className="space-y-3 text-xs">
-              <label className="block text-[#6E6459]">
-                {isVie ? 'Tên danh mục *' : 'Category Name *'}
-                <input
-                  required
-                  maxLength={100}
-                  value={form.name}
-                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder={isVie ? 'Ví dụ: Anime / Manga' : 'e.g. Anime / Manga'}
-                  className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]"
-                />
-              </label>
-
-              <label className="block text-[#6E6459]">
-                {isVie ? 'Slug (tùy chọn, tự tạo nếu để trống)' : 'Slug (optional, auto-generated if blank)'}
-                <input
-                  maxLength={120}
-                  value={form.slug ?? ''}
-                  onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                  placeholder="anime-manga"
-                  className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 font-mono text-[#241F1A] outline-none focus:border-[#B24A26]"
-                />
-              </label>
-
-              <label className="block text-[#6E6459]">
-                {isVie ? 'Mô tả ngắn' : 'Short Description'}
-                <textarea
-                  maxLength={500}
-                  rows={3}
-                  value={form.description ?? ''}
-                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  placeholder={isVie ? 'Mô tả gu tranh của danh mục...' : 'Describe the art style of this category...'}
-                  className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]"
-                />
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block text-[#6E6459]">
-                  {isVie ? 'Thứ tự hiển thị' : 'Display Order'}
-                  <input
-                    type="number"
-                    min={0}
-                    value={form.displayOrder}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, displayOrder: Number(e.target.value) || 0 }))
-                    }
-                    className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]"
-                  />
-                </label>
-
-                <label className="flex items-center gap-2.5 pt-6 text-[#241F1A] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.isActive}
-                    onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
-                    className="h-4 w-4 accent-[#B24A26]"
-                  />
-                  <span>{isVie ? 'Đang hoạt động' : 'Active'}</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#221E1A]/10">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setModalOpen(false)}
-                className="rounded-xl border border-[#221E1A]/10 px-4 py-2 text-xs text-[#6E6459] hover:bg-[#FFFCF6] cursor-pointer"
-              >
-                {isVie ? 'Hủy' : 'Cancel'}
-              </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#B24A26] hover:bg-[#8C3718] px-4 py-2 text-xs font-bold text-[#F7F2E9] disabled:opacity-50 cursor-pointer"
-              >
-                <Check className="w-3.5 h-3.5" />
-                <span>{busy ? (isVie ? 'Đang lưu...' : 'Saving...') : (isVie ? 'Lưu danh mục' : 'Save Category')}</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+            <label className="chk-row" style={{ alignSelf: 'end', paddingBottom: 10 }}>
+              <input
+                type="checkbox"
+                className="cbx"
+                checked={form.isActive}
+                onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
+              />
+              {isVie ? 'Đang hoạt động' : 'Active'}
+            </label>
+          </div>
+        </form>
+      </AdminModal>
 
       {/* Promote Tag to Category Modal */}
-      {promotingTag && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#F0E7D8]/75 p-4 backdrop-blur-sm"
-          onClick={() => !busy && setPromotingTag(null)}
-        >
-          <form
-            onSubmit={handleConfirmPromote}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 space-y-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-h1 text-lg font-bold text-[#241F1A]">
-                {isVie ? `Thăng hạng tag #${promotingTag.name}` : `Promote tag #${promotingTag.name}`}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setPromotingTag(null)}
-                className="rounded-lg p-1.5 text-[#6E6459] hover:text-[#241F1A] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      <AdminModal
+        open={!!promotingTag}
+        onClose={() => !busy && setPromotingTag(null)}
+        title={promotingTag ? (isVie ? `Thăng hạng tag #${promotingTag.name}` : `Promote tag #${promotingTag.name}`) : ''}
+        description={
+          promotingTag
+            ? isVie
+              ? `Tạo danh mục lớn mới (hoặc kích hoạt nếu đã tồn tại) và tự động gắn vào các tác phẩm đang có tag #${promotingTag.name} (${promotingTag.artworkCount} tranh).`
+              : `Create a new broad category (or activate if it already exists) and automatically assign it to artworks tagged #${promotingTag.name} (${promotingTag.artworkCount} artworks).`
+            : undefined
+        }
+        cancelLabel={isVie ? 'Hủy' : 'Cancel'}
+        confirmLabel={isVie ? 'Xác nhận thăng hạng' : 'Confirm Promote'}
+        confirmLoading={busy}
+        onConfirm={() => promoteFormRef.current?.requestSubmit()}
+      >
+        {promotingTag ? (
+          <form ref={promoteFormRef} onSubmit={handleConfirmPromote} className="form">
+            <div className="field">
+              <label>{isVie ? 'Tên danh mục lớn *' : 'Category Name *'}</label>
+              <input required maxLength={100} className="inp" value={promoteName} onChange={(e) => setPromoteName(e.target.value)} />
             </div>
 
-            <p className="text-xs text-[#6E6459]">
-              {isVie ? (
-                <>
-                  Tạo danh mục lớn mới (hoặc kích hoạt nếu đã tồn tại) và tự động gắn vào các tác phẩm đang có tag{' '}
-                  <strong className="text-[#241F1A]">#{promotingTag.name}</strong> ({promotingTag.artworkCount} tranh).
-                </>
-              ) : (
-                <>
-                  Create a new broad category (or activate if it already exists) and automatically assign it to artworks tagged{' '}
-                  <strong className="text-[#241F1A]">#{promotingTag.name}</strong> ({promotingTag.artworkCount} artworks).
-                </>
-              )}
-            </p>
-
-            <div className="space-y-3 text-xs">
-              <label className="block text-[#6E6459]">
-                {isVie ? 'Tên danh mục lớn *' : 'Category Name *'}
-                <input
-                  required
-                  maxLength={100}
-                  value={promoteName}
-                  onChange={(e) => setPromoteName(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]"
-                />
-              </label>
-
-              <label className="block text-[#6E6459]">
-                {isVie ? 'Mô tả ngắn' : 'Short Description'}
-                <input
-                  maxLength={500}
-                  value={promoteDesc}
-                  onChange={(e) => setPromoteDesc(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]"
-                />
-              </label>
-
-              <label className="flex items-start gap-2.5 text-[#6E6459] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={assignOnlyUnassigned}
-                  onChange={(e) => setAssignOnlyUnassigned(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#B24A26]"
-                />
-                <span>
-                  {isVie
-                    ? 'Chỉ gán cho tranh chưa có danh mục lớn (giữ nguyên các tranh đã phân loại trước đó)'
-                    : 'Only assign to uncategorized artworks (keep existing category assignments)'}
-                </span>
-              </label>
-
-              <label className="flex items-start gap-2.5 text-[#6E6459] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={deleteTagAfterPromote}
-                  onChange={(e) => setDeleteTagAfterPromote(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#B24A26]"
-                />
-                <span>
-                  {isVie
-                    ? `Xóa tag #${promotingTag.name} khỏi hệ thống sau khi thăng hạng`
-                    : `Delete tag #${promotingTag.name} from the system after promoting`}
-                </span>
-              </label>
+            <div className="field">
+              <label>{isVie ? 'Mô tả ngắn' : 'Short Description'}</label>
+              <input maxLength={500} className="inp" value={promoteDesc} onChange={(e) => setPromoteDesc(e.target.value)} />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#221E1A]/10">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setPromotingTag(null)}
-                className="rounded-xl border border-[#221E1A]/10 px-4 py-2 text-xs text-[#6E6459] hover:bg-[#FFFCF6] cursor-pointer"
-              >
-                {isVie ? 'Hủy' : 'Cancel'}
-              </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2F6B63]/10 hover:bg-[#2F6B63]/10 px-4 py-2 text-xs font-bold text-[#FFFCF6] disabled:opacity-50 cursor-pointer"
-              >
-                <ArrowUpCircle className="w-3.5 h-3.5" />
-                <span>{busy ? (isVie ? 'Đang xử lý...' : 'Processing...') : (isVie ? 'Xác nhận thăng hạng' : 'Confirm Promote')}</span>
-              </button>
-            </div>
+            <label className="chk-row">
+              <input
+                type="checkbox"
+                className="cbx"
+                checked={assignOnlyUnassigned}
+                onChange={(e) => setAssignOnlyUnassigned(e.target.checked)}
+              />
+              {isVie
+                ? 'Chỉ gán cho tranh chưa có danh mục lớn (giữ nguyên các tranh đã phân loại trước đó)'
+                : 'Only assign to uncategorized artworks (keep existing category assignments)'}
+            </label>
+
+            <label className="chk-row">
+              <input
+                type="checkbox"
+                className="cbx"
+                checked={deleteTagAfterPromote}
+                onChange={(e) => setDeleteTagAfterPromote(e.target.checked)}
+              />
+              {isVie
+                ? `Xóa tag #${promotingTag.name} khỏi hệ thống sau khi thăng hạng`
+                : `Delete tag #${promotingTag.name} from the system after promoting`}
+            </label>
           </form>
-        </div>
-      )}
+        ) : null}
+      </AdminModal>
     </div>
   );
 }

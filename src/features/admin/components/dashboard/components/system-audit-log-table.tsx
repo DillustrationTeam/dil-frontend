@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Activity, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AdminRecentTransactionDto } from '@/features/admin/types/admin.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface SystemAuditLogTableProps {
   transactions?: AdminRecentTransactionDto[];
@@ -87,7 +88,7 @@ export function SystemAuditLogTable({
                     #{tx.id.substring(0, 8).toUpperCase()}
                   </td>
                   <td className="py-3.5 px-4 text-[#6E6459] font-h1">
-                    {new Date(tx.createdAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US')}
+                    {formatUniformDate(tx.createdAt)}
                   </td>
                   <td className="py-3.5 px-4">
                     <span className="px-2 py-0.5 rounded bg-[#2F6B63]/20 text-[#2F6B63] font-h1 font-bold text-[10px]">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import {
   AlertCircle,
   CheckCircle2,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { commissionService } from '@/services/commission.service';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import type { Commission, CommissionDispute } from '@/types/commission.types';
 
 interface DisputeDetailsModalProps {
@@ -221,7 +223,7 @@ export default function DisputeDetailsModal({
                   <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#746A5F]">
                     <Clock3 className="h-3.5 w-3.5 text-[#B24A26]" /> Thời gian gửi </dt>
                   <dd className="mt-1 text-xs font-semibold text-[#241F1A]">
-                    {new Date(dispute.createdAt).toLocaleString('vi-VN')}
+                    {formatUniformDateTime(dispute.createdAt)}
                   </dd>
                 </div>
                 <div>
@@ -268,9 +270,11 @@ export default function DisputeDetailsModal({
                             rel="noreferrer"
                             className="group relative overflow-hidden rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]"
                           >
-                            <img
+                            <Image
                               src={url}
                               alt="Bằng chứng tranh chấp"
+                              fill
+                              unoptimized
                               className="h-28 w-full object-cover transition group-hover:scale-105"
                             />
                             <span className="absolute bottom-1.5 right-1.5 rounded-md bg-[#E5D8C2] px-1.5 py-0.5 text-[10px] text-[#241F1A]"> Mở ảnh </span>
@@ -333,7 +337,7 @@ export default function DisputeDetailsModal({
                     )}
                     {dispute.resolvedAt && (
                       <span className="text-[#746A5F]">
-                        Giải quyết lúc: {new Date(dispute.resolvedAt).toLocaleString('vi-VN')}
+                        Giải quyết lúc: {formatUniformDateTime(dispute.resolvedAt)}
                       </span>
                     )}
                   </div>

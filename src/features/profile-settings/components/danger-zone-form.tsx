@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useLanguage } from '@/context/language-context';
 import { securitySettingsService } from '@/features/profile-settings/services/security-settings.service';
 
 export function DangerZoneForm() {
   const router = useRouter();
   const clearAuth = useAuthStore((state) => state.clearAuth);
+  const { t } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmText, setConfirmText] = useState('');
@@ -57,9 +59,9 @@ export function DangerZoneForm() {
       <section className="glass-container space-y-4 rounded-[32px] border border-[#A8321C]/30 p-6 md:p-8">
         <p className="text-xs uppercase tracking-wider text-[#A8321C]">Xóa tài khoản</p>
         <p className="text-sm text-[#6E6459]">
-          Hành động này sẽ xóa vĩnh viễn tài khoản của bạn và đăng xuất khỏi mọi thiết bị. Email đăng nhập sẽ được
-          giải phóng để bạn có thể đăng ký lại sau này. Không thể thực hiện nếu bạn còn đơn commission đang chạy,
-          còn tiền trong ví, hoặc đang có tranh chấp chưa giải quyết.
+          {t(
+            'Hành động này sẽ xóa vĩnh viễn tài khoản của bạn và đăng xuất khỏi mọi thiết bị. Email đăng nhập sẽ được giải phóng để bạn có thể đăng ký lại sau này. Không thể thực hiện nếu bạn còn đơn commission đang chạy, còn tiền trong ví, hoặc đang có tranh chấp chưa giải quyết.'
+          )}
         </p>
         <button
           type="button"

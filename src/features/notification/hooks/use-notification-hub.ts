@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+import { HubConnection, HubConnectionBuilder } from '@microsoft/signalr';
+import { signalRLogger } from '@/lib/signalr-logger';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ensureFreshAccessToken } from '@/lib/api-client';
 import type { NotificationDto } from '../types/notification.types';
@@ -21,9 +22,16 @@ export interface WorkroomMessageEvent {
   sentAt: string;
 }
 
+export interface EventSubmissionChangedEvent {
+  eventId: string;
+  submissionId: string;
+  action: string;
+}
+
 export function useNotificationHub(
   onNotification: (notification: NotificationDto) => void,
   onWorkroomMessage?: (event: WorkroomMessageEvent) => void,
+  onEventSubmissionChanged?: (event: EventSubmissionChangedEvent) => void,
 ): { connected: boolean } {
   const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.id ?? null);
@@ -31,6 +39,7 @@ export function useNotificationHub(
 
   const handlerRef = useRef(onNotification);
   const workroomHandlerRef = useRef(onWorkroomMessage);
+  const submissionHandlerRef = useRef(onEventSubmissionChanged);
 
   // Trạng thái suy ra: chưa đăng nhập thì chắc chắn không có kết nối hub.
   const connected = Boolean(userId && accessToken) && hubConnected;
@@ -42,6 +51,10 @@ export function useNotificationHub(
   useEffect(() => {
     workroomHandlerRef.current = onWorkroomMessage;
   }, [onWorkroomMessage]);
+
+  useEffect(() => {
+    submissionHandlerRef.current = onEventSubmissionChanged;
+  }, [onEventSubmissionChanged]);
 
   useEffect(() => {
     if (!userId || !accessToken) {
@@ -58,7 +71,7 @@ export function useNotificationHub(
     const connection: HubConnection = new HubConnectionBuilder()
       .withUrl(hubUrl, { accessTokenFactory: () => ensureFreshAccessToken() })
       .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
+      .configureLogging(signalRLogger)
       .build();
 
     connection.on('ReceiveNotification', (notification: NotificationDto) => {
@@ -68,6 +81,15 @@ export function useNotificationHub(
     connection.on('WorkroomMessageReceived', (payload: WorkroomMessageEvent) => {
       workroomHandlerRef.current?.(payload);
     });
+
+    connection.on('EventSubmissionChanged', (payload: EventSubmissionChangedEvent) => {
+      submissionHandlerRef.current?.(payload);
+    });
+
+    // Cùng group user-{userId} còn nhận cả sự kiện AiReferenceSketchProgress (xử lý bởi
+    // kết nối hub riêng trong CreateCommissionModal) — đăng ký no-op ở đây để tránh
+    // SignalR log "No client method with the name ... found" trên kết nối này.
+    connection.on('AiReferenceSketchProgress', () => {});
 
     connection.onreconnected(() => {
       setHubConnected(true);

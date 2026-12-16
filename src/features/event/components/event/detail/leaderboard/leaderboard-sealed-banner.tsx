@@ -3,6 +3,7 @@
 import React from 'react';
 import { Lock, Clock, Palette, Trophy } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import type { EventDetailDto } from '@/features/event/types/event.types';
 import type { TabType } from '../event-detail-tab-nav';
 
@@ -50,10 +51,7 @@ export function LeaderboardSealedBanner({
               {isVie ? 'Thời gian công bố chính thức dự kiến:' : 'Official Announcement scheduled for:'}
             </span>
             <span className="font-h1 font-bold text-[#241F1A] text-sm">
-              {new Date(event.resultAnnouncementAt).toLocaleString(isVie ? 'vi-VN' : 'en-US', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
+              {formatUniformDateTime(event.resultAnnouncementAt)}
             </span>
           </div>
         )}

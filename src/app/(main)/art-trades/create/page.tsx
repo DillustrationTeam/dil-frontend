@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   ArrowLeftRight,
   ShieldCheck,
@@ -390,9 +391,11 @@ function CreateArtTradeContent() {
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div className="relative w-12 h-12 rounded-full overflow-hidden bg-brand-navy border border-brand-periwinkle/40 flex items-center justify-center shrink-0">
                     {selectedCreator.avatarUrl ? (
-                      <img
+                      <Image
                         src={selectedCreator.avatarUrl}
                         alt={selectedCreator.displayName}
+                        fill
+                        unoptimized
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -489,9 +492,11 @@ function CreateArtTradeContent() {
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="w-10 h-10 rounded-full overflow-hidden bg-brand-navy border border-[#221E1A]/10 flex items-center justify-center shrink-0">
                                 {creator.avatarUrl ? (
-                                  <img
+                                  <Image
                                     src={creator.avatarUrl}
                                     alt={creator.displayName}
+                                    fill
+                                    unoptimized
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
@@ -606,7 +611,7 @@ function CreateArtTradeContent() {
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {initiatorImages.map((url, idx) => (
                     <div key={idx} className="group relative aspect-square overflow-hidden rounded-xl border border-brand-periwinkle/30 bg-[#F0E7D8]">
-                      <img src={url} alt="Ref" className="w-full h-full object-cover" />
+                      <Image src={url} alt="Ref" fill unoptimized className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => setInitiatorImages((prev) => prev.filter((_, i) => i !== idx))}
@@ -662,7 +667,7 @@ function CreateArtTradeContent() {
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                   {receiverImages.map((url, idx) => (
                     <div key={idx} className="group relative aspect-square overflow-hidden rounded-xl border border-[#221E1A]/20 bg-[#F0E7D8]">
-                      <img src={url} alt="Ref" className="w-full h-full object-cover" />
+                      <Image src={url} alt="Ref" fill unoptimized className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => setReceiverImages((prev) => prev.filter((_, i) => i !== idx))}

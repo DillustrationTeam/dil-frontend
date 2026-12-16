@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, BellRing, CalendarClock, CheckCircle2, CircleAlert, RefreshCw, ShieldCheck, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { deadlineRiskService } from '../services/deadline-risk.service';
 import type { DeadlineRiskDto, DeadlineRiskLevel } from '../types/deadline-risk.types';
 
@@ -34,14 +35,7 @@ const riskLevels: Record<DeadlineRiskLevel, { label: string; badge: string; bar:
 };
 
 function formatDateTime(value: string | null) {
-  if (!value) return 'Chưa thiết lập';
-  return new Date(value).toLocaleString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatUniformDateTime(value, { fallback: 'Chưa thiết lập' });
 }
 
 /** Khoảng thời gian còn lại tới deadline, dạng "3 ngày 4 giờ" / "Đã quá hạn 2 giờ". */

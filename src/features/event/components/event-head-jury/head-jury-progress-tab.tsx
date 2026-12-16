@@ -159,14 +159,14 @@ export function HeadJuryProgressTab({
                               <div className="flex-1 bg-[#F0E7D8] h-1.5 rounded-full overflow-hidden">
                                 <div
                                   className={`h-full rounded-full transition-all ${
-                                    j.isCompleted ? 'bg-[#2F6B63]/10' : 'bg-gradient-to-r from-[#B24A26] to-[#2F6B63]'
+                                    j.isCompleted ? 'bg-[#10B981]' : 'bg-gradient-to-r from-[#34D399] to-[#10B981]'
                                   }`}
                                   style={{ width: `${j.gradedPercent}%` }}
                                 />
                               </div>
                               <span
                                 className={`w-10 text-right font-mono font-bold ${
-                                  j.isCompleted ? 'text-[#2F6B63]' : 'text-[#B24A26]'
+                                  j.isCompleted ? 'text-[#059669]' : 'text-[#10B981]'
                                 }`}
                               >
                                 {j.gradedPercent}%
@@ -189,12 +189,12 @@ export function HeadJuryProgressTab({
                 </span>
                 <span className="font-mono text-[#746A5F]">
                   {overallJuryProgress.completed} / {overallJuryProgress.total} ·{' '}
-                  <strong className="text-[#B24A26]">{overallJuryProgress.percent}%</strong>
+                  <strong className="text-[#0284C7]">{overallJuryProgress.percent}%</strong>
                 </span>
               </div>
               <div className="w-full bg-[#F0E7D8] h-2.5 rounded-full overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#B24A26] to-[#8C3718] transition-all"
+                  className="h-full rounded-full bg-gradient-to-r from-[#38BDF8] to-[#0EA5E9] transition-all"
                   style={{ width: `${overallJuryProgress.percent}%` }}
                 />
               </div>

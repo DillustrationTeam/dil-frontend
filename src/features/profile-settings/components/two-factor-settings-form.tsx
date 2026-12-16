@@ -221,7 +221,7 @@ export function TwoFactorSettingsForm() {
           <button
             type="button"
             onClick={handleConfirmSavedRecoveryCodes}
-            className="w-full rounded-xl bg-brand-periwinkle py-3 text-sm font-bold text-[#FFFCF6] transition hover:bg-[#F0E7D8]"
+            className="w-full rounded-xl bg-brand-periwinkle py-3 text-sm font-bold text-[#FFFCF6] transition hover:brightness-110"
           > Tôi đã lưu lại </button>
         </div>
       )}

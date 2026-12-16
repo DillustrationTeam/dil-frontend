@@ -7,9 +7,9 @@ import { useWallet } from '../hooks/use-wallet';
 import { walletTransactionLabels, type WalletTransactionDto, type WalletTransactionType } from '../types/wallet.types';
 import { AccountPageFooter, AccountPageHeading, AccountShell } from './account-shell';
 import { WalletFilters } from './wallet-filters';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-periwinkle';
-const dateFormat = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 
 function formatMoney(value: number, currency: string) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency, maximumFractionDigits: currency === 'VND' ? 0 : 2 }).format(value);
@@ -56,7 +56,7 @@ function TransactionRow({ transaction, currency }: { transaction: WalletTransact
         </div>
       </div>
     </th>
-    <td className="px-4 py-5 text-on-surface-variant"><time dateTime={transaction.createdAt}>{dateFormat.format(new Date(transaction.createdAt))}</time></td>
+    <td className="px-4 py-5 text-on-surface-variant"><time dateTime={transaction.createdAt}>{formatUniformDateTime(transaction.createdAt, { timeZone: 'Asia/Ho_Chi_Minh' })}</time></td>
     <td className="max-w-64 px-4 py-5"><p className="break-words text-on-surface-variant">{transaction.note || (transaction.refType ? refLabels[transaction.refType] ?? transaction.refType : '—')}</p>{transaction.refId && <p title={transaction.refId} className="mt-1 font-mono text-[11px] text-outline">#{transaction.refId.slice(0, 8).toUpperCase()}</p>}</td>
     <td className="px-4 py-5"><span className="whitespace-nowrap rounded-full border border-[#221E1A]/10 px-2.5 py-1 text-xs text-on-surface-variant">{incoming ? 'Tiền vào' : 'Tiền ra'}</span></td>
     <td className={`whitespace-nowrap px-4 py-5 text-right font-semibold tabular-nums ${incoming ? 'text-brand-periwinkle' : 'text-on-surface'}`}>{incoming ? '+' : '−'}{formatMoney(transaction.amount, currency)}</td>

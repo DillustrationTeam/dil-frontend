@@ -14,6 +14,7 @@ import {
 import { DisputeArbitrationDetailDto } from '@/features/admin/types/dispute-arbitration.types';
 import { aiService } from '@/features/ai-assistant/services/ai.service';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformTime } from '@/lib/date-utils';
 
 export interface DisputeEvidencePanelProps {
   dispute: DisputeArbitrationDetailDto;
@@ -250,10 +251,7 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
                       </span>
                     </span>
                     <span className="text-[10px] text-[#6E6459] font-mono">
-                      {new Date(msg.sentAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {formatUniformTime(msg.sentAt)}
                     </span>
                   </div>
                   <p className="text-[#241F1A]/90 text-[11px] leading-relaxed font-body">

@@ -1,217 +1,132 @@
 'use client';
 
 import React from 'react';
-import {
-  User,
-  Mail,
-  Phone,
-  Calendar,
-  Wallet,
-  Lock,
-  Unlock,
-  Clock,
-  AlertTriangle,
-  History,
-  CheckCircle2,
-} from 'lucide-react';
 import { UserAdminDetailDto } from '@/features/admin/types/user-management.types';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
+import { StatCards, StatCardItem } from '@/features/admin/components/shared/stat-cards';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
 export interface UserDetailCardProps {
   user: UserAdminDetailDto;
 }
 
 function formatVnd(amount: number): string {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  return `${amount.toLocaleString('vi-VN')} ₫`;
 }
 
-function getSanctionBadge(actionType: string, isVie: boolean) {
+const AVATAR_COLORS = ['#882221', '#0BA5EC', '#15B79E', '#F79009', '#EE46BC', '#7A5AF8'];
+function avatarColor(seed: string): string {
+  const code = seed.split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+  return AVATAR_COLORS[code % AVATAR_COLORS.length];
+}
+
+function sanctionTone(actionType: string): StatusTone {
   switch (actionType.toLowerCase()) {
     case 'ban':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#A8321C]/20 text-[#A8321C] border border-[#A8321C]/40 text-[10px] font-bold">
-          <Lock className="w-2.5 h-2.5" />
-          {isVie ? 'Cấm vĩnh viễn' : 'Permanent Ban'}
-        </span>
-      );
+      return 'r';
     case 'suspend':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 text-[10px] font-bold">
-          <Clock className="w-2.5 h-2.5" />
-          {isVie ? 'Tạm đình chỉ' : 'Suspension'}
-        </span>
-      );
     case 'warn':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 text-[10px] font-bold">
-          <AlertTriangle className="w-2.5 h-2.5" />
-          {isVie ? 'Cảnh cáo' : 'Warning'}
-        </span>
-      );
+      return 'o';
     case 'unban':
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2F6B63]/20 text-[#2F6B63] border border-[#2F6B63]/40 text-[10px] font-bold">
-          <Unlock className="w-2.5 h-2.5" />
-          {isVie ? 'Gỡ phạt' : 'Lift Sanction'}
-        </span>
-      );
+      return 'g';
     default:
-      return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F0E7D8] text-[#241F1A]/80 text-[10px] font-bold">
-          {actionType}
-        </span>
-      );
+      return 'n';
   }
 }
 
+function sanctionLabel(actionType: string, isVie: boolean): string {
+  switch (actionType.toLowerCase()) {
+    case 'ban':
+      return isVie ? 'Cấm vĩnh viễn' : 'Permanent ban';
+    case 'suspend':
+      return isVie ? 'Tạm đình chỉ' : 'Suspension';
+    case 'warn':
+      return isVie ? 'Cảnh cáo' : 'Warning';
+    case 'unban':
+      return isVie ? 'Gỡ phạt' : 'Lift sanction';
+    default:
+      return actionType;
+  }
+}
+
+/** Rendered inside `AdminDrawer`'s `.db` (already a gapped flex column) — no outer wrapper needed. */
 export function UserDetailCard({ user }: UserDetailCardProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
-  const isPermanentBan = user.isLockedOut && user.lockoutEnd && new Date(user.lockoutEnd).getFullYear() > 2050;
+
+  const activeSanction = user.isLockedOut
+    ? user.sanctionsHistory.find((s) => ['ban', 'suspend'].includes(s.actionType.toLowerCase()))
+    : undefined;
+
+  const stats: StatCardItem[] = [
+    { label: isVie ? 'Số dư khả dụng' : 'Available balance', value: formatVnd(user.wallet?.balance ?? 0) },
+    { label: isVie ? 'Tạm giữ / Ký quỹ' : 'Locked / escrow', value: formatVnd(user.wallet?.lockedBalance ?? 0) },
+    { label: isVie ? 'Vi phạm ghi nhận' : 'Recorded incidents', value: user.sanctionsHistory.length },
+  ];
 
   return (
-    <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-6 space-y-6">
-      {/* 1. Profile Header Banner */}
-      <div className="flex items-center justify-between pb-4 border-b border-[#221E1A]/10">
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm border select-none ${
-              user.isLockedOut
-                ? 'bg-[#A8321C]/20 text-[#A8321C] border-[#A8321C]/40'
-                : 'bg-[#F0E7D8] text-[#241F1A] border-[#221E1A]/20'
-            }`}
-          >
-            {user.userName.substring(0, 3).toUpperCase()}
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-[#241F1A] font-h1">
-                @{user.userName}
-              </h3>
-              {user.isVerified && (
-                <span className="text-[10px] text-[#2F6B63] font-bold bg-[#2F6B63]/10 px-2 py-0.5 rounded-full border border-[#2F6B63]/30">
-                  {isVie ? 'Đã xác minh' : 'Verified'}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-[#6E6459]">
-              {user.fullName || (isVie ? 'Chưa đặt tên hiển thị' : 'No display name')}
-            </p>
-          </div>
-        </div>
-
-        {/* Status Pill */}
-        <div>
-          {user.isLockedOut ? (
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${
-                isPermanentBan
-                  ? 'bg-[#A8321C]/20 text-[#A8321C] border-[#A8321C]/40'
-                  : 'bg-[#8A6A1F]/20 text-[#8A6A1F] border-[#8A6A1F]/40'
-              }`}
-            >
-              <Lock className="w-3.5 h-3.5" />
-              {isPermanentBan ? (isVie ? 'BỊ CẤM' : 'BANNED') : (isVie ? 'TẠM KHÓA' : 'SUSPENDED')}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#2F6B63]/20 text-[#2F6B63] border border-[#2F6B63]/40 text-xs font-bold">
-              <Unlock className="w-3.5 h-3.5" />
-              {isVie ? 'HOẠT ĐỘNG' : 'ACTIVE'}
-            </span>
-          )}
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <span className="av" style={{ width: 48, height: 48, fontSize: 16, background: avatarColor(user.userName) }}>
+          {user.userName.substring(0, 2).toUpperCase()}
+        </span>
+        <div style={{ minWidth: 0 }}>
+          <b style={{ fontSize: 15, display: 'block' }}>{user.fullName || `@${user.userName}`}</b>
+          <span className="muted" style={{ fontSize: 13 }}>
+            @{user.userName} · {user.roles.join(', ')}
+          </span>
         </div>
       </div>
 
-      {/* 2. User Info Attributes Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div className="p-3 rounded-2xl bg-[#F0E7D8] border border-[#221E1A]/10 space-y-1">
-          <span className="text-[10px] uppercase font-bold text-[#6E6459] flex items-center gap-1.5">
-            <Mail className="w-3 h-3" /> Email
-          </span>
-          <p className="font-semibold text-[#241F1A] truncate">{user.email}</p>
-        </div>
+      <StatCards items={stats} />
 
-        <div className="p-3 rounded-2xl bg-[#F0E7D8] border border-[#221E1A]/10 space-y-1">
-          <span className="text-[10px] uppercase font-bold text-[#6E6459] flex items-center gap-1.5">
-            <Phone className="w-3 h-3" /> {isVie ? 'Số điện thoại' : 'Phone Number'}
-          </span>
-          <p className="font-semibold text-[#241F1A]">
-            {user.phoneNumber || (isVie ? 'Chưa cung cấp' : 'Not provided')}
-          </p>
+      {user.isLockedOut ? (
+        <div className="box soft">
+          <b>{isVie ? 'Đang bị khoá' : 'Account locked'}</b>
+          {user.lockoutEnd
+            ? ` ${isVie ? 'đến' : 'until'} ${formatUniformDateTime(user.lockoutEnd)}`
+            : null}
+          {activeSanction ? ` · ${isVie ? 'lý do' : 'reason'}: ${activeSanction.reason}` : null}
         </div>
+      ) : null}
 
-        <div className="p-3 rounded-2xl bg-[#F0E7D8] border border-[#221E1A]/10 space-y-1">
-          <span className="text-[10px] uppercase font-bold text-[#6E6459] flex items-center gap-1.5">
-            <Calendar className="w-3 h-3" /> {isVie ? 'Ngày đăng ký' : 'Registered Date'}
-          </span>
-          <p className="font-semibold text-[#241F1A]">
-            {new Date(user.createdAt).toLocaleDateString('vi-VN', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-            })}
-          </p>
-        </div>
-
-        <div className="p-3 rounded-2xl bg-[#F0E7D8] border border-[#221E1A]/10 space-y-1">
-          <span className="text-[10px] uppercase font-bold text-[#6E6459] flex items-center gap-1.5">
-            <User className="w-3 h-3" /> {isVie ? 'Mã người dùng' : 'User ID'}
-          </span>
-          <p className="font-mono text-[11px] text-[#241F1A]/70 truncate">{user.id}</p>
-        </div>
+      <div className="sec">
+        <h4>{isVie ? 'Thông tin' : 'Information'}</h4>
+        <dl className="kv">
+          <dt>{isVie ? 'Vai trò' : 'Roles'}</dt>
+          <dd>{user.roles.join(', ')}</dd>
+          <dt>{isVie ? 'Email đăng nhập' : 'Login email'}</dt>
+          <dd>{user.email}</dd>
+          <dt>{isVie ? 'Số điện thoại' : 'Phone number'}</dt>
+          <dd>{user.phoneNumber || (isVie ? 'Chưa cung cấp' : 'Not provided')}</dd>
+          <dt>{isVie ? 'Tham gia' : 'Joined'}</dt>
+          <dd>{formatUniformDate(user.createdAt)}</dd>
+          <dt>{isVie ? 'Escrow / cọc đang mở' : 'Open escrow / deposit'}</dt>
+          <dd>
+            {(user.wallet?.lockedBalance ?? 0) > 0 ? (
+              <b style={{ color: '#B54708' }}>{formatVnd(user.wallet!.lockedBalance)}</b>
+            ) : isVie ? (
+              'Không có'
+            ) : (
+              'None'
+            )}
+          </dd>
+          <dt>{isVie ? 'Báo cáo vi phạm' : 'Reported violations'}</dt>
+          <dd>{isVie ? `${user.sanctionsHistory.length} lần` : `${user.sanctionsHistory.length} time(s)`}</dd>
+        </dl>
       </div>
 
-      {/* 3. Financial Wallet Overview Card */}
-      <div className="p-4 rounded-2xl bg-[#2F6B63]/5 border border-[#2F6B63]/30 space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold text-[#2F6B63] flex items-center gap-2">
-            <Wallet className="w-4 h-4" />
-            {isVie ? 'Ví & Ký quỹ Nền tảng' : 'Wallet & Platform Escrow'}
-          </h4>
-          <span className="text-[10px] font-mono text-[#2F6B63] font-bold px-2 py-0.5 rounded bg-[#2F6B63]/10">
-            {user.wallet?.currency || 'VND'}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <span className="text-[10px] text-[#6E6459] uppercase font-bold">
-              {isVie ? 'Số dư khả dụng' : 'Available Balance'}
-            </span>
-            <p className="text-lg font-bold text-[#241F1A] font-h1">
-              {formatVnd(user.wallet?.balance ?? 0)}
-            </p>
-          </div>
-          <div>
-            <span className="text-[10px] text-[#6E6459] uppercase font-bold">
-              {isVie ? 'Tạm giữ / Ký quỹ' : 'Locked / Escrow'}
-            </span>
-            <p className="text-lg font-bold text-[#8A6A1F] font-h1">
-              {formatVnd(user.wallet?.lockedBalance ?? 0)}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Sanctions & Disciplinary History */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold text-[#241F1A] flex items-center gap-2 font-h1">
-            <History className="w-4 h-4 text-[#A8321C]" />
-            {isVie ? 'Lịch sử Xử lý & Vi phạm' : 'Sanctions & Disciplinary History'}
-          </h4>
-          <span className="text-[10px] text-[#6E6459]">
+      <div className="sec">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <h4 style={{ margin: 0 }}>{isVie ? 'Lịch sử xử lý & vi phạm' : 'Sanctions & violation history'}</h4>
+          <span className="muted" style={{ fontSize: 12.5 }}>
             {isVie ? `${user.sanctionsHistory.length} vi phạm` : `${user.sanctionsHistory.length} incident(s)`}
           </span>
         </div>
 
         {user.sanctionsHistory.length === 0 ? (
-          <div className="p-4 rounded-2xl bg-[#F0E7D8] border border-[#221E1A]/10 text-center text-xs text-[#6E6459] flex items-center justify-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#2F6B63]" />
+          <div className="empty sm">
             <span>
               {isVie
                 ? 'Hồ sơ sạch. Tài khoản chưa có vi phạm hoặc cảnh cáo nào.'
@@ -219,50 +134,51 @@ export function UserDetailCard({ user }: UserDetailCardProps) {
             </span>
           </div>
         ) : (
-          <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {user.sanctionsHistory.map((sanc) => (
-              <div
-                key={sanc.id}
-                className="p-3 rounded-2xl bg-[#F0E7D8] border border-[#221E1A]/10 space-y-1 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {getSanctionBadge(sanc.actionType, isVie)}
-                    {sanc.durationDays && (
-                      <span className="text-[10px] text-[#6E6459]">
+              <div className="box soft" key={sanc.id} style={{ fontSize: 13 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <StatusBadge label={sanctionLabel(sanc.actionType, isVie)} tone={sanctionTone(sanc.actionType)} />
+                    {sanc.durationDays ? (
+                      <span className="muted" style={{ fontSize: 12 }}>
                         ({isVie ? `${sanc.durationDays} ngày` : `${sanc.durationDays} days`})
                       </span>
-                    )}
-                  </div>
-                  <span className="text-[10px] text-[#6E6459]">
-                    {new Date(sanc.createdAt).toLocaleDateString('vi-VN')}
+                    ) : null}
+                  </span>
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    {formatUniformDate(sanc.createdAt)}
                   </span>
                 </div>
-
-                <p className="text-[#241F1A]/90 text-[11px] leading-relaxed pt-0.5">
-                  {sanc.reason}
-                </p>
-
-                <div className="text-[10px] text-[#6E6459] flex items-center justify-between pt-1 border-t border-[#221E1A]/10">
+                <p style={{ margin: '6px 0 0' }}>{sanc.reason}</p>
+                <div
+                  className="muted"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: 12,
+                    marginTop: 6,
+                    paddingTop: 6,
+                    borderTop: '1px solid var(--line-soft)',
+                  }}
+                >
                   <span>
                     {isVie
                       ? `Người xử lý: ${sanc.actionByAdminName || 'Quản trị viên'}`
                       : `Issued by: ${sanc.actionByAdminName || 'Administrator'}`}
                   </span>
-                  {sanc.expiresAt && (
+                  {sanc.expiresAt ? (
                     <span>
-                      {isVie
-                        ? `Hết hạn: ${new Date(sanc.expiresAt).toLocaleDateString('vi-VN')}`
-                        : `Expires: ${new Date(sanc.expiresAt).toLocaleDateString('vi-VN')}`}
+                      {isVie ? `Hết hạn: ${formatUniformDate(sanc.expiresAt)}` : `Expires: ${formatUniformDate(sanc.expiresAt)}`}
                     </span>
-                  )}
+                  ) : null}
                 </div>
               </div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }
 

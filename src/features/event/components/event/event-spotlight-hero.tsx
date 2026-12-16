@@ -23,6 +23,7 @@ import { useEventCountdown } from '../../hooks/use-event-countdown';
 import { isFeaturedCarouselEvent, sortEventItems } from '../../services/event.service';
 import { PrizeList } from './prize-list';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 
 interface EventSpotlightHeroProps {
   events?: EventListItemDto[] | null;
@@ -232,16 +233,7 @@ function SlideItem({ event }: { event: EventListItemDto }) {
         <div className="ev-spot__meta">
           <span>
             <Calendar aria-hidden />
-            {new Date(event.submissionStartAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
-              month: 'short',
-              day: 'numeric',
-            })}{' '}
-            –{' '}
-            {new Date(event.submissionEndAt).toLocaleDateString(isVie ? 'vi-VN' : 'en-US', {
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-            })}
+            {formatUniformDate(event.submissionStartAt)} – {formatUniformDate(event.submissionEndAt)}
           </span>
           <span>
             {event.submissionCount} {isVie ? 'bài dự thi' : 'entries'}

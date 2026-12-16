@@ -3,6 +3,7 @@
 import React from 'react';
 import { Clock, Save, RefreshCw } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { formatUniformDateTime } from '@/lib/date-utils';
 
 interface PolicyFormActionBarProps {
   lastUpdated?: string | null;
@@ -22,18 +23,7 @@ export function PolicyFormActionBar({
 
   const formatLastUpdated = (dateString?: string | null) => {
     if (!dateString) return isVie ? 'Khởi tạo mặc định hệ thống' : 'System Default Initialized';
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleString(isVie ? 'vi-VN' : 'en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return dateString;
-    }
+    return formatUniformDateTime(dateString, { fallback: dateString });
   };
 
   return (

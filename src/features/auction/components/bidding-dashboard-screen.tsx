@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Truck,
 } from 'lucide-react';
+import { formatUniformTime } from '@/lib/date-utils';
 import { auctionService, auctionError } from '../services/auction.service';
 import { SellerRiskFlagsCard } from './seller-risk-flags';
 import { useAuctionClock } from '../hooks/use-auction-clock';
@@ -81,7 +82,7 @@ function BiddingCard({ bid }: { bid: MyActiveBidDto }) {
 
       <div className="mt-2 pt-2 border-t border-[#221E1A]/10 flex items-center justify-between">
         <span className="text-[11px] text-outline">
-          Đặt lúc: {new Date(bid.lastBidAt).toLocaleTimeString('vi-VN')}
+          Đặt lúc: {formatUniformTime(bid.lastBidAt)}
         </span>
         <Link
           href={`/auctions/${bid.auctionId}`}

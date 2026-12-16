@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Pencil, ShieldCheck, Star, Users } from 'lucide-react';
 import { useAuthStore } from '@/store/use-auth-store';
-import { useLanguage } from '@/context/language-context';
+import { formatUniformDate } from '@/lib/date-utils';
 import { clientProfileService } from '../services/client-profile.service';
 import { CollectionDto } from '../services/marketplace.service';
 import { ArtworkDto } from '@/features/creator-studio/types/creator-profile.types';
@@ -21,8 +21,6 @@ type ProfileTab = 'reputation' | 'collection' | 'favorites';
 
 export function ClientProfile({ id }: { id: string }) {
   const currentUserId = useAuthStore((state) => state.user?.id);
-  const { lang } = useLanguage();
-  const dateLocale = lang === 'ENG' ? 'en-US' : 'vi-VN';
   const isOwnProfile = !!currentUserId && currentUserId === id;
   const [profile, setProfile] = useState<ClientProfileDto | null>(null);
   const [statistics, setStatistics] = useState<ClientStatisticsDto | null>(null);
@@ -150,7 +148,7 @@ export function ClientProfile({ id }: { id: string }) {
                 )}
                 <li>
                   Tham gia từ{' '}
-                  {new Date(profile.joinedAt).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' })}
+                  {formatUniformDate(profile.joinedAt)}
                 </li>
                 {profile.country && (
                   <li>
@@ -224,7 +222,7 @@ export function ClientProfile({ id }: { id: string }) {
                             {'☆'.repeat(5 - review.rating)}
                           </span>
                           <span className="text-xs text-[#746A5F]">
-                            {new Date(review.createdAt).toLocaleDateString(dateLocale)}
+                            {formatUniformDate(review.createdAt)}
                           </span>
                         </div>
                         {review.comment && <p className="mt-2 text-sm text-[#6E6459]">{review.comment}</p>}

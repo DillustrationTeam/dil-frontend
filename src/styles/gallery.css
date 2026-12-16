@@ -1966,10 +1966,12 @@ textarea:-webkit-autofill {
 @media (max-width: 899px) {
 }
 
-/* nav hoà vào tranh: ẩn phần tử, chỉ hiện sau khi cuộn */
-.header--overlay { background: transparent; border-bottom-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.header--overlay > * { opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none;
-  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out), visibility var(--dur-3); }
+/* nav trên hero: luôn hiện (không bắt người dùng cuộn mới thấy điều hướng);
+   ở đỉnh trang nền mờ nhẹ cho chữ đọc được trên tranh, cuộn xuống thì đặc lại */
+.header--overlay { background: color-mix(in srgb, var(--ink) 70%, transparent); border-bottom-color: transparent; box-shadow: none;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: background-color var(--dur-3) var(--ease-out), border-color var(--dur-3) var(--ease-out); }
+.header--overlay > * { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
 .header--overlay.is-stuck { background: var(--ink); border-bottom-color: var(--hair); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .header--overlay.is-stuck > * { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) {
@@ -2549,6 +2551,20 @@ html[data-theme="ink"] [class*="bg-[#8A6A1F]/"] { background-color: var(--gold-s
 html[data-theme="ink"] [class*="bg-[#2F6B63]/"] { background-color: var(--petrol-soft) !important; }
 html[data-theme="ink"] [class*="border-[#B24A26]/"],
 html[data-theme="ink"] [class*="border-[#8C3718]/"] { border-color: rgba(167, 172, 217, 0.35) !important; }
+html[data-theme="ink"] [class*="border-[#221E1A]/"],
+html[data-theme="ink"] [class*="divide-[#221E1A]/"] > :not(:last-child),
+html[data-theme="ink"] [class*="border-[#F0E7D8]"],
+html[data-theme="ink"] [class*="border-[#E5D8C2]"],
+html[data-theme="ink"] [class*="border-[#FFFCF6]"],
+html[data-theme="ink"] hr,
+html[data-theme="ink"] [role="separator"] { border-color: rgba(244, 241, 234, 0.18) !important; }
+html[data-theme="ink"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):is([class*="border-[#221E1A]"], [class*="border-[#F0E7D8]"], [class*="border-[#E5D8C2]"], [class*="border-stone"], [class*="border-gray"], [class*="border-slate"], [class*="border-neutral"]) {
+  border-color: rgba(244, 241, 234, 0.24) !important;
+}
+html[data-theme="ink"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):is([class*="border-[#221E1A]"], [class*="border-[#F0E7D8]"], [class*="border-[#E5D8C2]"], [class*="border-stone"], [class*="border-gray"], [class*="border-slate"], [class*="border-neutral"]):focus {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+}
 
 /* Trạng thái hover/focus: map riêng, KHÔNG áp vĩnh viễn như trước */
 html[data-theme="ink"] .hover\:bg-\[\#F0E7D8\]:hover { background-color: var(--ink-3) !important; }
@@ -5174,6 +5190,46 @@ html[data-theme="ink"] .auth-primary-btn:hover:not(:disabled) {
   background-color: #DCDFF7 !important;
 }
 
+/* Auth input focus border in night mode: blue ring + clean rounded clipping */
+html[data-theme="ink"] .auth-input-wrap:focus-within {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2) !important;
+}
+
+/* Sidebar & bottom dock active item: cool blue/periwinkle in night mode */
+html[data-theme="ink"] .side a[aria-current="page"],
+html[data-theme="ink"] .dock__item[aria-current="page"] {
+  background: rgba(155, 168, 255, 0.14);
+}
+
+/* Event Create / Edit form: visible borders & focus rings in night mode */
+html[data-theme="ink"] .event-create-form,
+html[data-theme="ink"] .event-create-form input,
+html[data-theme="ink"] .event-create-form textarea,
+html[data-theme="ink"] .event-create-form select,
+html[data-theme="ink"] .event-create-form [class*="border-"] {
+  border-color: rgba(244, 241, 234, 0.22) !important;
+}
+html[data-theme="ink"] .event-create-form input:focus,
+html[data-theme="ink"] .event-create-form textarea:focus,
+html[data-theme="ink"] .event-create-form select:focus {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+}
+
+/* Forensic Inspect Console & Trace Receipt History: visible borders in night mode */
+html[data-theme="ink"] .forensic-console header,
+html[data-theme="ink"] .forensic-console section,
+html[data-theme="ink"] .forensic-console input,
+html[data-theme="ink"] .forensic-console [class*="border-[#221E1A]"],
+html[data-theme="ink"] .ai-scan-panel {
+  border-color: rgba(244, 241, 234, 0.24) !important;
+}
+html[data-theme="ink"] .forensic-console input:focus {
+  border-color: #60A5FA !important;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.22);
+}
+
 /* Account dropdown separator in night mode */
 html[data-theme="ink"] .account-menu-divider {
   border-color: rgba(244, 241, 234, 0.16) !important;
@@ -5190,6 +5246,64 @@ html[data-theme="ink"] .account-menu-divider {
 html[data-theme="ink"] .revenue-active-bar {
   background-color: var(--lumen-hi) !important;
   box-shadow: none !important;
+}
+
+/* High-contrast range sliders in light & night mode */
+input[type="range"].dil-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  outline: none;
+  background: linear-gradient(
+    to right,
+    var(--slider-fill, #B24A26) 0%,
+    var(--slider-fill, #B24A26) var(--slider-pct, 0%),
+    rgba(34, 30, 26, 0.18) var(--slider-pct, 0%),
+    rgba(34, 30, 26, 0.18) 100%
+  );
+}
+html[data-theme="ink"] input[type="range"].dil-slider {
+  --slider-fill: #60A5FA !important;
+  background: linear-gradient(
+    to right,
+    #60A5FA 0%,
+    #60A5FA var(--slider-pct, 0%),
+    rgba(244, 241, 234, 0.22) var(--slider-pct, 0%),
+    rgba(244, 241, 234, 0.22) 100%
+  );
+}
+html[data-theme="ink"] input[type="range"].dil-slider::-webkit-slider-thumb {
+  background: #60A5FA;
+}
+html[data-theme="ink"] input[type="range"].dil-slider::-moz-range-thumb {
+  background: #60A5FA;
+}
+input[type="range"].dil-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--slider-fill, #B24A26);
+  border: 2px solid #FFFCF6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease;
+}
+input[type="range"].dil-slider:not(:disabled):hover::-webkit-slider-thumb {
+  transform: scale(1.1);
+}
+input[type="range"].dil-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--slider-fill, #B24A26);
+  border: 2px solid #FFFCF6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s ease;
+}
+input[type="range"].dil-slider:disabled {
+  opacity: 0.72;
 }
 html[data-theme="ink"] .group:hover .revenue-active-bar {
   background-color: #DCDFF7 !important;

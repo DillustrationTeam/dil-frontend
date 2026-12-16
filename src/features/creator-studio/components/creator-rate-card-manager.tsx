@@ -64,7 +64,7 @@ const money = (value: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
 
 const inputBase =
-  'w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] px-3.5 py-2.5 text-xs text-[#241F1A] text-[#746A5F] outline-none focus:border-[#B24A26] transition';
+  'w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] px-3.5 py-2.5 text-xs text-[#241F1A] placeholder:text-[#746A5F] outline-none focus:border-[#B24A26] transition';
 const labelBase = 'block text-[11px] font-medium text-[#746A5F] mb-1';
 
 export function CreatorRateCardManager() {

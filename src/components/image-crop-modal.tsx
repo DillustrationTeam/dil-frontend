@@ -104,7 +104,7 @@ export function ImageCropModal({
             type="button"
             onClick={handleConfirm}
             disabled={isProcessing || !croppedAreaPixels}
-            className="rounded-xl bg-[#B24A26] px-4 py-2 text-sm font-bold text-[#F7F2E9] transition hover:bg-[#F0E7D8] disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-xl bg-[#B24A26] px-4 py-2 text-sm font-bold text-[#F7F2E9] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isProcessing ? 'Đang xử lý...' : 'Lưu'}
           </button>
