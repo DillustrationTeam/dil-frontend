@@ -166,6 +166,7 @@ export function CreatorApplicationReviewPanel() {
   const [reloadKey, setReloadKey] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [tabCounts, setTabCounts] = useState<Partial<Record<ApplicationStatusName | 'All', number>>>({});
 
   const filteredApplications = useMemo(() => {
     if (!searchQuery.trim()) return applications;
@@ -196,6 +197,35 @@ export function CreatorApplicationReviewPanel() {
         .map((link) => ({ src: link, alt: 'Portfolio sample' })),
     ];
   }, [selectedApplication]);
+
+  useEffect(() => {
+    let ignore = false;
+    const keys: Array<ApplicationStatusName | 'All'> = [
+      'Pending',
+      'AdditionalProofRequested',
+      'Approved',
+      'Rejected',
+      'All',
+    ];
+    Promise.all(
+      keys.map((key) =>
+        creatorApplicationReviewService
+          .listApplications(key, 1, 1)
+          .then((res) => [key, res.meta.totalCount] as const)
+          .catch(() => [key, undefined] as const),
+      ),
+    ).then((entries) => {
+      if (ignore) return;
+      const next: Partial<Record<ApplicationStatusName | 'All', number>> = {};
+      for (const [key, count] of entries) {
+        if (count !== undefined) next[key] = count;
+      }
+      setTabCounts(next);
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [reloadKey]);
 
   useEffect(() => {
     const loadApplications = async () => {
@@ -329,7 +359,7 @@ export function CreatorApplicationReviewPanel() {
         rowKey={(app) => app.id}
         columns={columns}
         totalCount={meta?.totalCount ?? filteredApplications.length}
-        tabs={tabs.map((tab) => ({ key: tab.key, label: tab.label }))}
+        tabs={tabs.map((tab) => ({ key: tab.key, label: tab.label, count: tabCounts[tab.key] }))}
         activeTab={statusFilter}
         onTabChange={(key) => {
           setStatusFilter(key as ApplicationStatusName | 'All');

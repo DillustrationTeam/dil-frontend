@@ -46,6 +46,12 @@ const STATUS_BADGES: Record<string, { label: string; tone: StatusTone }> = {
 
 export function AdminPayoutScreen() {
   const [items, setItems] = useState<PayoutDto[]>([]);
+  const [tabCounts, setTabCounts] = useState<Record<'Pending' | 'All' | 'Processed' | 'Rejected', number>>({
+    Pending: 0,
+    All: 0,
+    Processed: 0,
+    Rejected: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -74,17 +80,37 @@ export function AdminPayoutScreen() {
       setLoading(true);
       setError(null);
       try {
-        const res = await paymentService.adminPayouts({
-          status: statusFilter === 'All' ? undefined : statusFilter,
-          userId: appliedUserId.trim() || undefined,
-          cursor: cursor || undefined,
-          limit: 20,
-        }, signal);
+        const [res, allRes] = await Promise.all([
+          paymentService.adminPayouts({
+            status: statusFilter === 'All' ? undefined : statusFilter,
+            userId: appliedUserId.trim() || undefined,
+            cursor: cursor || undefined,
+            limit: 20,
+          }, signal),
+          !append && statusFilter !== 'All'
+            ? paymentService
+                .adminPayouts({
+                  status: undefined,
+                  userId: appliedUserId.trim() || undefined,
+                  limit: 100,
+                }, signal)
+                .catch(() => null)
+            : Promise.resolve(null),
+        ]);
         if (signal?.aborted) return;
         if (append) {
           setItems((prev) => [...prev, ...res.items]);
         } else {
           setItems(res.items);
+          const source = statusFilter === 'All' ? res.items : allRes?.items;
+          if (source) {
+            setTabCounts({
+              Pending: source.filter((p) => p.payoutStatus === 'Pending').length,
+              Processed: source.filter((p) => p.payoutStatus === 'Processed').length,
+              Rejected: source.filter((p) => p.payoutStatus === 'Rejected').length,
+              All: source.length,
+            });
+          }
         }
         setNextCursor(res.nextCursor);
       } catch (err: unknown) {
@@ -317,6 +343,7 @@ export function AdminPayoutScreen() {
         tabs={(['Pending', 'All', 'Processed', 'Rejected'] as const).map((tab) => ({
           key: tab,
           label: tab === 'All' ? 'Tất cả' : tab === 'Pending' ? 'Chờ duyệt' : tab === 'Processed' ? 'Đã duyệt' : 'Đã từ chối',
+          count: tabCounts[tab],
         }))}
         activeTab={statusFilter}
         onTabChange={(key) => setStatusFilter(key as typeof statusFilter)}

@@ -785,6 +785,11 @@ export default function AdminAuctionsPage() {
         emptyTitle={
           isVie ? 'Không tìm thấy phiên đấu giá nào phù hợp' : 'No matching auctions found'
         }
+        emptyHint={
+          isVie
+            ? 'Chưa có dữ liệu phù hợp.'
+            : 'Try adjusting the status tab or search query.'
+        }
       />
 
       {/* Inspection Drawer */}

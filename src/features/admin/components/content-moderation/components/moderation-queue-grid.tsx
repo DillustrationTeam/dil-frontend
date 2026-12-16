@@ -15,6 +15,7 @@ import { formatScanError } from '@/features/artwork-ai/components/artwork-scan-p
 interface ModerationQueueGridProps {
   items: ModerationQueueItemDto[];
   meta: ModerationQueueMeta;
+  statusCounts?: Partial<Record<ModerationStatus, number>>;
   activeStatus: ModerationStatus;
   searchQuery: string;
   isLoading: boolean;
@@ -75,6 +76,7 @@ function isSevereFlag(reason: string | null | undefined) {
 export function ModerationQueueGrid({
   items,
   meta,
+  statusCounts,
   activeStatus,
   searchQuery,
   isLoading,
@@ -124,18 +126,27 @@ export function ModerationQueueGrid({
           </div>
         </div>
         <div className="tabs" role="tablist">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              className={tab.key === activeStatus ? 'on' : undefined}
-              onClick={() => onStatusChange(tab.key)}
-            >
-              {isVie ? tab.label[0] : tab.label[1]}
-              {tab.key === 'Pending' ? <span>{meta.pendingCount.toLocaleString(isVie ? 'vi-VN' : 'en-US')}</span> : null}
-            </button>
-          ))}
+          {STATUS_TABS.map((tab) => {
+            const count =
+              statusCounts?.[tab.key] ??
+              (tab.key === activeStatus
+                ? meta.totalCount
+                : tab.key === 'Pending'
+                  ? meta.pendingCount
+                  : undefined);
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                className={tab.key === activeStatus ? 'on' : undefined}
+                onClick={() => onStatusChange(tab.key)}
+              >
+                {isVie ? tab.label[0] : tab.label[1]}
+                {count !== undefined ? <span>{count.toLocaleString(isVie ? 'vi-VN' : 'en-US')}</span> : null}
+              </button>
+            );
+          })}
         </div>
       </div>
 

@@ -217,6 +217,7 @@ export function TradeOperationsConsole() {
   const [tradeFilter, setTradeFilter] = useState<string>('ALL');
   const [tradeSearch, setTradeSearch] = useState('');
   const [tradeLoading, setTradeLoading] = useState(true);
+  const [extraTradeCounts, setExtraTradeCounts] = useState<{ Proposed?: number; BothSubmitted?: number }>({});
 
   // Dispute resolution state
   const [disputes, setDisputes] = useState<TradeDisputeDto[]>([]);
@@ -252,14 +253,26 @@ export function TradeOperationsConsole() {
   const fetchTrades = async (page = 1) => {
     try {
       setTradeLoading(true);
-      const res = await tradeOperationsService.getTrades({
-        status: tradeFilter,
-        search: tradeSearch,
-        page,
-        pageSize: 10,
-      });
+      const [res, proposedRes, bothRes] = await Promise.all([
+        tradeOperationsService.getTrades({
+          status: tradeFilter,
+          search: tradeSearch,
+          page,
+          pageSize: 10,
+        }),
+        tradeOperationsService
+          .getTrades({ status: 'Proposed', search: tradeSearch, page: 1, pageSize: 1 })
+          .catch(() => null),
+        tradeOperationsService
+          .getTrades({ status: 'BothSubmitted', search: tradeSearch, page: 1, pageSize: 1 })
+          .catch(() => null),
+      ]);
       setTrades(res.items);
       setTradeMeta(res.meta);
+      setExtraTradeCounts({
+        Proposed: proposedRes?.meta.totalCount,
+        BothSubmitted: bothRes?.meta.totalCount,
+      });
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : isEng ? 'Failed to load trades.' : 'Không tải được danh sách giao dịch.');
     } finally {
@@ -545,13 +558,13 @@ export function TradeOperationsConsole() {
           }}
           searchPlaceholder={isEng ? 'Search by title, artist, email or Trade ID...' : 'Tìm theo tiêu đề, nghệ sĩ, email hoặc mã trao đổi...'}
           tabs={[
-            { key: 'ALL', label: isEng ? 'All Statuses' : 'Tất cả trạng thái' },
-            { key: 'Proposed', label: isEng ? 'Proposed' : 'Chờ duyệt' },
-            { key: 'Accepted', label: isEng ? 'In Progress' : 'Đang vẽ' },
-            { key: 'BothSubmitted', label: isEng ? 'Both Submitted' : 'Đã nộp bài' },
-            { key: 'Completed', label: isEng ? 'Completed' : 'Hoàn tất' },
-            { key: 'Disputed', label: isEng ? 'Disputed' : 'Tranh chấp' },
-            { key: 'Cancelled', label: isEng ? 'Cancelled' : 'Đã hủy' },
+            { key: 'ALL', label: isEng ? 'All Statuses' : 'Tất cả trạng thái', count: tradeMeta.totalCount },
+            { key: 'Proposed', label: isEng ? 'Proposed' : 'Chờ duyệt', count: extraTradeCounts.Proposed },
+            { key: 'Accepted', label: isEng ? 'In Progress' : 'Đang vẽ', count: tradeMeta.activeCount },
+            { key: 'BothSubmitted', label: isEng ? 'Both Submitted' : 'Đã nộp bài', count: extraTradeCounts.BothSubmitted },
+            { key: 'Completed', label: isEng ? 'Completed' : 'Hoàn tất', count: tradeMeta.completedCount },
+            { key: 'Disputed', label: isEng ? 'Disputed' : 'Tranh chấp', count: tradeMeta.disputedCount },
+            { key: 'Cancelled', label: isEng ? 'Cancelled' : 'Đã hủy', count: tradeMeta.cancelledCount },
           ]}
           activeTab={tradeFilter}
           onTabChange={setTradeFilter}

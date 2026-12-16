@@ -75,6 +75,13 @@ export function AdminRiskQueue() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('score-desc');
   const [page, setPage] = useState<RiskAlertPage>({ items: [], nextCursor: null, hasMore: false });
+  const [tabCounts, setTabCounts] = useState<Record<(typeof STATUS_TABS)[number], number>>({
+    Open: 0,
+    UnderReview: 0,
+    Dismissed: 0,
+    Confirmed: 0,
+    All: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +115,27 @@ export function AdminRiskQueue() {
           cursor: append ? page.nextCursor : null,
           limit: 20,
         };
-        const result = await auctionRiskService.list(filters);
+        const [result, allResult] = await Promise.all([
+          auctionRiskService.list(filters),
+          append
+            ? Promise.resolve(null)
+            : status === 'All'
+              ? Promise.resolve(null)
+              : auctionRiskService.list({ status: 'All', level, limit: 100 }).catch(() => null),
+        ]);
+
+        if (!append) {
+          const sourceItems = status === 'All' ? result.items : allResult?.items;
+          if (sourceItems) {
+            setTabCounts({
+              Open: sourceItems.filter((i) => i.status === 'Open').length,
+              UnderReview: sourceItems.filter((i) => i.status === 'UnderReview').length,
+              Dismissed: sourceItems.filter((i) => i.status === 'Dismissed').length,
+              Confirmed: sourceItems.filter((i) => i.status === 'Confirmed').length,
+              All: sourceItems.length,
+            });
+          }
+        }
 
         setPage((previous) =>
           append
@@ -505,7 +532,7 @@ export function AdminRiskQueue() {
         rowKey={(row) => row.assessmentId}
         columns={columns}
         totalCount={rows.length}
-        tabs={STATUS_TABS.map((tab) => ({ key: tab, label: statusTabLabel(tab) }))}
+        tabs={STATUS_TABS.map((tab) => ({ key: tab, label: statusTabLabel(tab), count: tabCounts[tab] }))}
         activeTab={status}
         onTabChange={(key) => setStatus(key as (typeof STATUS_TABS)[number])}
         searchValue={searchQuery}

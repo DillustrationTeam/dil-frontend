@@ -163,6 +163,11 @@ export function DisputeQueueTable({
       onRowClick={(d) => onInspect(d.disputeId)}
       loading={isLoading}
       emptyTitle={isVie ? 'Không có hồ sơ phù hợp' : 'No dispute cases match the specified filters'}
+      emptyHint={
+        isVie
+          ? 'Chưa có dữ liệu phù hợp.'
+          : 'Try adjusting the status tab or search query.'
+      }
     />
   );
 }

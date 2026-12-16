@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useModeration } from '@/features/admin/hooks/use-moderation';
+import { adminModerationService } from '@/features/admin/services/moderation.service';
+import type { ModerationStatus } from '@/features/admin/types/moderation.types';
 import { useLanguage } from '@/context/language-context';
 import { AdminDrawer, AdminDrawerAction } from '@/features/admin/components/shared/admin-drawer';
 import { AdminModal } from '@/features/admin/components/shared/admin-modal';
@@ -57,6 +59,30 @@ export function ContentModerationConsole() {
   } = useModeration();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [statusCounts, setStatusCounts] = useState<Partial<Record<ModerationStatus, number>>>({});
+
+  useEffect(() => {
+    let ignore = false;
+    const statuses: ModerationStatus[] = ['Pending', 'Flagged', 'Approved', 'Rejected', 'Hidden', 'All'];
+    Promise.all(
+      statuses.map((status) =>
+        adminModerationService
+          .getModerationQueue({ status, search: filters.search, page: 1, pageSize: 1 })
+          .then((res) => [status, res.meta.totalCount] as const)
+          .catch(() => [status, undefined] as const),
+      ),
+    ).then((entries) => {
+      if (ignore) return;
+      const next: Partial<Record<ModerationStatus, number>> = {};
+      for (const [status, count] of entries) {
+        if (count !== undefined) next[status] = count;
+      }
+      setStatusCounts(next);
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [filters.search, meta.totalCount, meta.pendingCount]);
   const [moderationDialog, setModerationDialog] = useState<{
     open: boolean;
     artworkId: string | null;
@@ -117,6 +143,7 @@ export function ContentModerationConsole() {
       <ModerationQueueGrid
         items={items}
         meta={meta}
+        statusCounts={statusCounts}
         activeStatus={filters.status}
         searchQuery={filters.search}
         isLoading={isQueueLoading}
