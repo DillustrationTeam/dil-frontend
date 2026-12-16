@@ -153,8 +153,13 @@ export function AiFloatingWidget({ userId }: { userId: string | null }) {
 
   return (
     <>
-      {open && (
-        <div ref={panelRef} role="dialog" aria-label={isEng ? 'Art Assistant window' : 'Cửa sổ trợ lý nghệ thuật'} className="dilw-box">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-hidden={!open}
+        aria-label={isEng ? 'Art Assistant window' : 'Cửa sổ trợ lý nghệ thuật'}
+        className={`dilw-box${open ? ' open' : ''}`}
+      >
           <div className="dilw-hd">
             <div className="av">
               <PaletteIcon size={24} />
@@ -268,7 +273,6 @@ export function AiFloatingWidget({ userId }: { userId: string | null }) {
             </p>
           </div>
         </div>
-      )}
 
       {/* Nút nổi */}
       <button

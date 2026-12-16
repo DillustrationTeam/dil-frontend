@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { RotateCw, AlertCircle, Trophy } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { AdminModal } from '@/features/admin/components/shared';
 import { PublishResultsTable, WinnerApprovalItem } from './publish-results-table';
 import { PublishChecklistAside, PublishChecklistStatus } from './publish-checklist-aside';
 import { ContestSearchSelect, resolveEventId } from '../permissions-tab/permissions-tab';
@@ -178,7 +179,7 @@ export function PublishTab() {
         code: `ENTRY-#${item.rank || idx + 1}`,
         submitterName: item.submitterName,
         artworkImageUrl: item.artworkImageUrl,
-        scoreOrVotes: item.score != null ? `${item.score} pts` : `${item.voteCount || 0} votes`,
+        scoreOrVotes: item.score != null ? `${item.score} ${isVie ? 'điểm' : 'pts'}` : `${item.voteCount || 0} ${isVie ? 'phiếu' : 'votes'}`,
         status: statusText,
         badgeType: cat.badgeType,
       });
@@ -194,7 +195,7 @@ export function PublishTab() {
         code: `COMMUNITY-PICK`,
         submitterName: mostVoted.submitterName,
         artworkImageUrl: mostVoted.artworkImageUrl,
-        scoreOrVotes: `${mostVoted.voteCount || 0} votes`,
+        scoreOrVotes: `${mostVoted.voteCount || 0} ${isVie ? 'phiếu' : 'votes'}`,
         status: statusText,
         badgeType: 'community',
       });
@@ -210,7 +211,7 @@ export function PublishTab() {
           code: `ENTRY-#${item.rank || idx + 4}`,
           submitterName: item.submitterName,
           artworkImageUrl: item.artworkImageUrl,
-          scoreOrVotes: item.score != null ? `${item.score} pts` : `${item.voteCount || 0} votes`,
+          scoreOrVotes: item.score != null ? `${item.score} ${isVie ? 'điểm' : 'pts'}` : `${item.voteCount || 0} ${isVie ? 'phiếu' : 'votes'}`,
           status: statusText,
           badgeType: 'standard',
         });
@@ -218,7 +219,7 @@ export function PublishTab() {
     });
 
     return results;
-  }, [leaderboardItems, isAwardAllocationsConfirmed, isContestResultsPublished]);
+  }, [leaderboardItems, isAwardAllocationsConfirmed, isContestResultsPublished, isVie]);
 
   // 4. Dynamically compute Audit Checklist from real event parameters
   const checklist = useMemo<PublishChecklistStatus>(() => {
@@ -262,15 +263,15 @@ export function PublishTab() {
     toast.success(isVie ? 'Đã xác nhận và khóa phân bổ giải thưởng bởi ban giám khảo!' : 'Award Allocations Confirmed and locked by jury panel!');
   };
 
-  const handlePublishResults = async () => {
-    if (!eventDetail) return;
-    const confirmed = window.confirm(
-      isVie
-        ? `Bạn có chắc chắn muốn công bố chính thức kết quả cuộc thi "${eventDetail.title}"?\n\nThao tác này sẽ khóa thứ hạng và hiển thị công khai người chiến thắng trên Bảng vinh danh.`
-        : `Are you sure you want to officially publish the final contest results for "${eventDetail.title}"?\n\nThis will lock rankings and reveal winners publicly on the Wall of Fame.`
-    );
-    if (!confirmed) return;
+  const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
 
+  const handlePublishResults = () => {
+    if (!eventDetail) return;
+    setConfirmPublishOpen(true);
+  };
+
+  const handleConfirmPublishResults = async () => {
+    if (!eventDetail) return;
     setIsPublishing(true);
     try {
       // Call update event status to Ended if API available
@@ -296,6 +297,7 @@ export function PublishTab() {
 
       setIsContestResultsPublished(true);
       setIsAwardAllocationsConfirmed(true);
+      setConfirmPublishOpen(false);
       toast.success(isVie ? 'Đã công bố kết quả chung cuộc thành công lên Bảng vinh danh!' : 'Final contest results published to platform feed and Wall of Fame successfully!');
     } catch {
       toast.error(isVie ? 'Công bố kết quả cuộc thi thất bại.' : 'Failed to publish contest results.');
@@ -305,24 +307,13 @@ export function PublishTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Contest Selector Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4">
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-brand-periwinkle/15 text-brand-periwinkle shrink-0">
-            <Trophy size={20} />
-          </div>
-          <div>
-            <h3 className="font-sora text-sm font-bold text-[#241F1A]">
-              {isVie ? 'Chọn cuộc thi để công bố' : 'Select Contest to Publish'}
-            </h3>
-            <p className="text-[11px] text-[#6E6459]">
-              {isVie ? 'Xem xét các tiêu chí kiểm toán và công bố người chiến thắng chính thức' : 'Review audit criteria and publish official winners'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+      <div className="card panel">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label className="text-xs font-semibold shrink-0" style={{ color: 'var(--muted)' }}>
+            {isVie ? 'Cuộc thi mục tiêu:' : 'Target Contest:'}
+          </label>
           <ContestSearchSelect
             events={events}
             selectedEventId={selectedEventId}
@@ -334,32 +325,22 @@ export function PublishTab() {
             }}
             showAllOption={false}
           />
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsLoading(true);
-              void loadEventData(selectedEventId);
-            }}
-            className="flex size-9 items-center justify-center rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] text-[#B24A26] hover:bg-[#F0E7D8] hover:text-[#241F1A] transition cursor-pointer shrink-0"
-            title={isVie ? 'Làm mới dữ liệu cuộc thi' : 'Refresh contest data'}
-          >
-            <RotateCw size={15} className={isLoading ? 'animate-spin' : ''} />
-          </button>
         </div>
       </div>
 
       {/* Main Grid: Left = Results Table, Right = Audit Checklist */}
       {!selectedEventId ? (
-        <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-12 text-center text-[#746A5F]">
-          <AlertCircle size={32} className="mx-auto text-[#B24A26] mb-3" />
-          <p className="font-semibold text-[#241F1A]">{isVie ? 'Chưa chọn cuộc thi' : 'No contest selected'}</p>
-          <p className="text-xs text-[#6E6459] mt-1">
+        <div className="card panel p-12 text-center">
+          <AlertCircle size={30} className="mx-auto mb-3" style={{ color: 'var(--accent)' }} />
+          <p className="font-semibold text-sm mb-1" style={{ color: 'var(--ink)' }}>
+            {isVie ? 'Chưa chọn cuộc thi' : 'No contest selected'}
+          </p>
+          <p className="text-xs mb-0" style={{ color: 'var(--muted)' }}>
             {isVie ? 'Vui lòng chọn sự kiện từ danh sách bên trên để xem kết quả.' : 'Please select an event from the dropdown above to view results.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.75fr)] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.75fr)] gap-4 items-start">
           <PublishResultsTable
             eventTitle={eventDetail?.title || 'Contest'}
             finalWinnersList={finalWinnersList}
@@ -373,11 +354,36 @@ export function PublishTab() {
             checklist={checklist}
             isAwardAllocationsConfirmed={isAwardAllocationsConfirmed}
             isContestResultsPublished={isContestResultsPublished}
-            handlePublishResults={() => void handlePublishResults()}
+            handlePublishResults={handlePublishResults}
             isPublishing={isPublishing}
           />
         </div>
       )}
+
+      <AdminModal
+        open={confirmPublishOpen}
+        onClose={() => !isPublishing && setConfirmPublishOpen(false)}
+        title={isVie ? 'Xác nhận công bố kết quả' : 'Confirm Official Results Publication'}
+        description={
+          eventDetail ? (
+            isVie ? (
+              <>
+                Bạn có chắc chắn muốn công bố chính thức kết quả cuộc thi <strong>{eventDetail.title}</strong>? Thao tác này sẽ khóa thứ hạng và hiển thị công khai người chiến thắng trên Bảng vinh danh.
+              </>
+            ) : (
+              <>
+                Are you sure you want to officially publish the final contest results for <strong>{eventDetail.title}</strong>? This will lock rankings and reveal winners publicly on the Wall of Fame.
+              </>
+            )
+          ) : undefined
+        }
+        cancelLabel={isVie ? 'Hủy' : 'Cancel'}
+        confirmLabel={isVie ? 'Công bố kết quả' : 'Publish Results'}
+        confirmTone="primary"
+        confirmLoading={isPublishing}
+        loadingLabel={isVie ? 'Đang công bố…' : 'Publishing…'}
+        onConfirm={() => void handleConfirmPublishResults()}
+      />
     </div>
   );
 }

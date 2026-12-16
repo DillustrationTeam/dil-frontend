@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useAdminDashboard } from '@/features/admin/hooks/use-admin-dashboard';
 import { adminDashboardService } from '@/features/admin/services/dashboard.service';
@@ -49,14 +49,75 @@ function formatAxisShort(v: number, isVie: boolean): string {
   return `${Math.round(v)}`;
 }
 
-function formatMonthLabel(iso: string, isVie: boolean): string {
+function formatMonthLabel(iso: string, isVie: boolean, short = false): string {
   const d = new Date(iso);
-  if (isVie) return `Th${d.getMonth() + 1} ${d.getFullYear()}`;
+  if (isVie) return short ? `Th${d.getMonth() + 1}` : `Th${d.getMonth() + 1} ${d.getFullYear()}`;
   const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${monthsEn[d.getMonth()]} ${d.getFullYear()}`;
+  return short ? monthsEn[d.getMonth()] : `${monthsEn[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-const GMV_CHART_WINDOW_MONTHS = 4;
+function formatDayMonth(iso: string): string {
+  const d = new Date(iso);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}`;
+}
+
+function aggregateChartSeries(
+  trend: AdminDailyRevenueDto[],
+  days: number,
+  isVie: boolean,
+): Array<{ date: string; label: string; tipLabel: string; gmv: number }> {
+  const sorted = [...trend].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  if (sorted.length === 0) return [];
+
+  if (days >= 180) {
+    const buckets = new Map<string, { date: string; gmv: number }>();
+    for (const d of sorted) {
+      const key = d.date.slice(0, 7);
+      const existing = buckets.get(key);
+      if (existing) {
+        existing.gmv += toNum(d.gmv);
+        if (d.date > existing.date) existing.date = d.date;
+      } else {
+        buckets.set(key, { date: d.date, gmv: toNum(d.gmv) });
+      }
+    }
+    const list = [...buckets.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => v);
+    const short = list.length > 6;
+    return list.map((b) => ({
+      date: b.date,
+      label: formatMonthLabel(b.date, isVie, short),
+      tipLabel: formatMonthLabel(b.date, isVie, false),
+      gmv: b.gmv,
+    }));
+  }
+
+  const chunkSize = days >= 60 ? 7 : days >= 14 ? 4 : 1;
+  if (chunkSize === 1) {
+    return sorted.map((d) => ({
+      date: d.date,
+      label: formatDayMonth(d.date),
+      tipLabel: formatDayMonth(d.date),
+      gmv: toNum(d.gmv),
+    }));
+  }
+
+  const out: Array<{ date: string; label: string; tipLabel: string; gmv: number }> = [];
+  for (let i = 0; i < sorted.length; i += chunkSize) {
+    const chunk = sorted.slice(i, i + chunkSize);
+    const gmv = chunk.reduce((sum, item) => sum + toNum(item.gmv), 0);
+    const start = chunk[0].date;
+    const end = chunk[chunk.length - 1].date;
+    out.push({
+      date: end,
+      label: formatDayMonth(start),
+      tipLabel: start === end ? formatDayMonth(start) : `${formatDayMonth(start)} - ${formatDayMonth(end)}`,
+      gmv,
+    });
+  }
+  return out;
+}
 
 /**
  * Sparkline thật từ dữ liệu theo ngày (tổng dồn trong khoảng đã chọn), lấy mẫu tối đa 8 điểm cho
@@ -95,6 +156,53 @@ function buildSparklinePath(dailyValues: number[]): { area: string; line: string
   return { area, line };
 }
 
+const toNum = (v: unknown): number => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+};
+
+function BarSparkline({ values }: { values: number[] }) {
+  const pts = (values.length > 0 ? values : [0, 0, 0, 0, 0, 0, 0]).map(toNum);
+  const max = Math.max(...pts, 1);
+  const n = pts.length;
+  const slot = 240 / n;
+  const barW = Math.max(2, Math.min(8, slot * 0.56));
+  return (
+    <svg className="spark" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true">
+      {pts.map((v, i) => {
+        const h = Math.max(2, (v / max) * 30);
+        const x = i * slot + (slot - barW) / 2;
+        const y = 36 - h;
+        const isLast = i === n - 1;
+        return (
+          <rect
+            key={i}
+            x={x}
+            y={y}
+            width={barW}
+            height={h}
+            rx={Math.min(2, barW / 2)}
+            fill="#12B76A"
+            fillOpacity={isLast ? 1 : 0.55}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+function computePeriodDelta(values: number[]): { pct: number; up: boolean } {
+  const safe = values.map(toNum);
+  if (safe.length < 2) return { pct: 0, up: true };
+  const mid = Math.floor(safe.length / 2);
+  const prev = safe.slice(0, mid).reduce((a, b) => a + b, 0);
+  const curr = safe.slice(mid).reduce((a, b) => a + b, 0);
+  if (prev === 0 && curr === 0) return { pct: 0, up: true };
+  if (prev === 0) return { pct: 100, up: curr >= 0 };
+  const pct = ((curr - prev) / prev) * 100;
+  return { pct: Number.isFinite(pct) ? pct : 0, up: pct >= 0 };
+}
+
 function Sparkline({ data }: { data: { area: string; line: string } }) {
   return (
     <svg className="spark" viewBox="0 0 240 36" preserveAspectRatio="none" aria-hidden="true">
@@ -129,6 +237,50 @@ export function AdminDashboardConsole() {
   const [txTab, setTxTab] = useState<'all' | 'in' | 'out'>('all');
   const [txPage, setTxPage] = useState(0);
   const [selectedTx, setSelectedTx] = useState<AdminRecentTransactionDto | null>(null);
+  const [lifecycleTab, setLifecycleTab] = useState<'commission' | 'auction' | 'trade'>('commission');
+  const [lifecycleMenuOpen, setLifecycleMenuOpen] = useState(false);
+  const lifecycleDdRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!lifecycleMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (lifecycleDdRef.current && !lifecycleDdRef.current.contains(e.target as Node)) {
+        setLifecycleMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLifecycleMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [lifecycleMenuOpen]);
+
+  const renderLifecycleIcon = (key: string) => {
+    if (key === 'commission') {
+      return (
+        <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2a10 10 0 1 0 0 20 2 2 0 0 0 2-2v-.5a1.5 1.5 0 0 1 1.5-1.5H18a4 4 0 0 0 4-4c0-5.5-4.5-10-10-10z" />
+        </svg>
+      );
+    }
+    if (key === 'auction') {
+      return (
+        <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M14 13l-8.5 8.5a1.5 1.5 0 0 1-2.1-2.1L12 11" />
+          <path d="M16 16l6-6-6-6-6 6z" />
+        </svg>
+      );
+    }
+    return (
+      <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4" />
+      </svg>
+    );
+  };
 
   const isCredit = (t: AdminRecentTransactionDto) => {
     const d = t.direction?.toLowerCase();
@@ -195,17 +347,15 @@ export function AdminDashboardConsole() {
   ];
 
   const [hoverPoint, setHoverPoint] = useState<number | null>(null);
+  const [periodOffset, setPeriodOffset] = useState(0);
 
-  // Biểu đồ GMV có bộ lọc khoảng tháng riêng (nút lùi/tiến + nhãn "ThX YYYY - ThY YYYY"),
-  // độc lập với bộ lọc 7N/30N/90N/12T ở trên (bộ đó chỉ ảnh hưởng các thẻ KPI). Vì vậy tự tải
-  // 12 tháng dữ liệu riêng cho biểu đồ này thay vì dùng chung `revenueTrend` của bộ lọc trên.
   const [chartHistory, setChartHistory] = useState<AdminDailyRevenueDto[]>([]);
   useEffect(() => {
     let active = true;
     adminDashboardService
       .getOverview(365)
       .then((data) => {
-        if (active) setChartHistory(data.revenueTrend);
+        if (active) setChartHistory(data.revenueTrend || []);
       })
       .catch(() => undefined);
     return () => {
@@ -213,74 +363,193 @@ export function AdminDashboardConsole() {
     };
   }, []);
 
-  // Gộp theo tháng (cộng dồn GMV các ngày cùng tháng) — tính thuần client-side.
-  const monthlyTrend = useMemo(() => {
-    const buckets = new Map<string, { date: string; gmv: number }>();
-    for (const d of chartHistory) {
-      const key = d.date.slice(0, 7); // "YYYY-MM"
-      const existing = buckets.get(key);
-      if (existing) {
-        existing.gmv += d.gmv;
-        if (d.date > existing.date) existing.date = d.date;
-      } else {
-        buckets.set(key, { date: d.date, gmv: d.gmv });
-      }
-    }
-    return [...buckets.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, v]) => v);
-  }, [chartHistory]);
+  useEffect(() => {
+    setPeriodOffset(0);
+    setHoverPoint(null);
+  }, [days]);
 
-  // windowOffset = 0 nghĩa là cửa sổ mới nhất hiện có; tăng dần khi lùi về quá khứ.
-  const [monthWindowOffset, setMonthWindowOffset] = useState(0);
-  const totalMonths = monthlyTrend.length;
-  const windowEndIndex = Math.max(
-    0,
-    Math.min(totalMonths - 1, totalMonths - 1 - monthWindowOffset * GMV_CHART_WINDOW_MONTHS),
+  const sortedHistory = useMemo(() => {
+    const src = chartHistory.length > 0 ? chartHistory : revenueTrend;
+    return [...src].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }, [chartHistory, revenueTrend]);
+
+  const { chartSlice, canGoPrev, canGoNext } = useMemo(() => {
+    if (sortedHistory.length === 0) {
+      return { chartSlice: [] as AdminDailyRevenueDto[], canGoPrev: false, canGoNext: false };
+    }
+    const winSize = Math.max(1, days);
+    const total = sortedHistory.length;
+    const endIdx = Math.max(0, total - periodOffset * winSize);
+    const startIdx = Math.max(0, endIdx - winSize);
+    return {
+      chartSlice: sortedHistory.slice(startIdx, endIdx),
+      canGoPrev: startIdx > 0,
+      canGoNext: periodOffset > 0,
+    };
+  }, [sortedHistory, days, periodOffset]);
+
+  const chartSeries = useMemo(
+    () => aggregateChartSeries(chartSlice, days, isVie),
+    [chartSlice, days, isVie],
   );
-  const windowStartIndex = Math.max(0, windowEndIndex - GMV_CHART_WINDOW_MONTHS + 1);
-  const monthWindow = monthlyTrend.slice(windowStartIndex, windowEndIndex + 1);
-  const canGoPrevMonths = windowStartIndex > 0;
-  const canGoNextMonths = monthWindowOffset > 0;
-  const monthWindowLabel =
-    monthWindow.length === 0
+
+  const chartRangeLabel =
+    chartSeries.length === 0
       ? ''
-      : monthWindow.length === 1
-        ? formatMonthLabel(monthWindow[0].date, isVie)
-        : `${formatMonthLabel(monthWindow[0].date, isVie)} - ${formatMonthLabel(monthWindow[monthWindow.length - 1].date, isVie)}`;
-  // Tổng GMV hiển thị ngay dưới tiêu đề phải khớp với khoảng tháng đang xem trên biểu đồ —
-  // trước đây bị gắn cứng vào `financialKpis.totalGmv` (theo bộ lọc 7N/30N/90N/12T phía trên),
-  // nên bấm nút lùi/tiến tháng không làm số này đổi theo, trông như bị "fix cứng".
-  const monthWindowTotal = monthWindow.reduce((sum, d) => sum + d.gmv, 0);
+      : chartSeries.length === 1
+        ? chartSeries[0].tipLabel
+        : days === 365
+          ? `${formatMonthLabel(chartSeries[0].date, isVie)} - ${formatMonthLabel(chartSeries[chartSeries.length - 1].date, isVie)}`
+          : `${formatDayMonth(chartSeries[0].date)} - ${formatDayMonth(chartSeries[chartSeries.length - 1].date)}`;
+
+  const periodTotal = chartSeries.reduce((sum, d) => sum + d.gmv, 0);
 
   const gmvChart = useMemo(() => {
-    if (!monthWindow.length) return null;
+    if (!chartSeries.length) return null;
     const w = 800;
     const h = 220;
-    // Giá trị thật (không ép sàn về 1) — nếu toàn bộ chuỗi bằng 0 thì coi như chưa có dữ liệu
-    // thay vì vẽ một trục giả "1/1/0/0" gây hiểu nhầm.
-    const realMax = Math.max(0, ...monthWindow.map((d) => d.gmv));
-    if (realMax <= 0) return null;
-    const magnitude = Math.pow(10, Math.max(0, Math.floor(Math.log10(realMax)) - 1));
-    const niceMax = Math.ceil(realMax / magnitude) * magnitude;
-    const step = monthWindow.length > 1 ? w / (monthWindow.length - 1) : w;
-    const points = monthWindow.map((d, idx) => ({
-      x: idx * step,
-      y: h - (d.gmv / niceMax) * (h - 10) - 10,
-      date: d.date,
-      gmv: d.gmv,
-    }));
-    const linePath = points
-      .map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-      .join(' ');
-    const areaPath = `${linePath} L${w} ${h} L0 ${h} Z`;
-    const first = monthWindow[0]?.gmv ?? 0;
-    const last = monthWindow[monthWindow.length - 1]?.gmv ?? 0;
-    const trendPct = first > 0 ? ((last - first) / first) * 100 : last > 0 ? 100 : 0;
-    const yTicks = [niceMax, (niceMax * 2) / 3, niceMax / 3, 0];
-    const xLabels = points.map((p, idx) => ({ idx, label: formatMonthLabel(p.date, isVie) }));
-    return { points, linePath, areaPath, trendPct, yTicks, xLabels };
-  }, [monthWindow, isVie]);
+    const realMax = Math.max(0, ...chartSeries.map((d) => d.gmv));
+    const hasData = realMax > 0;
+    const magnitude = hasData ? Math.pow(10, Math.max(0, Math.floor(Math.log10(realMax)) - 1)) : 1;
+    const niceMax = hasData ? Math.ceil(realMax / magnitude) * magnitude : 0;
+    const step = chartSeries.length > 1 ? w / (chartSeries.length - 1) : w;
+    const points = hasData
+      ? chartSeries.map((d, idx) => ({
+          x: idx * step,
+          y: h - (d.gmv / niceMax) * (h - 10) - 10,
+          date: d.date,
+          tipLabel: d.tipLabel,
+          gmv: d.gmv,
+        }))
+      : [];
+    const linePath = hasData
+      ? points.map((p, idx) => `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+      : '';
+    const areaPath = hasData ? `${linePath} L${w} ${h} L0 ${h} Z` : '';
+    const first = chartSeries[0]?.gmv ?? 0;
+    const last = chartSeries[chartSeries.length - 1]?.gmv ?? 0;
+    const trendPct = hasData ? (first > 0 ? ((last - first) / first) * 100 : last > 0 ? 100 : 0) : 0;
+    const yTicks = hasData ? [niceMax, (niceMax * 2) / 3, niceMax / 3, 0] : [];
+    const xLabels = chartSeries.map((d, idx) => ({ idx, label: d.label }));
+    return { hasData, points, linePath, areaPath, trendPct, yTicks, xLabels };
+  }, [chartSeries]);
 
-  const rangeLabel = days === 7 ? '7N' : days === 90 ? '90N' : days === 365 ? '12T' : '30N';
+  const rangeLabel =
+    days === 7
+      ? isVie ? '7N' : '7D'
+      : days === 90
+        ? isVie ? '90N' : '90D'
+        : days === 365
+          ? isVie ? '12T' : '12M'
+          : isVie ? '30N' : '30D';
+  const compareLabel =
+    days === 7
+      ? isVie ? 'so với tuần trước' : 'vs last week'
+      : days === 90
+        ? isVie ? 'so với quý trước' : 'vs last quarter'
+        : days === 365
+          ? isVie ? 'so với năm trước' : 'vs last year'
+          : isVie ? 'so với tháng trước' : 'vs last month';
+
+  // Sparkline thật cho 4 thẻ KPI — theo đúng khoảng ngày đang chọn ở trên (revenueTrend).
+  const gmvValues = useMemo(() => revenueTrend.map((d) => toNum(d.gmv)), [revenueTrend]);
+  const feeValues = useMemo(() => revenueTrend.map((d) => toNum(d.platformRevenue)), [revenueTrend]);
+  const completedValues = useMemo(() => revenueTrend.map((d) => toNum(d.completedCount)), [revenueTrend]);
+  const newUsersValues = useMemo(() => revenueTrend.map((d) => toNum(d.newUsersCount)), [revenueTrend]);
+
+  const gmvSpark = useMemo(() => buildSparklinePath(gmvValues), [gmvValues]);
+  const feeSpark = useMemo(() => buildSparklinePath(feeValues), [feeValues]);
+  const newUsersSpark = useMemo(() => buildSparklinePath(newUsersValues), [newUsersValues]);
+
+  const gmvDelta = useMemo(() => computePeriodDelta(gmvValues), [gmvValues]);
+  const feeDelta = useMemo(() => computePeriodDelta(feeValues), [feeValues]);
+  const completedDelta = useMemo(() => computePeriodDelta(completedValues), [completedValues]);
+  const newUsersDelta = useMemo(() => computePeriodDelta(newUsersValues), [newUsersValues]);
+
+  // "Vòng đời giao dịch": tổng hợp trạng thái HIỆN TẠI theo từng nghiệp vụ (commission/auction/
+  // arttrade) — mỗi nghiệp vụ có bộ trạng thái riêng, không dùng chung một taxonomy. Đây là
+  // snapshot hiện tại (giống inProgressCount/totalCommissions ở các thẻ KPI), không lọc theo
+  // bộ lọc 7N/30N/90N/12T phía trên.
+  const lifecycleGroups = useMemo(() => {
+    const colors = {
+      pending: '#98A2B3',
+      active: '#0BA5EC',
+      completed: '#12B76A',
+      disputed: '#D92D20',
+      cancelled: '#667085',
+    };
+    const groups = [
+      {
+        key: 'commission',
+        label: isVie ? 'Đặt vẽ' : 'Commissions',
+        total: commissionMetrics?.totalCommissions ?? 0,
+        statuses: [
+          { key: 'pending', label: isVie ? 'Chờ nhận' : 'Pending acceptance', value: commissionMetrics?.pendingAcceptanceCount ?? 0, color: colors.pending },
+          { key: 'active', label: isVie ? 'Đang thực hiện' : 'In progress', value: commissionMetrics?.inProgressCount ?? 0, color: colors.active },
+          { key: 'completed', label: isVie ? 'Hoàn tất' : 'Completed', value: commissionMetrics?.completedCount ?? 0, color: colors.completed },
+          { key: 'disputed', label: isVie ? 'Tranh chấp' : 'Disputed', value: commissionMetrics?.disputedCount ?? 0, color: colors.disputed },
+          { key: 'cancelled', label: isVie ? 'Đã huỷ' : 'Cancelled', value: commissionMetrics?.cancelledCount ?? 0, color: colors.cancelled },
+        ],
+      },
+      {
+        key: 'auction',
+        label: isVie ? 'Đấu giá' : 'Auctions',
+        total: auctionMetrics?.totalAuctions ?? 0,
+        statuses: [
+          { key: 'pending', label: isVie ? 'Đã lên lịch' : 'Scheduled', value: auctionMetrics?.scheduledCount ?? 0, color: colors.pending },
+          { key: 'active', label: isVie ? 'Đang diễn ra' : 'Active', value: auctionMetrics?.activeCount ?? 0, color: colors.active },
+          { key: 'completed', label: isVie ? 'Đã giải quyết' : 'Settled', value: auctionMetrics?.completedSettledCount ?? 0, color: colors.completed },
+          { key: 'disputed', label: isVie ? 'Tranh chấp' : 'Disputed', value: auctionMetrics?.disputedCount ?? 0, color: colors.disputed },
+          { key: 'cancelled', label: isVie ? 'Huỷ / hết hạn' : 'Cancelled / expired', value: auctionMetrics?.cancelledExpiredCount ?? 0, color: colors.cancelled },
+        ],
+      },
+      {
+        key: 'trade',
+        label: isVie ? 'Đổi tranh' : 'Art trades',
+        total: tradeMetrics?.totalTrades ?? 0,
+        statuses: [
+          { key: 'pending', label: isVie ? 'Đề xuất' : 'Proposed', value: tradeMetrics?.proposedCount ?? 0, color: colors.pending },
+          { key: 'active', label: isVie ? 'Đang thực hiện' : 'In progress', value: tradeMetrics?.inProgressCount ?? 0, color: colors.active },
+          { key: 'completed', label: isVie ? 'Hoàn tất' : 'Completed', value: tradeMetrics?.completedCount ?? 0, color: colors.completed },
+          { key: 'disputed', label: isVie ? 'Tranh chấp' : 'Disputed', value: tradeMetrics?.disputedCount ?? 0, color: colors.disputed },
+          { key: 'cancelled', label: isVie ? 'Huỷ / từ chối' : 'Cancelled / rejected', value: tradeMetrics?.cancelledRejectedCount ?? 0, color: colors.cancelled },
+        ],
+      },
+    ];
+    return groups.map((g) => {
+      const statusSum = g.statuses.reduce((sum, s) => sum + toNum(s.value), 0);
+      return {
+        ...g,
+        total: statusSum,
+        statuses: g.statuses.map((s) => ({ ...s, pct: statusSum > 0 ? toNum(s.value) / statusSum : 0 })),
+      };
+    });
+  }, [commissionMetrics, auctionMetrics, tradeMetrics, isVie]);
+
+  const activeLifecycle = useMemo(
+    () => lifecycleGroups.find((g) => g.key === lifecycleTab) ?? lifecycleGroups[0],
+    [lifecycleGroups, lifecycleTab],
+  );
+
+  const lifecycleDonutSegments = useMemo(() => {
+    const C = 2 * Math.PI * 56;
+    const nonZero = activeLifecycle.statuses.filter((s) => s.value > 0);
+    if (activeLifecycle.total <= 0 || nonZero.length === 0) return [];
+    const gap = nonZero.length > 1 ? 3 : 0;
+    let offset = 0;
+    return nonZero.map((s) => {
+      const segLen = (s.value / activeLifecycle.total) * C;
+      const dash = Math.max(0, segLen - gap);
+      const item = {
+        key: s.key,
+        color: s.color,
+        dashArray: `${dash.toFixed(1)} ${(C - dash).toFixed(1)}`,
+        dashOffset: -offset,
+      };
+      offset += segLen;
+      return item;
+    });
+  }, [activeLifecycle]);
 
   // Sparkline thật cho 4 thẻ KPI — theo đúng khoảng ngày đang chọn ở trên (revenueTrend).
   const gmvSpark = useMemo(() => buildSparklinePath(revenueTrend.map((d) => d.gmv)), [revenueTrend]);
@@ -354,23 +623,15 @@ export function AdminDashboardConsole() {
     <>
       <div className="head">
         <div>
-          <h1>{isVie ? 'Chào buổi sáng, Admin' : 'Good morning, Admin'}</h1>
+          <h1>{isVie ? 'Tổng quan Hệ thống & Chỉ số Tài chính' : 'System Overview & Financial KPIs'}</h1>
+          <p className="crumb">
+            {isVie
+              ? 'Số liệu vận hành thời gian thực, tổng GMV, quỹ ký quỹ, doanh thu sàn và nhật ký hệ thống.'
+              : 'Real-time operational metrics, total GMV, escrow liquidity, platform revenue, and live administrative audit trails.'}
+          </p>
           {error ? <p className="crumb" style={{ color: 'var(--red)' }}>{error}</p> : null}
         </div>
         <div className="tools">
-          <label className="search">
-            <svg className="ico" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              placeholder={isVie ? 'Tìm giao dịch...' : 'Search transactions...'}
-              aria-label={isVie ? 'Tìm giao dịch' : 'Search transactions'}
-              value={txQuery}
-              onChange={(e) => setTxQuery(e.target.value)}
-            />
-          </label>
           <Link href="/admin/moderation" className="btn bell" aria-label={isVie ? 'Việc cần xử lý' : 'Action required'}>
             <svg className="ico" viewBox="0 0 24 24">
               <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" />
@@ -389,10 +650,10 @@ export function AdminDashboardConsole() {
       <div className="filters">
         <div className="seg" role="group" aria-label={isVie ? 'Khoảng thời gian' : 'Time range'}>
           {[
-            { d: 7, l: '7N' },
-            { d: 30, l: '30N' },
-            { d: 90, l: '90N' },
-            { d: 365, l: '12T' },
+            { d: 7, l: isVie ? '7N' : '7D' },
+            { d: 30, l: isVie ? '30N' : '30D' },
+            { d: 90, l: isVie ? '90N' : '90D' },
+            { d: 365, l: isVie ? '12T' : '12M' },
           ].map((opt) => (
             <button
               key={opt.d}
@@ -415,12 +676,18 @@ export function AdminDashboardConsole() {
                 <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
               </svg>
             </span>
-            {isVie ? 'Tổng GMV' : 'Total GMV'}
+            GMV
             <span className="per">{rangeLabel}</span>
           </div>
           <div className="val">{formatMoney(financialKpis?.totalGmv ?? 0, isVie)}</div>
           <div className="delta">
-            {isVie ? 'Đang giữ Escrow:' : 'Escrow held:'} {formatMoney(financialKpis?.activeEscrowLocked ?? 0, isVie)}
+            <span className={`pill ${gmvDelta.up ? 'up' : 'down'}`}>
+              <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+                {gmvDelta.up ? <path d="M7 17L17 7M9 7h8v8" /> : <path d="M7 7l10 10M17 9v8H9" />}
+              </svg>
+              {Math.abs(gmvDelta.pct).toFixed(1).replace('.', isVie ? ',' : '.')}%
+            </span>
+            <span>{compareLabel}</span>
           </div>
           <Sparkline data={gmvSpark} />
         </div>
@@ -438,7 +705,13 @@ export function AdminDashboardConsole() {
           </div>
           <div className="val">{formatMoney(financialKpis?.netPlatformRevenue ?? 0, isVie)}</div>
           <div className="delta">
-            {isVie ? 'Đã chi rút tiền:' : 'Payouts processed:'} {formatMoney(financialKpis?.totalPayoutsProcessed ?? 0, isVie)}
+            <span className={`pill ${feeDelta.up ? 'up' : 'down'}`}>
+              <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+                {feeDelta.up ? <path d="M7 17L17 7M9 7h8v8" /> : <path d="M7 7l10 10M17 9v8H9" />}
+              </svg>
+              {Math.abs(feeDelta.pct).toFixed(1).replace('.', isVie ? ',' : '.')}%
+            </span>
+            <span>{compareLabel}</span>
           </div>
           <Sparkline data={feeSpark} />
         </div>
@@ -450,16 +723,20 @@ export function AdminDashboardConsole() {
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
               </svg>
             </span>
-            {isVie ? 'Đơn đặt vẽ hoàn tất' : 'Commissions completed'}
+            {isVie ? 'Đơn hoàn tất' : 'Completed orders'}
             <span className="per">{rangeLabel}</span>
           </div>
           <div className="val">{(commissionMetrics?.completedCount ?? 0).toLocaleString(isVie ? 'vi-VN' : 'en-US')}</div>
           <div className="delta">
-            {isVie
-              ? `${commissionMetrics?.inProgressCount ?? 0} đang thực hiện · ${commissionMetrics?.totalCommissions ?? 0} tổng đơn`
-              : `${commissionMetrics?.inProgressCount ?? 0} in progress · ${commissionMetrics?.totalCommissions ?? 0} total`}
+            <span className={`pill ${completedDelta.up ? 'up' : 'down'}`}>
+              <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+                {completedDelta.up ? <path d="M7 17L17 7M9 7h8v8" /> : <path d="M7 7l10 10M17 9v8H9" />}
+              </svg>
+              {Math.abs(completedDelta.pct).toFixed(1).replace('.', isVie ? ',' : '.')}%
+            </span>
+            <span>{compareLabel}</span>
           </div>
-          <Sparkline data={completedSpark} />
+          <BarSparkline values={completedValues} />
         </div>
 
         <div className="card kpi">
@@ -475,8 +752,16 @@ export function AdminDashboardConsole() {
           </div>
           <div className="val">{(userMetrics?.newUsersInWindow ?? 0).toLocaleString(isVie ? 'vi-VN' : 'en-US')}</div>
           <div className="delta">
-            {isVie ? 'Tổng' : 'Total'} {(userMetrics?.totalUsers ?? 0).toLocaleString(isVie ? 'vi-VN' : 'en-US')} · {userMetrics?.totalCreators ?? 0} Creator ·{' '}
-            {userMetrics?.totalClients ?? 0} {isVie ? 'Khách hàng' : 'Clients'}
+            <span className={`pill ${newUsersDelta.up ? 'up' : 'down'}`}>
+              <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+                {newUsersDelta.up ? <path d="M7 17L17 7M9 7h8v8" /> : <path d="M7 7l10 10M17 9v8H9" />}
+              </svg>
+              {Math.abs(newUsersDelta.pct).toFixed(1).replace('.', isVie ? ',' : '.')}%
+            </span>
+            <span>
+              {(userMetrics?.totalClients ?? 0).toLocaleString(isVie ? 'vi-VN' : 'en-US')} {isVie ? 'Khách hàng' : 'Client'} ·{' '}
+              {(userMetrics?.totalCreators ?? 0).toLocaleString(isVie ? 'vi-VN' : 'en-US')} Creator
+            </span>
           </div>
           <Sparkline data={newUsersSpark} />
         </div>
@@ -556,8 +841,8 @@ export function AdminDashboardConsole() {
             <div>
               <h2>{isVie ? 'GMV theo thời gian' : 'GMV over time'}</h2>
               <div className="big">
-                <b>{formatMoney(monthWindowTotal, isVie)}</b>
-                {gmvChart ? (
+                <b>{formatMoney(periodTotal, isVie)}</b>
+                {gmvChart && gmvChart.hasData ? (
                   <span className={`trend ${gmvChart.trendPct >= 0 ? 'up' : 'down'}`}>
                     <svg className="ico" viewBox="0 0 24 24" style={{ width: 13, height: 13, strokeWidth: 2.4 }}>
                       <path d={gmvChart.trendPct >= 0 ? 'M7 17L17 7M7 7h10v10' : 'M7 7L17 17M17 7v10H7'} />
@@ -565,7 +850,7 @@ export function AdminDashboardConsole() {
                     {Math.abs(gmvChart.trendPct).toFixed(1).replace('.', isVie ? ',' : '.')}%
                   </span>
                 ) : null}
-                <span className="sub">{monthWindowLabel || '—'}</span>
+                <span className="sub">{chartRangeLabel || '—'}</span>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -578,13 +863,13 @@ export function AdminDashboardConsole() {
               <div
                 className="seg"
                 role="group"
-                aria-label={isVie ? 'Khoảng tháng hiển thị' : 'Month range shown'}
+                aria-label={isVie ? 'Khoảng thời gian hiển thị' : 'Time range shown'}
                 style={{ borderRadius: 999, gap: 2 }}
               >
                 <button
                   type="button"
-                  onClick={() => setMonthWindowOffset((o) => o + 1)}
-                  disabled={!canGoPrevMonths}
+                  onClick={() => setPeriodOffset((o) => o + 1)}
+                  disabled={!canGoPrev}
                   aria-label={isVie ? 'Kỳ trước' : 'Previous period'}
                   style={{ borderRadius: 999, width: 26, padding: 0 }}
                 >
@@ -606,12 +891,12 @@ export function AdminDashboardConsole() {
                     <rect x="3" y="4" width="18" height="18" rx="2" />
                     <path d="M16 2v4M8 2v4M3 10h18" />
                   </svg>
-                  {monthWindowLabel || '—'}
+                  {chartRangeLabel || rangeLabel}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setMonthWindowOffset((o) => Math.max(0, o - 1))}
-                  disabled={!canGoNextMonths}
+                  onClick={() => setPeriodOffset((o) => Math.max(0, o - 1))}
+                  disabled={!canGoNext}
                   aria-label={isVie ? 'Kỳ sau' : 'Next period'}
                   style={{ borderRadius: 999, width: 26, padding: 0 }}
                 >
@@ -628,7 +913,7 @@ export function AdminDashboardConsole() {
             <div
               className="plot"
               onMouseMove={(e) => {
-                if (!gmvChart) return;
+                if (!gmvChart || !gmvChart.hasData || gmvChart.points.length === 0) return;
                 const rect = e.currentTarget.getBoundingClientRect();
                 const frac = (e.clientX - rect.left) / rect.width;
                 const idx = Math.round(frac * (gmvChart.points.length - 1));
@@ -636,58 +921,56 @@ export function AdminDashboardConsole() {
               }}
               onMouseLeave={() => setHoverPoint(null)}
             >
-              {gmvChart ? (
-                <svg viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label={isVie ? 'Biểu đồ GMV theo thời gian' : 'GMV over time chart'}>
-                  <defs>
-                    <linearGradient id="gmvArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stopColor="#882221" stopOpacity=".18" />
-                      <stop offset="1" stopColor="#882221" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M0 0.5H800M0 73.5H800M0 146.5H800"
-                    stroke="#F0F1F4"
-                    strokeDasharray="4 4"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  <path d="M0 219.5H800" stroke="#E7E9EE" vectorEffect="non-scaling-stroke" />
-                  <path d={gmvChart.areaPath} fill="url(#gmvArea)" />
-                  <path
-                    d={gmvChart.linePath}
-                    fill="none"
-                    stroke="#882221"
-                    strokeWidth="2.2"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                </svg>
-              ) : (
-                <div className="empty sm">
-                  <span>{isVie ? 'Chưa có dữ liệu biểu đồ trong khoảng thời gian đã chọn.' : 'No chart data for the selected time range.'}</span>
-                </div>
-              )}
-              {gmvChart && hoverPoint !== null
+              <svg viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label={isVie ? 'Biểu đồ GMV theo thời gian' : 'GMV over time chart'}>
+                <defs>
+                  <linearGradient id="gmvArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#882221" stopOpacity=".18" />
+                    <stop offset="1" stopColor="#882221" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M0 0.5H800M0 73.5H800M0 146.5H800"
+                  stroke="#F0F1F4"
+                  strokeDasharray="4 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <path d="M0 219.5H800" stroke="#E7E9EE" vectorEffect="non-scaling-stroke" />
+                {gmvChart && gmvChart.hasData ? (
+                  <>
+                    <path d={gmvChart.areaPath} fill="url(#gmvArea)" />
+                    <path
+                      d={gmvChart.linePath}
+                      fill="none"
+                      stroke="#882221"
+                      strokeWidth="2.2"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </>
+                ) : null}
+              </svg>
+              {gmvChart && gmvChart.hasData && hoverPoint !== null && gmvChart.points[hoverPoint]
                 ? (() => {
-                    const p = gmvChart.points[hoverPoint];
-                    const leftPct = (p.x / 800) * 100;
-                    const topPct = (p.y / 220) * 100;
-                    const flip = leftPct > 70;
-                    return (
-                      <>
-                        <span className="marker" style={{ left: `${leftPct}%`, top: `${topPct}%` }} />
-                        <div
-                          className="tip"
-                          style={
-                            flip
-                              ? { right: `calc(${100 - leftPct}% + 14px)`, top: 4 }
-                              : { left: `calc(${leftPct}% + 14px)`, top: 4 }
-                          }
-                        >
-                          {formatMonthLabel(p.date, isVie)}
-                          <b>{formatMoney(p.gmv, isVie)}</b>
-                        </div>
-                      </>
-                    );
-                  })()
+                  const p = gmvChart.points[hoverPoint];
+                  const leftPct = (p.x / 800) * 100;
+                  const topPct = (p.y / 220) * 100;
+                  const flip = leftPct > 70;
+                  return (
+                    <>
+                      <span className="marker" style={{ left: `${leftPct}%`, top: `${topPct}%` }} />
+                      <div
+                        className="tip"
+                        style={
+                          flip
+                            ? { right: `calc(${100 - leftPct}% + 14px)`, top: 4 }
+                            : { left: `calc(${leftPct}% + 14px)`, top: 4 }
+                        }
+                      >
+                        {p.tipLabel}
+                        <b>{formatMoney(p.gmv, isVie)}</b>
+                      </div>
+                    </>
+                  );
+                })()
                 : null}
             </div>
           </div>
@@ -701,55 +984,85 @@ export function AdminDashboardConsole() {
         </section>
 
         <section className="card panel">
-          <div className="ph">
+          <div className="ph ph-center">
             <h2>{isVie ? 'Vòng đời giao dịch' : 'Transaction lifecycle'}</h2>
-            <span className="sub">{isVie ? 'theo nghiệp vụ · trạng thái hiện tại' : 'by business line · current status'}</span>
+            <div className="lifecycle-dd" ref={lifecycleDdRef}>
+              <button
+                type="button"
+                className="lifecycle-trigger"
+                aria-haspopup="listbox"
+                aria-expanded={lifecycleMenuOpen}
+                onClick={() => setLifecycleMenuOpen((o) => !o)}
+              >
+                {renderLifecycleIcon(activeLifecycle.key)}
+                <span>
+                  {activeLifecycle.label} ({activeLifecycle.total.toLocaleString(isVie ? 'vi-VN' : 'en-US')})
+                </span>
+                <svg className="ico chev" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+              {lifecycleMenuOpen ? (
+                <div className="lifecycle-menu" role="listbox" aria-label={isVie ? 'Nghiệp vụ' : 'Business line'}>
+                  {lifecycleGroups.map((g) => {
+                    const isOn = g.key === activeLifecycle.key;
+                    return (
+                      <button
+                        key={g.key}
+                        type="button"
+                        role="option"
+                        aria-selected={isOn}
+                        className={`lifecycle-opt${isOn ? ' on' : ''}`}
+                        onClick={() => {
+                          setLifecycleTab(g.key as 'commission' | 'auction' | 'trade');
+                          setLifecycleMenuOpen(false);
+                        }}
+                      >
+                        {renderLifecycleIcon(g.key)}
+                        <span>
+                          {g.label} ({g.total.toLocaleString(isVie ? 'vi-VN' : 'en-US')})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, marginTop: 16 }}>
-            {lifecycleGroups.map((g) => (
-              <div key={g.key}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <b style={{ fontSize: 13.5 }}>{g.label}</b>
-                  <span className="muted" style={{ fontSize: 12.5 }}>
-                    {g.total.toLocaleString(isVie ? 'vi-VN' : 'en-US')} {isVie ? 'tổng' : 'total'}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    height: 6,
-                    borderRadius: 99,
-                    overflow: 'hidden',
-                    background: 'var(--line-soft)',
-                    marginTop: 8,
-                  }}
-                >
-                  {g.total > 0 ? (
-                    g.statuses
-                      .filter((s) => s.value > 0)
-                      .map((s) => <span key={s.key} style={{ flex: s.value, background: s.color }} />)
-                  ) : (
-                    <span style={{ flex: 1 }} />
-                  )}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', marginTop: 4 }}>
-                  {g.statuses.map((s) => (
-                    <div className="li" key={s.key}>
-                      <i style={{ background: s.color }} />
-                      <span>{s.label}</span>
-                      <span className="p">{g.total > 0 ? `${Math.round(s.pct * 100)}%` : '—'}</span>
-                      <span className="n">{s.value.toLocaleString(isVie ? 'vi-VN' : 'en-US')}</span>
-                      <span className="c">—</span>
-                    </div>
-                  ))}
-                </div>
+          <div className="donut">
+            <svg viewBox="0 0 150 150" aria-hidden="true">
+              {lifecycleDonutSegments.length > 0 ? (
+                lifecycleDonutSegments.map((seg) => (
+                  <circle
+                    key={seg.key}
+                    cx="75"
+                    cy="75"
+                    r="56"
+                    fill="none"
+                    stroke={seg.color}
+                    strokeWidth="18"
+                    strokeDasharray={seg.dashArray}
+                    strokeDashoffset={seg.dashOffset}
+                  />
+                ))
+              ) : (
+                <circle cx="75" cy="75" r="56" fill="none" stroke="var(--line-soft)" strokeWidth="18" />
+              )}
+            </svg>
+            <div className="c">
+              <b>{activeLifecycle.total.toLocaleString(isVie ? 'vi-VN' : 'en-US')}</b>
+              <small>{isVie ? 'Tổng' : 'Total'}</small>
+            </div>
+          </div>
+          <div className="lst">
+            {activeLifecycle.statuses.map((s) => (
+              <div className="li li-4" key={s.key}>
+                <i style={{ background: s.color }} />
+                <span>{s.label}</span>
+                <span className="p">{activeLifecycle.total > 0 ? `${Math.round(s.pct * 100)}%` : '0%'}</span>
+                <span className="n">{s.value.toLocaleString(isVie ? 'vi-VN' : 'en-US')}</span>
               </div>
             ))}
-            <div className="li" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-              <i style={{ background: '#12B76A' }} />
-              <span>{isVie ? 'Tổng số dư ví nền tảng' : 'Total platform wallet balance'}</span>
-              <span className="n">{formatMoney(financialKpis?.totalPlatformBalance ?? 0, isVie)}</span>
-            </div>
           </div>
         </section>
       </div>

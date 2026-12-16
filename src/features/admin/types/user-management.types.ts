@@ -11,6 +11,7 @@ export interface UserAdminListItemDto {
   email: string;
   userName: string;
   fullName: string;
+  avatarUrl?: string | null;
   roles: string[];
   isVerified: boolean;
   isLockedOut: boolean;

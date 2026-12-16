@@ -3,6 +3,7 @@
 import React from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { StatCards, type StatCardItem } from '@/features/admin/components/shared';
 
 interface DisputesStatsProps {
   openCount?: number;
@@ -12,63 +13,40 @@ interface DisputesStatsProps {
 }
 
 export function DisputesStats({
-  openCount = 3,
-  highPriorityCount = 1,
-  resolvedCount = 8,
+  openCount = 0,
+  highPriorityCount = 0,
+  resolvedCount = 0,
   overdueCount = 0,
 }: DisputesStatsProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
 
-  const stats = [
+  const items: StatCardItem[] = [
     {
       label: isVie ? 'Tranh chấp mở' : 'Open Disputes',
       value: openCount,
-      icon: AlertCircle,
-      color: 'text-[#8A6A1F]',
+      icon: <AlertCircle size={14} />,
+      tone: 'orange',
     },
     {
       label: isVie ? 'Ưu tiên cao' : 'High Priority',
       value: highPriorityCount,
-      icon: AlertTriangle,
-      color: 'text-[#f2b3c4]',
+      icon: <AlertTriangle size={14} />,
+      tone: 'red',
     },
     {
       label: isVie ? 'Đã giải quyết' : 'Resolved',
       value: resolvedCount,
-      icon: CheckCircle2,
-      color: 'text-[#2F6B63]',
+      icon: <CheckCircle2 size={14} />,
+      tone: 'green',
     },
     {
       label: isVie ? 'Quá hạn' : 'Overdue',
       value: overdueCount,
-      icon: Clock,
-      color: 'text-outline',
+      icon: <Clock size={14} />,
+      tone: 'gray',
     },
   ];
 
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      {stats.map((stat, idx) => {
-        const Icon = stat.icon;
-        return (
-          <div
-            key={idx}
-            className="glass-container rounded-2xl p-5 relative overflow-hidden flex flex-col justify-between"
-          >
-            <div className="admin-stat-top-glow absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-brand-periwinkle via-[#A8321C] to-transparent opacity-75" />
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-outline uppercase tracking-wider">
-                {stat.label}
-              </span>
-              <Icon className={`w-4 h-4 ${stat.color}`} />
-            </div>
-            <strong className="text-2xl font-bold font-h1 text-on-surface mt-2">
-              {stat.value}
-            </strong>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <StatCards items={items} />;
 }

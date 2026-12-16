@@ -1,24 +1,29 @@
 'use client';
 
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import { useLanguage } from '@/context/language-context';
 import { AdminRiskQueue } from '@/features/auction';
 
 /**
- * Risk queue of AI Bid Fraud Detection.
- *
- * Kept as its own route under the admin auctions section so the operator surface stays untouched:
- * the existing page keeps its KPI cards and settlement table, and this page reuses the same shell,
- * tokens and typography. Deep link from the auction detail strip points here.
+ * Risk queue of AI Bid Fraud Detection (`/admin/auctions/risk`).
  */
 export default function AdminAuctionRiskPage() {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+
   return (
     <div className="wrap">
-      <div className="pagehead">
+      <div className="head">
         <div>
-          <h1>Hàng chờ rủi ro</h1>
-          <p className="desc">
-            Phiên bị bộ phát hiện gian lận gắn cờ, xếp theo điểm rủi ro. Mở phiếu để xem bằng chứng rồi
-            quyết định bỏ qua hoặc xác nhận.
-          </p>
+          <div className="crumb">{isVie ? 'Giao dịch' : 'Transactions'}</div>
+          <h1>{isVie ? 'Hàng chờ rủi ro gian lận' : 'Fraud Risk Queue'}</h1>
+        </div>
+        <div className="tools">
+          <Link href="/admin/auctions" className="btn">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {isVie ? 'Phiên đấu giá' : 'Auctions'}
+          </Link>
         </div>
       </div>
 

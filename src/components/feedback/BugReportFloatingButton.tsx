@@ -106,13 +106,14 @@ export function BugReportFloatingButton() {
 
   return (
     <>
-      {/* Nút chọn ngôn ngữ (VIE / ENG) đặt ngay phía trên nút Báo lỗi */}
-      <div ref={langMenuRef} data-no-translate="true">
+      {/* Nút chọn ngôn ngữ (VIE / ENG) đặt ngay phía trên nút Báo lỗi, căn giữa trên trục 57px */}
+      <div ref={langMenuRef} data-no-translate="true" style={{ fontFamily: 'Inter, var(--font-body-grotesk), var(--font-stack-fallback)' }}>
         {isLangMenuOpen && (
           <div
             role="menu"
             aria-label={isEng ? 'Select interface language' : 'Chọn ngôn ngữ hiển thị'}
-            className="fixed bottom-40 right-[76px] z-50 w-44 overflow-hidden rounded-2xl border border-[#221E1A]/10 border-t-white/25 bg-[#FFFCF6]/95 p-1.5 text-[#241F1A] shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:right-[84px]"
+            style={{ bottom: 178, right: 92, fontFamily: 'Inter, var(--font-body-grotesk), var(--font-stack-fallback)' }}
+            className="fixed z-50 w-44 overflow-hidden rounded-2xl border border-[#221E1A]/10 border-t-white/25 bg-[#FFFCF6]/95 p-1.5 text-[#241F1A] shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
           >
             <p className="px-2.5 pb-1 pt-1 text-[10px] font-bold uppercase tracking-widest text-[#746A5F]">
               {isEng ? 'Language' : 'Ngôn ngữ'}
@@ -127,11 +128,10 @@ export function BugReportFloatingButton() {
                     role="menuitemradio"
                     aria-checked={active}
                     onClick={() => handleSelectLanguage(option.code)}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium transition-colors ${
-                      active
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium transition-colors ${active
                         ? 'border border-[#B24A26]/35 bg-[#B24A26]/18 text-[#241F1A]'
                         : 'text-[#6E6459] hover:bg-[#FFFCF6] hover:text-[#241F1A]'
-                    }`}
+                      }`}
                   >
                     <span className="flex items-center gap-2">
                       <span className="rounded-md border border-[#221E1A]/10 bg-[#FFFCF6] px-1.5 py-0.5 text-[10px] font-bold text-[#8C3718]">
@@ -158,22 +158,24 @@ export function BugReportFloatingButton() {
               : `Ngôn ngữ: Tiếng Việt (${lang}). Bấm để chọn ngôn ngữ`
           }
           title={isEng ? 'Switch language (VIE / ENG)' : 'Chọn ngôn ngữ (VIE / ENG)'}
-          className="fixed bottom-40 right-5 z-40 flex size-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border border-[#221E1A]/10 border-t-white/25 bg-[#F0E7D8]/90 text-[#8C3718] shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all hover:scale-105 hover:border-[#B24A26]/45 hover:bg-[#F7F2E9] hover:text-[#8C3718] active:scale-95 sm:right-7"
+          style={{ bottom: 178, right: 33, fontFamily: 'Inter, var(--font-body-grotesk), var(--font-stack-fallback)' }}
+          className="fixed z-40 flex size-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full border border-[#221E1A]/10 border-t-white/25 bg-[#F0E7D8]/90 text-[#8C3718] shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all hover:scale-105 hover:border-[#B24A26]/45 hover:bg-[#F7F2E9] hover:text-[#8C3718] active:scale-95"
         >
           <Languages className="h-4 w-4" aria-hidden />
-          <span className="text-[9px] font-extrabold leading-none tracking-wider text-[#241F1A]">
+          <span className="text-[10px] font-semibold leading-none tracking-normal text-[#241F1A]">
             {lang === 'VIE' ? 'VI' : 'EN'}
           </span>
         </button>
       </div>
 
-      {/* Nút icon Báo lỗi tròn đồng bộ glass-container & periwinkle, căn giữa phía trên nút AI */}
+      {/* Nút icon Báo lỗi tròn, căn giữa phía trên nút AI trên trục 57px */}
       <button
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label={isEng ? 'Report an issue or contact support' : 'Báo cáo sự cố hoặc gửi hỗ trợ'}
         title={isEng ? 'Report an issue or contact support' : 'Báo cáo sự cố hoặc gửi hỗ trợ'}
-        className="fixed bottom-24 right-5 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full border border-[#221E1A]/10 border-t-white/25 bg-[#F0E7D8]/90 text-[#8C3718] shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all hover:scale-105 hover:border-[#B24A26]/45 hover:bg-[#F7F2E9] hover:text-[#8C3718] active:scale-95 sm:right-7"
+        style={{ bottom: 116, right: 33 }}
+        className="fixed z-40 flex size-12 cursor-pointer items-center justify-center rounded-full border border-[#221E1A]/10 border-t-white/25 bg-[#F0E7D8]/90 text-[#8C3718] shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all hover:scale-105 hover:border-[#B24A26]/45 hover:bg-[#F7F2E9] hover:text-[#8C3718] active:scale-95"
       >
         <Bug className="h-5 w-5" aria-hidden />
       </button>
