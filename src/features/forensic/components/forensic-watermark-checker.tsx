@@ -29,6 +29,9 @@ import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
 import { formatUniformDateTime } from '@/lib/date-utils';
 import { StatusBadge } from '@/features/admin/components/shared/status-badge';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/features/admin/components/shared/admin-icons';
+
+const RECEIPT_PAGE_SIZE = 5;
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5075/api/v1').trim().replace(/\/api\/v1\/?$/, '');
 
@@ -168,8 +171,10 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
   const [tracing, setTracing] = useState(false);
   const [traceError, setTraceError] = useState<string | null>(null);
   const [traceResults, setTraceResults] = useState<ForensicTraceMatch[] | null>(null);
+  const [tracePage, setTracePage] = useState(0);
 
   const [recentReceipts, setRecentReceipts] = useState<ForensicTraceMatch[]>([]);
+  const [recentPage, setRecentPage] = useState(0);
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [testingToken, setTestingToken] = useState<string | null>(null);
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
@@ -198,6 +203,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
       const res = await apiClient.get<ApiResponse<ForensicTraceMatch[]>>('/artworks/forensic/recent');
       if (res.data?.data) {
         setRecentReceipts(res.data.data);
+        setRecentPage(0);
       }
     } catch {
       // Ignore silently when unauthenticated or network interrupted
@@ -417,6 +423,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
         throw new Error(res.data?.error?.details?.join(', ') || (isVie ? 'Không thể tra cứu biên lai.' : 'Unable to trace receipt.'));
       }
       setTraceResults(res.data.data);
+      setTracePage(0);
       if (isAdminMode) pushLookupHistory(cleanQuery, res.data.data.length > 0);
     } catch (err: unknown) {
       setTraceError(extractErrorMessage(err, isVie ? 'Lỗi tra cứu biên lai.' : 'Error tracing receipt.', isVie));
@@ -830,7 +837,46 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
               {traceError}
             </div>
           ) : null}
-          {traceResults ? <div style={{ marginTop: 14 }}>{renderMatchesTable(traceResults, true)}</div> : null}
+          {traceResults ? (() => {
+            const totalPages = Math.max(1, Math.ceil(traceResults.length / RECEIPT_PAGE_SIZE));
+            const safePage = Math.min(tracePage, totalPages - 1);
+            const paged = traceResults.slice(safePage * RECEIPT_PAGE_SIZE, (safePage + 1) * RECEIPT_PAGE_SIZE);
+            return (
+              <div style={{ marginTop: 14 }}>
+                {renderMatchesTable(paged, true)}
+                {traceResults.length > 0 ? (
+                  <div className="tfoot" style={{ margin: '12px -20px -4px', borderTop: '1px solid var(--line)' }}>
+                    <span>
+                      {`${safePage * RECEIPT_PAGE_SIZE + 1}–${Math.min(traceResults.length, (safePage + 1) * RECEIPT_PAGE_SIZE)} ${isVie ? 'trên' : 'of'} ${traceResults.length.toLocaleString(isVie ? 'vi-VN' : 'en-US')}`}
+                    </span>
+                    <div className="pg">
+                      <button
+                        type="button"
+                        className="btn"
+                        aria-label={isVie ? 'Trang trước' : 'Previous page'}
+                        disabled={safePage <= 0}
+                        onClick={() => setTracePage((p) => Math.max(0, p - 1))}
+                      >
+                        <ChevronLeftIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        aria-label={isVie ? 'Trang sau' : 'Next page'}
+                        disabled={safePage >= totalPages - 1}
+                        onClick={() => setTracePage((p) => Math.min(totalPages - 1, p + 1))}
+                      >
+                        <ChevronRightIcon />
+                      </button>
+                      <span style={{ marginLeft: 4 }}>
+                        {isVie ? `Trang ${safePage + 1} / ${totalPages}` : `Page ${safePage + 1} / ${totalPages}`}
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })() : null}
 
           <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -847,7 +893,48 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                 {isVie ? 'Làm mới' : 'Refresh'}
               </button>
             </div>
-            <div style={{ marginTop: 12 }}>{renderMatchesTable(recentReceipts, true)}</div>
+            {(() => {
+              const totalPages = Math.max(1, Math.ceil(recentReceipts.length / RECEIPT_PAGE_SIZE));
+              const safePage = Math.min(recentPage, totalPages - 1);
+              const paged = recentReceipts.slice(safePage * RECEIPT_PAGE_SIZE, (safePage + 1) * RECEIPT_PAGE_SIZE);
+              return (
+                <div style={{ marginTop: 12 }}>
+                  {renderMatchesTable(paged, true)}
+                  <div className="tfoot" style={{ margin: '12px -20px -18px', borderTop: '1px solid var(--line)' }}>
+                    <span>
+                      {recentReceipts.length
+                        ? `${safePage * RECEIPT_PAGE_SIZE + 1}–${Math.min(recentReceipts.length, (safePage + 1) * RECEIPT_PAGE_SIZE)} ${isVie ? 'trên' : 'of'} ${recentReceipts.length.toLocaleString(isVie ? 'vi-VN' : 'en-US')}`
+                        : isVie
+                          ? '0 kết quả'
+                          : '0 results'}
+                    </span>
+                    <div className="pg">
+                      <button
+                        type="button"
+                        className="btn"
+                        aria-label={isVie ? 'Trang trước' : 'Previous page'}
+                        disabled={safePage <= 0}
+                        onClick={() => setRecentPage((p) => Math.max(0, p - 1))}
+                      >
+                        <ChevronLeftIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn"
+                        aria-label={isVie ? 'Trang sau' : 'Next page'}
+                        disabled={safePage >= totalPages - 1}
+                        onClick={() => setRecentPage((p) => Math.min(totalPages - 1, p + 1))}
+                      >
+                        <ChevronRightIcon />
+                      </button>
+                      <span style={{ marginLeft: 4 }}>
+                        {isVie ? `Trang ${safePage + 1} / ${totalPages}` : `Page ${safePage + 1} / ${totalPages}`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         </section>
       </div>

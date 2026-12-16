@@ -22,6 +22,7 @@ import {
   type UpsertCategoryRequest,
 } from '@/features/admin/services/categories.service';
 import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/features/admin/components/shared/admin-icons';
 import { AdminModal } from '@/features/admin/components/shared/admin-modal';
 import { StatusBadge } from '@/features/admin/components/shared/status-badge';
 
@@ -33,6 +34,9 @@ const EMPTY_FORM: UpsertCategoryRequest = {
   isActive: true,
 };
 
+const CAT_PAGE_SIZE = 8;
+const TAG_PAGE_SIZE = 12;
+
 export function CategoryManagementConsole() {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
@@ -40,8 +44,10 @@ export function CategoryManagementConsole() {
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [categorySearch, setCategorySearch] = useState('');
   const [categoryStatusFilter, setCategoryStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [catPage, setCatPage] = useState(0);
   const [trendingTags, setTrendingTags] = useState<TrendingTagDto[]>([]);
   const [tagSearch, setTagSearch] = useState('');
+  const [tagPage, setTagPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
@@ -176,11 +182,25 @@ export function CategoryManagementConsole() {
     });
   }, [categories, categorySearch, categoryStatusFilter]);
 
+  const catTotalPages = Math.max(1, Math.ceil(filteredCategories.length / CAT_PAGE_SIZE));
+  const safeCatPage = Math.min(catPage, catTotalPages - 1);
+  const pagedCategories = useMemo(
+    () => filteredCategories.slice(safeCatPage * CAT_PAGE_SIZE, (safeCatPage + 1) * CAT_PAGE_SIZE),
+    [filteredCategories, safeCatPage],
+  );
+
   const filteredTrendingTags = useMemo(() => {
     const q = tagSearch.trim().toLowerCase().replace(/^#+/, '');
     if (!q) return trendingTags;
     return trendingTags.filter((t) => t.name.toLowerCase().includes(q));
   }, [trendingTags, tagSearch]);
+
+  const tagTotalPages = Math.max(1, Math.ceil(filteredTrendingTags.length / TAG_PAGE_SIZE));
+  const safeTagPage = Math.min(tagPage, tagTotalPages - 1);
+  const pagedTrendingTags = useMemo(
+    () => filteredTrendingTags.slice(safeTagPage * TAG_PAGE_SIZE, (safeTagPage + 1) * TAG_PAGE_SIZE),
+    [filteredTrendingTags, safeTagPage],
+  );
 
   const selectedTags = useMemo(
     () => trendingTags.filter((t) => selectedTagIds.includes(t.tagId)),
@@ -252,9 +272,9 @@ export function CategoryManagementConsole() {
   };
 
   const categoryColumns: AdminTableColumn<CategoryDto>[] = [
-    { key: 'order', label: isVie ? 'Thứ tự' : 'Order', render: (cat) => <span className="mono">#{cat.displayOrder}</span> },
+    { key: 'order', label: isVie ? 'Thứ tự' : 'Order', render: (cat) => <span>#{cat.displayOrder}</span> },
     { key: 'name', label: isVie ? 'Tên danh mục' : 'Category Name', render: (cat) => <b>{cat.name}</b> },
-    { key: 'slug', label: 'Slug', render: (cat) => <span className="mono muted">{cat.slug}</span> },
+    { key: 'slug', label: 'Slug', render: (cat) => <span className="tag">{cat.slug}</span> },
     {
       key: 'description',
       label: isVie ? 'Mô tả' : 'Description',
@@ -287,17 +307,13 @@ export function CategoryManagementConsole() {
 
   return (
     <div className="wrap">
-      <div className="pagehead">
+      <div className="head">
         <div>
+          <div className="crumb">{isVie ? 'Nội dung' : 'Content'}</div>
           <h1>{isVie ? 'Quản lý Danh mục lớn & Trending Tags' : 'Category & Trending Tag Management'}</h1>
-          <p className="desc">
-            {isVie
-              ? 'Quản lý danh mục chuẩn trên xưởng vẽ họa sĩ, Marketplace, Rate Card và gộp/thăng hạng các tag xu hướng.'
-              : 'Manage standard categories across Creator Studio, Marketplace, and Rate Cards, and merge or promote trending tags.'}
-          </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div className="tools">
           <button type="button" className="btn" onClick={() => void loadOverview()} disabled={loading}>
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             {isVie ? 'Làm mới' : 'Refresh'}
@@ -311,14 +327,18 @@ export function CategoryManagementConsole() {
 
       <AdminDataTable<CategoryDto>
         title={isVie ? 'Danh mục lớn' : 'Broad categories'}
-        rows={filteredCategories}
+        rows={pagedCategories}
         rowKey={(cat) => cat.id}
         columns={categoryColumns}
         totalCount={filteredCategories.length}
-        page={0}
-        pageSize={Math.max(filteredCategories.length, 1)}
+        page={safeCatPage}
+        pageSize={CAT_PAGE_SIZE}
+        onPageChange={setCatPage}
         searchValue={categorySearch}
-        onSearchChange={setCategorySearch}
+        onSearchChange={(v) => {
+          setCategorySearch(v);
+          setCatPage(0);
+        }}
         searchPlaceholder={isVie ? 'Tìm theo tên hoặc slug...' : 'Search by name or slug...'}
         tabs={[
           { key: 'all', label: isVie ? 'Tất cả' : 'All', count: categories.length },
@@ -326,20 +346,40 @@ export function CategoryManagementConsole() {
           { key: 'inactive', label: isVie ? 'Tạm ẩn' : 'Hidden', count: categories.filter((c) => !c.isActive).length },
         ]}
         activeTab={categoryStatusFilter}
-        onTabChange={(key) => setCategoryStatusFilter(key as 'all' | 'active' | 'inactive')}
+        onTabChange={(key) => {
+          setCategoryStatusFilter(key as 'all' | 'active' | 'inactive');
+          setCatPage(0);
+        }}
         loading={loading}
         emptyTitle={isVie ? 'Chưa có danh mục nào' : 'No categories yet'}
+        labels={
+          isVie
+            ? undefined
+            : {
+                results: 'results',
+                noResults: '0 results',
+                selectedPrefix: 'Selected',
+                clearSelection: 'Clear',
+                loading: 'Loading…',
+                prevPage: 'Previous page',
+                nextPage: 'Next page',
+                selectAll: 'Select all',
+                selectRow: 'Select row',
+                range: (from, to, total) => `${from}–${to} of ${total.toLocaleString('en-US')}`,
+                page: (p, totalPages) => `Page ${p} of ${totalPages}`,
+              }
+        }
       />
 
       {/* Section 2: Trending Tags & 1-Click Merge / Promote */}
-      <section className="card panel" style={{ marginTop: 20 }}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#221E1A]/10 pb-3">
+      <section className="card panel" style={{ marginTop: 4 }}>
+        <div className="ph ph-center" style={{ borderBottom: '1px solid var(--line)', paddingBottom: 12, marginBottom: 14 }}>
           <div>
-            <h2 className="font-h1 text-base font-bold text-[#241F1A] flex items-center gap-2">
-              <Tag className="w-4 h-4 text-[#B24A26]" />
+            <h2 className="strong flex items-center gap-2" style={{ margin: 0 }}>
+              <Tag className="w-4 h-4" style={{ color: 'var(--accent)' }} />
               <span>Trending Tags ({filteredTrendingTags.length}/{trendingTags.length})</span>
             </h2>
-            <p className="text-xs text-[#6E6459]">
+            <p className="muted" style={{ fontSize: 12.5, margin: '4px 0 0' }}>
               {isVie
                 ? 'Theo dõi các tag con có nhiều tác phẩm nhất để gộp các tag trùng nghĩa hoặc thăng hạng thành danh mục lớn.'
                 : 'Monitor sub-tags with the most artworks to merge duplicates or promote them into broad categories.'}
@@ -352,7 +392,10 @@ export function CategoryManagementConsole() {
               <input
                 type="text"
                 value={tagSearch}
-                onChange={(e) => setTagSearch(e.target.value)}
+                onChange={(e) => {
+                  setTagSearch(e.target.value);
+                  setTagPage(0);
+                }}
                 placeholder={isVie ? 'Tìm tag...' : 'Search tags...'}
                 aria-label={isVie ? 'Tìm trending tag' : 'Search trending tags'}
                 className="admin-cat-control w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-1.5 pl-8 pr-7 text-xs text-[#241F1A] placeholder:text-[#746A5F] outline-none focus:border-[#B24A26]"
@@ -360,7 +403,10 @@ export function CategoryManagementConsole() {
               {tagSearch && (
                 <button
                   type="button"
-                  onClick={() => setTagSearch('')}
+                  onClick={() => {
+                    setTagSearch('');
+                    setTagPage(0);
+                  }}
                   aria-label={isVie ? 'Xóa tìm kiếm' : 'Clear search'}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-[#746A5F] hover:text-[#241F1A] cursor-pointer"
                 >
@@ -424,7 +470,7 @@ export function CategoryManagementConsole() {
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredTrendingTags.map((tag) => {
+            {pagedTrendingTags.map((tag) => {
               const checked = selectedTagIds.includes(tag.tagId);
               return (
                 <div
@@ -465,6 +511,38 @@ export function CategoryManagementConsole() {
             })}
           </div>
         )}
+        <div className="tfoot" style={{ margin: '14px -20px -18px', borderTop: '1px solid var(--line)' }}>
+          <span>
+            {filteredTrendingTags.length
+              ? `${safeTagPage * TAG_PAGE_SIZE + 1}–${Math.min(filteredTrendingTags.length, (safeTagPage + 1) * TAG_PAGE_SIZE)} ${isVie ? 'trên' : 'of'} ${filteredTrendingTags.length.toLocaleString(isVie ? 'vi-VN' : 'en-US')}`
+              : isVie
+                ? '0 kết quả'
+                : '0 results'}
+          </span>
+          <div className="pg">
+            <button
+              type="button"
+              className="btn"
+              aria-label={isVie ? 'Trang trước' : 'Previous page'}
+              disabled={safeTagPage <= 0}
+              onClick={() => setTagPage((p) => Math.max(0, p - 1))}
+            >
+              <ChevronLeftIcon />
+            </button>
+            <button
+              type="button"
+              className="btn"
+              aria-label={isVie ? 'Trang sau' : 'Next page'}
+              disabled={safeTagPage >= tagTotalPages - 1}
+              onClick={() => setTagPage((p) => Math.min(tagTotalPages - 1, p + 1))}
+            >
+              <ChevronRightIcon />
+            </button>
+            <span style={{ marginLeft: 4 }}>
+              {isVie ? `Trang ${safeTagPage + 1} / ${tagTotalPages}` : `Page ${safeTagPage + 1} / ${tagTotalPages}`}
+            </span>
+          </div>
+        </div>
       </section>
 
       {/* Create / Edit Category Modal */}
@@ -474,6 +552,7 @@ export function CategoryManagementConsole() {
         title={editingCategory ? (isVie ? 'Cập nhật danh mục lớn' : 'Edit Category') : isVie ? 'Tạo danh mục lớn mới' : 'Create New Category'}
         cancelLabel={isVie ? 'Hủy' : 'Cancel'}
         confirmLabel={isVie ? 'Lưu danh mục' : 'Save Category'}
+        loadingLabel={isVie ? 'Đang xử lý…' : 'Processing…'}
         confirmLoading={busy}
         onConfirm={() => categoryFormRef.current?.requestSubmit()}
       >
@@ -494,7 +573,7 @@ export function CategoryManagementConsole() {
             <label>{isVie ? 'Slug (tùy chọn, tự tạo nếu để trống)' : 'Slug (optional, auto-generated if blank)'}</label>
             <input
               maxLength={120}
-              className="inp mono"
+              className="inp"
               value={form.slug ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
               placeholder="anime-manga"
@@ -551,6 +630,7 @@ export function CategoryManagementConsole() {
         }
         cancelLabel={isVie ? 'Hủy' : 'Cancel'}
         confirmLabel={isVie ? 'Xác nhận thăng hạng' : 'Confirm Promote'}
+        loadingLabel={isVie ? 'Đang xử lý…' : 'Processing…'}
         confirmLoading={busy}
         onConfirm={() => promoteFormRef.current?.requestSubmit()}
       >

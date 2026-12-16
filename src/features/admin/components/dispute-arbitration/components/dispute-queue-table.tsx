@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Gavel, Lock, User } from 'lucide-react';
+import { Lock, User } from 'lucide-react';
 import {
   DisputeQueueItemDto,
   DisputeQueueMeta,
@@ -9,7 +9,11 @@ import {
 } from '@/features/admin/types/dispute-arbitration.types';
 import { useLanguage } from '@/context/language-context';
 import { formatUniformDate } from '@/lib/date-utils';
-import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import {
+  AdminDataTable,
+  AdminDataTableLabels,
+  AdminTableColumn,
+} from '@/features/admin/components/shared/admin-data-table';
 import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
 export interface DisputeQueueTableProps {
@@ -19,17 +23,15 @@ export interface DisputeQueueTableProps {
   isLoading: boolean;
   error: string | null;
   activeStatus: DisputeStatus;
+  searchQuery: string;
   onStatusChange: (status: DisputeStatus) => void;
+  onSearchChange: (search: string) => void;
   onInspect: (disputeId: string) => void;
   onPageChange: (page: number) => void;
 }
 
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(amount);
+function formatCurrency(amount: number, isVie: boolean): string {
+  return `${Math.round(amount).toLocaleString(isVie ? 'vi-VN' : 'en-US')} ₫`;
 }
 
 const STATUS_TONE: Record<DisputeStatus, StatusTone> = {
@@ -64,12 +66,30 @@ export function DisputeQueueTable({
   meta,
   isLoading,
   activeStatus,
+  searchQuery,
   onStatusChange,
+  onSearchChange,
   onInspect,
   onPageChange,
 }: DisputeQueueTableProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
+
+  const tableLabels: Partial<AdminDataTableLabels> | undefined = isVie
+    ? undefined
+    : {
+      results: 'results',
+      noResults: 'No disputes found',
+      selectedPrefix: 'Selected',
+      clearSelection: 'Clear',
+      loading: 'Loading...',
+      prevPage: 'Previous page',
+      nextPage: 'Next page',
+      selectAll: 'Select all',
+      selectRow: 'Select row',
+      range: (from, to, total) => `${from}–${to} of ${total}`,
+      page: (page, totalPages) => `Page ${page} / ${totalPages}`,
+    };
 
   const columns: AdminTableColumn<DisputeQueueItemDto>[] = [
     {
@@ -77,20 +97,9 @@ export function DisputeQueueTable({
       label: isVie ? 'Mã khiếu nại' : 'Dispute ID',
       render: (d) => (
         <span>
-          <b className="mono">#DSP-{d.disputeId.substring(0, 8).toUpperCase()}</b>
+          <b>#DSP-{d.disputeId.substring(0, 8).toUpperCase()}</b>
           <br />
           <small className="muted">{formatUniformDate(d.createdAt)}</small>
-        </span>
-      ),
-    },
-    {
-      key: 'commission',
-      label: isVie ? 'Đơn đặt vẽ' : 'Commission',
-      render: (d) => (
-        <span>
-          <b>{d.commissionTitle}</b>
-          <br />
-          <small className="muted">{d.reason}</small>
         </span>
       ),
     },
@@ -114,34 +123,19 @@ export function DisputeQueueTable({
       numeric: true,
       render: (d) => (
         <span>
-          <b className="mono">
-            <Lock className="w-3 h-3" style={{ display: 'inline' }} /> {formatCurrency(d.escrowHeldAmount)}
+          <b>
+            <Lock className="w-3 h-3" style={{ display: 'inline', marginRight: 4 }} />
+            {formatCurrency(d.escrowHeldAmount, isVie)}
           </b>
           <br />
-          <small className="muted">Total: {formatCurrency(d.finalPrice)}</small>
+          <small className="muted">
+            {isVie ? 'Tổng:' : 'Total:'} {formatCurrency(d.finalPrice, isVie)}
+          </small>
         </span>
       ),
     },
     { key: 'status', label: isVie ? 'Trạng thái' : 'Status', render: (d) => <StatusBadge label={statusLabel(d.status, isVie)} tone={STATUS_TONE[d.status]} /> },
     { key: 'resolution', label: isVie ? 'Phán quyết' : 'Resolution', render: (d) => resolutionBadge(d.resolution, isVie) },
-    {
-      key: 'actions',
-      label: isVie ? 'Thao tác' : 'Action',
-      numeric: true,
-      render: (d) => (
-        <button
-          type="button"
-          className="btn sm primary"
-          onClick={(e) => {
-            e.stopPropagation();
-            onInspect(d.disputeId);
-          }}
-        >
-          <Gavel className="w-3.5 h-3.5" />
-          {isVie ? 'Phân xử' : 'Arbitrate'}
-        </button>
-      ),
-    },
   ];
 
   return (
@@ -159,6 +153,10 @@ export function DisputeQueueTable({
       ]}
       activeTab={activeStatus}
       onTabChange={(key) => onStatusChange(key as DisputeStatus)}
+      searchValue={searchQuery}
+      onSearchChange={onSearchChange}
+      searchPlaceholder={isVie ? 'Tìm mã khiếu nại…' : 'Search dispute ID…'}
+      labels={tableLabels}
       page={Math.max(0, meta.page - 1)}
       pageSize={meta.pageSize}
       onPageChange={(page) => onPageChange(page + 1)}
