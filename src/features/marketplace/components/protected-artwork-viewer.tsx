@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { ShieldCheck, RefreshCw, AlertTriangle, X, EyeOff } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { apiClient } from '@/lib/api-client';
 import { formatUniformDate } from '@/lib/date-utils';
 import { ApiResponse } from '@/types/api.types';
@@ -58,6 +59,10 @@ export function ProtectedArtworkViewer({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [copyWarning, setCopyWarning] = useState<boolean>(false);
+  const [warningText, setWarningText] = useState(
+    'Tác phẩm được bảo vệ bản quyền số. Không thể tải hoặc sao chép trực tiếp.',
+  );
+  const attemptCountRef = useRef(0);
   const [screenshotBlocked, setScreenshotBlocked] = useState<boolean>(false);
 
   // 1. Tạo phiên xem bảo mật & nhận Biên lai số từ Backend API (hoặc dùng bảo vệ cục bộ cho WIP Workroom)
@@ -97,7 +102,18 @@ export function ProtectedArtworkViewer({
         if (isMounted && res.data?.data) {
           setReceipt(res.data.data);
         }
-      } catch (err) {
+      } catch (err: unknown) {
+        const axiosLike = err as { response?: { status?: number; data?: { error?: { title?: string } } } };
+        if (axiosLike?.response?.status === 403) {
+          if (isMounted) {
+            setReceipt(null);
+            setError(
+              axiosLike.response.data?.error?.title ||
+                'Bạn tạm thời bị hạn chế quyền xem tác phẩm bảo vệ do vi phạm bảo mật.',
+            );
+          }
+          return;
+        }
         console.warn('Không thể kết nối lấy view-session, sử dụng fallback bảo vệ cục bộ:', err);
         if (isMounted) {
           setReceipt({
@@ -295,9 +311,10 @@ export function ProtectedArtworkViewer({
   }, [paintCanvas]);
 
   // 4. Chặn hành vi sao chép & BẪY PHẢN XẠ CHỐNG CHỤP MÀN HÌNH (Reactive Anti-Screenshot)
-  const triggerWarning = useCallback(() => {
+  const triggerWarning = useCallback((customMsg?: string) => {
+    if (customMsg) setWarningText(customMsg);
     setCopyWarning(true);
-    setTimeout(() => setCopyWarning(false), 3000);
+    setTimeout(() => setCopyWarning(false), 4500);
   }, []);
 
   const reportSecurityEvent = useCallback(
@@ -317,16 +334,64 @@ export function ProtectedArtworkViewer({
       if (now - prev < 4000) return;
       lastSecurityReportRef.current[eventType] = now;
 
+      attemptCountRef.current += 1;
+      const attempt = attemptCountRef.current;
+      const localMsg =
+        attempt === 1
+          ? 'Cảnh báo lần 1: Hành vi chụp/lưu tác phẩm đã bị chặn và đang được ghi nhận.'
+          : attempt === 2
+            ? 'Cảnh báo lần 2: Tái phạm có thể bị trừ điểm uy tín và hạn chế quyền xem tranh!'
+            : `Cảnh báo lần ${attempt}: Vui lòng dừng thao tác chụp/lưu tác phẩm để tránh bị đình chỉ tài khoản!`;
+
+      triggerWarning(localMsg);
+
       void apiClient
-        .post(`/artworks/${artworkId}/security-events`, {
+        .post<
+          ApiResponse<{
+            trustScore?: {
+              warningMessage?: string | null;
+              autoPenaltyAction?: string | null;
+            } | null;
+            guestRestriction?: {
+              violationCount: number;
+              blocked: boolean;
+              warningMessage?: string | null;
+            } | null;
+          }>
+        >(`/artworks/${artworkId}/security-events`, {
           eventType,
           receiptToken: receipt?.receiptToken ?? null,
           source: skipViewSession ? 'workroom_wip' : 'marketplace',
           details: details ?? null,
         })
-        .catch(() => undefined);
+        .then((res) => {
+          const ts = res.data?.data?.trustScore;
+          const guest = res.data?.data?.guestRestriction;
+          const serverMsg = ts?.warningMessage || guest?.warningMessage;
+          if (serverMsg) {
+            triggerWarning(serverMsg);
+            toast.error(serverMsg, { duration: 5000 });
+          } else {
+            toast.error(localMsg, { duration: 4000 });
+          }
+
+          if (
+            guest?.blocked ||
+            ts?.autoPenaltyAction === 'RestrictView' ||
+            ts?.autoPenaltyAction === 'AutoSuspend7Days'
+          ) {
+            setReceipt(null);
+            setError(
+              serverMsg ||
+                'Quyền xem tác phẩm đã bị tạm khóa do vi phạm bảo mật nhiều lần.',
+            );
+          }
+        })
+        .catch(() => {
+          toast.error(localMsg, { duration: 4000 });
+        });
     },
-    [artworkId, receipt?.receiptToken, skipViewSession],
+    [artworkId, receipt?.receiptToken, skipViewSession, triggerWarning],
   );
 
   useEffect(() => {
@@ -339,7 +404,6 @@ export function ProtectedArtworkViewer({
 
     const onWindowBlur = () => {
       setScreenshotBlocked(true);
-      reportSecurityEvent('window_blur', 'Cửa sổ mất focus khi đang xem tác phẩm');
     };
     const onWindowFocus = () => setScreenshotBlocked(false);
     const onVisibilityChange = () => {
@@ -466,7 +530,7 @@ export function ProtectedArtworkViewer({
         <div className="pointer-events-none absolute inset-x-4 top-14 z-50 flex items-center justify-center animate-fade-in">
           <div className="flex items-center gap-2 rounded-xl bg-[#A8321C]/20 border border-[#A8321C]/40 px-4 py-2.5 text-xs font-medium text-[#A8321C] shadow-2xl backdrop-blur-md">
             <AlertTriangle className="h-4 w-4 text-[#A8321C] shrink-0" />
-            <span> Tác phẩm được bảo vệ bản quyền số. Không thể tải hoặc sao chép trực tiếp. </span>
+            <span>{warningText}</span>
           </div>
         </div>
       )}

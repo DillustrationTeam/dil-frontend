@@ -20,9 +20,9 @@ type WizardFormState = {
 };
 
 const steps: Array<{ key: WizardStep; label: string }> = [
-  { key: 'identity', label: 'Identity' },
-  { key: 'portfolio', label: 'Portfolio' },
-  { key: 'style', label: 'Style & Proof' },
+  { key: 'identity', label: 'Danh tính' },
+  { key: 'portfolio', label: 'Hồ sơ năng lực' },
+  { key: 'style', label: 'Phong cách & Minh chứng' },
 ];
 
 const defaultValues: WizardFormState = {
@@ -54,13 +54,12 @@ const primaryStyleSuggestions = [
 ];
 
 const primaryActionClass =
-  'min-h-11 rounded-xl bg-[#B24A26] px-5 py-2.5 text-sm font-bold text-[#F7F2E9] transition-[background-color,box-shadow,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
-const primaryActionReadyClass = 'hover:bg-[#8C3718] hover:shadow-[0_0_18px_rgba(167,172,217,0.25)]';
+  'min-h-10 rounded-lg bg-[#882221] px-5 py-2 text-sm font-semibold text-white transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#882221]';
+const primaryActionReadyClass = 'hover:bg-[#701A19]';
 const primaryActionWaitingClass = 'cursor-not-allowed opacity-50';
 
-// Focus ô nhập dùng cùng "Periwinkle focus glow" với ô upload (DESIGN.md) thay vì chỉ đổi màu viền 1px.
 const inputClass =
-  'w-full min-w-0 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[#6E6459] focus:border-[#B24A26] focus-visible:shadow-[0_0_15px_rgba(167,172,217,0.3)]';
+  'w-full min-w-0 rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#0B0D12] outline-none transition-[border-color,background-color] duration-150 placeholder:text-[#98A2B3] focus:border-[#882221] focus:bg-white';
 
 function ImageUploadSlot({
   label,
@@ -78,30 +77,28 @@ function ImageUploadSlot({
 
   return (
     <div className="space-y-2">
-      <label id={labelId} htmlFor={inputId} className="text-xs uppercase tracking-wider text-[#6E6459]">
-        {label} <span aria-hidden="true" className="text-[#A8321C]">*</span>
+      <label id={labelId} htmlFor={inputId} className="block text-xs font-semibold uppercase tracking-wider text-[#5C6578]">
+        {label} <span aria-hidden="true" className="text-[#B42318]">*</span>
       </label>
-      {/* Input file dùng sr-only (không phải hidden) để vẫn nhận focus bằng Tab và đọc được
-          bằng screen reader; khung dropzone sáng viền periwinkle khi input được focus bàn phím. */}
       <label
         htmlFor={inputId}
         aria-busy={isUploading}
-        className="relative flex aspect-[2/1] w-full sm:aspect-[16/10] cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#221E1A]/20 bg-[#FFFCF6] transition hover:border-[#B24A26] has-[:focus-visible]:border-solid has-[:focus-visible]:border-[#B24A26] has-[:focus-visible]:shadow-[0_0_15px_rgba(167,172,217,0.3)]"
+        className="relative flex aspect-[2/1] w-full sm:aspect-[16/10] cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#D0D5DD] bg-[#F9FAFB] transition hover:border-[#882221] hover:bg-white has-[:focus-visible]:border-solid has-[:focus-visible]:border-[#882221]"
       >
         {value ? (
           <Image src={value} alt={label} fill unoptimized className="object-cover" />
         ) : (
-          <div className="flex flex-col items-center gap-2 text-[#6E6459]">
-            {isUploading ? <Loader2 className="animate-spin" size={28} aria-hidden /> : <Upload size={28} aria-hidden />}
-            <span className="text-xs">{isUploading ? 'Uploading...' : 'Click to upload'}</span>
+          <div className="flex flex-col items-center gap-2 text-[#5C6578]">
+            {isUploading ? <Loader2 className="animate-spin text-[#882221]" size={26} aria-hidden /> : <Upload size={26} aria-hidden />}
+            <span className="text-xs font-medium">{isUploading ? 'Đang tải lên...' : 'Nhấn để tải ảnh lên'}</span>
           </div>
         )}
         {value && !isUploading && (
           <span
             title="Nhấn vào ảnh để chọn ảnh khác"
-            className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-full bg-[#E5D8C2] px-3 py-1.5 text-[#241F1A]/80 opacity-80 backdrop-blur-sm transition hover:opacity-100"
+            className="absolute bottom-2 right-2 flex items-center gap-1.5 rounded-full border border-[#E7E9EE] bg-white/90 px-3 py-1.5 text-[#0B0D12] shadow-sm backdrop-blur-sm transition hover:bg-white"
           >
-            <Pencil aria-hidden="true" className="h-4 w-4" />
+            <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
             <span className="text-xs font-medium">Chỉnh sửa</span>
           </span>
         )}
@@ -126,10 +123,12 @@ function ImageUploadSlot({
 
 export function CreatorApplicationWizard({
   mode = 'create',
+  embedded = false,
   initialValues,
   onDone,
 }: {
   mode?: 'create' | 'edit';
+  embedded?: boolean;
   initialValues?: Partial<WizardFormState>;
   onDone?: () => void;
 }) {
@@ -319,31 +318,42 @@ export function CreatorApplicationWizard({
   };
 
   return (
-    <div className="glass-container mx-auto max-w-3xl rounded-[28px] p-4 sm:rounded-[32px] sm:p-6 md:p-8">
-      <div className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-[#B24A26]">
-            {mode === 'edit' ? 'Sửa đơn họa sĩ' : 'Become a creator'}
-          </p>
-          <h1 className="font-h1 text-3xl font-bold text-[#241F1A] mt-3">
-            {mode === 'edit' ? 'Cập nhật đơn của bạn' : 'Đăng ký trở thành họa sĩ'}
-          </h1>
-          <p className="mt-2 text-pretty text-sm text-[#6E6459]">
-            {mode === 'edit'
-              ? 'Cập nhật lại thông tin đơn — đơn sẽ được đưa lại vào hàng chờ duyệt.'
-              : 'Hoàn thành 3 bước để gửi đơn xác minh. kiểm duyệt viên sẽ xét duyệt và cấp quyền họa sĩ sau khi đơn được chấp thuận.'}
-          </p>
+    <div className={embedded ? 'w-full' : 'mx-auto max-w-3xl rounded-xl border border-[#E7E9EE] bg-white p-5 sm:p-7'}>
+      {(!embedded || mode === 'edit') && (
+        <div className="mb-6 flex items-start justify-between gap-4">
+          {!embedded ? (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#882221]">
+                {mode === 'edit' ? 'Sửa đơn họa sĩ' : 'Trở thành họa sĩ'}
+              </p>
+              <h1 className="mt-1.5 text-2xl font-bold text-[#0B0D12]">
+                {mode === 'edit' ? 'Cập nhật đơn của bạn' : 'Đăng ký trở thành họa sĩ'}
+              </h1>
+              <p className="mt-1.5 text-pretty text-sm text-[#5C6578]">
+                {mode === 'edit'
+                  ? 'Cập nhật lại thông tin đơn — đơn sẽ được đưa lại vào hàng chờ duyệt.'
+                  : 'Hoàn thành 3 bước để gửi đơn xác minh. Kiểm duyệt viên sẽ xét duyệt và cấp quyền họa sĩ sau khi đơn được chấp thuận.'}
+              </p>
+            </div>
+          ) : (
+            <div>
+              <h2 className="text-base font-bold text-[#0B0D12]">Cập nhật hồ sơ đăng ký Creator</h2>
+              <p className="mt-0.5 text-xs text-[#5C6578]">Sau khi lưu thay đổi, đơn sẽ được đưa lại vào hàng chờ duyệt.</p>
+            </div>
+          )}
+          {mode === 'edit' && onDone && (
+            <button
+              type="button"
+              onClick={onDone}
+              className="min-h-9 shrink-0 rounded-lg border border-[#E7E9EE] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#5C6578] transition-colors hover:bg-[#F9FAFB] hover:text-[#0B0D12]"
+            >
+              Hủy
+            </button>
+          )}
         </div>
-        {mode === 'edit' && onDone && (
-          <button
-            type="button"
-            onClick={onDone}
-            className="min-h-11 shrink-0 rounded-xl border border-[#221E1A]/10 px-4 py-2 text-sm text-[#6E6459] transition-colors hover:bg-[#FFFCF6] hover:text-[#241F1A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B24A26]"
-          > Hủy </button>
-        )}
-      </div>
+      )}
 
-      <div className="mb-8 flex gap-2 sm:gap-3">
+      <div className="mb-6 flex gap-2 sm:gap-3">
         {steps.map((step, index) => {
           const isActive = index === stepIndex;
           const isDone = index < stepIndex;
@@ -351,14 +361,13 @@ export function CreatorApplicationWizard({
           return (
             <div key={step.key} className="min-w-0 flex-1" aria-current={isActive ? 'step' : undefined}>
               <div
-                className={`mb-2 flex items-center gap-2 text-[11px] uppercase leading-tight tracking-[0.12em] sm:text-xs sm:tracking-[0.16em] ${
-                  isActive ? 'text-[#241F1A]' : 'text-[#6E6459]'
+                className={`mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase leading-tight tracking-[0.08em] sm:text-xs ${
+                  isActive ? 'text-[#0B0D12]' : 'text-[#5C6578]'
                 }`}
               >
-                {/* shrink-0: giữ huy hiệu tròn 24px, không bị bóp méo khi nhãn dài trên màn hình hẹp. */}
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
-                    isActive ? 'bg-[#B24A26] text-[#F7F2E9]' : isDone ? 'bg-[#B24A26]/30 text-[#241F1A]' : 'bg-[#FFFCF6] text-[#6E6459]'
+                    isActive ? 'bg-[#882221] text-white' : isDone ? 'bg-[#882221]/15 text-[#882221]' : 'border border-[#E7E9EE] bg-[#F9FAFB] text-[#5C6578]'
                   }`}
                 >
                   {isDone ? (
@@ -367,10 +376,9 @@ export function CreatorApplicationWizard({
                     index + 1
                   )}
                 </span>
-                {/* Trên mobile chỉ hiện nhãn của bước đang làm; các bước khác vẫn đọc được bằng screen reader. */}
-                <span className={isActive ? 'min-w-0' : 'max-sm:sr-only'}>{step.label}</span>
+                <span className={isActive ? 'min-w-0 truncate' : 'max-sm:sr-only truncate'}>{step.label}</span>
               </div>
-              <div className={`h-1 rounded-full ${isDone || isActive ? 'bg-[#B24A26]' : 'bg-[#F0E7D8]'}`} />
+              <div className={`h-1 rounded-full ${isDone || isActive ? 'bg-[#882221]' : 'bg-[#E7E9EE]'}`} />
             </div>
           );
         })}
@@ -379,16 +387,16 @@ export function CreatorApplicationWizard({
       <div className="space-y-6">
         {currentStep.key === 'identity' && (
           <>
-            {/* Khoảnh khắc nhạy cảm nhất của luồng: đóng khung câu cam kết quyền riêng tư (giữ nguyên chữ)
-                trong một panel periwinkle có icon khiên để người dùng thấy rõ dữ liệu được bảo vệ. */}
-            <div className="flex items-start gap-3.5 rounded-2xl border border-[#B24A26]/25 border-t-[#B24A26]/40 bg-[#B24A26]/[0.06] p-4 shadow-[0_0_20px_rgba(167,172,217,0.06)]">
+            <div className="flex items-start gap-3 rounded-xl border border-[#FECDCA] bg-[#FEF3F2]/60 p-3.5">
               <span
                 aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#B24A26]/15 text-[#B24A26]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#882221]/10 text-[#882221]"
               >
                 <ShieldCheck size={16} aria-hidden />
               </span>
-              <p className="pt-0.5 text-sm leading-relaxed text-[#241F1A]"> Tải lên ảnh CCCD/CMND để xác minh danh tính. Thông tin chỉ dùng để duyệt hồ sơ, không hiển thị công khai. </p>
+              <p className="pt-0.5 text-sm leading-relaxed text-[#0B0D12]">
+                Tải lên ảnh CCCD/CMND để xác minh danh tính. Thông tin chỉ dùng để duyệt hồ sơ, không hiển thị công khai.
+              </p>
             </div>
             <div className="grid gap-6 md:grid-cols-2">
               <ImageUploadSlot
@@ -580,17 +588,16 @@ export function CreatorApplicationWizard({
         )}
       </div>
 
-      <div className="mt-8 flex items-center justify-between gap-3">
+      <div className="mt-7 flex items-center justify-between gap-3 border-t border-[#E7E9EE] pt-5">
         <button
           type="button"
           onClick={previousStep}
           disabled={stepIndex === 0}
-          className="min-h-11 rounded-xl border border-[#221E1A]/10 px-4 py-2 text-sm text-[#241F1A] transition-colors hover:bg-[#FFFCF6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B24A26] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+          className="min-h-10 rounded-lg border border-[#E7E9EE] bg-white px-4 py-2 text-sm font-semibold text-[#0B0D12] transition-colors hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white"
         >
-          Previous
+          Quay lại
         </button>
 
-        {/* Nút chính mờ đi (aria-disabled) khi bước chưa đủ nhưng vẫn bấm được để hiện lỗi cụ thể. */}
         {stepIndex < steps.length - 1 ? (
           <button
             type="button"
@@ -599,7 +606,7 @@ export function CreatorApplicationWizard({
             aria-describedby={stepError ? 'wizard-step-error' : undefined}
             className={`${primaryActionClass} ${canContinue ? primaryActionReadyClass : primaryActionWaitingClass}`}
           >
-            Continue
+            Tiếp tục
           </button>
         ) : (
           <button
@@ -610,7 +617,7 @@ export function CreatorApplicationWizard({
             aria-describedby={stepError ? 'wizard-step-error' : undefined}
             className={`${primaryActionClass} ${canContinue ? primaryActionReadyClass : primaryActionWaitingClass} disabled:cursor-not-allowed disabled:opacity-60`}
           >
-            {isSubmitting ? 'Submitting...' : mode === 'edit' ? 'Save changes' : 'Submit application'}
+            {isSubmitting ? 'Đang gửi...' : mode === 'edit' ? 'Lưu thay đổi' : 'Gửi đơn đăng ký'}
           </button>
         )}
       </div>

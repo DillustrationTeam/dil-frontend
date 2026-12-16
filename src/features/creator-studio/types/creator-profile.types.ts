@@ -16,6 +16,9 @@ export interface CreatorProfileDto {
   followerCount: number;
   availableSlots: number;
   createdAt: string;
+  trustScore?: number;
+  trustTier?: string;
+  trustTierLabel?: string;
 }
 
 export interface CreateCreatorProfileRequest {

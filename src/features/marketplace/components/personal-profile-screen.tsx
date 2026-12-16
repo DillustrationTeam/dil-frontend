@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { formatUniformDate } from '@/lib/date-utils';
+import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
+import { apiClient } from '@/lib/api-client';
 import { useAuthStore } from '@/store/use-auth-store';
 import { commissionService } from '@/services/commission.service';
 import type { Commission } from '@/types/commission.types';
@@ -47,6 +48,20 @@ export function PersonalProfileScreen() {
 
   const [followingCount, setFollowingCount] = useState(0);
   const [followersCount, setFollowersCount] = useState(0);
+  const [myTrust, setMyTrust] = useState<{
+    trustScore: number;
+    tier: string;
+    tierLabel: string;
+    logs: {
+      id: string;
+      delta: number;
+      scoreBefore: number;
+      scoreAfter: number;
+      reason: string;
+      autoPenaltyAction?: string | null;
+      createdAt: string;
+    }[];
+  } | null>(null);
 
   useEffect(() => {
     if (!authenticated || !user) return;
@@ -59,8 +74,9 @@ export function PersonalProfileScreen() {
       clientProfileService.getClientReviews(user.id),
       clientProfileService.getClientFollowing(user.id),
       clientProfileService.getClientFollowers(user.id),
+      apiClient.get('/forensic/my-trust-score'),
     ])
-      .then(([cRes, pRes, sRes, rRes, fgRes, frRes]) => {
+      .then(([cRes, pRes, sRes, rRes, fgRes, frRes, tRes]) => {
         if (!active) return;
         if (cRes.status === 'fulfilled') setCommissions(cRes.value);
         if (pRes.status === 'fulfilled') setProfile(pRes.value);
@@ -68,6 +84,10 @@ export function PersonalProfileScreen() {
         if (rRes.status === 'fulfilled') setReviews(rRes.value);
         if (fgRes.status === 'fulfilled') setFollowingCount(fgRes.value.length);
         if (frRes.status === 'fulfilled') setFollowersCount(frRes.value.length);
+        if (tRes.status === 'fulfilled') {
+          const d = tRes.value.data?.data;
+          if (d) setMyTrust(d);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -250,6 +270,11 @@ export function PersonalProfileScreen() {
             <>
               <div className="stats">
                 <div className="card stat">
+                  <div className="l">Điểm uy tín</div>
+                  <div className="v">{myTrust?.trustScore ?? profile?.trustScore ?? 100}/100</div>
+                  <div className="s">{myTrust?.tierLabel || profile?.trustTierLabel || 'Tốt'}</div>
+                </div>
+                <div className="card stat">
                   <div className="l">Đơn hoàn thành</div>
                   <div className="v">{doneCount}</div>
                 </div>
@@ -263,6 +288,43 @@ export function PersonalProfileScreen() {
                   <div className="s">{reviews.length} đánh giá</div>
                 </div>
               </div>
+              <div className="card" style={{ marginTop: 14, padding: '14px 16px', fontSize: 13 }}>
+                <b style={{ display: 'block', marginBottom: 6 }}>Quy tắc điểm uy tín &amp; ngưỡng xử phạt</b>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', color: 'var(--ink-2)' }}>
+                  <span>• Hoàn thành đơn: <b style={{ color: '#067647' }}>+3đ</b> (Họa sĩ) / <b style={{ color: '#067647' }}>+2đ</b> (Khách)</span>
+                  <span>• Thua tranh chấp: <b style={{ color: '#B42318' }}>-15đ</b></span>
+                  <span>• Tranh chấp chia trách nhiệm: <b style={{ color: '#B54708' }}>-5đ</b></span>
+                  <span>• Vi phạm giao hàng đấu giá: <b style={{ color: '#B42318' }}>-15đ</b></span>
+                  <span>• Chụp / Lưu / DevTools tranh bảo vệ: <b style={{ color: '#B42318' }}>-5đ / -3đ / -1đ</b></span>
+                </div>
+                <div style={{ marginTop: 6, fontSize: 12, color: 'var(--ink-3)' }}>
+                  Ngưỡng: <b>80–100</b> Tốt · <b>50–79</b> Cảnh báo · <b>20–49</b> Hạn chế xem tranh · <b>&lt;20</b> Tự động đình chỉ 7 ngày.
+                </div>
+              </div>
+              {myTrust && myTrust.logs && myTrust.logs.length > 0 && (
+                <div className="sec" style={{ marginTop: 18 }}>
+                  <h4>Lịch sử biến động điểm uy tín</h4>
+                  {myTrust.logs.map((log) => (
+                    <div className="tg" key={log.id}>
+                      <div>
+                        <b>{log.reason}</b>
+                        <small>
+                          {log.scoreBefore} → {log.scoreAfter}/100 · {formatUniformDateTime(log.createdAt)}
+                        </small>
+                      </div>
+                      <span
+                        style={{
+                          fontWeight: 700,
+                          color: log.delta > 0 ? '#067647' : '#B42318',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {log.delta > 0 ? `+${log.delta}đ` : `${log.delta}đ`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {reviews.length > 0 ? (
                 <div className="sec" style={{ marginTop: 18 }}>
                   <h4>Đánh giá gần đây</h4>
@@ -310,7 +372,7 @@ export function PersonalProfileScreen() {
               </div>
             )
           ) : (
-            <Collections />
+            <Collections mode={tab === 'saved' ? 'saved' : 'liked'} embedded />
           )}
         </section>
       </div>

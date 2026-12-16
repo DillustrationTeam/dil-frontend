@@ -98,7 +98,14 @@ export function OwnedArtworksScreen() {
 
       <div
         className="card"
-        style={{ display: 'flex', gap: 40, padding: '18px 22px', flexWrap: 'wrap' }}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+          gap: 16,
+          padding: '16px 22px',
+          marginTop: 14,
+          marginBottom: 16,
+        }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <b style={{ fontSize: 26, fontWeight: 600 }}>{items.length}</b>
@@ -171,7 +178,14 @@ export function OwnedArtworksScreen() {
             <b>Đang tải tác phẩm…</b>
           </div>
         ) : filtered.length > 0 ? (
-          <div className="grid">
+          <div
+            className="grid"
+            style={{
+              gridTemplateColumns: 'repeat(auto-fill, minmax(235px, 1fr))',
+              gap: 16,
+              padding: 20,
+            }}
+          >
             {filtered.map((o) => (
               <div
                 className="gcard"
@@ -179,6 +193,7 @@ export function OwnedArtworksScreen() {
                 onClick={() => setSelected(o)}
                 role="button"
                 tabIndex={0}
+                style={{ display: 'flex', flexDirection: 'column' }}
               >
                 <div style={{ position: 'relative' }}>
                   <img
@@ -194,22 +209,47 @@ export function OwnedArtworksScreen() {
                   />
                   <span className="aib">{SRC_LABEL[o.sourceType]}</span>
                 </div>
-                <div className="gb">
-                  <b>{o.title}</b>
-                  <small>
+                <div
+                  className="gb"
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    padding: '12px 14px 14px',
+                  }}
+                >
+                  <b
+                    style={{
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    {o.title}
+                  </b>
+                  <small style={{ color: 'var(--muted)' }}>
                     {o.creatorName} · {formatUniformDate(o.acquiredAt)}
                   </small>
                   <div
                     style={{
                       display: 'flex',
+                      flexWrap: 'wrap',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      marginTop: 2,
+                      gap: 6,
+                      marginTop: 'auto',
+                      paddingTop: 6,
                     }}
                   >
-                    <b style={{ fontSize: 14 }}>{fmtVnd(o.price)}</b>
+                    <b style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{fmtVnd(o.price)}</b>
                     {(o.exclusiveBadge || o.sourceType === 'Auction') && (
-                      <span className="flag" style={{ margin: 0 }}>
+                      <span
+                        className="flag"
+                        style={{ margin: 0, whiteSpace: 'nowrap', fontSize: 11 }}
+                      >
                         {o.exclusiveBadge || 'Độc bản 1/1'}
                       </span>
                     )}
@@ -238,63 +278,72 @@ export function OwnedArtworksScreen() {
 
       {selected && (
         <div
-          className="mbg open"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0B0D12]/60 backdrop-blur-xs p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelected(null);
           }}
         >
-          <div className="modal" role="dialog" aria-modal="true">
-            <div className="mhd">
-              <div>
-                <h3>{selected.title}</h3>
-                <p className="muted" style={{ fontSize: 13 }}>
+          <div
+            className="w-full max-w-2xl max-h-[90vh] rounded-lg border border-[#E7E9EE] bg-white shadow-xl overflow-hidden flex flex-col"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="px-5 py-4 border-b border-[#E7E9EE] bg-[#F9FAFB] flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-[#0B0D12] truncate">{selected.title}</h3>
+                <p className="text-xs text-[#5C6578] mt-0.5">
                   {selected.creatorName} · {SRC_LABEL[selected.sourceType]} · nhận ngày{' '}
                   {formatUniformDate(selected.acquiredAt)}
                 </p>
               </div>
-              <button type="button" className="iconbtn" onClick={() => setSelected(null)}>
+              <button
+                type="button"
+                className="w-8 h-8 rounded-lg border border-[#E7E9EE] bg-white hover:bg-[#F5F6F8] text-[#475467] flex items-center justify-center shrink-0 text-sm"
+                onClick={() => setSelected(null)}
+                aria-label="Đóng"
+              >
                 ✕
               </button>
             </div>
-            <div className="mbd">
-              <img
-                src={selected.imageUrl || selected.thumbnailUrl || '/weblogo.png'}
-                alt={selected.title}
-                style={{
-                  width: '100%',
-                  maxHeight: 320,
-                  objectFit: 'contain',
-                  borderRadius: 10,
-                  background: '#1d1112',
-                  marginBottom: 14,
-                }}
-              />
-              <div className="kv">
-                <div>
-                  <span>Giá</span>
-                  <b>{fmtVnd(selected.price)}</b>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] p-2.5 flex items-center justify-center">
+                <img
+                  src={selected.imageUrl || selected.thumbnailUrl || '/weblogo.png'}
+                  alt={selected.title}
+                  className="max-h-[340px] w-auto max-w-full object-contain rounded-md"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#5C6578] mb-0.5">Giá</span>
+                  <b className="text-xs font-bold text-[#0B0D12]">{fmtVnd(selected.price)}</b>
                 </div>
-                <div>
-                  <span>Nguồn</span>
-                  <b>{SRC_LABEL[selected.sourceType]}</b>
+                <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#5C6578] mb-0.5">Nguồn</span>
+                  <b className="text-xs font-bold text-[#0B0D12]">{SRC_LABEL[selected.sourceType]}</b>
                 </div>
-                <div>
-                  <span>Quyền sử dụng</span>
-                  <b>
+                <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#5C6578] mb-0.5">Quyền sử dụng</span>
+                  <b className="text-xs font-bold text-[#0B0D12]">
                     {selected.sourceType === 'Auction'
                       ? 'Bản quyền thương mại kỹ thuật số'
                       : 'Giấy phép cá nhân'}
                   </b>
                 </div>
                 {selected.certificateNumber && (
-                  <div>
-                    <span>Mã chứng nhận</span>
-                    <b className="mono">{selected.certificateNumber}</b>
+                  <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
+                    <span className="block text-[11px] font-medium text-[#5C6578] mb-0.5">Mã chứng nhận</span>
+                    <b className="text-xs font-bold font-mono text-[#882221] break-all">
+                      {selected.certificateNumber}
+                    </b>
                   </div>
                 )}
               </div>
             </div>
-            <div className="mft">
+
+            <div className="px-5 py-3.5 border-t border-[#E7E9EE] bg-[#F9FAFB] flex items-center justify-end gap-2.5">
               <button type="button" className="btn" onClick={() => setSelected(null)}>
                 Đóng
               </button>

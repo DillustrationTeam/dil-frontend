@@ -72,6 +72,10 @@ interface SecurityEventItem {
   userAgent?: string | null;
   details?: string | null;
   createdAt: string;
+  penaltyDelta?: number;
+  userTrustScore?: number | null;
+  userTrustTier?: string | null;
+  userTrustTierLabel?: string | null;
 }
 
 function getSecurityEventLabel(eventType: string, isVie: boolean): { label: string; badgeClass: string } {
@@ -228,12 +232,16 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
 
   const [recentReceipts, setRecentReceipts] = useState<ForensicTraceMatch[]>([]);
   const [recentPage, setRecentPage] = useState(0);
+  const [receiptTypeFilter, setReceiptTypeFilter] = useState<string>('');
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [securityEvents, setSecurityEvents] = useState<SecurityEventItem[]>([]);
   const [securityEventFilter, setSecurityEventFilter] = useState<string>('');
   const [loadingSecurityEvents, setLoadingSecurityEvents] = useState(false);
+  const [actingUserId, setActingUserId] = useState<string | null>(null);
+  const [securityActionNotice, setSecurityActionNotice] = useState<string | null>(null);
   const [testingToken, setTestingToken] = useState<string | null>(null);
   const [copiedSha, setCopiedSha] = useState<string | null>(null);
+  const [adminTab, setAdminTab] = useState<'inspect' | 'trace' | 'security'>('inspect');
   const [userTab, setUserTab] = useState<'inspect' | 'trace'>('inspect');
   const [showGuide, setShowGuide] = useState(false);
   const [backfilling, setBackfilling] = useState(false);
@@ -721,7 +729,38 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
         </div>
         {backfillMsg ? <p className="muted" style={{ fontSize: 13 }}>{backfillMsg}</p> : null}
 
-        <div className="cols2">
+        <div className="tabs" role="tablist" style={{ marginBottom: 16 }}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={adminTab === 'inspect'}
+            className={`tab ${adminTab === 'inspect' ? 'on' : ''}`}
+            onClick={() => setAdminTab('inspect')}
+          >
+            {isVie ? 'Kiểm tra ảnh' : 'Inspect image'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={adminTab === 'trace'}
+            className={`tab ${adminTab === 'trace' ? 'on' : ''}`}
+            onClick={() => setAdminTab('trace')}
+          >
+            {isVie ? `Tra cứu & Biên lai (${recentReceipts.length})` : `Trace & Receipts (${recentReceipts.length})`}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={adminTab === 'security'}
+            className={`tab ${adminTab === 'security' ? 'on' : ''}`}
+            onClick={() => setAdminTab('security')}
+          >
+            {isVie ? `Nhật ký nghi vấn (${securityEvents.length})` : `Security Log (${securityEvents.length})`}
+          </button>
+        </div>
+
+        {adminTab === 'inspect' && (
+          <div className="cols2">
           <section className="card panel">
             <h3>{isVie ? 'Kiểm tra ảnh' : 'Inspect image'}</h3>
             <p className="muted">
@@ -796,7 +835,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                   />
                 </div>
                 <div className="field">
-                  <label>{isVie ? 'Hoặc lấy từ hồ sơ' : 'Or pick an artwork'}</label>
+                  <label>{isVie ? 'Hoặc thử nhanh biên lai gần đây' : 'Or quick-test recent receipt'}</label>
                   <select
                     className="inp"
                     value={pickedArtworkId}
@@ -895,8 +934,10 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
             )}
           </section>
         </div>
+        )}
 
-        <section className="card panel" style={{ marginTop: 16 }}>
+        {adminTab === 'trace' && (
+        <section className="card panel">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <History className="h-4 w-4" style={{ color: 'var(--accent)' }} />
             <h3 style={{ margin: 0 }}>{isVie ? 'Tra cứu theo mã biên lai / đơn hàng' : 'Trace by receipt / commission ID'}</h3>
@@ -975,22 +1016,46 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                     : 'Latest 15 receipts for quick-testing or downloading PNGs for verification.'}
                 </p>
               </div>
-              <button type="button" className="btn sm" onClick={loadRecentReceipts} disabled={loadingRecent || !isAuthenticated}>
-                <RefreshCw className={`h-3.5 w-3.5 ${loadingRecent ? 'animate-spin' : ''}`} />
-                {isVie ? 'Làm mới' : 'Refresh'}
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <select
+                  value={receiptTypeFilter}
+                  onChange={(e) => {
+                    setReceiptTypeFilter(e.target.value);
+                    setRecentPage(0);
+                  }}
+                  className="inp"
+                  style={{ width: 'auto', minWidth: 175 }}
+                >
+                  <option value="">{isVie ? 'Tất cả loại biên lai' : 'All receipt types'}</option>
+                  <option value="DwtForensic">{isVie ? 'Phiên xem tranh' : 'Viewing Session'}</option>
+                  <option value="DwtCommissionWip">{isVie ? 'Bản nháp WIP' : 'WIP Draft'}</option>
+                  <option value="FINAL">{isVie ? 'Phiên bàn giao cuối' : 'Final Delivery'}</option>
+                  <option value="DwtPublish">{isVie ? 'Ảnh trưng bày' : 'Gallery Artwork'}</option>
+                </select>
+                <button type="button" className="btn sm" onClick={loadRecentReceipts} disabled={loadingRecent || !isAuthenticated}>
+                  <RefreshCw className={`h-3.5 w-3.5 ${loadingRecent ? 'animate-spin' : ''}`} />
+                  {isVie ? 'Làm mới' : 'Refresh'}
+                </button>
+              </div>
             </div>
             {(() => {
-              const totalPages = Math.max(1, Math.ceil(recentReceipts.length / RECEIPT_PAGE_SIZE));
+              const filteredRecent = recentReceipts.filter((r) => {
+                if (!receiptTypeFilter) return true;
+                if (receiptTypeFilter === 'FINAL') {
+                  return r.watermarkType === 'DwtCommissionFinal' || r.watermarkType === 'HashCommissionFinal';
+                }
+                return r.watermarkType === receiptTypeFilter;
+              });
+              const totalPages = Math.max(1, Math.ceil(filteredRecent.length / RECEIPT_PAGE_SIZE));
               const safePage = Math.min(recentPage, totalPages - 1);
-              const paged = recentReceipts.slice(safePage * RECEIPT_PAGE_SIZE, (safePage + 1) * RECEIPT_PAGE_SIZE);
+              const paged = filteredRecent.slice(safePage * RECEIPT_PAGE_SIZE, (safePage + 1) * RECEIPT_PAGE_SIZE);
               return (
                 <div style={{ marginTop: 12 }}>
                   {renderMatchesTable(paged, true)}
                   <div className="tfoot" style={{ margin: '12px -20px -18px', borderTop: '1px solid var(--line)' }}>
                     <span>
-                      {recentReceipts.length
-                        ? `${safePage * RECEIPT_PAGE_SIZE + 1}–${Math.min(recentReceipts.length, (safePage + 1) * RECEIPT_PAGE_SIZE)} ${isVie ? 'trên' : 'of'} ${recentReceipts.length.toLocaleString(isVie ? 'vi-VN' : 'en-US')}`
+                      {filteredRecent.length
+                        ? `${safePage * RECEIPT_PAGE_SIZE + 1}–${Math.min(filteredRecent.length, (safePage + 1) * RECEIPT_PAGE_SIZE)} ${isVie ? 'trên' : 'of'} ${filteredRecent.length.toLocaleString(isVie ? 'vi-VN' : 'en-US')}`
                         : isVie
                           ? '0 kết quả'
                           : '0 results'}
@@ -1024,86 +1089,240 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
             })()}
           </div>
         </section>
+        )}
 
-        <section className="box">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
-            <div>
-              <h2>{isVie ? 'Nhật ký nghi vấn chụp & sao chép (Tách riêng)' : 'Security Event Log (Separated)'}</h2>
-              <p className="muted" style={{ fontSize: 12.5, margin: '4px 0 0' }}>
-                {isVie
-                  ? 'Ghi nhận riêng các lần bấm PrintScreen, phím tắt chụp màn hình, chuột phải hoặc mất focus khi xem tranh — tách khỏi bảng biên lai.'
-                  : 'Tracks PrintScreen, snipping shortcuts, right-clicks, and focus loss separately from view receipts.'}
-              </p>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <select
-                value={securityEventFilter}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSecurityEventFilter(val);
-                  void loadSecurityEvents(val);
-                }}
-                className="inp"
-                style={{ width: 'auto', minWidth: 165 }}
-              >
-                <option value="">{isVie ? 'Tất cả hành vi' : 'All events'}</option>
-                <option value="print_screen">{isVie ? 'Phím PrintScreen' : 'PrintScreen'}</option>
-                <option value="snipping_shortcut">{isVie ? 'Phím tắt chụp' : 'Snipping Shortcut'}</option>
-                <option value="context_menu">{isVie ? 'Chuột phải' : 'Context Menu'}</option>
-                <option value="save_or_inspect">{isVie ? 'Lưu / DevTools' : 'Save / DevTools'}</option>
-                <option value="window_blur">{isVie ? 'Mất focus' : 'Window Blur'}</option>
-              </select>
-              <button
-                type="button"
-                className="btn sm"
-                onClick={() => void loadSecurityEvents()}
-                disabled={loadingSecurityEvents || !isAuthenticated}
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loadingSecurityEvents ? 'animate-spin' : ''}`} />
-                {isVie ? 'Làm mới' : 'Refresh'}
-              </button>
-            </div>
-          </div>
+        {adminTab === 'security' && (() => {
+          const captureCount = securityEvents.filter(
+            (e) => e.eventType === 'print_screen' || e.eventType === 'snipping_shortcut',
+          ).length;
+          const inspectCount = securityEvents.filter(
+            (e) => e.eventType === 'context_menu' || e.eventType === 'save_or_inspect',
+          ).length;
 
-          {securityEvents.length === 0 ? (
-            <div className="box soft" style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-              {isVie ? 'Chưa ghi nhận sự kiện nghi vấn nào.' : 'No security events recorded yet.'}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {securityEvents.map((ev) => {
-                const evMeta = getSecurityEventLabel(ev.eventType, isVie);
-                const who = ev.userName && ev.userEmail
-                  ? `${ev.userName} (${ev.userEmail})`
-                  : ev.userName || ev.userEmail || (isVie ? 'Khách vãng lai' : 'Guest');
-                return (
-                  <div
-                    key={ev.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E7E9EE] bg-white px-4 py-2.5 text-xs"
+          return (
+            <section className="card panel">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
+                <div>
+                  <h3>{isVie ? 'Nhật ký nghi vấn chụp & sao chép' : 'Security Event Log'}</h3>
+                  <p className="muted">
+                    {isVie
+                      ? 'Theo dõi riêng hành vi bấm PrintScreen, phím tắt chụp, chuột phải hoặc mất focus khi xem tranh.'
+                      : 'Tracks PrintScreen, snipping shortcuts, right-clicks, and focus loss separately from view receipts.'}
+                  </p>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <select
+                    value={securityEventFilter}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSecurityEventFilter(val);
+                      void loadSecurityEvents(val);
+                    }}
+                    className="inp"
+                    style={{ width: 'auto', minWidth: 165 }}
                   >
-                    <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                      <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${evMeta.badgeClass}`}>
-                        {evMeta.label}
-                      </span>
-                      <span className="font-semibold text-[#0B0D12]">{who}</span>
-                      <span className="text-[#5C6578]">• {ev.artworkTitle || ev.targetId.slice(0, 8)}</span>
-                      {ev.receiptToken && (
-                        <code className="rounded bg-[#F5F6F8] px-1.5 py-0.5 font-mono text-[11px] text-[#882221]">
-                          {ev.receiptToken}
-                        </code>
-                      )}
-                      {ev.details && <span className="text-[#5C6578]">({ev.details})</span>}
-                    </div>
-                    <div className="flex items-center gap-3 text-[11px] text-[#5C6578] shrink-0">
-                      <span className="font-mono">{ev.ipAddress}</span>
-                      <span>{formatUniformDateTime(ev.createdAt)}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                    <option value="">{isVie ? 'Tất cả hành vi nghi vấn' : 'All suspicious events'}</option>
+                    <option value="print_screen">{isVie ? 'Phím PrintScreen' : 'PrintScreen'}</option>
+                    <option value="snipping_shortcut">{isVie ? 'Phím tắt chụp' : 'Snipping Shortcut'}</option>
+                    <option value="context_menu">{isVie ? 'Chuột phải' : 'Context Menu'}</option>
+                    <option value="save_or_inspect">{isVie ? 'Lưu / DevTools' : 'Save / DevTools'}</option>
+                    <option value="drag_attempt">{isVie ? 'Kéo thả ảnh' : 'Drag Attempt'}</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    onClick={() => void loadSecurityEvents()}
+                    disabled={loadingSecurityEvents || !isAuthenticated}
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${loadingSecurityEvents ? 'animate-spin' : ''}`} />
+                    {isVie ? 'Làm mới' : 'Refresh'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="mb-4 rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5 text-xs text-[#475467]">
+                <div className="font-semibold text-[#0B0D12] mb-1">
+                  {isVie ? 'Cơ chế điểm uy tín & xử phạt tự động (0–100đ, mặc định 100)' : 'Trust Score & Auto-Escalation Policy (0–100, default 100)'}
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  <span>• PrintScreen / Phím tắt chụp: <b className="text-[#B42318]">-5đ</b></span>
+                  <span>• Lưu / DevTools: <b className="text-[#B54708]">-3đ</b></span>
+                  <span>• Chuột phải / Kéo thả: <b>-1đ</b> <span className="text-[#98A2B3]">(cooldown 60s)</span></span>
+                  <span>• Ngưỡng: <b>80–100</b> Tốt → <b>&lt;80</b> Cảnh báo → <b>&lt;50</b> Hạn chế xem tranh → <b>&lt;20</b> Tự đình chỉ 7 ngày</span>
+                </div>
+              </div>
+
+              {securityActionNotice && (
+                <div className="mb-3 rounded-lg border border-[#ABEFC6] bg-[#ECFDF3] px-3.5 py-2 text-xs font-medium text-[#067647] flex items-center justify-between">
+                  <span>{securityActionNotice}</span>
+                  <button type="button" className="underline ml-2" onClick={() => setSecurityActionNotice(null)}>
+                    {isVie ? 'Đóng' : 'Dismiss'}
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#5C6578]">
+                    {isVie ? 'Tổng nghi vấn' : 'Total suspicious'}
+                  </span>
+                  <b className="text-lg font-bold text-[#0B0D12] tnum">{securityEvents.length}</b>
+                </div>
+                <div className="rounded-lg border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#B42318]">
+                    {isVie ? 'Chụp màn hình' : 'Screen capture'}
+                  </span>
+                  <b className="text-lg font-bold text-[#B42318] tnum">{captureCount}</b>
+                </div>
+                <div className="rounded-lg border border-[#FEC84B] bg-[#FFFAEB] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#B54708]">
+                    {isVie ? 'Chuột phải / DevTools' : 'Right-click / Inspect'}
+                  </span>
+                  <b className="text-lg font-bold text-[#B54708] tnum">{inspectCount}</b>
+                </div>
+                <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#5C6578]">
+                    {isVie ? 'Kéo thả ảnh' : 'Drag attempts'}
+                  </span>
+                  <b className="text-lg font-bold text-[#475467] tnum">
+                    {securityEvents.filter((e) => e.eventType === 'drag_attempt').length}
+                  </b>
+                </div>
+              </div>
+
+              {securityEvents.length === 0 ? (
+                <div className="empty sm">
+                  <span>{isVie ? 'Chưa ghi nhận sự kiện nghi vấn nào.' : 'No security events recorded yet.'}</span>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-[#E7E9EE]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#F9FAFB] border-b border-[#E7E9EE] text-[11px] font-semibold text-[#5C6578]">
+                      <tr>
+                        <th className="px-3.5 py-2.5">{isVie ? 'Hành vi' : 'Event'}</th>
+                        <th className="px-3.5 py-2.5">{isVie ? 'Người dùng' : 'User'}</th>
+                        <th className="px-3.5 py-2.5">{isVie ? 'Điểm uy tín' : 'Trust Score'}</th>
+                        <th className="px-3.5 py-2.5">{isVie ? 'Tác phẩm / Biên lai' : 'Artwork / Receipt'}</th>
+                        <th className="px-3.5 py-2.5">{isVie ? 'IP / Nguồn' : 'IP / Source'}</th>
+                        <th className="px-3.5 py-2.5 text-right">{isVie ? 'Thời gian / Xử lý' : 'Time / Action'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E7E9EE] bg-white">
+                      {securityEvents.map((ev) => {
+                        const evMeta = getSecurityEventLabel(ev.eventType, isVie);
+                        const who = ev.userName && ev.userEmail
+                          ? `${ev.userName} (${ev.userEmail})`
+                          : ev.userName || ev.userEmail || (isVie ? 'Khách vãng lai' : 'Guest');
+                        return (
+                          <tr key={ev.id} className="hover:bg-[#F9FAFB]">
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">
+                              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${evMeta.badgeClass}`}>
+                                {evMeta.label}
+                              </span>
+                              {typeof ev.penaltyDelta === 'number' && ev.penaltyDelta < 0 && (
+                                <span className="ml-1.5 text-[11px] font-semibold text-[#B42318]">
+                                  {ev.penaltyDelta}đ
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3.5 py-2.5 font-semibold text-[#0B0D12]">
+                              {who}
+                            </td>
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">
+                              {typeof ev.userTrustScore === 'number' ? (
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+                                    ev.userTrustScore >= 80
+                                      ? 'border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]'
+                                      : ev.userTrustScore >= 50
+                                        ? 'border-[#FEDF89] bg-[#FFFAEB] text-[#B54708]'
+                                        : 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]'
+                                  }`}
+                                >
+                                  {ev.userTrustScore}/100 · {ev.userTrustTierLabel || ev.userTrustTier}
+                                </span>
+                              ) : (
+                                <span className="text-[#98A2B3]">—</span>
+                              )}
+                            </td>
+                            <td className="px-3.5 py-2.5">
+                              <div className="font-medium text-[#0B0D12]">
+                                {ev.artworkTitle || ev.targetId.slice(0, 8)}
+                              </div>
+                              {ev.receiptToken && (
+                                <code className="text-[11px] font-mono text-[#882221]">
+                                  {ev.receiptToken}
+                                </code>
+                              )}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-[#5C6578]">
+                              <span className="font-mono">{ev.ipAddress}</span>
+                              <span className="block text-[10px]">{ev.source}</span>
+                            </td>
+                            <td className="px-3.5 py-2.5 text-right text-[#5C6578] whitespace-nowrap">
+                              <div>{formatUniformDateTime(ev.createdAt)}</div>
+                              {ev.userId && (
+                                <div className="mt-1 inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={actingUserId === ev.userId}
+                                    onClick={async () => {
+                                      if (!ev.userId) return;
+                                      setActingUserId(ev.userId);
+                                      try {
+                                        await apiClient.post(`/admin/users/${ev.userId}/sanction`, {
+                                          actionType: 'Warn',
+                                          reason: `Cảnh cáo vi phạm bảo mật (${evMeta.label}) trên ${ev.artworkTitle || ev.targetId.slice(0, 8)}`,
+                                        });
+                                        setSecurityActionNotice(isVie ? `Đã cảnh cáo (-10đ) tài khoản ${who}.` : `Warned (-10 pts) ${who}.`);
+                                        await loadSecurityEvents(securityEventFilter);
+                                      } catch {
+                                        setSecurityActionNotice(isVie ? 'Không thể áp dụng cảnh cáo cho tài khoản này.' : 'Failed to warn user.');
+                                      } finally {
+                                        setActingUserId(null);
+                                      }
+                                    }}
+                                    className="rounded border border-[#FEC84B] bg-[#FFFAEB] px-1.5 py-0.5 text-[10px] font-semibold text-[#B54708] hover:bg-[#FEF0C7] disabled:opacity-50"
+                                  >
+                                    {isVie ? 'Cảnh cáo (-10đ)' : 'Warn (-10)'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={actingUserId === ev.userId}
+                                    onClick={async () => {
+                                      if (!ev.userId) return;
+                                      setActingUserId(ev.userId);
+                                      try {
+                                        await apiClient.post(`/admin/users/${ev.userId}/sanction`, {
+                                          actionType: 'Suspend',
+                                          durationDays: 7,
+                                          reason: `Đình chỉ 7 ngày do vi phạm bảo mật (${evMeta.label})`,
+                                        });
+                                        setSecurityActionNotice(isVie ? `Đã đình chỉ 7 ngày (-30đ) tài khoản ${who}.` : `Suspended 7d (-30 pts) ${who}.`);
+                                        await loadSecurityEvents(securityEventFilter);
+                                      } catch {
+                                        setSecurityActionNotice(isVie ? 'Không thể đình chỉ tài khoản này.' : 'Failed to suspend user.');
+                                      } finally {
+                                        setActingUserId(null);
+                                      }
+                                    }}
+                                    className="rounded border border-[#FECDCA] bg-[#FEF3F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#B42318] hover:bg-[#FEE4E2] disabled:opacity-50"
+                                  >
+                                    {isVie ? 'Đình chỉ 7d' : 'Suspend 7d'}
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          );
+        })()}
       </div>
     );
   }

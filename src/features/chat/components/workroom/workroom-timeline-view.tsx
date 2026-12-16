@@ -38,6 +38,8 @@ export function WorkroomTimelineView({
   }
 
   const isCancelled = commission.status === 'Cancelled';
+  const approvedCount = sortedMilestones.filter((m) => m.status === 'Approved').length;
+  const totalRevisions = sortedMilestones.reduce((sum, m) => sum + (m.revisionCount ?? 0), 0);
 
   return (
     <div className="rview-scroll">
@@ -47,6 +49,8 @@ export function WorkroomTimelineView({
         allApproved={allMilestonesApproved}
         isCancelled={isCancelled}
         totalMilestones={sortedMilestones.length}
+        approvedMilestones={approvedCount}
+        totalRevisions={totalRevisions}
       />
 
       <div className="box">

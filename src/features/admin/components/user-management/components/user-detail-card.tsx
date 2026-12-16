@@ -59,9 +59,15 @@ export function UserDetailCard({ user }: UserDetailCardProps) {
     ? user.sanctionsHistory.find((s) => ['ban', 'suspend'].includes(s.actionType.toLowerCase()))
     : undefined;
 
+  const trustScore = user.trustScore ?? 100;
+  const trustLabel =
+    user.trustTierLabel ||
+    (trustScore >= 80 ? 'Tốt' : trustScore >= 50 ? 'Cảnh báo' : trustScore >= 20 ? 'Hạn chế' : 'Đình chỉ');
+
   const stats: StatCardItem[] = [
     { label: isVie ? 'Số dư khả dụng' : 'Available balance', value: formatVnd(user.wallet?.balance ?? 0) },
     { label: isVie ? 'Tạm giữ / Ký quỹ' : 'Locked / escrow', value: formatVnd(user.wallet?.lockedBalance ?? 0) },
+    { label: isVie ? 'Điểm uy tín' : 'Trust score', value: `${trustScore}/100 (${trustLabel})` },
     { label: isVie ? 'Vi phạm ghi nhận' : 'Recorded incidents', value: user.sanctionsHistory.length },
   ];
 
@@ -173,6 +179,52 @@ export function UserDetailCard({ user }: UserDetailCardProps) {
                     </span>
                   ) : null}
                 </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="sec">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <h4 style={{ margin: 0 }}>{isVie ? 'Biến động điểm uy tín' : 'Trust score history'}</h4>
+          <span className="muted" style={{ fontSize: 12.5 }}>
+            {trustScore}/100 · {trustLabel}
+          </span>
+        </div>
+
+        {!user.trustScoreLogs || user.trustScoreLogs.length === 0 ? (
+          <div className="empty sm">
+            <span>
+              {isVie
+                ? 'Chưa có biến động điểm uy tín nào (mặc định 100/100).'
+                : 'No trust score changes yet (default 100/100).'}
+            </span>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {user.trustScoreLogs.map((log) => (
+              <div className="box soft" key={log.id} style={{ fontSize: 13 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <StatusBadge
+                      label={log.delta > 0 ? `+${log.delta} điểm` : `${log.delta} điểm`}
+                      tone={log.delta > 0 ? 'g' : 'r'}
+                    />
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      {log.scoreBefore} → <b>{log.scoreAfter}</b>
+                    </span>
+                  </span>
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    {formatUniformDateTime(log.createdAt)}
+                  </span>
+                </div>
+                <p style={{ margin: '6px 0 0' }}>{log.reason}</p>
+                {log.autoPenaltyAction ? (
+                  <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>
+                    {isVie ? 'Chế tài đi kèm' : 'Auto action'}: <b>{log.autoPenaltyAction}</b>
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>
