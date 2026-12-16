@@ -752,23 +752,23 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
           </div>
 
           {/* AI PHÁC THẢO BỐ CỤC REFERENCE (AI REFERENCE SKETCH) */}
-          <div className="space-y-3 rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-4">
-            {!isFreestyle && (
-              <>
+          {!isFreestyle && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+                <label className={label} htmlFor="commission-layout-hint">{tx('GỢI Ý BỐ CỤC', 'LAYOUT HINT')}</label>
+                <button
+                  type="button"
+                  disabled={!!hintsBlockingReason || hintsLoading}
+                  onClick={() => (hintsNeedLongerBrief ? focusBriefField() : void handleSuggestLayoutHints())}
+                  title={hintsDisabledReason ?? tx('Sinh 3 gợi ý bố cục độc đáo bằng AI', 'Generate 3 unique layout hints with AI')}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#882221]/25 bg-white hover:bg-[#FDF2F2] px-2.5 py-1 text-[11px] font-semibold text-[#882221] transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {hintsLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <span>🎲</span>}
+                  <span>{tx('Gợi ý bố cục độc đáo', 'Unique layout ideas')}</span>
+                </button>
+              </div>
+              <div className="space-y-3 rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-4">
                 <div>
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
-                    <label className={label} htmlFor="commission-layout-hint">{tx('GỢI Ý BỐ CỤC', 'LAYOUT HINT')}</label>
-                    <button
-                      type="button"
-                      disabled={!!hintsBlockingReason || hintsLoading}
-                      onClick={() => (hintsNeedLongerBrief ? focusBriefField() : void handleSuggestLayoutHints())}
-                      title={hintsDisabledReason ?? tx('Sinh 3 gợi ý bố cục độc đáo bằng AI', 'Generate 3 unique layout hints with AI')}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#882221]/25 bg-white hover:bg-[#FDF2F2] px-2.5 py-1 text-[11px] font-semibold text-[#882221] transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      {hintsLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <span>🎲</span>}
-                      <span>{tx('Gợi ý bố cục độc đáo', 'Unique layout ideas')}</span>
-                    </button>
-                  </div>
                   <textarea
                     id="commission-layout-hint"
                     rows={2}
@@ -902,12 +902,12 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                     </div>
                   </div>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
 
           {/* TÀI LIỆU & HÌNH ẢNH THAM KHẢO (REFERENCE / REF) */}
-          <div className="space-y-3 rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-4">
+          <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <label className={label}>{isVie ? 'ẢNH / TÀI LIỆU THAM KHẢO' : 'REFERENCE IMAGES / MATERIALS'}</label>
@@ -917,6 +917,7 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                 {referenceItems.length + selectedAiImageIds.length}/10 {isVie ? 'tệp' : 'files'}
               </span>
             </div>
+            <div className="space-y-3 rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-4">
 
             <div className="grid gap-3 sm:grid-cols-2">
               {/* Tải tệp lên */}
@@ -1028,75 +1029,112 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
                 ))}
               </div>
             )}
+            </div>
           </div>
 
-          <fieldset className="space-y-3 border-t border-[#E7E9EE] pt-5">
-            <legend className="text-sm font-bold text-[#0B0D12]">{tx('BẢNG GIÁ DỊCH VỤ CREATOR (RATE CARD)', 'CREATOR RATE CARD')}</legend>
-            <p className="text-xs text-[#5C6578]">{tx('Chọn gói vẽ do họa sĩ cấu hình. Giá và các mốc thanh toán do họa sĩ quyết định.', 'Choose a package set up by the creator. The creator sets prices and payment milestones.')}</p>
+          <fieldset className="space-y-4 border-t border-[#E7E9EE] pt-5">
+            <div>
+              <legend className={label}>{tx('BẢNG GIÁ DỊCH VỤ CREATOR (RATE CARD)', 'CREATOR RATE CARD')}</legend>
+              <p className="mt-1 text-xs text-[#5C6578]">{tx('Chọn gói vẽ do họa sĩ cấu hình. Giá và các mốc thanh toán do họa sĩ quyết định.', 'Choose a package set up by the creator. The creator sets prices and payment milestones.')}</p>
+            </div>
             {loadingPackages ? (
               <p className="text-xs text-[#5C6578]">{tx('Đang tải bảng giá…', 'Loading rate card…')}</p>
             ) : packages.length === 0 ? (
               <p className="text-xs text-[#B54708]">{tx('Họa sĩ chưa cấu hình bảng giá nên chưa thể nhận yêu cầu mới.', 'This creator has no rate card yet, so they cannot take new requests.')}</p>
             ) : (
-              packages.map(item => {
-                const slot = getPackageSlotInfo(item);
-                return (
-                  <label key={item.id} className={`block rounded-xl border p-4 text-xs transition ${slot.isFull ? 'cursor-not-allowed opacity-55 border-[#E7E9EE] bg-[#F9FAFB]' : selectedPackageId === item.id ? 'cursor-pointer border-[#882221] bg-[#FDF2F2]' : 'cursor-pointer border-[#E7E9EE] bg-white hover:border-[#D0D5DD]'}`}>
-                    <span className="flex flex-wrap items-center gap-2.5">
-                      <input type="radio" name="rate-package" disabled={slot.isFull} checked={selectedPackageId === item.id && !slot.isFull} onChange={() => { setSelectedPackageId(item.id); if (packageError) setPackageError(null); }} className="accent-[#882221]" />
-                      <strong className="text-[#0B0D12]">{item.name}</strong>
-                      {item.categoryName && (
-                        <span className="rounded-md border border-[#882221]/20 bg-[#FDF2F2] px-2 py-0.5 text-[10px] font-semibold text-[#882221]">
-                          {item.categoryName}
-                        </span>
-                      )}
-                      <span className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
-                        !slot.isLimited
-                          ? 'border-[#E7E9EE] bg-[#F9FAFB] text-[#5C6578]'
-                          : slot.isFull
-                            ? 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]'
-                            : 'border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]'
-                      }`}>
-                        {!slot.isLimited
-                          ? tx('∞ Không giới hạn', '∞ Unlimited')
-                          : isVie
-                            ? slot.label
+              <div className="space-y-2.5">
+                {packages.map(item => {
+                  const slot = getPackageSlotInfo(item);
+                  return (
+                    <label key={item.id} className={`block rounded-xl border p-4 text-xs transition ${slot.isFull ? 'cursor-not-allowed opacity-55 border-[#E7E9EE] bg-[#F9FAFB]' : selectedPackageId === item.id ? 'cursor-pointer border-[#882221] bg-[#FDF2F2]/60' : 'cursor-pointer border-[#E7E9EE] bg-white hover:border-[#D0D5DD]'}`}>
+                      <span className="flex flex-wrap items-center gap-2.5">
+                        <input type="radio" name="rate-package" disabled={slot.isFull} checked={selectedPackageId === item.id && !slot.isFull} onChange={() => { setSelectedPackageId(item.id); if (packageError) setPackageError(null); }} className="accent-[#882221]" />
+                        <strong className="text-[13px] text-[#0B0D12]">{item.name}</strong>
+                        {item.categoryName && (
+                          <span className="rounded-md border border-[#882221]/20 bg-[#FDF2F2] px-2 py-0.5 text-[10px] font-semibold text-[#882221]">
+                            {item.categoryName}
+                          </span>
+                        )}
+                        <span className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                          !slot.isLimited
+                            ? 'border-[#E7E9EE] bg-[#F9FAFB] text-[#5C6578]'
                             : slot.isFull
-                              ? `Full (${slot.activeCount}/${slot.maxSlots})`
-                              : `${slot.remaining}/${slot.maxSlots} slots left`}
+                              ? 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]'
+                              : 'border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]'
+                        }`}>
+                          {!slot.isLimited
+                            ? tx('∞ Không giới hạn', '∞ Unlimited')
+                            : isVie
+                              ? slot.label
+                              : slot.isFull
+                                ? `Full (${slot.activeCount}/${slot.maxSlots})`
+                                : `${slot.remaining}/${slot.maxSlots} slots left`}
+                        </span>
+                        <span className="ml-auto text-[13px] font-bold text-[#882221]">{money(item.price)}</span>
                       </span>
-                      <span className="ml-auto font-bold text-[#882221]">{money(item.price)}</span>
-                    </span>
-                    {item.description && <span className="mt-2 block text-[#5C6578] whitespace-pre-line">{item.description}</span>}
-                    {(item.milestones?.length ?? 0) > 0 && (
-                      <ul className="mt-2.5 space-y-1 rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] p-2.5 text-[11px]">
-                        {[...item.milestones].sort((a, b) => a.sequence - b.sequence).map((m) => (
-                          <li key={m.sequence} className="flex items-center justify-between gap-2 text-[#5C6578]">
-                            <span><strong className="text-[#0B0D12]">{tx('Mốc', 'Milestone')} #{m.sequence}:</strong> {m.title}</span>
-                            <span className="shrink-0 text-[#5C6578]">
-                              {money(m.price)} · {m.maxRevisions ?? item.maxRevisions ?? 3} {tx('lần sửa', 'revisions')}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </label>
-                );
-              })
+                      {item.description && <span className="mt-2 block text-[#5C6578] whitespace-pre-line">{item.description}</span>}
+                      {(item.milestones?.length ?? 0) > 0 && (
+                        <ul className="mt-3 space-y-1 rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] p-2.5 text-[11px]">
+                          {[...item.milestones].sort((a, b) => a.sequence - b.sequence).map((m) => (
+                            <li key={m.sequence} className="flex items-center justify-between gap-2 text-[#5C6578]">
+                              <span><strong className="text-[#0B0D12]">{tx('Mốc', 'Milestone')} #{m.sequence}:</strong> {m.title}</span>
+                              <span className="shrink-0 text-[#5C6578]">
+                                {money(m.price)} · {m.maxRevisions ?? item.maxRevisions ?? 3} {tx('lần sửa', 'revisions')}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
             )}
 
             {packageError && <p role="alert" className="mt-1.5 flex items-center gap-1.5 text-xs text-[#B42318] font-medium"><AlertCircle className="w-3.5 h-3.5 shrink-0" /> {packageError}</p>}
 
-            {selectedPackage && <div className="space-y-3 border-t border-[#E7E9EE] pt-5">
-              <h3 className="text-sm font-bold text-[#0B0D12]">{tx('PHỤ PHÍ TÙY CHỌN', 'OPTIONAL ADD-ONS')}</h3>
-              <p className="text-xs text-[#882221]">{tx('Phụ phí được ký quỹ cùng đơn hàng và thực hiện tại mốc đã ghi.', 'Add-ons are held in escrow with the order and delivered at the listed milestone.')}</p>
-              {availableAddons.map(a => <label key={a.id} className="flex items-center gap-3 text-xs text-[#0B0D12]"><input type="checkbox" checked={addonIds.includes(a.id)} disabled={busy} onChange={e => setAddonIds(ids => e.target.checked ? [...ids, a.id] : ids.filter(id => id !== a.id))} className="accent-[#882221]" />{a.title} · {a.allowedMilestone} · +{addonMoney(a.price)} · +{a.extendDays} {tx('ngày', 'days')}</label>)}
-            </div>}
-            <div className="space-y-3 border-t border-[#E7E9EE] pt-5">
-              <h3 className="text-sm font-bold text-[#0B0D12]">{tx('MỤC ĐÍCH SỬ DỤNG', 'USAGE PURPOSE')}</h3>
+            {selectedPackage && availableAddons.length > 0 && (
+              <div className="space-y-2.5 border-t border-[#E7E9EE] pt-5">
+                <div>
+                  <span className={label}>{tx('PHỤ PHÍ TÙY CHỌN', 'OPTIONAL ADD-ONS')}</span>
+                  <p className="mt-1 text-xs text-[#5C6578]">{tx('Phụ phí được ký quỹ cùng đơn hàng và thực hiện tại mốc đã ghi.', 'Add-ons are held in escrow with the order and delivered at the listed milestone.')}</p>
+                </div>
+                <div className="space-y-2">
+                  {availableAddons.map(a => {
+                    const checked = addonIds.includes(a.id);
+                    return (
+                      <label
+                        key={a.id}
+                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs transition ${
+                          checked ? 'border-[#882221] bg-[#FDF2F2]/60' : 'border-[#E7E9EE] bg-[#F9FAFB] hover:bg-white'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 text-[#0B0D12]">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={busy}
+                            onChange={e => setAddonIds(ids => e.target.checked ? [...ids, a.id] : ids.filter(id => id !== a.id))}
+                            className="accent-[#882221]"
+                          />
+                          <span className="font-semibold">{a.title}</span>
+                          <span className="text-[#5C6578]">· {a.allowedMilestone}</span>
+                        </span>
+                        <span className="shrink-0 font-semibold text-[#882221]">
+                          +{addonMoney(a.price)} · +{a.extendDays} {tx('ngày', 'days')}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2.5 border-t border-[#E7E9EE] pt-5">
+              <span className={label}>{tx('MỤC ĐÍCH SỬ DỤNG', 'USAGE PURPOSE')}</span>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(['Personal', 'Commercial'] as const).map(value => (
-                  <label key={value} className={`cursor-pointer rounded-lg border p-4 text-xs transition ${licenseType === value ? 'border-[#882221] bg-[#FDF2F2]' : 'border-[#E7E9EE] bg-[#F9FAFB] hover:bg-white'}`}>
+                  <label key={value} className={`cursor-pointer rounded-xl border p-4 text-xs transition ${licenseType === value ? 'border-[#882221] bg-[#FDF2F2]/60' : 'border-[#E7E9EE] bg-[#F9FAFB] hover:bg-white'}`}>
                     <span className="flex items-center gap-2">
                       <input type="radio" name="license-type" checked={licenseType === value} onChange={() => setLicenseType(value)} className="accent-[#882221]" />
                       <strong className="text-[#0B0D12]">{value === 'Personal' ? tx('Cá nhân', 'Personal') : tx('Thương mại', 'Commercial')}</strong>
@@ -1112,36 +1150,40 @@ export default function CreateCommissionModal({ creatorId, creatorName, onClose,
             </div>
 
             {selectedPackage && (
-              <>
-                <div className="rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-4">
-                  <h3 className="text-xs font-bold text-[#0B0D12]">{isVie ? 'Kế hoạch các mốc vẽ (Milestone plan)' : 'Artwork milestone plan'}</h3>
-                  <ol className="mt-3 space-y-2">
-                    {selectedPackage.milestones.map(stage => (
-                      <li key={stage.sequence} className="flex justify-between gap-3 text-xs text-[#5C6578]">
-                        <span>{stage.sequence}. {stage.title}<span className="ml-2 text-[#98A2B3]">· {stage.maxRevisions ?? 3} {isVie ? 'lần sửa' : 'revisions'}</span></span>
-                        <span className="font-medium text-[#0B0D12]">{money(milestoneEstimate(stage))}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="mt-3 text-xs text-[#5C6578]">{isVie ? 'Tệp gốc HD được bàn giao sau khi duyệt xong tất cả các bản phác thảo.' : 'HD original files are delivered after all sketches are approved.'}</p>
-                  <div className="mt-4 space-y-1 border-t border-[#E7E9EE] pt-3 text-xs">
-                    <p className="flex justify-between text-[#5C6578]"><span>{isVie ? 'Giá gói' : 'Package price'}</span><span>{money(selectedPackage.price)}</span></p>
-                    <p className="flex justify-between text-[#5C6578]"><span>{isVie ? 'Hệ số bản quyền' : 'License multiplier'}</span><span>× {multiplier}</span></p>
-                    {aiDiscountApplies && (
-                      <p className="flex justify-between text-[#067647]"><span>{tx('Giảm giá ảnh AI phác thảo', 'AI sketch discount')}</span><span>-{quota!.discountPercent}%</span></p>
-                    )}
-                    <p className="flex justify-between font-bold text-[#0B0D12]"><span>{isVie ? 'Tổng dự kiến' : 'Estimated total'}</span><span>{money(estimatedTotal)}</span></p>
-                    {estimatedTotal >= 2_000_000 && <p className="pt-1 text-[11px] text-[#882221]">{isVie ? `Đơn từ 2.000.000đ chỉ cần ký quỹ trước Mốc #1 (${money(milestoneEstimate(selectedPackage.milestones[0]))}) khi bắt đầu.` : `Orders from 2,000,000đ only require milestone #1 escrow (${money(milestoneEstimate(selectedPackage.milestones[0]))}) up front.`}</p>}
+              <div className="space-y-4 border-t border-[#E7E9EE] pt-5">
+                <div className="space-y-2">
+                  <span className={label}>{isVie ? 'KẾ HOẠCH CÁC MỐC VẼ & DỰ TOÁN' : 'MILESTONE PLAN & ESTIMATE'}</span>
+                  <div className="overflow-hidden rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] divide-y divide-[#E7E9EE]">
+                    <div className="p-4">
+                      <ol className="space-y-2">
+                        {selectedPackage.milestones.map(stage => (
+                          <li key={stage.sequence} className="flex justify-between gap-3 text-xs text-[#5C6578]">
+                            <span>{stage.sequence}. {stage.title}<span className="ml-2 text-[#98A2B3]">· {stage.maxRevisions ?? 3} {isVie ? 'lần sửa' : 'revisions'}</span></span>
+                            <span className="font-semibold text-[#0B0D12]">{money(milestoneEstimate(stage))}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      <p className="mt-3 text-xs text-[#5C6578]">{isVie ? 'Tệp gốc HD được bàn giao sau khi duyệt xong tất cả các bản phác thảo.' : 'HD original files are delivered after all sketches are approved.'}</p>
+                    </div>
+                    <div className="space-y-1.5 bg-white p-4 text-xs">
+                      <p className="flex justify-between text-[#5C6578]"><span>{isVie ? 'Giá gói' : 'Package price'}</span><span>{money(selectedPackage.price)}</span></p>
+                      <p className="flex justify-between text-[#5C6578]"><span>{isVie ? 'Hệ số bản quyền' : 'License multiplier'}</span><span>× {multiplier}</span></p>
+                      {aiDiscountApplies && (
+                        <p className="flex justify-between text-[#067647]"><span>{tx('Giảm giá ảnh AI phác thảo', 'AI sketch discount')}</span><span>-{quota!.discountPercent}%</span></p>
+                      )}
+                      <p className="flex justify-between pt-1 text-[13px] font-bold text-[#0B0D12]"><span>{isVie ? 'Tổng dự kiến' : 'Estimated total'}</span><span className="text-[#882221]">{money(estimatedTotal)}</span></p>
+                      {estimatedTotal >= 2_000_000 && <p className="pt-1 text-[11px] text-[#882221]">{isVie ? `Đơn từ 2.000.000đ chỉ cần ký quỹ trước Mốc #1 (${money(milestoneEstimate(selectedPackage.milestones[0]))}) khi bắt đầu.` : `Orders from 2,000,000đ only require milestone #1 escrow (${money(milestoneEstimate(selectedPackage.milestones[0]))}) up front.`}</p>}
+                    </div>
                   </div>
                 </div>
 
-                <div className="pt-2">
+                <div>
                   <label className={label} htmlFor="commission-voucher">{isVie ? 'MÃ GIẢM GIÁ (KHÔNG BẮT BUỘC)' : 'VOUCHER CODE (OPTIONAL)'}</label>
-                  <input id="commission-voucher" className={field} placeholder={isVie ? 'Nhập mã giảm giá' : 'Enter voucher code'} {...register('voucherCode')} />
-                  {errors.voucherCode && <p role="alert" className="text-xs text-[#B42318]">{errors.voucherCode.message}</p>}
-                  <p className="mt-2 text-xs text-[#5C6578]">{isVie ? 'Hệ thống kiểm tra mã khi tạo yêu cầu và chỉ sử dụng lượt khi ký quỹ.' : 'The code is validated when the request is created and only redeemed on escrow funding.'}</p>
+                  <input id="commission-voucher" className={`${field} mt-1.5`} placeholder={isVie ? 'Nhập mã giảm giá' : 'Enter voucher code'} {...register('voucherCode')} />
+                  {errors.voucherCode && <p role="alert" className="mt-1 text-xs text-[#B42318]">{errors.voucherCode.message}</p>}
+                  <p className="mt-1.5 text-xs text-[#5C6578]">{isVie ? 'Hệ thống kiểm tra mã khi tạo yêu cầu và chỉ sử dụng lượt khi ký quỹ.' : 'The code is validated when the request is created and only redeemed on escrow funding.'}</p>
                 </div>
-              </>
+              </div>
             )}
           </fieldset>
 
