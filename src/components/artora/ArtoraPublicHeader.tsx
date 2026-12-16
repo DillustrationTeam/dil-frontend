@@ -25,7 +25,7 @@ export function ArtoraPublicHeader() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const { lang, setLang } = useLanguage();
+  const { lang } = useLanguage();
   const language = lang === 'ENG' ? 'en' : 'vi';
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
@@ -141,26 +141,6 @@ export function ArtoraPublicHeader() {
           </div>
 
           <div className="nav-r">
-            <div className="lang" id="lang" data-l={language} aria-label="Ngôn ngữ / Language">
-              <i />
-              <button
-                type="button"
-                data-l="vi"
-                className={language === 'vi' ? 'on' : undefined}
-                onClick={() => setLang('VIE')}
-              >
-                VI
-              </button>
-              <button
-                type="button"
-                data-l="en"
-                className={language === 'en' ? 'on' : undefined}
-                onClick={() => setLang('ENG')}
-              >
-                EN
-              </button>
-            </div>
-
             {hasHydrated && isAuthenticated ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <Link className="dl-studio" href={studioHref}>
