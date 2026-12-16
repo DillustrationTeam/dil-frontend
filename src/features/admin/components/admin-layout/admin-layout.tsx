@@ -378,25 +378,35 @@ export function AdminLayout({
           </label>
 
           <nav id="nav" aria-label={isVie ? 'Điều hướng CMS' : 'CMS Navigation'}>
-            {filteredGroups.map((group) => (
-              <React.Fragment key={group.title}>
-                <div className="group">{group.displayTitle}</div>
-                {group.items.map((item) => {
-                  const isExact = item.href === '/admin' ? pathname === '/admin' : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`nav${isExact ? ' on' : ''}`}
-                      title={item.displayLabel}
-                    >
-                      <AdminIcon name={item.icon} />
-                      <span>{item.displayLabel}</span>
-                    </Link>
-                  );
-                })}
-              </React.Fragment>
-            ))}
+            {(() => {
+              const activeHref = filteredGroups.flatMap((g) => g.items)
+                .filter((i) =>
+                  i.href === '/admin'
+                    ? pathname === '/admin'
+                    : pathname === i.href || pathname.startsWith(`${i.href}/`),
+                )
+                .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+
+              return filteredGroups.map((group) => (
+                <React.Fragment key={group.title}>
+                  <div className="group">{group.displayTitle}</div>
+                  {group.items.map((item) => {
+                    const isExact = item.href === activeHref;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`nav${isExact ? ' on' : ''}`}
+                        title={item.displayLabel}
+                      >
+                        <AdminIcon name={item.icon} />
+                        <span>{item.displayLabel}</span>
+                      </Link>
+                    );
+                  })}
+                </React.Fragment>
+              ));
+            })()}
           </nav>
 
           <div className="acct" ref={acctRef}>
