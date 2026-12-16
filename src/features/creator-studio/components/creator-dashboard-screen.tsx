@@ -132,7 +132,7 @@ export function CreatorDashboardScreen() {
     (revenue?.sources ?? []).reduce((acc, s) => acc + Math.max(0, s.netAmount), 0),
   );
 
-  const slotsTotal = profile?.availableSlots ?? 0;
+  const slotsTotal = profile?.commissionSlots || profile?.availableSlots || 0;
   const slotsAvailable = profile?.availableSlots ?? 0;
 
   return (

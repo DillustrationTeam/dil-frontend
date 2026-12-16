@@ -1,9 +1,24 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { categoriesService, type CategoryDto } from '@/features/marketplace/services/categories.service';
 
 export function ArtoraPublicFooter() {
+  const [categories, setCategories] = useState<CategoryDto[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    categoriesService
+      .getCategories()
+      .then((items) => {
+        if (active) setCategories(items.slice(0, 4));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <footer id="contact">
       <div className="container">
@@ -45,10 +60,17 @@ export function ArtoraPublicFooter() {
           <div>
             <h4>Dòng tranh</h4>
             <ul>
-              <li><Link href="/explore?category=Landscape">Landscape / Background</Link></li>
-              <li><Link href="/explore?category=Anime">Anime / Manga</Link></li>
-              <li><Link href="/explore?category=Semi-Realistic">Semi-Realistic</Link></li>
-              <li><Link href="/explore?category=Mecha">Mecha / Sci-Fi</Link></li>
+              {categories.length > 0 ? (
+                categories.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/explore?category=${encodeURIComponent(c.id)}`}>{c.name}</Link>
+                  </li>
+                ))
+              ) : (
+                <li>
+                  <Link href="/explore">Tất cả dòng tranh</Link>
+                </li>
+              )}
             </ul>
           </div>
         </div>

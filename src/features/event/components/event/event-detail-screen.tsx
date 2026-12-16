@@ -188,11 +188,18 @@ export function EventDetailScreen({
 
   const rulesList = event.rules
     ? event.rules.split('\n').map((s) => s.trim()).filter(Boolean)
-    : [
-        'Tác phẩm phải là 100% nguyên bản do chính họa sĩ sáng tác.',
-        'Không sử dụng hình ảnh vi phạm bản quyền hoặc sao chép trái phép.',
-        'Ban tổ chức có quyền xác minh quy trình thực hiện khi cần thiết.',
-      ];
+    : [];
+
+  const prizeItems = event.prize
+    ? event.prize
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((reward, idx, arr) => ({
+          title: arr.length === 1 ? 'Giải thưởng chính' : `Giải thưởng #${idx + 1}`,
+          reward,
+        }))
+    : [];
 
   return (
     <div className="pg-event">
@@ -230,7 +237,7 @@ export function EventDetailScreen({
             <span className={`badge${canSubmit ? ' live' : ''}`}>
               {getEventStatusLabel(event.status)}
             </span>
-            <span className="badge dark">Hệ Thống Quản Trị</span>
+            <span className="badge dark">{event.createdByAdminName || 'Ban tổ chức'}</span>
             <span className="badge dark">
               Bắt đầu {formatUniformDate(event.submissionStartAt)}
             </span>
@@ -252,7 +259,7 @@ export function EventDetailScreen({
                 <span>lượt bình chọn</span>
               </div>
               <div>
-                <b>{event.prize ? 1 : 3}</b>
+                <b>{prizeItems.length}</b>
                 <span>giải thưởng</span>
               </div>
             </div>
@@ -290,24 +297,23 @@ export function EventDetailScreen({
         <div className="wrap">
           <div>
             <span className="tag reveal">Cơ cấu giải thưởng &amp; danh hiệu</span>
-            <div className="prizes">
-              {(event.prize
-                ? [{ title: 'Giải thưởng chính', reward: event.prize }]
-                : [
-                    { title: 'Giải Nhất', reward: 'Tiền mặt & Chứng nhận' },
-                    { title: 'Giải Nhì', reward: 'Tiền mặt & Chứng nhận' },
-                    { title: 'Bình chọn Cộng đồng', reward: 'Quà tặng & Vinh danh' },
-                  ]
-              ).map((p, i) => (
-                <div className="p reveal" key={i}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                  </svg>
-                  <span>{p.title}</span>
-                  <b>{p.reward}</b>
-                </div>
-              ))}
-            </div>
+            {prizeItems.length > 0 ? (
+              <div className="prizes">
+                {prizeItems.map((p, i) => (
+                  <div className="p reveal" key={i}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                    </svg>
+                    <span>{p.title}</span>
+                    <b>{p.reward}</b>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="muted" style={{ marginTop: 12 }}>
+                Chưa công bố cơ cấu giải thưởng cho cuộc thi này.
+              </p>
+            )}
 
             <div style={{ marginTop: 72 }}>
               <span className="tag reveal">Lộ trình &amp; giai đoạn cuộc thi</span>
@@ -343,13 +349,19 @@ export function EventDetailScreen({
 
             <div id="rules" style={{ marginTop: 40 }}>
               <span className="tag reveal">Thể lệ</span>
-              <ol className="rules">
-                {rulesList.map((r, i) => (
-                  <li className="reveal" key={i}>
-                    {r}
-                  </li>
-                ))}
-              </ol>
+              {rulesList.length > 0 ? (
+                <ol className="rules">
+                  {rulesList.map((r, i) => (
+                    <li className="reveal" key={i}>
+                      {r}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="muted" style={{ marginTop: 12 }}>
+                  Chưa có thể lệ chi tiết cho cuộc thi này.
+                </p>
+              )}
             </div>
           </div>
 

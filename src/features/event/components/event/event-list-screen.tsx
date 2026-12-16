@@ -148,9 +148,13 @@ export function EventListScreen({}: { userId?: string | null }) {
       <main className="container">
         <div className="kpi" id="kpi">
           <div className="reveal">
-            <span>Tổng giải thưởng</span>
-            <b>388.000.000+ đ</b>
-            <small>Tiền mặt &amp; hợp đồng độc quyền</small>
+            <span>Giải thưởng công bố</span>
+            <b>{featured?.prize?.trim() || `${events.filter((e) => Boolean(e.prize?.trim())).length} sự kiện`}</b>
+            <small>
+              {events.filter((e) => Boolean(e.prize?.trim())).length > 0
+                ? `${events.filter((e) => Boolean(e.prize?.trim())).length} cuộc thi có giải thưởng`
+                : 'Theo thông báo từng cuộc thi'}
+            </small>
           </div>
           <div className="reveal">
             <span>Đang mở nộp bài</span>
@@ -191,12 +195,14 @@ export function EventListScreen({}: { userId?: string | null }) {
                 <div className="meta">
                   <span className="badge live">{getEventStatusLabel(featured.status)}</span>
                   <span className="badge dark">{featured.submissionCount ?? 0} bài dự thi</span>
-                  <span className="badge dark">Tổ chức bởi Hệ Thống Quản Trị</span>
+                  <span className="badge dark">
+                    Tổ chức bởi {featured.createdByAdminName || 'Ban tổ chức'}
+                  </span>
                 </div>
                 <div className="prz">
                   <div>
                     <span>Giải thưởng</span>
-                    <b>Tiền mặt &amp; Chứng nhận</b>
+                    <b>{featured.prize?.trim() || 'Chưa công bố giải thưởng'}</b>
                   </div>
                 </div>
                 {featCd && (
@@ -302,11 +308,11 @@ export function EventListScreen({}: { userId?: string | null }) {
                   </div>
 
                   <div className="bd">
-                    <span className="org">Hệ Thống Quản Trị</span>
+                    <span className="org">{e.createdByAdminName || 'Ban tổ chức'}</span>
                     <h3>{e.title}</h3>
                     <p>{e.description || 'Cuộc thi sáng tác nghệ thuật chính thức trên dillustration.'}</p>
                     <div className="pz">
-                      <span>{getEventStatusLabel(e.status)}</span>
+                      <span>{e.prize?.trim() || getEventStatusLabel(e.status)}</span>
                     </div>
                     <div className="ft">
                       <span>

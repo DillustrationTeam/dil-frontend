@@ -103,11 +103,24 @@ export function ArtDiscovery({
     };
   }, []);
 
+  const selectedCategory = useMemo(() => {
+    if (cat === 'all') return null;
+    const normalized = cat.toLowerCase();
+    return (
+      categories.find(
+        (c) =>
+          c.id.toLowerCase() === normalized ||
+          c.slug.toLowerCase() === normalized ||
+          c.name.toLowerCase() === normalized,
+      ) ?? null
+    );
+  }, [categories, cat]);
+
   const categoryCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const a of artworks) {
-      if (a.categoryName) {
-        map.set(a.categoryName, (map.get(a.categoryName) ?? 0) + 1);
+      if (a.categoryId) {
+        map.set(a.categoryId, (map.get(a.categoryId) ?? 0) + 1);
       }
     }
     return map;
@@ -116,7 +129,16 @@ export function ArtDiscovery({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/^#/, '');
     const list = artworks.filter((a) => {
-      if (cat !== 'all' && (a.categoryName || '').toLowerCase() !== cat.toLowerCase()) return false;
+      if (cat !== 'all') {
+        if (selectedCategory) {
+          if (a.categoryId !== selectedCategory.id) return false;
+        } else if (
+          a.categoryId !== cat &&
+          (a.categoryName || '').toLowerCase() !== cat.toLowerCase()
+        ) {
+          return false;
+        }
+      }
       if (noAi && a.isAiGenerated) return false;
       if (q) {
         const hay = [a.title, a.creatorName, a.categoryName, a.style, ...(a.tags ?? [])]
@@ -134,7 +156,7 @@ export function ArtDiscovery({
       if (sort === 'price-desc') return (b.startingPrice ?? -1) - (a.startingPrice ?? -1);
       return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
     });
-  }, [artworks, cat, noAi, query, sort]);
+  }, [artworks, cat, noAi, query, selectedCategory, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -174,15 +196,15 @@ export function ArtDiscovery({
             Tất cả danh mục <b>{artworks.length}</b>
           </button>
           {categories.map((c) => {
-            const count = categoryCounts.get(c.name) ?? c.artworkCount ?? 0;
-            const active = cat.toLowerCase() === c.name.toLowerCase();
+            const count = categoryCounts.get(c.id) ?? c.artworkCount ?? 0;
+            const active = selectedCategory?.id === c.id || cat.toLowerCase() === c.id.toLowerCase();
             return (
               <button
                 key={c.id}
                 type="button"
                 className={`chip${active ? ' on' : ''}`}
                 onClick={() => {
-                  setCat(c.name);
+                  setCat(c.id);
                   setPage(1);
                 }}
               >
@@ -283,7 +305,13 @@ export function ArtDiscovery({
         <div className="res">
           <div>
             <h3 id="resTitle">
-              {cat !== 'all' ? cat : sort === 'views' ? 'Được xem nhiều nhất' : 'Dành cho bạn'}
+              {selectedCategory
+                ? selectedCategory.name
+                : cat !== 'all'
+                  ? cat
+                  : sort === 'views'
+                    ? 'Được xem nhiều nhất'
+                    : 'Dành cho bạn'}
             </h3>
             <p id="resInfo">
               {loading

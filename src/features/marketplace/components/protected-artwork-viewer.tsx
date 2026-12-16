@@ -160,7 +160,7 @@ export function ProtectedArtworkViewer({
     (img: HTMLImageElement) => {
       const canvas = canvasRef.current;
       const container = containerRef.current;
-      if (!canvas || !container || !img.complete || img.naturalWidth <= 0) return;
+      if (!canvas || !container || !img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
 
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
@@ -212,7 +212,13 @@ export function ProtectedArtworkViewer({
       // Với ảnh động GIF, thẻ <img> bên dưới đảm nhiệm phát chuyển động mượt mà,
       // còn Canvas chỉ phủ lớp thuỷ vân vi mô trong suốt phía trên để không làm đứng hình GIF.
       if (!isAnimatedGif) {
-        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        try {
+          ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        } catch {
+          ctx.restore();
+          setError('Không thể hiển thị ảnh tác phẩm.');
+          return;
+        }
       }
 
       ctx.save();

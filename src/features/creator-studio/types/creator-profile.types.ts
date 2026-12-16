@@ -15,6 +15,7 @@ export interface CreatorProfileDto {
   ratingCount: number;
   followerCount: number;
   availableSlots: number;
+  commissionSlots?: number;
   createdAt: string;
   trustScore?: number;
   trustTier?: string;
