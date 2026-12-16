@@ -32,6 +32,53 @@ function getGroup(status: CommissionStatus): 'doing' | 'complaint' | 'done' | 'c
   return 'doing';
 }
 
+function titleInitials(title?: string | null) {
+  const words = (title || 'WR')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return 'WR';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+function getWorkroomThumbnail(c: Commission): string | null {
+  const ref = c.referenceImages?.find((url) => typeof url === 'string' && url.trim().length > 0);
+  if (ref) return ref;
+  const msThumb = c.milestones
+    ?.map((m) => m.wipPreviewUrl || m.watermarkedUrl || m.finalDeliverableUrl)
+    .find((url): url is string => typeof url === 'string' && url.trim().length > 0);
+  return msThumb ?? null;
+}
+
+function getMilestoneHint(
+  c: Commission,
+  group: 'doing' | 'complaint' | 'done' | 'cancelled',
+): string {
+  if (group === 'done') return 'Đã duyệt toàn bộ mốc';
+  if (group === 'cancelled') return 'Đơn đã dừng';
+  if (group === 'complaint') return 'Đang chờ xử lý khiếu nại';
+  const activeMs = c.milestones?.find((m) => m.status !== 'Approved');
+  if (!activeMs) return 'Đang thực hiện';
+  const msName = activeMs.title || `Mốc ${activeMs.sequence}`;
+  if (activeMs.status === 'Submitted') return `${msName}: Chờ khách duyệt`;
+  if (activeMs.status === 'RevisionRequested') return `${msName}: Cần chỉnh sửa`;
+  return `${msName}: Đang thực hiện`;
+}
+
+function getDeadlineBadge(
+  c: Commission,
+  group: 'doing' | 'complaint' | 'done' | 'cancelled',
+): { text: string; tone: 'over' | 'soon' } | null {
+  if (group !== 'doing' || !c.deadlineAt) return null;
+  const dl = new Date(c.deadlineAt).getTime();
+  if (Number.isNaN(dl)) return null;
+  const now = Date.now();
+  if (c.isOverdue || dl < now) return { text: 'Quá hạn', tone: 'over' };
+  if ((dl - now) / 864e5 <= 3) return { text: 'Sắp đến hạn', tone: 'soon' };
+  return null;
+}
+
 const GROUP_META: Record<'doing' | 'complaint' | 'done' | 'cancelled', { label: string; cls: string }> = {
   doing: { label: 'Đang làm', cls: 'st b' },
   complaint: { label: 'Khiếu nại', cls: 'st r' },
@@ -123,7 +170,8 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
         if (dueFilter) {
           const dl = r.commission.deadlineAt ? new Date(r.commission.deadlineAt).getTime() : null;
           if (dueFilter === 'over' && !(dl && dl < now && g === 'doing')) return false;
-          if (dueFilter === 'soon' && !(dl && dl >= now && (dl - now) / 864e5 <= 3)) return false;
+          if (dueFilter === 'soon' && !(dl && dl >= now && (dl - now) / 864e5 <= 3 && g === 'doing'))
+            return false;
           if (dueFilter === 'esc' && !(r.commission.escrowHeldAmount && r.commission.escrowHeldAmount > 0))
             return false;
         }
@@ -150,6 +198,9 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
       <div className="pagehead">
         <div>
           <h1>Phòng làm việc</h1>
+          <p className="muted" style={{ margin: '6px 0 0', fontSize: 13.5 }}>
+            Trao đổi trực tiếp, duyệt tiến độ từng mốc (WIP) và bàn giao file gốc cho từng đơn đặt vẽ.
+          </p>
         </div>
         <div className="tools">
           <button type="button" className="btn" onClick={() => void loadData()} disabled={loading}>
@@ -164,8 +215,8 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
           <div className="v">{countOf('doing')}</div>
         </div>
         <div className="card stat">
-          <div className="l">Đang ký quỹ</div>
-          <div className="v">{fmtVnd(totalEscrow)}</div>
+          <div className="l">Tổng tiền đang ký quỹ</div>
+          <div className="v">{totalEscrow > 0 ? fmtVnd(totalEscrow) : '0 ₫'}</div>
         </div>
         <div className="card stat">
           <div className="l">Đơn đã hoàn tất</div>
@@ -239,53 +290,125 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
             <b>Đang tải phòng làm việc…</b>
           </div>
         ) : filtered.length > 0 ? (
-          <div className="rows">
-            {filtered.map(({ commission: c, viewerRole, partnerName, unreadCount }) => {
-              const g = getGroup(c.status);
-              const meta = GROUP_META[g];
-              const totalMs = c.milestones?.length || 1;
-              const doneMs = c.milestones?.filter((m) => m.status === 'Approved').length ?? 0;
-              const pct = Math.round((doneMs / totalMs) * 100);
-              return (
-                <div
-                  key={c.id}
-                  className="tg"
-                  style={{ padding: '16px 20px', borderTop: '1px solid var(--line)', cursor: 'pointer' }}
-                  onClick={() => router.push(`/workroom/${c.id}`)}
-                >
-                  <div style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0 }}>
-                    <div style={{ minWidth: 0 }}>
-                      <b>
-                        {c.title}
-                        {unreadCount > 0 && (
-                          <span className="badge red" style={{ marginLeft: 8 }}>
-                            {unreadCount} mới
+          <>
+            <div className="wr-head" aria-hidden="true">
+              <span>Đơn đặt vẽ &amp; đối tác</span>
+              <span>Tiến độ mốc</span>
+              <span className="num">Ký quỹ / Giá trị</span>
+              <span className="num">Trạng thái</span>
+              <span className="num">Hành động</span>
+            </div>
+            <div className="rows">
+              {filtered.map(({ commission: c, viewerRole, partnerName, unreadCount }) => {
+                const g = getGroup(c.status);
+                const meta = GROUP_META[g];
+                const totalMs = c.milestones?.length || 1;
+                const doneMs = c.milestones?.filter((m) => m.status === 'Approved').length ?? 0;
+                const pct = Math.round((doneMs / totalMs) * 100);
+                const thumbUrl = getWorkroomThumbnail(c);
+                const deadlineText = formatUniformDate(c.deadlineAt);
+                const dueBadge = getDeadlineBadge(c, g);
+                const milestoneHint = getMilestoneHint(c, g);
+                const escrow = c.escrowHeldAmount ?? 0;
+                const orderTotal = c.finalPrice ?? c.totalPrice ?? c.price ?? 0;
+
+                const amountPrimary =
+                  escrow > 0 ? fmtVnd(escrow) : orderTotal > 0 ? fmtVnd(orderTotal) : '—';
+                const amountSub =
+                  escrow > 0
+                    ? orderTotal > 0 && Math.round(orderTotal) !== Math.round(escrow)
+                      ? `Đang ký quỹ · Tổng ${fmtVnd(orderTotal)}`
+                      : 'Đang ký quỹ'
+                    : orderTotal > 0
+                      ? g === 'done'
+                        ? 'Đã thanh toán'
+                        : 'Tổng giá trị đơn'
+                      : 'Chưa chốt giá';
+
+                return (
+                  <div
+                    key={c.id}
+                    className="wr-row"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => router.push(`/workroom/${c.id}`)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        router.push(`/workroom/${c.id}`);
+                      }
+                    }}
+                  >
+                    <div className="wr-main">
+                      {thumbUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img className="wr-thumb" src={thumbUrl} alt={c.title} />
+                      ) : (
+                        <div className="wr-thumb-fallback" aria-hidden="true">
+                          {titleInitials(c.title)}
+                        </div>
+                      )}
+                      <div style={{ minWidth: 0 }}>
+                        <div className="wr-title-line">
+                          <b>{c.title}</b>
+                          <span
+                            className={`wr-role ${viewerRole === 'Creator' ? 'creator' : 'client'}`}
+                          >
+                            {viewerRole === 'Creator' ? 'Bạn là Họa sĩ' : 'Bạn là Khách hàng'}
                           </span>
-                        )}
-                      </b>
-                      <small>
-                        <span className="mono">#{c.id.slice(0, 8).toUpperCase()}</span> ·{' '}
-                        {viewerRole === 'Client' ? 'Họa sĩ' : 'Khách hàng'}: {partnerName} · hạn{' '}
-                        {formatUniformDate(c.deadlineAt)}
-                      </small>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                    <div className="prog">
-                      <div className="bar">
-                        <i style={{ width: `${pct}%` }} />
+                          {unreadCount > 0 && (
+                            <span className="badge red">{unreadCount} tin mới</span>
+                          )}
+                        </div>
+                        <div className="wr-meta">
+                          <span className="mono">#{c.id.slice(0, 8).toUpperCase()}</span>
+                          <span>·</span>
+                          <span>
+                            {viewerRole === 'Client' ? 'Họa sĩ' : 'Khách hàng'}: {partnerName}
+                          </span>
+                          <span>·</span>
+                          <span>{deadlineText ? `Hạn: ${deadlineText}` : 'Chưa đặt hạn'}</span>
+                          {dueBadge && (
+                            <span className={`wr-due ${dueBadge.tone}`}>{dueBadge.text}</span>
+                          )}
+                        </div>
                       </div>
-                      {doneMs}/{totalMs}
                     </div>
-                    <span style={{ fontWeight: 600, minWidth: 110, textAlign: 'right' }}>
-                      {fmtVnd(c.escrowHeldAmount)}
-                    </span>
-                    <span className={meta.cls}>{meta.label}</span>
+
+                    <div className="wr-prog-col">
+                      <div className="prog">
+                        <div className="bar">
+                          <i style={{ width: `${pct}%` }} />
+                        </div>
+                        <span>
+                          Mốc {doneMs}/{totalMs}
+                        </span>
+                      </div>
+                      <small title={milestoneHint}>{milestoneHint}</small>
+                    </div>
+
+                    <div className="wr-amt-col">
+                      <b>{amountPrimary}</b>
+                      <small>{amountSub}</small>
+                    </div>
+
+                    <div className="wr-st-col">
+                      <span className={meta.cls}>{meta.label}</span>
+                    </div>
+
+                    <div className="wr-act-col">
+                      <span className="wr-open">
+                        Vào phòng
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8">
+                          <path d="m6 4 4 4-4 4" />
+                        </svg>
+                      </span>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </>
         ) : (
           <div className="empty">
             <b>Chưa có phòng làm việc nào</b>

@@ -149,15 +149,8 @@ export default function LoginPage() {
     defaultValues: { remember: true },
   });
 
-  const redirectAfterLogin = (roles: string[]) => {
-    const normalized = roles.map((r) => r.toLowerCase());
-    if (normalized.includes('admin') || normalized.includes('moderator') || normalized.includes('staff')) {
-      router.push('/admin');
-    } else if (normalized.includes('creator')) {
-      router.push('/creator/dashboard');
-    } else {
-      router.push('/client/owned-artworks');
-    }
+  const redirectAfterLogin = () => {
+    router.push('/');
   };
 
   const onSubmit = async (data: LoginFormValues) => {
@@ -192,7 +185,7 @@ export default function LoginPage() {
       }
       setAuth(response);
       toast.success(isEng ? 'Signed in successfully' : 'Đăng nhập thành công');
-      redirectAfterLogin(response.roles ?? []);
+      redirectAfterLogin();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại. Vui lòng kiểm tra lại.';
       setFormErr(msg);
@@ -223,7 +216,7 @@ export default function LoginPage() {
       }
       setAuth(res);
       toast.success('Xác thực thành công!');
-      redirectAfterLogin(res.roles ?? []);
+      redirectAfterLogin();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Mã xác thực không hợp lệ.');
     } finally {
@@ -311,7 +304,7 @@ export default function LoginPage() {
             }
             onSuccess={(authRes) => {
               setAuth(authRes);
-              redirectAfterLogin(authRes.roles ?? []);
+              redirectAfterLogin();
             }}
             onCancel={() => setPasswordSetup(null)}
           />

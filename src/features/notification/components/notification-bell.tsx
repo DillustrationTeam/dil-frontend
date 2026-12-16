@@ -124,6 +124,10 @@ interface NotificationBellProps {
   iconSet?: 'lucide' | 'material';
   /** Class cho nút chuông, để hoà vào header chứa nó. */
   triggerClassName?: string;
+  /** Class cho badge số chưa đọc, để khớp UI vỏ bọc bên ngoài. */
+  badgeClassName?: string;
+  /** Kích thước icon chuông (mặc định 20). */
+  iconSize?: number;
   /** Số thông báo hiển thị trong dropdown. */
   previewLimit?: number;
   /** Căn lề panel: 'right' (mặc định) hoặc 'left'. */
@@ -134,6 +138,8 @@ export function NotificationBell({
   userId,
   iconSet = 'lucide',
   triggerClassName,
+  badgeClassName,
+  iconSize = 20,
   previewLimit = 6,
   align = 'right',
 }: NotificationBellProps) {
@@ -329,15 +335,20 @@ export function NotificationBell({
         }
       >
         {iconSet === 'material' ? (
-          <Bell size={20} aria-hidden />
+          <Bell size={iconSize} aria-hidden />
         ) : (
-          <Bell size={20} />
+          <Bell size={iconSize} />
         )}
 
         {unreadCount > 0 && (
           /* Pill đặc màu nhấn + viền cùng màu nền trang để "khoét" khỏi nút tròn.
              `--lumen` đổi theo theme nên không còn quầng sáng sai màu như bản ring giấy cũ. */
-          <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[var(--ink)] bg-[var(--lumen)] px-1.5 text-[10px] font-bold leading-none tabular-nums text-[var(--ink-2)]">
+          <span
+            className={
+              badgeClassName ??
+              'absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[var(--bg,#ffffff)] bg-[var(--lumen,#882221)] px-1 text-[10px] font-bold leading-none tabular-nums text-[var(--ink-2,#ffffff)]'
+            }
+          >
             {badge}
           </span>
         )}
@@ -347,7 +358,7 @@ export function NotificationBell({
         <div
           role="dialog"
           aria-label={isEng ? 'Notification list' : 'Danh sách thông báo'}
-          className={`notif-panel absolute z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] shadow-2xl ${align === 'right' ? 'right-0' : 'left-0'
+          className={`notif-panel absolute z-[100] mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] shadow-2xl ${align === 'right' ? 'right-0' : 'left-0'
             }`}
         >
           {/* Tiêu đề + hành động nhanh */}
