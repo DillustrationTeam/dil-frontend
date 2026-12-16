@@ -1,92 +1,43 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, BellRing, CalendarClock, CheckCircle2, CircleAlert, RefreshCw, ShieldCheck, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Activity, AlertTriangle, Bell, CalendarClock, RefreshCw, ShieldAlert } from 'lucide-react';
 import { formatUniformDateTime } from '@/lib/date-utils';
 import { deadlineRiskService } from '../services/deadline-risk.service';
 import type { DeadlineRiskDto, DeadlineRiskLevel } from '../types/deadline-risk.types';
 
-/** Nhãn + màu theo mức rủi ro do backend chấm (0..1). */
-const riskLevels: Record<DeadlineRiskLevel, { label: string; badge: string; bar: string; text: string }> = {
-  low: {
-    label: 'An toàn',
-    badge: 'border-[#2F6B63]/40 bg-[#2F6B63]/10 text-[#2F6B63]',
-    bar: 'bg-[#2F6B63]/10',
-    text: 'text-[#2F6B63]',
-  },
-  medium: {
-    label: 'Trung bình',
-    badge: 'border-[#8A6A1F]/40 bg-[#8A6A1F]/10 text-[#8A6A1F]',
-    bar: 'bg-[#8A6A1F]/10',
-    text: 'text-[#8A6A1F]',
-  },
-  high: {
-    label: 'Cao',
-    badge: 'border-[#B24A26]/40 bg-[#B24A26]/10 text-[#B24A26]',
-    bar: 'bg-[#B24A26]/10',
-    text: 'text-[#B24A26]',
-  },
-  critical: {
-    label: 'Nghiêm trọng',
-    badge: 'border-[#A8321C]/40 bg-[#A8321C]/10 text-[#A8321C]',
-    bar: 'bg-[#A8321C]/10',
-    text: 'text-[#A8321C]',
-  },
-};
-
-function formatDateTime(value: string | null) {
-  return formatUniformDateTime(value, { fallback: 'Chưa thiết lập' });
-}
-
-/** Khoảng thời gian còn lại tới deadline, dạng "3 ngày 4 giờ" / "Đã quá hạn 2 giờ". */
-function describeCountdown(deadline: string | null) {
-  if (!deadline) return null;
-
-  const diffMs = new Date(deadline).getTime() - Date.now();
-  const overdue = diffMs < 0;
-  const abs = Math.abs(diffMs);
-
-  const days = Math.floor(abs / 86_400_000);
-  const hours = Math.floor((abs % 86_400_000) / 3_600_000);
-  const minutes = Math.floor((abs % 3_600_000) / 60_000);
-
-  const parts: string[] = [];
-  if (days > 0) parts.push(`${days} ngày`);
-  if (hours > 0 && days < 30) parts.push(`${hours} giờ`);
-  if (days === 0 && hours === 0) parts.push(`${minutes} phút`);
-
-  return { overdue, text: parts.join(' ') || 'dưới 1 phút' };
-}
-
-/**
- * Widget tiến độ + AI Deadline Predictor trên Workroom (SCR-46).
- *
- * Hiển thị mức rủi ro trễ hạn do backend chấm dựa trên tiến độ mốc và lịch sử vẽ
- * của Artist; bấm "Chấm lại bằng AI" để yêu cầu dự đoán mới.
- *
- * Chỉ dựng khi phòng gắn với một commission — phòng đấu giá / phòng hỗ trợ không
- * có mốc tiến độ nên `commissionId` là null.
- */
-export function WorkroomProgressPanel({
-  commissionId,
-  onCancelClick,
-  allApproved,
-  isCancelled,
-  totalMilestones,
-}: {
+interface WorkroomProgressPanelProps {
   commissionId: string;
   onCancelClick?: () => void;
   allApproved?: boolean;
   isCancelled?: boolean;
   totalMilestones?: number;
-}) {
+}
+
+const RISK_LEVEL_META: Record<DeadlineRiskLevel, { label: string; cls: string; barCls: string }> = {
+  low: { label: 'An toàn', cls: 'st g', barCls: '' },
+  medium: { label: 'Trung bình', cls: 'st o', barCls: 'warn' },
+  high: { label: 'Cao', cls: 'st o', barCls: 'warn' },
+  critical: { label: 'Nghiêm trọng', cls: 'st r', barCls: 'danger' },
+};
+
+function formatRiskDateTime(value: string | null | undefined) {
+  return formatUniformDateTime(value ?? null, { fallback: 'Chưa thiết lập' });
+}
+
+export function WorkroomProgressPanel({
+  commissionId,
+  onCancelClick,
+  allApproved = false,
+  isCancelled = false,
+  totalMilestones = 1,
+}: WorkroomProgressPanelProps) {
   const [risk, setRisk] = useState<DeadlineRiskDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [predicting, setPredicting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
 
-  const load = useCallback(
+  const loadRisk = useCallback(
     async (signal?: AbortSignal) => {
       try {
         const data = await deadlineRiskService.get(commissionId, signal);
@@ -104,189 +55,165 @@ export function WorkroomProgressPanel({
     [commissionId],
   );
 
-  /** Bật lại spinner rồi tải — chỉ gọi từ event handler nên được phép setState đồng bộ. */
   const retry = useCallback(() => {
     setLoading(true);
-    void load();
-  }, [load]);
+    setError(null);
+    void loadRisk();
+  }, [loadRisk]);
 
   useEffect(() => {
     const controller = new AbortController();
-    // Chờ 1 microtask: tránh setState đồng bộ trong effect (react-hooks/set-state-in-effect).
     void (async () => {
       await Promise.resolve();
       if (controller.signal.aborted) return;
-      await load(controller.signal);
+      await loadRisk(controller.signal);
     })();
     return () => controller.abort();
-  }, [load]);
+  }, [loadRisk]);
 
-  async function handlePredict() {
-    setPredicting(true);
-    setError(null);
+  const handlePredict = async () => {
     try {
-      setRisk(await deadlineRiskService.predict(commissionId));
-      setExpanded(true);
+      setPredicting(true);
+      setError(null);
+      const updated = await deadlineRiskService.predict(commissionId);
+      setRisk(updated);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không chấm lại được rủi ro.');
+      setError(err instanceof Error ? err.message : 'Không thể chạy AI chấm rủi ro.');
     } finally {
       setPredicting(false);
     }
-  }
+  };
 
-  const countdown = useMemo(() => describeCountdown(risk?.deadline ?? null), [risk?.deadline]);
-
-  if (loading) {
-    return (
-      <div className="glass-container mb-3 flex items-center gap-3 rounded-2xl border border-[#221E1A]/10 p-3 text-xs text-outline">
-        <RefreshCw size={14} className="animate-spin" /> Đang phân tích tiến độ và rủi ro hạn chót… </div>
-    );
-  }
-
-  if (!risk) {
-    return (
-      <div className="glass-container mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-[#221E1A]/10 p-3 text-xs text-on-surface-variant">
-        <CircleAlert size={14} className="text-outline" />
-        <span className="flex-1">{error ?? 'Chưa có dữ liệu tiến độ cho đơn hàng này.'}</span>
-        <button
-          type="button"
-          onClick={retry}
-          className="inline-flex items-center gap-1 rounded-full border border-[#221E1A]/10 px-3 py-1 font-semibold hover:bg-[#F0E7D8]"
-        >
-          <RefreshCw size={12} /> Thử lại </button>
-      </div>
-    );
-  }
-
-  const isEnded = Boolean(allApproved || isCancelled);
-  const effectiveLevel = isEnded ? 'low' : risk.riskLevel;
-  const style = riskLevels[effectiveLevel];
-  const percent = isEnded ? 0 : Math.round(Math.min(1, Math.max(0, risk.riskScore)) * 100);
-  const needsAttention = !isEnded && (risk.riskLevel === 'high' || risk.riskLevel === 'critical');
-  const RiskIcon = needsAttention ? TrendingDown : TrendingUp;
+  const scorePct = risk ? Math.min(100, Math.max(0, Math.round(risk.riskScore * 100))) : 0;
+  const meta = risk ? RISK_LEVEL_META[risk.riskLevel] ?? RISK_LEVEL_META.low : RISK_LEVEL_META.low;
+  const isDangerScore = risk?.riskLevel === 'high' || risk?.riskLevel === 'critical';
+  const safeTotal = Math.max(1, totalMilestones);
 
   return (
-    <section
-      aria-label="Tiến độ và rủi ro hạn chót"
-      className={`glass-container mb-3 rounded-2xl border p-3 text-xs ${
-        needsAttention ? 'border-[#A8321C]/40 bg-[#A8321C]/5' : 'border-[#221E1A]/10'
-      }`}
-    >
-      {/* KHỐI ĐẦU: kết luận dự đoán phải đọc được trong 1 giây */}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-outline">
-            <Activity size={13} className="text-brand-periwinkle" /> Dự đoán tiến độ
+    <div className="box soft">
+      <div className="pred-top">
+        <div>
+          <p className="pred-sub" style={{ marginTop: 0, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <Activity className="ico xs" />
+            Dự báo tiến độ AI (Deadline Risk)
           </p>
-
-          {/* Con số chính: còn bao lâu / quá hạn bao lâu */}
-          <p className={`mt-1 font-h1 text-2xl font-bold leading-none tabular-nums ${countdown?.overdue ? 'text-[#A8321C]' : 'text-on-surface'}`}>
-            {isEnded
-              ? 'Đã xong'
-              : countdown
-                ? `${countdown.overdue ? 'Quá hạn ' : 'Còn '}${countdown.text}`
-                : 'Chưa có hạn chót'}
-          </p>
-
-          <p className="mt-1 text-[11px] text-on-surface-variant">
-            {risk.deadline ? `Hạn chót ${formatDateTime(risk.deadline)}` : 'Chưa đặt hạn chót'}
-            {' · '}
-            {allApproved || (totalMilestones && risk.currentStage > totalMilestones)
-              ? `Hoàn tất ${totalMilestones ?? risk.currentStage}/${totalMilestones ?? risk.currentStage} mốc`
-              : `Đang ở mốc #${risk.currentStage}${totalMilestones ? `/${totalMilestones}` : ''}`}
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+            <h4 className="pred-big">
+              {loading ? 'Đang tải...' : risk ? meta.label : 'Chưa chấm rủi ro'}
+            </h4>
+            {risk && <span className={meta.cls}>{meta.label}</span>}
+          </div>
         </div>
 
-        {/* Mức rủi ro: số lớn + nhãn + thanh */}
-        <div className="min-w-[8.5rem] text-right">
-          <p className={`font-h1 text-3xl font-bold leading-none tabular-nums ${needsAttention ? 'text-[#A8321C]' : 'text-on-surface'}`}>
-            {isEnded ? '—' : `${percent}%`}
-          </p>
-          <p className={`mt-1 inline-flex items-center gap-1 text-[11px] font-semibold ${needsAttention ? 'text-[#A8321C]' : 'text-on-surface-variant'}`}>
-            <RiskIcon size={12} /> {isEnded ? 'Đã kết thúc' : `Rủi ro trễ hạn · ${style.label}`}
-          </p>
+        <div className={`pred-score ${isDangerScore ? 'danger' : ''}`}>
+          <b className="tnum">{risk ? `${scorePct}%` : '—'}</b>
+          <small>Mức rủi ro trễ hạn</small>
         </div>
       </div>
 
-      {/* Thanh rủi ro: dày hơn, đặt ngay dưới con số */}
-      <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[#FFFCF6]">
-        <div className={`h-full rounded-full transition-all ${style.bar}`} style={{ width: `${Math.max(4, percent)}%` }} />
+      <div className="pred-bar" role="progressbar" aria-valuenow={scorePct} aria-valuemin={0} aria-valuemax={100}>
+        <i className={meta.barCls} style={{ width: `${risk ? Math.max(4, scorePct) : 0}%` }} />
       </div>
-
-      {/* Hàng phụ: mốc / trạng thái / hành động */}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {isCancelled ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#A8321C]/40 bg-[#A8321C]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#A8321C]">
-            <CircleAlert size={11} /> Đã hủy đơn &amp; Hoàn tiền </span>
-        ) : null}
-
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            aria-expanded={expanded}
-            className="rounded-full border border-[#221E1A]/10 px-3 py-1 font-semibold hover:bg-[#F0E7D8]"
-          >
-            {expanded ? 'Thu gọn' : 'Chi tiết'}
-          </button>
-          <button
-            type="button"
-            onClick={handlePredict}
-            disabled={predicting || isEnded}
-            title={isEnded ? 'Đơn hàng đã kết thúc, không cần chấm lại rủi ro' : 'Chấm lại bằng AI'}
-            className="inline-flex items-center gap-1 rounded-full bg-brand-periwinkle px-3 py-1 font-semibold text-[#FFFCF6] hover:brightness-110 disabled:opacity-50"
-          >
-            {predicting ? <RefreshCw size={12} className="animate-spin" /> : <Sparkles size={12} />}
-            {predicting ? 'Đang chấm…' : 'Chấm lại bằng AI'}
-          </button>
-
-          {!isCancelled && onCancelClick && (
-            <button
-              type="button"
-              onClick={onCancelClick}
-              className="inline-flex items-center gap-1 rounded-full border border-[#A8321C]/40 bg-[#A8321C]/10 px-3 py-1 font-semibold text-[#A8321C] hover:bg-[#A8321C]/20 transition"
-              title="Hủy đơn hàng hoặc mở khiếu nại"
-            >
-              <CircleAlert size={12} /> Hủy đơn / Khiếu nại </button>
-          )}
-        </div>
-      </div>
-
-      {/* Cảnh báo nổi khi mức rủi ro cao */}
-      {needsAttention && (
-        <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-2.5 text-[11px] text-[#A8321C]">
-          <CircleAlert size={14} className="mt-0.5 shrink-0" />
-          <span> Đơn hàng đang có nguy cơ <strong>trễ hạn</strong> dựa trên tiến độ mốc và lịch sử vẽ của họa sĩ.
- Nên trao đổi ngay với đối tác để dời mốc hoặc bổ sung tiến độ. </span>
-        </div>
-      )}
-
-      {expanded && (
-        <div className="mt-3 grid gap-2 text-[11px] text-on-surface-variant sm:grid-cols-2">
-          <p className="flex items-center gap-1.5">
-            <CalendarClock size={12} className="text-outline" /> Hạn chót: <strong className="text-on-surface">{formatDateTime(risk.deadline)}</strong>
-          </p>
-          <p className="flex items-center gap-1.5">
-            <Sparkles size={12} className="text-outline" /> Chấm lúc:{' '}
-            <strong className="text-on-surface">{formatDateTime(risk.predictedAt)}</strong>
-            {risk.modelVersion ? ` · ${risk.modelVersion}` : ''}
-          </p>
-          <p className="flex items-center gap-1.5">
-            <BellRing size={12} className="text-outline" /> Nhắc kế tiếp:{' '}
-            <strong className="text-on-surface">{formatDateTime(risk.nextRemindAt)}</strong>
-          </p>
-          <p className="flex items-center gap-1.5">
-            <ShieldCheck size={12} className="text-outline" /> Số nhắc nhở đã đặt:{' '}
-            <strong className="text-on-surface">{risk.reminders.length}</strong>
-          </p>
-        </div>
-      )}
 
       {error && (
-        <p role="alert" className="mt-2 flex items-center gap-1.5 text-[11px] text-[#A8321C]">
-          <CircleAlert size={12} /> {error}
-        </p>
+        <div className="alert-card err" style={{ marginBottom: 10 }}>
+          <div className="alert-head">
+            <AlertTriangle className="ico sm" />
+            <b>Không đọc được đánh giá tự động</b>
+            <button type="button" className="btn xs" onClick={retry}>
+              Thử lại
+            </button>
+          </div>
+          <div style={{ marginTop: 3 }}>{error}</div>
+        </div>
       )}
-    </section>
+
+      <div className="pred-meta">
+        <div>
+          <span>Hạn chót: </span>
+          <strong style={{ color: 'var(--ink)' }}>{formatRiskDateTime(risk?.deadline)}</strong>
+        </div>
+        <div>
+          <span>Giai đoạn hiện tại: </span>
+          <strong className="tnum" style={{ color: 'var(--ink)' }}>
+            {risk ? `${Math.min(risk.currentStage, safeTotal)}/${safeTotal}` : `0/${safeTotal}`}
+          </strong>
+        </div>
+        <div>
+          <span>Lần chấm gần nhất: </span>
+          <strong style={{ color: 'var(--ink)' }}>{formatRiskDateTime(risk?.predictedAt)}</strong>
+        </div>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <Bell className="ico xs" />
+          <span>Nhắc tiếp theo: </span>
+          <strong style={{ color: 'var(--ink)' }}>{formatRiskDateTime(risk?.nextRemindAt)}</strong>
+        </div>
+      </div>
+
+      {risk && risk.reminders.length > 0 && (
+        <div style={{ marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--line-soft)' }}>
+          <div
+            style={{
+              fontSize: 11.5,
+              fontWeight: 600,
+              color: 'var(--muted)',
+              marginBottom: 6,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+            }}
+          >
+            <CalendarClock className="ico xs" />
+            Lịch nhắc hạn tự động ({risk.reminders.length})
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {risk.reminders.slice(0, 3).map((r) => (
+              <div
+                key={r.deadlineReminderId}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  fontSize: 11.5,
+                  padding: '5px 8px',
+                  borderRadius: 7,
+                  background: '#FFFFFF',
+                  border: '1px solid var(--line-soft)',
+                }}
+              >
+                <span style={{ color: 'var(--ink-2)' }}>
+                  {formatRiskDateTime(r.remindAt)} · {r.channel}
+                </span>
+                <span className={r.sentAt ? 'st g' : 'st n'}>{r.sentAt ? 'Đã gửi' : 'Đang chờ'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          flexWrap: 'wrap',
+          marginTop: 11,
+        }}
+      >
+        <button type="button" className="btn sm" onClick={handlePredict} disabled={predicting}>
+          <RefreshCw className={`ico xs ${predicting ? 'animate-spin' : ''}`} />
+          {predicting ? 'Đang đánh giá...' : 'Chấm lại bằng AI'}
+        </button>
+
+        {!allApproved && !isCancelled && onCancelClick && (
+          <button type="button" className="btn sm danger" onClick={onCancelClick}>
+            <ShieldAlert className="ico xs" />
+            Yêu cầu hủy đơn
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
