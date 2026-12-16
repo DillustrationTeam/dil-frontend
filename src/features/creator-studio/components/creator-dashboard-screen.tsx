@@ -98,14 +98,19 @@ export function CreatorDashboardScreen() {
   const requests = requestsState.data ?? [];
   const loading = ordersState.loading;
   const error = ordersState.error;
-  const [statusFilter, setStatusFilter] = useState<CommissionStatus | 'All'>('All');
+  const [statusFilter, setStatusFilter] = useState<CommissionStatus | 'Active' | 'All'>('Active');
 
   const workrooms = useMemo(
     () => commissions.filter((item) => !['PendingAcceptance', 'Negotiating'].includes(item.status)),
     [commissions],
   );
   const visibleWorkrooms = useMemo(
-    () => (statusFilter === 'All' ? workrooms : workrooms.filter((item) => item.status === statusFilter)),
+    () =>
+      statusFilter === 'Active'
+        ? workrooms.filter((item) => ['InProgress', 'SubmittedFinal', 'Delivered', 'Disputed'].includes(item.status))
+        : statusFilter === 'All'
+          ? workrooms
+          : workrooms.filter((item) => item.status === statusFilter),
     [workrooms, statusFilter],
   );
   const counteroffers = useMemo(
@@ -359,8 +364,9 @@ export function CreatorDashboardScreen() {
                 className="inp"
                 style={{ width: 'auto', height: 34, fontSize: 13 }}
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as CommissionStatus | 'All')}
+                onChange={(event) => setStatusFilter(event.target.value as CommissionStatus | 'Active' | 'All')}
               >
+                <option value="Active">Đang vẽ</option>
                 <option value="All">Tất cả trạng thái</option>
                 {(
                   ['InProgress', 'SubmittedFinal', 'Delivered', 'Completed', 'Disputed', 'Cancelled'] as CommissionStatus[]
@@ -424,7 +430,11 @@ export function CreatorDashboardScreen() {
                       {money(value)}
                     </small>
                   </div>
-                  {!awaitingInitialEscrow ? (
+                  {commission.status === 'Cancelled' ? (
+                    <span className="muted" style={{ fontSize: 12.5 }}>
+                      Đơn đã hủy
+                    </span>
+                  ) : !awaitingInitialEscrow ? (
                     <Link
                       href={`/workroom/${commission.id}`}
                       onClick={(e) => {
@@ -442,7 +452,7 @@ export function CreatorDashboardScreen() {
                       }}
                       className={`btn sm ${commission.status === 'Disputed' ? '' : 'primary'}`}
                     >
-                      {commission.status === 'Cancelled' || commission.status === 'Disputed'
+                      {commission.status === 'Disputed'
                         ? 'Tranh chấp & phòng làm việc'
                         : 'Mở phòng làm việc'}{' '}
                       <ChevronRight className="ico" />

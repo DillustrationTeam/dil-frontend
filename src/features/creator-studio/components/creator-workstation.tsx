@@ -488,18 +488,19 @@ function Artworks() {
               {isVie ? 'lượt xem' : 'views'}
             </small>
           </div>
-          <div className="tools">
+          <div className="tools" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               value={artworkSearch}
               onChange={(event) => setArtworkSearch(event.target.value)}
               placeholder={isVie ? 'Tìm tên, mô tả hoặc tag' : 'Search title, description, or tag'}
               className="inp"
-              style={{ minWidth: '210px' }}
+              style={{ width: '210px', minWidth: '180px' }}
             />
             <select
               value={artworkStatus}
               onChange={(event) => setArtworkStatus(event.target.value)}
               className="inp"
+              style={{ width: 'auto', minWidth: '150px' }}
             >
               <option value="All">{isVie ? 'Mọi trạng thái' : 'All statuses'}</option>
               <option value="Pending">{isVie ? 'Đang duyệt' : 'Pending review'}</option>
@@ -534,16 +535,32 @@ function Artworks() {
                     : 'var(--warn)';
               return (
                 <article key={artwork.id} className="pfc">
-                  <div className="pfimg" style={{ position: 'relative' }}>
-                    <Image
-                      src={artwork.thumbnailUrl || artwork.imageUrl}
-                      alt={artwork.title}
-                      fill
-                      unoptimized
-                      className="object-contain"
-                    />
+                  <div
+                    className="pfimg"
+                    style={{
+                      position: 'relative',
+                      width: '100%',
+                      aspectRatio: '4 / 3',
+                      background: '#F9FAFB',
+                      overflow: 'hidden',
+                      borderBottom: '1px solid var(--line)',
+                    }}
+                  >
+                    {artwork.thumbnailUrl || artwork.imageUrl ? (
+                      <Image
+                        src={artwork.thumbnailUrl || artwork.imageUrl}
+                        alt={artwork.title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs text-[#98A2B3]">
+                        {isVie ? 'Chưa có ảnh' : 'No preview'}
+                      </div>
+                    )}
                   </div>
-                  <div className="pfb">
+                  <div className="pfb" style={{ flex: 1 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'flex-start' }}>
                       <div style={{ minWidth: 0 }}>
                         <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{artwork.title}</b>
@@ -582,15 +599,20 @@ function Artworks() {
 
                     {artwork.tags.length > 0 && (
                       <div className="tagrow">
-                        {artwork.tags.map((item) => (
+                        {artwork.tags.slice(0, 4).map((item) => (
                           <span key={item} className="htag">
                             #{item}
                           </span>
                         ))}
+                        {artwork.tags.length > 4 && (
+                          <span className="htag" title={artwork.tags.slice(4).map((t) => `#${t}`).join(', ')}>
+                            +{artwork.tags.length - 4}
+                          </span>
+                        )}
                       </div>
                     )}
 
-                    <div className="box aichk">
+                    <div className="box aichk" style={{ marginTop: 'auto' }}>
                       <ArtworkScanPanel
                         key={`${artwork.id}:${artwork.imageUrl}`}
                         artworkId={artwork.id}

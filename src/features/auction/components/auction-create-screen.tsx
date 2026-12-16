@@ -137,33 +137,36 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 text-on-surface">
-      <div className="mb-6 flex items-center justify-between">
-        <Link href="/auctions" className="inline-flex items-center gap-2 text-sm text-brand-periwinkle hover:underline">
-          <ArrowLeft size={16} /> Quay lại sàn đấu giá </Link>
-        <span className="flex items-center gap-1.5 text-xs text-outline">
-          <ShieldCheck size={16} className="text-brand-periwinkle" /> Hợp đồng đấu giá an toàn qua ký quỹ </span>
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 text-[#0B0D12]">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <Link href="/auctions" className="inline-flex items-center gap-2 text-sm font-medium text-[#882221] hover:underline">
+          <ArrowLeft size={16} /> Quay lại sàn đấu giá
+        </Link>
+        <span className="flex items-center gap-1.5 text-xs text-[#5C6578]">
+          <ShieldCheck size={16} className="text-[#882221]" /> Hợp đồng đấu giá an toàn qua ký quỹ
+        </span>
       </div>
 
-      <div className="glass-container rounded-3xl border border-[#221E1A]/10 p-6 md:p-8">
-        <div className="mb-6">
-          <h1 className="font-h1 text-2xl font-bold">Mở phiên đấu giá tác phẩm mới</h1>
-          <p className="mt-1 text-sm text-on-surface-variant"> Thiết lập mức giá và quy tắc trả giá để đưa tác phẩm độc bản của bạn ra công chúng. </p>
+      <div className="rounded-xl border border-[#E7E9EE] bg-white p-6 md:p-8">
+        <div className="mb-6 border-b border-[#E7E9EE] pb-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#882221]">Đấu giá độc bản</p>
+          <h1 className="mt-1.5 text-2xl font-bold text-[#0B0D12]">Mở phiên đấu giá tác phẩm mới</h1>
+          <p className="mt-1 text-sm text-[#5C6578]">Thiết lập mức giá và quy tắc trả giá để đưa tác phẩm độc bản của bạn ra công chúng.</p>
         </div>
 
         {error && (
-          <div role="alert" className="mb-6 flex items-center gap-2 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-sm text-[#A8321C]">
+          <div role="alert" className="mb-6 flex items-center gap-2 rounded-xl border border-[#FECDCA] bg-[#FEF3F2] p-4 text-sm text-[#B42318]">
             <CircleAlert size={18} className="shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {isResellMode && (
-          <div className="mb-6 rounded-2xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 p-4 text-xs text-[#8A6A1F] flex items-start gap-3">
-            <RefreshCw size={18} className="text-[#8A6A1F] shrink-0 mt-0.5" />
+          <div className="mb-6 flex items-start gap-3 rounded-xl border border-[#FEDF89] bg-[#FFFAEB] p-4 text-xs text-[#B54708]">
+            <RefreshCw size={18} className="mt-0.5 shrink-0 text-[#B54708]" />
             <div>
-              <p className="font-bold text-[#8A6A1F]">Niêm yết bán lại trên thị trường thứ cấp</p>
-              <p className="mt-0.5 text-[#8A6A1F]"> Bạn đang thực hiện quyền tài sản độc bản để mở phiên đấu giá cho tác phẩm thuộc sở hữu của bạn. Khi phiên chốt, quyền sở hữu và chứng chỉ số mới sẽ được chuyển giao toàn bộ cho người thắng tiếp theo. </p>
+              <p className="font-bold text-[#B54708]">Niêm yết bán lại trên thị trường thứ cấp</p>
+              <p className="mt-0.5 text-[#B54708]">Bạn đang thực hiện quyền tài sản độc bản để mở phiên đấu giá cho tác phẩm thuộc sở hữu của bạn. Khi phiên chốt, quyền sở hữu và chứng chỉ số mới sẽ được chuyển giao toàn bộ cho người thắng tiếp theo.</p>
             </div>
           </div>
         )}
@@ -181,8 +184,8 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="startPrice" className="mb-1.5 block text-xs font-semibold text-on-surface-variant">
-                Giá khởi điểm (₫) <span className="text-[#A8321C]">*</span>
+              <label htmlFor="startPrice" className="mb-1.5 block text-xs font-semibold text-[#0B0D12]">
+                Giá khởi điểm (₫) <span className="text-[#B42318]">*</span>
               </label>
               <input
                 id="startPrice"
@@ -192,16 +195,16 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                 required
                 value={form.startPrice}
                 onChange={(e) => setForm({ ...form, startPrice: Number(e.target.value) || 0 })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-2.5 font-bold text-on-surface focus:border-brand-periwinkle focus:outline-none"
+                className="w-full rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5 text-sm font-semibold text-[#0B0D12] focus:border-[#882221] focus:bg-white focus:outline-none"
               />
-              <span className="mt-1 block text-[11px] text-outline">
+              <span className="mt-1 block text-[11px] text-[#5C6578]">
                 {t(`Hiển thị: ${formatVnd(form.startPrice)}`)}
               </span>
             </div>
 
             <div>
-              <label htmlFor="bidStep" className="mb-1.5 block text-xs font-semibold text-on-surface-variant">
-                Bước giá tối thiểu (₫) <span className="text-[#A8321C]">*</span>
+              <label htmlFor="bidStep" className="mb-1.5 block text-xs font-semibold text-[#0B0D12]">
+                Bước giá tối thiểu (₫) <span className="text-[#B42318]">*</span>
               </label>
               <input
                 id="bidStep"
@@ -211,9 +214,9 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                 required
                 value={form.bidStep}
                 onChange={(e) => setForm({ ...form, bidStep: Number(e.target.value) || 0 })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-2.5 font-bold text-on-surface focus:border-brand-periwinkle focus:outline-none"
+                className="w-full rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5 text-sm font-semibold text-[#0B0D12] focus:border-[#882221] focus:bg-white focus:outline-none"
               />
-              <span className="mt-1 block text-[11px] text-outline">
+              <span className="mt-1 block text-[11px] text-[#5C6578]">
                 {t(`Mỗi lần nâng giá tối thiểu: +${formatVnd(form.bidStep)}`)}
               </span>
             </div>
@@ -221,7 +224,7 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="buyNowPrice" className="mb-1.5 block text-xs font-semibold text-on-surface-variant">
+              <label htmlFor="buyNowPrice" className="mb-1.5 block text-xs font-semibold text-[#0B0D12]">
                 Giá mua ngay (₫) (Tùy chọn)
               </label>
               <input
@@ -232,16 +235,16 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                 value={form.buyNowPrice ?? ''}
                 onChange={(e) => setForm({ ...form, buyNowPrice: e.target.value ? Number(e.target.value) : null })}
                 placeholder="Để trống nếu không áp dụng"
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-2.5 text-sm text-on-surface focus:border-brand-periwinkle focus:outline-none"
+                className="w-full rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#0B0D12] placeholder:text-[#98A2B3] focus:border-[#882221] focus:bg-white focus:outline-none"
               />
-              <span className="mt-1 block text-[11px] text-outline"> Người mua có thể mua ngay lập tức với mức giá này để kết thúc sớm phiên. </span>
+              <span className="mt-1 block text-[11px] text-[#5C6578]">Người mua có thể mua ngay lập tức với mức giá này để kết thúc sớm phiên.</span>
             </div>
-
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="startAt" className="mb-1.5 block text-xs font-semibold text-on-surface-variant"> Thời gian mở phiên <span className="text-[#A8321C]">*</span>
+              <label htmlFor="startAt" className="mb-1.5 block text-xs font-semibold text-[#0B0D12]">
+                Thời gian mở phiên <span className="text-[#B42318]">*</span>
               </label>
               <input
                 id="startAt"
@@ -249,15 +252,16 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                 required
                 value={form.startAt}
                 onChange={(e) => {
-                    setStartAtTouched(true);
-                    setForm({ ...form, startAt: e.target.value });
-                  }}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-2.5 text-sm text-on-surface focus:border-brand-periwinkle focus:outline-none"
+                  setStartAtTouched(true);
+                  setForm({ ...form, startAt: e.target.value });
+                }}
+                className="w-full rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#0B0D12] focus:border-[#882221] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="endAt" className="mb-1.5 block text-xs font-semibold text-on-surface-variant"> Thời gian kết thúc <span className="text-[#A8321C]">*</span>
+              <label htmlFor="endAt" className="mb-1.5 block text-xs font-semibold text-[#0B0D12]">
+                Thời gian kết thúc <span className="text-[#B42318]">*</span>
               </label>
               <input
                 id="endAt"
@@ -265,27 +269,28 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                 required
                 value={form.endAt}
                 onChange={(e) => setForm({ ...form, endAt: e.target.value })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-2.5 text-sm text-on-surface focus:border-brand-periwinkle focus:outline-none"
+                className="w-full rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5 text-sm text-[#0B0D12] focus:border-[#882221] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
 
           {/* Bàn giao tranh vật lý (Tùy chọn) */}
-          <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 space-y-3">
+          <div className="space-y-3 rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-4">
             <div className="flex items-start gap-3">
               <input
                 id="hasPhysicalCopy"
                 type="checkbox"
                 checked={form.hasPhysicalCopy || false}
                 onChange={(e) => setForm((prev) => ({ ...prev, hasPhysicalCopy: e.target.checked }))}
-                className="mt-1 h-4 w-4 rounded border-[#221E1A]/20 bg-[#FFFCF6] text-brand-periwinkle focus:ring-brand-periwinkle/30"
+                className="mt-1 h-4 w-4 rounded border-[#D0D5DD] accent-[#882221]"
               />
               <div className="space-y-1">
-                <label htmlFor="hasPhysicalCopy" className="text-sm font-semibold text-[#241F1A] flex items-center gap-2 cursor-pointer">
-                  <Package size={16} className="text-[#8A6A1F]" /> Có thể cung cấp bản tranh vật lý cho người thắng cuộc </label>
-                <p className="text-xs text-outline">
+                <label htmlFor="hasPhysicalCopy" className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#0B0D12]">
+                  <Package size={16} className="text-[#882221]" /> Có thể cung cấp bản tranh vật lý cho người thắng cuộc
+                </label>
+                <p className="text-xs text-[#5C6578]">
                   {t('Người xem sẽ thấy huy hiệu')}{' '}
-                  <span className="inline-flex items-center gap-1 align-middle text-[#8A6A1F] font-semibold">
+                  <span className="inline-flex items-center gap-1 align-middle font-semibold text-[#882221]">
                     <Frame size={11} aria-hidden /> {t('Có bản vật lý')}
                   </span>{' '}
                   {t(
@@ -296,39 +301,41 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
             </div>
 
             {form.hasPhysicalCopy && (
-              <div className="pt-2 border-t border-[#221E1A]/10 space-y-2">
-                <label className="text-xs font-medium text-[#241F1A] block"> Mô tả bản tranh vật lý (kích thước, chất liệu khung, tình trạng, phương thức đóng gói): </label>
+              <div className="space-y-2 border-t border-[#E7E9EE] pt-3">
+                <label className="block text-xs font-medium text-[#0B0D12]">
+                  Mô tả bản tranh vật lý (kích thước, chất liệu khung, tình trạng, phương thức đóng gói):
+                </label>
                 <textarea
                   value={form.physicalDescription || ''}
                   onChange={(e) => setForm((prev) => ({ ...prev, physicalDescription: e.target.value }))}
                   maxLength={500}
                   rows={3}
                   placeholder="Ví dụ: Tranh sơn dầu trên toan hạt mịn 60x80cm, có đóng khung gỗ sồi kèm lót màng xốp khí chống va đập khi gửi bưu điện..."
-                  className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-brand-periwinkle focus:outline-none"
+                  className="w-full rounded-lg border border-[#E7E9EE] bg-white p-3 text-xs text-[#0B0D12] placeholder:text-[#98A2B3] focus:border-[#882221] focus:outline-none"
                 />
-                <p className="text-[11px] text-outline text-right">
+                <p className="text-right text-[11px] text-[#5C6578]">
                   {(form.physicalDescription || '').length}/500 ký tự
                 </p>
               </div>
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 text-xs text-on-surface-variant">
-            <p className="font-semibold text-brand-periwinkle">Quy chế sàn đấu giá:</p>
-            <ul className="mt-2 list-inside list-disc space-y-1 text-outline">
+          <div className="rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-4 text-xs text-[#5C6578]">
+            <p className="font-semibold text-[#0B0D12]">Quy chế sàn đấu giá:</p>
+            <ul className="mt-2 list-inside list-disc space-y-1">
               <li>Khi người mua đặt giá, số tiền cọc tương ứng sẽ được tự động phong tỏa an toàn trong ví của họ.</li>
               <li>Nếu có người trả giá cao hơn, tiền cọc phong tỏa của người trả giá trước sẽ lập tức được hoàn trả 100% vào ví.</li>
               <li>Sau khi phiên kết thúc thành công, người thắng cuộc nhận toàn bộ quyền tài sản, quyền sở hữu độc bản và quyền khai thác thương mại tác phẩm.</li>
-              <li><strong className="text-[#8A6A1F]">Bảo hộ Quyền nhân thân:</strong> Quyền tác giả gốc vĩnh viễn thuộc về Họa sĩ sáng tác; người mua không được mạo danh tác giả của tác phẩm.</li>
+              <li><strong className="text-[#882221]">Bảo hộ Quyền nhân thân:</strong> Quyền tác giả gốc vĩnh viễn thuộc về Họa sĩ sáng tác; người mua không được mạo danh tác giả của tác phẩm.</li>
             </ul>
           </div>
 
           {/* Điều lệ & Cam kết bàn giao quyền thương mại */}
           <div
-            className={`rounded-2xl border p-4 transition-colors ${
+            className={`rounded-xl border p-4 transition-colors ${
               agreedCommercialRights
-                ? 'border-[#2F6B63]/40 bg-[#2F6B63]/10'
-                : 'border-[#8A6A1F]/40 bg-[#8A6A1F]/5'
+                ? 'border-[#ABEFC6] bg-[#ECFDF3]/60'
+                : 'border-[#FEDF89] bg-[#FFFAEB]/70'
             }`}
           >
             <div className="flex items-start gap-3">
@@ -342,15 +349,17 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                     setError(null);
                   }
                 }}
-                className="mt-0.5 size-4.5 rounded border-[#221E1A]/20 bg-[#F0E7D8] text-[#2F6B63] accent-[#2F6B63] focus:ring-[#2F6B63]/30 cursor-pointer shrink-0"
+                className="mt-0.5 size-4 shrink-0 cursor-pointer rounded border-[#D0D5DD] accent-[#882221]"
               />
               <div className="flex-1 space-y-2">
                 <label
                   htmlFor="agreeCommercialRights"
-                  className="block cursor-pointer text-xs leading-relaxed text-on-surface select-none"
+                  className="block cursor-pointer select-none text-xs leading-relaxed text-[#0B0D12]"
                 >
                   Tôi cam kết bàn giao 100% quyền tài sản &amp; quyền khai thác thương mại cho người thắng phiên, đồng thời giữ nguyên vĩnh viễn quyền tác giả sáng tạo gốc (Quyền nhân thân không thể chuyển nhượng) theo quy định trong{' '}
-                  <strong className="text-[#2F6B63] font-semibold underline decoration-[#2F6B63] underline-offset-2"> Văn bản bàn giao quyền khai thác thương mại </strong>{' '}
+                  <strong className="font-semibold text-[#067647] underline decoration-[#067647] underline-offset-2">
+                    Văn bản bàn giao quyền khai thác thương mại
+                  </strong>{' '}
                   (người mua toàn quyền sử dụng thương mại nhưng không được mạo danh tác giả).
                 </label>
 
@@ -358,15 +367,17 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                   <button
                     type="button"
                     onClick={() => setShowCommercialRightsModal(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#2F6B63]/40 bg-[#2F6B63]/15 px-3 py-1.5 text-xs font-bold text-[#2F6B63] hover:bg-[#2F6B63]/20 hover:text-[#241F1A] transition cursor-pointer"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#E7E9EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B0D12] transition hover:border-[#882221] hover:text-[#882221]"
                   >
-                    <FileText size={14} /> Xem điều lệ bàn giao quyền thương mại </button>
+                    <FileText size={14} /> Xem điều lệ bàn giao quyền thương mại
+                  </button>
 
                   {agreedCommercialRights ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F6B63]">
-                      <CheckCircle2 size={13} /> Đã đồng ý điều lệ </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#067647]">
+                      <CheckCircle2 size={13} /> Đã đồng ý điều lệ
+                    </span>
                   ) : (
-                    <span className="text-[11px] text-[#8A6A1F]">
+                    <span className="text-[11px] font-medium text-[#B54708]">
                       * Bắt buộc đồng ý trước khi tạo phiên
                     </span>
                   )}
@@ -375,17 +386,19 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end gap-3 border-t border-[#E7E9EE] pt-5">
             <Link
               href="/auctions"
-              className="rounded-full px-5 py-2.5 text-xs font-semibold text-outline hover:text-[#241F1A]"
-            > Hủy </Link>
+              className="rounded-lg border border-[#E7E9EE] bg-white px-4 py-2 text-xs font-semibold text-[#5C6578] hover:bg-[#F9FAFB] hover:text-[#0B0D12]"
+            >
+              Hủy
+            </Link>
             <button
               type="submit"
               disabled={submitting || !agreedCommercialRights}
-              className="inline-flex items-center gap-2 rounded-full bg-brand-periwinkle px-8 py-3 font-h1 text-xs font-bold text-[#FFFCF6] shadow-lg transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#882221] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[#701A19] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Gavel size={16} /> {submitting ? 'Đang tạo phiên...' : 'Phát hành phiên đấu giá'}
+              <Gavel size={15} /> {submitting ? 'Đang tạo phiên...' : 'Phát hành phiên đấu giá'}
             </button>
           </div>
         </form>
