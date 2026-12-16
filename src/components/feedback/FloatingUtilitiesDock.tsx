@@ -1,5 +1,8 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
+import { useWorkroomTabsStore } from '@/features/chat/store/use-workroom-tabs-store';
+
 import { useCallback, useSyncExternalStore, type ReactNode } from 'react';
 import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
@@ -41,6 +44,10 @@ export function FloatingUtilitiesDock({ children }: { children: ReactNode }) {
   const { lang } = useLanguage();
   const isEng = lang === 'ENG';
   const isHidden = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const pathname = usePathname();
+  const workroomPopupOpen = useWorkroomTabsStore(
+    (s) => s.popupOpen && Boolean(s.activeTabId) && pathname !== `/workroom/${s.activeTabId}`,
+  );
 
   const toggleHidden = useCallback(() => {
     try {
@@ -51,6 +58,10 @@ export function FloatingUtilitiesDock({ children }: { children: ReactNode }) {
       // Ignore storage errors (private mode / quota).
     }
   }, []);
+
+  if (workroomPopupOpen) {
+    return null;
+  }
 
   return (
     <>

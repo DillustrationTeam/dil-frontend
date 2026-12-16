@@ -139,17 +139,17 @@ export function UploadProgressStack() {
           <div
             key={task.id}
             data-testid="upload-progress"
-            className="pointer-events-auto rounded-2xl border border-[#221E1A]/12 bg-[#FFFCF6] px-4 py-3 shadow-[0_24px_50px_-30px_rgba(20,17,14,0.55)]"
+            className="pointer-events-auto rounded-lg border border-[#E7E9EE] bg-white px-4 py-3 shadow-[0_12px_32px_rgba(16,24,40,0.12)]"
           >
             <div className="flex items-center gap-2">
-              <CloudUpload className="h-4 w-4 shrink-0 text-[#B24A26]" aria-hidden="true" />
-              <p className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-[#241F1A]">{displayLabel}</p>
-              <span className="shrink-0 text-xs tabular-nums text-[#6E6459]">
+              <CloudUpload className="h-4 w-4 shrink-0 text-[#882221]" aria-hidden="true" />
+              <p className="min-w-0 flex-1 truncate text-[0.8125rem] font-medium text-[#0B0D12]">{displayLabel}</p>
+              <span className="shrink-0 text-xs tabular-nums text-[#5C6578]">
                 {task.finishing ? (isEng ? 'Done' : 'Xong') : `${task.percent}%`}
               </span>
             </div>
             <div
-              className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#221E1A]/10"
+              className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#F0F1F4]"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
@@ -157,7 +157,7 @@ export function UploadProgressStack() {
               aria-label={displayLabel}
             >
               <div
-                className="h-full rounded-full bg-[#B24A26] transition-[width] duration-200 ease-out"
+                className="h-full rounded-full bg-[#882221] transition-[width] duration-200 ease-out"
                 style={{ width: `${task.percent}%` }}
               />
             </div>

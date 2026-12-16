@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/use-auth-store';
 import { NotificationBell } from '@/features/notification';
+import '@/styles/workroom-artora.css';
+import { WorkroomPopupHost } from '@/features/chat/components/workroom/workroom-popup-host';
 
 function NavIcon({ name }: { name: string }) {
   switch (name) {
@@ -577,6 +579,7 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
           </div>
         </main>
       </div>
+      <WorkroomPopupHost />
     </div>
   );
 }

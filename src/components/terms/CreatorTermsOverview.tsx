@@ -188,50 +188,50 @@ export function CreatorTermsOverview({
 
   return (
     <div className={compact ? 'space-y-4 text-xs' : 'space-y-5 text-sm'}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#221E1A]/10 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E9EE] pb-3">
         <div>
-          <p className="font-h1 font-bold text-[#241F1A]">
+          <p className="font-h1 font-bold text-[#0B0D12]">
             {creatorName
               ? (isVie ? `Điều khoản dịch vụ của ${creatorName}` : `Terms of Service of ${creatorName}`)
               : (isVie ? 'Điều khoản dịch vụ (ToS) của họa sĩ' : 'Creator Terms of Service (ToS)')}
           </p>
           {data.updatedAt && (
-            <p className="mt-0.5 text-[11px] text-[#746A5F]">
+            <p className="mt-0.5 text-[11px] text-[#5C6578]">
               {isVie ? 'Cập nhật lần cuối:' : 'Last updated:'}{' '}
               {formatUniformDate(data.updatedAt)}
             </p>
           )}
         </div>
-        <span className="rounded-full border border-[#221E1A]/10 bg-[#FFFCF6] px-2.5 py-1 font-mono text-[11px] font-medium text-[#6E6459]">
+        <span className="rounded-full border border-[#E7E9EE] bg-[#F9FAFB] px-2.5 py-1 font-mono text-[11px] font-medium text-[#475467]">
           {isVie ? 'Phiên bản' : 'Version'} v{ext.version}
         </span>
       </div>
 
-      {/* Bản quyền & Hệ số: giữ nhấn giá thương mại bằng #A8321C có chủ đích */}
+      {/* Bản quyền & Hệ số: giữ nhấn giá thương mại bằng #882221 có chủ đích */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl bg-[#FFFCF6] p-3.5">
+        <div className="rounded-xl bg-[#F9FAFB] p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#241F1A]">{isVie ? 'Cá nhân' : 'Personal Use'}</span>
-            <span className="font-mono text-xs font-semibold text-[#6E6459]">{isVie ? '1.0× giá gốc' : '1.0× base price'}</span>
+            <span className="text-xs font-semibold text-[#0B0D12]">{isVie ? 'Cá nhân' : 'Personal Use'}</span>
+            <span className="font-mono text-xs font-semibold text-[#475467]">{isVie ? '1.0× giá gốc' : '1.0× base price'}</span>
           </div>
-          <p className="mt-1.5 text-xs leading-5 text-[#6E6459]">
+          <p className="mt-1.5 text-xs leading-5 text-[#475467]">
             {isVie
               ? 'Sử dụng phi thương mại: avatar, hình nền, lưu niệm cá nhân.'
               : 'Non-commercial use: avatars, wallpapers, personal keepsakes.'}
           </p>
         </div>
 
-        <div className="rounded-xl bg-[#B24A26]/[.08] p-3.5">
+        <div className="rounded-xl bg-[#882221]/[.08] p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#241F1A]">{isVie ? 'Thương mại' : 'Commercial Use'}</span>
-            <span className="font-mono text-xs font-bold text-[#A8321C]">
+            <span className="text-xs font-semibold text-[#0B0D12]">{isVie ? 'Thương mại' : 'Commercial Use'}</span>
+            <span className="font-mono text-xs font-bold text-[#882221]">
               {mult.toFixed(1).replace(/\.0$/, '')}× {isVie ? 'giá gốc' : 'base price'}
             </span>
           </div>
-          <p className="mt-1.5 text-xs leading-5 text-[#241F1A]">{localizeDefault(ext.commercialScope, isVie)}</p>
-          <p className="mt-1.5 text-[11px] text-[#746A5F]">
+          <p className="mt-1.5 text-xs leading-5 text-[#0B0D12]">{localizeDefault(ext.commercialScope, isVie)}</p>
+          <p className="mt-1.5 text-[11px] text-[#5C6578]">
             {isVie ? 'Ví dụ: gói 1.000.000đ → ' : 'e.g. 1,000,000đ package → '}
-            <strong className="font-medium text-[#241F1A]">{sampleCommercialPrice}đ</strong>{' '}
+            <strong className="font-medium text-[#0B0D12]">{sampleCommercialPrice}đ</strong>{' '}
             {isVie ? 'khi chọn Thương mại.' : 'when Commercial is selected.'}
           </p>
         </div>
@@ -242,20 +242,20 @@ export function CreatorTermsOverview({
         {permissionItems.map((item) => (
           <div
             key={item.label}
-            className="flex items-center justify-between gap-3 rounded-xl bg-[#FFFCF6] px-3 py-2.5 text-xs"
+            className="flex items-center justify-between gap-3 rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-xs"
           >
-            <span className="text-[#6E6459]">{item.label}</span>
+            <span className="text-[#475467]">{item.label}</span>
             <span
               className={`inline-flex shrink-0 items-center gap-1.5 font-medium ${
-                item.enabled ? 'text-[#241F1A]' : 'text-[#746A5F]'
+                item.enabled ? 'text-[#0B0D12]' : 'text-[#5C6578]'
               }`}
             >
               {item.icon === 'check' ? (
-                <Check className={`h-3.5 w-3.5 ${item.enabled ? 'text-[#B24A26]' : 'text-[#746A5F]'}`} />
+                <Check className={`h-3.5 w-3.5 ${item.enabled ? 'text-[#882221]' : 'text-[#5C6578]'}`} />
               ) : item.icon === 'lock' ? (
-                <Lock className={`h-3.5 w-3.5 ${item.enabled ? 'text-[#B24A26]' : 'text-[#746A5F]'}`} />
+                <Lock className={`h-3.5 w-3.5 ${item.enabled ? 'text-[#882221]' : 'text-[#5C6578]'}`} />
               ) : (
-                <X className="h-3.5 w-3.5 text-[#746A5F]" />
+                <X className="h-3.5 w-3.5 text-[#5C6578]" />
               )}
               {item.text}
             </span>
@@ -265,46 +265,46 @@ export function CreatorTermsOverview({
 
       {/* Will Draw / Won't Draw: giữ màu xanh / đỏ có chủ đích để phân biệt Nhận vs Từ chối */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl bg-[#FFFCF6] p-3.5">
+        <div className="rounded-xl bg-[#F9FAFB] p-3.5">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-[#2F6B63]">
             <ShieldCheck className="h-3.5 w-3.5" /> {isVie ? 'Nhận vẽ (Will Draw)' : 'Will Draw'} </p>
-          <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-[#241F1A]">{localizeDefault(ext.willDraw, isVie)}</p>
+          <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-[#0B0D12]">{localizeDefault(ext.willDraw, isVie)}</p>
         </div>
-        <div className="rounded-xl bg-[#FFFCF6] p-3.5">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#A8321C]">
+        <div className="rounded-xl bg-[#F9FAFB] p-3.5">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#882221]">
             <Ban className="h-3.5 w-3.5" />
             {isVie ? "Không nhận vẽ (Won't Draw)" : "Won't Draw"}
           </p>
-          <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-[#241F1A]">{localizeDefault(ext.wontDraw, isVie)}</p>
+          <p className="mt-1.5 whitespace-pre-line text-xs leading-5 text-[#0B0D12]">{localizeDefault(ext.wontDraw, isVie)}</p>
         </div>
       </div>
 
       {/* Lưu ý & giới hạn khác */}
-      <div className="rounded-xl bg-[#FFFCF6] p-3.5">
-        <h4 className="text-xs font-semibold text-[#241F1A]">{isVie ? 'Lưu ý & giới hạn sử dụng' : 'Usage notes & limits'}</h4>
-        <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[#6E6459]">{localizeDefault(ext.usageRestrictions, isVie)}</p>
+      <div className="rounded-xl bg-[#F9FAFB] p-3.5">
+        <h4 className="text-xs font-semibold text-[#0B0D12]">{isVie ? 'Lưu ý & giới hạn sử dụng' : 'Usage notes & limits'}</h4>
+        <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[#475467]">{localizeDefault(ext.usageRestrictions, isVie)}</p>
       </div>
 
       {/* Điều khoản bổ sung riêng của Creator */}
       {customClauses.length > 0 && (
-        <div className="divide-y divide-[#221E1A]/10 rounded-xl bg-[#FFFCF6]">
-          <div className="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#A8321C]">
+        <div className="divide-y divide-[#221E1A]/10 rounded-xl bg-[#F9FAFB]">
+          <div className="flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-[#882221]">
             <FilePlus2 className="h-3.5 w-3.5" />
             <span>{isVie ? 'Điều khoản bổ sung riêng' : 'Creator-specific addenda'}</span>
           </div>
           {customClauses.map((clause, index) => (
             <div key={`${clause.title}-${index}`} className="p-3.5">
-              <h4 className="text-xs font-semibold text-[#241F1A]">{clause.title}</h4>
+              <h4 className="text-xs font-semibold text-[#0B0D12]">{clause.title}</h4>
               {clause.content && (
-                <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[#6E6459]">{clause.content}</p>
+                <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[#475467]">{clause.content}</p>
               )}
             </div>
           ))}
         </div>
       )}
 
-      <p className="flex items-start gap-2 rounded-xl bg-[#FFFCF6] px-3 py-2.5 text-[11px] leading-5 text-[#746A5F]">
-        <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B24A26]" />
+      <p className="flex items-start gap-2 rounded-xl bg-[#F9FAFB] px-3 py-2.5 text-[11px] leading-5 text-[#5C6578]">
+        <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#882221]" />
         <span>
           {isVie
             ? 'Quy trình đặt vẽ, số lần chỉnh sửa theo từng mốc gói vẽ, chính sách hủy đơn (ký quỹ / 48h) và tự động nghiệm thu sau 72 giờ được áp dụng thống nhất theo quy chế của Dillustration.'

@@ -23,8 +23,9 @@ import {
 } from 'lucide-react';
 import { commissionService } from '@/services/commission.service';
 import { aiService } from '@/features/ai-assistant/services/ai.service';
+import { extractErrorMessage } from '@/lib/api-client';
 import toast from 'react-hot-toast';
-import type { MilestoneStatus, PinAnnotation } from '@/types/commission.types';
+import type { CommissionStatus, MilestoneStatus, PinAnnotation } from '@/types/commission.types';
 
 interface ApprovalRevisionModalProps {
   isOpen: boolean;
@@ -35,6 +36,7 @@ interface ApprovalRevisionModalProps {
   maxRevisions: number;
   revisionCount: number;
   milestoneSequence?: number;
+  commissionStatus?: CommissionStatus;
   isCreator?: boolean;
   revisionFeedback?: string | null;
   revisionFeedbackImageUrl?: string | null;
@@ -52,6 +54,7 @@ export default function ApprovalRevisionModal({
   wipPreviewUrl,
   maxRevisions,
   revisionCount,
+  commissionStatus = 'InProgress',
   isCreator = false,
   revisionFeedback,
   revisionFeedbackImageUrl,
@@ -285,14 +288,17 @@ export default function ApprovalRevisionModal({
       if (onSuccess) onSuccess({ action: 'approved' });
     } catch (error) {
       console.error(error);
-      alert('Failed to approve milestone.');
+      toast.error(extractErrorMessage(error, 'Không thể phê duyệt cột mốc. Vui lòng thử lại.'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleRequestRevision = async () => {
-    if (!feedback.trim()) return alert('Vui lòng nhập nội dung góp ý cần chỉnh sửa.');
+    if (!feedback.trim()) {
+      toast.error('Vui lòng nhập nội dung góp ý cần chỉnh sửa.');
+      return;
+    }
     setIsSubmitting(true);
     try {
       let redlineDataUrl: string | undefined = undefined;
@@ -313,47 +319,52 @@ export default function ApprovalRevisionModal({
       if (onSuccess) onSuccess({ action: 'revision_requested', feedback: feedback.trim() });
     } catch (error) {
       console.error(error);
-      alert('Gửi yêu cầu chỉnh sửa thất bại. Có thể bạn đã vượt quá số lần sửa tối đa.');
+      toast.error(
+        extractErrorMessage(
+          error,
+          'Gửi yêu cầu chỉnh sửa thất bại. Có thể bạn đã vượt quá số lần sửa tối đa.'
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#F0E7D8]/90 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-5xl bg-[#FFFCF6]/95 border border-[#221E1A]/10 rounded-[32px] shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh]">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[#0B0D12]/45 backdrop-blur-sm animate-fadeIn">
+      <div className="relative w-full max-w-5xl bg-white border border-[#E7E9EE] rounded-lg shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh]">
 
         {/* Left Side: Protected Image Viewer + Zoom + Redline Canvas */}
-        <div className="w-full md:w-3/5 bg-[#E5D8C2] border-r border-[#221E1A]/10 p-6 flex flex-col justify-center items-center relative min-h-[360px] overflow-hidden select-none">
+        <div className="w-full md:w-3/5 bg-[#F9FAFB] border-r border-[#E7E9EE] p-5 flex flex-col justify-center items-center relative min-h-[360px] overflow-hidden select-none">
           {/* Top-Left Badge */}
           <div className="absolute top-4 left-4 z-30 flex items-center gap-2">
-            <div className="bg-[#E5D8C2] px-3 py-1.5 rounded-xl border border-[#221E1A]/10 backdrop-blur-md flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#2F6B63]" />
-              <span className="text-[10px] text-[#2F6B63] font-semibold tracking-wide uppercase">
-                Watermarked Preview
+            <div className="bg-white px-2.5 py-1 rounded-lg border border-[#E7E9EE] shadow-sm flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#067647]" />
+              <span className="text-[10px] text-[#067647] font-semibold tracking-wide uppercase">
+                Bản xem trước có thủy vân
               </span>
             </div>
           </div>
 
           {/* Top-Right Zoom Controls */}
-          <div className="absolute top-4 right-4 z-30 flex items-center gap-1 bg-[#F0E7D8]/75 border border-[#221E1A]/10 rounded-xl p-1 backdrop-blur-md shadow-lg">
+          <div className="absolute top-4 right-4 z-30 flex items-center gap-1 bg-white border border-[#E7E9EE] rounded-lg p-1 shadow-sm">
             <button
               type="button"
               onClick={() => setZoomScale((prev) => Math.max(1, Math.round((prev - 0.25) * 100) / 100))}
               disabled={zoomScale <= 1}
-              className="p-1.5 rounded-lg text-[#746A5F] hover:text-[#241F1A] hover:bg-[#F0E7D8] transition disabled:opacity-30"
+              className="p-1.5 rounded-lg text-[#5C6578] hover:text-[#0B0D12] hover:bg-[#F5F6F8] transition disabled:opacity-30"
               title="Thu nhỏ"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="px-2 text-[11px] font-mono font-bold text-[#6E6459] min-w-[44px] text-center">
+            <span className="px-2 text-[11px] font-mono font-bold text-[#475467] min-w-[44px] text-center">
               {Math.round(zoomScale * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setZoomScale((prev) => Math.min(2.5, Math.round((prev + 0.25) * 100) / 100))}
               disabled={zoomScale >= 2.5}
-              className="p-1.5 rounded-lg text-[#746A5F] hover:text-[#241F1A] hover:bg-[#F0E7D8] transition disabled:opacity-30"
+              className="p-1.5 rounded-lg text-[#5C6578] hover:text-[#0B0D12] hover:bg-[#F5F6F8] transition disabled:opacity-30"
               title="Phóng to tranh"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -362,7 +373,7 @@ export default function ApprovalRevisionModal({
               <button
                 type="button"
                 onClick={() => setZoomScale(1)}
-                className="p-1.5 rounded-lg text-[#746A5F] hover:text-[#241F1A] hover:bg-[#F0E7D8] transition"
+                className="p-1.5 rounded-lg text-[#5C6578] hover:text-[#0B0D12] hover:bg-[#F5F6F8] transition"
                 title="Đặt lại 100%"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -371,14 +382,14 @@ export default function ApprovalRevisionModal({
           </div>
 
           {/* Scrollable Zoom Viewport */}
-          <div className="w-full h-[65vh] overflow-auto flex items-center justify-center rounded-xl">
+          <div className="w-full h-[65vh] overflow-auto flex items-center justify-center rounded-lg">
             <div
               ref={containerRef}
               style={{
                 transform: `scale(${zoomScale})`,
                 transformOrigin: 'center center',
               }}
-              className="relative w-full h-full flex items-center justify-center rounded-xl overflow-hidden shadow-2xl transition-transform duration-150"
+              className="relative w-full h-full flex items-center justify-center rounded-lg border border-[#E7E9EE] bg-white overflow-hidden shadow-sm transition-transform duration-150"
             >
               {wipPreviewUrl ? (
                 <div className="relative z-0 isolate w-full h-full pointer-events-none">
@@ -389,11 +400,11 @@ export default function ApprovalRevisionModal({
                     fitMode="contain"
                     skipViewSession
                     showWatermarkBadge={false}
-                    className="h-full w-full rounded-xl bg-[#FFFCF6]"
+                    className="h-full w-full bg-white"
                   />
                 </div>
               ) : (
-                <p className="text-[#746A5F] text-sm">Chưa có bản xem trước.</p>
+                <p className="text-[#5C6578] text-sm">Chưa có bản xem trước.</p>
               )}
 
               {/* Saved Redline Image Layer (for Creator or Historical view) */}
@@ -429,11 +440,11 @@ export default function ApprovalRevisionModal({
                       if (mode === 'revise') removePin(pin.id);
                     }}
                     title={mode === 'revise' ? `Điểm ${pin.id} (Bấm để xóa điểm)` : `Điểm ${pin.id}`}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 z-40 flex items-center justify-center w-7 h-7 rounded-full bg-[#A8321C] text-[#FFFCF6] font-bold text-xs shadow-lg border-2 border-[#FFFCF6] select-none cursor-pointer group hover:scale-125 transition-transform"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 z-40 flex items-center justify-center w-7 h-7 rounded-full bg-[#B42318] text-[#FFFFFF] font-bold text-xs shadow-lg border-2 border-[#FFFFFF] select-none cursor-pointer group hover:scale-125 transition-transform"
                   >
                     <span>{pin.id}</span>
                     {mode === 'revise' && (
-                      <span className="absolute -top-1.5 -right-1.5 hidden group-hover:flex w-4 h-4 bg-[#241F1A] rounded-full items-center justify-center text-[10px] text-[#FFFCF6] border border-[#FFFCF6]">
+                      <span className="absolute -top-1.5 -right-1.5 hidden group-hover:flex w-4 h-4 bg-[#0B0D12] rounded-full items-center justify-center text-[10px] text-[#FFFFFF] border border-[#FFFFFF]">
                         ×
                       </span>
                     )}
@@ -451,10 +462,10 @@ export default function ApprovalRevisionModal({
                 setShowRedlineLayer((prev) => !prev);
               }}
               title={showRedlineLayer ? 'Ẩn nét vẽ Redline' : 'Hiện nét vẽ Redline'}
-              className={`absolute bottom-4 right-4 z-30 w-8 h-8 rounded-xl border backdrop-blur-md flex items-center justify-center transition-all shadow-lg ${
+              className={`absolute bottom-4 right-4 z-30 w-8 h-8 rounded-lg border flex items-center justify-center transition-all shadow-sm ${
                 showRedlineLayer
-                  ? 'bg-[#A8321C]/20 text-[#A8321C] border-[#A8321C]/40 hover:bg-[#A8321C]/20'
-                  : 'bg-[#E5D8C2] text-[#746A5F] border-[#221E1A]/10 hover:text-[#241F1A] hover:bg-[#F0E7D8]/90'
+                  ? 'bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]'
+                  : 'bg-white text-[#5C6578] border-[#E7E9EE] hover:text-[#0B0D12] hover:bg-[#F5F6F8]'
               }`}
             >
               {showRedlineLayer ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
@@ -463,14 +474,14 @@ export default function ApprovalRevisionModal({
 
           {/* Floating Toolbar when in Revise Mode */}
           {mode === 'revise' && (
-            <div className="absolute bottom-4 z-50 flex items-center gap-1.5 p-1.5 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-2xl backdrop-blur-md shadow-xl">
+            <div className="absolute bottom-4 z-50 flex items-center gap-1 p-1.5 bg-white border border-[#E7E9EE] rounded-lg shadow-lg">
               <button
                 type="button"
                 onClick={() => setActiveTool('pin')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                   activeTool === 'pin'
-                    ? 'bg-[#A8321C] text-[#FFFCF6] shadow-md'
-                    : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
+                    ? 'bg-[#882221] text-white'
+                    : 'text-[#5C6578] hover:text-[#0B0D12] hover:bg-[#F5F6F8]'
                 }`}
                 title="Bấm lên tranh để đánh dấu điểm cần chỉnh sửa"
               >
@@ -481,10 +492,10 @@ export default function ApprovalRevisionModal({
               <button
                 type="button"
                 onClick={() => setActiveTool('draw')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                   activeTool === 'draw'
-                    ? 'bg-[#A8321C] text-[#FFFCF6] shadow-md'
-                    : 'text-[#746A5F] hover:text-[#241F1A] hover:bg-[#FFFCF6]'
+                    ? 'bg-[#882221] text-white'
+                    : 'text-[#5C6578] hover:text-[#0B0D12] hover:bg-[#F5F6F8]'
                 }`}
                 title="Vẽ nét đỏ khoanh vùng lên tranh"
               >
@@ -492,12 +503,12 @@ export default function ApprovalRevisionModal({
                 <span>Bút đỏ</span>
               </button>
 
-              <div className="w-[1px] h-4 bg-[#F0E7D8] mx-1" />
+              <div className="w-[1px] h-4 bg-[#E7E9EE] mx-1" />
 
               <button
                 type="button"
                 onClick={handleUndo}
-                className="p-1.5 rounded-xl text-[#746A5F] hover:text-[#241F1A] hover:bg-[#F0E7D8] transition"
+                className="p-1.5 rounded-md text-[#5C6578] hover:text-[#0B0D12] hover:bg-[#F5F6F8] transition-colors"
                 title="Hoàn tác nét vẽ / ghim gần nhất"
               >
                 <Undo2 className="w-4 h-4" />
@@ -506,7 +517,7 @@ export default function ApprovalRevisionModal({
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="p-1.5 rounded-xl text-[#746A5F] hover:text-[#A8321C] hover:bg-[#F0E7D8] transition"
+                className="p-1.5 rounded-md text-[#5C6578] hover:text-[#B42318] hover:bg-[#FEF3F2] transition-colors"
                 title="Xóa tất cả nét vẽ & ghim"
               >
                 <Trash2 className="w-4 h-4" />
@@ -516,74 +527,101 @@ export default function ApprovalRevisionModal({
         </div>
 
         {/* Right Side: Actions & Feedback */}
-        <div className="w-full md:w-2/5 flex flex-col justify-between overflow-y-auto">
-          <div className="px-6 py-4 border-b border-[#221E1A]/10 flex items-center justify-between">
-            <h3 className="text-sm font-space-grotesk font-bold text-[#241F1A]">Review Milestone</h3>
+        <div className="w-full md:w-2/5 flex flex-col justify-between overflow-y-auto bg-white">
+          <div className="px-5 py-3.5 border-b border-[#E7E9EE] bg-[#F9FAFB] flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#0B0D12]">Kiểm tra &amp; Duyệt cột mốc</h3>
             <button
+              type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-[#FFFCF6] border border-[#221E1A]/10 text-[#746A5F] hover:text-[#241F1A] flex items-center justify-center transition-colors"
+              aria-label="Đóng"
+              className="w-8 h-8 rounded-lg bg-white border border-[#E7E9EE] text-[#5C6578] hover:bg-[#F5F6F8] hover:text-[#0B0D12] flex items-center justify-center transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="p-6 flex-1 space-y-6">
+          <div className="p-5 flex-1 space-y-4">
             {isCreator ? (
-              <div className="space-y-4 text-sm text-[#746A5F]">
-                <div className="p-4 bg-[#8A6A1F]/10 border border-[#8A6A1F]/30 rounded-2xl space-y-2">
-                  <div className="flex items-center gap-2 text-[#8A6A1F] font-bold text-xs uppercase">
-                    <MessageSquare className="w-4 h-4 text-[#8A6A1F]" />
+              <div className="space-y-4 text-sm text-[#5C6578]">
+                <div className="p-4 bg-[#FFFAEB] border border-[#FEC84B] rounded-lg space-y-2">
+                  <div className="flex items-center gap-2 text-[#B54708] font-semibold text-xs uppercase">
+                    <MessageSquare className="w-4 h-4 text-[#B54708]" />
                     <span>Góp ý chỉnh sửa từ khách hàng:</span>
                   </div>
-                  <p className="whitespace-pre-wrap text-sm text-[#8A6A1F] font-body leading-relaxed">
+                  <p className="whitespace-pre-wrap text-sm text-[#344054] leading-relaxed">
                     {revisionFeedback || 'Đang chờ khách hàng duyệt bản vẽ.'}
                   </p>
                   {pins.length > 0 && (
-                    <p className="text-[11px] text-[#8A6A1F] pt-1 border-t border-[#8A6A1F]/30">
-                      * Khách có ghim <strong>{pins.length} vị trí</strong> trên tranh. Bấm nút Redline ở góc dưới để bật/tắt xem điểm ghim. </p>
+                    <p className="text-[11px] text-[#B54708] pt-2 border-t border-[#FEC84B]">
+                      * Khách có ghim <strong>{pins.length} vị trí</strong> trên tranh. Bấm nút Redline ở góc dưới để bật/tắt xem điểm ghim.
+                    </p>
                   )}
                 </div>
                 {milestoneStatus === 'RevisionRequested' ? (
                   <button
+                    type="button"
                     onClick={() => {
                       onClose();
                       onOpenSubmitModal?.();
                     }}
-                    className="w-full rounded-xl bg-[#B24A26] px-4 py-3 font-semibold text-[#F7F2E9] hover:brightness-110 transition"
-                  > Nộp bản chỉnh sửa mới </button>
+                    className="w-full h-9 rounded-[9px] bg-[#882221] hover:bg-[#721C1B] px-4 text-[13px] font-semibold text-white shadow-sm transition-colors"
+                  >
+                    Nộp bản chỉnh sửa mới
+                  </button>
                 ) : null}
               </div>
-            ) : milestoneStatus && milestoneStatus !== 'Submitted' ? (
-              <p className="text-sm text-[#746A5F]"> Chỉ có thể duyệt hoặc yêu cầu chỉnh sửa khi bản vẽ đang chờ duyệt. </p>
+            ) : commissionStatus !== 'InProgress' || (milestoneStatus && milestoneStatus !== 'Submitted') ? (
+              <div className="p-4 bg-[#F9FAFB] border border-[#E7E9EE] rounded-lg text-xs text-[#475467] leading-relaxed">
+                {commissionStatus === 'Disputed'
+                  ? 'Đơn hàng đang trong trạng thái tranh chấp, tạm khóa phê duyệt hoặc yêu cầu chỉnh sửa.'
+                  : 'Chỉ có thể duyệt hoặc yêu cầu chỉnh sửa khi bản vẽ đang chờ duyệt.'}
+              </div>
             ) : mode === 'view' ? (
-              <div className="space-y-4">
-                <div className="p-4 bg-[#2F6B63]/10 border border-[#2F6B63]/30 rounded-2xl">
-                  <h4 className="text-sm font-semibold text-[#2F6B63] flex items-center gap-2 mb-2">
-                    <CheckCircle2 className="w-4 h-4" /> Approve this draft
-                  </h4>
-                  <p className="text-xs text-[#2F6B63] mb-4">
-                    If you are satisfied with this work, approve it to release funds for this milestone and allow the creator to proceed to the next stage.
-                  </p>
+              <div className="space-y-3.5">
+                <div className="p-4 bg-white border border-[#E7E9EE] rounded-lg space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-7 h-7 rounded-md bg-[#ECFDF3] border border-[#ABEFC6] text-[#067647] flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="text-[13px] font-semibold text-[#0B0D12]">Phê duyệt bản phác thảo này</h4>
+                      <p className="text-xs text-[#475467] mt-0.5 leading-relaxed">
+                        Nếu bạn hài lòng với bản phác thảo, hãy phê duyệt để giải ngân cho cột mốc này và mở khóa giai đoạn tiếp theo.
+                      </p>
+                    </div>
+                  </div>
                   <button
+                    type="button"
                     onClick={handleApprove}
                     disabled={isSubmitting}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#2F6B63] text-[#F7F2E9] shadow-lg shadow-[#2F6B63]/30 hover:brightness-110 transition-colors disabled:opacity-50"
+                    className="w-full h-9 rounded-[9px] text-[13px] font-semibold bg-[#067647] hover:bg-[#05603A] text-white shadow-sm transition-colors disabled:opacity-45"
                   >
-                    {isSubmitting ? 'Approving...' : 'Approve & Release Funds'}
+                    {isSubmitting ? 'Đang phê duyệt...' : 'Phê duyệt & Giải ngân'}
                   </button>
                 </div>
 
-                <div className="p-4 bg-[#8A6A1F]/10 border border-[#8A6A1F]/30 rounded-2xl">
-                  <h4 className="text-sm font-semibold text-[#8A6A1F] flex items-center gap-2 mb-2">
-                    <MessageSquare className="w-4 h-4" /> Yêu cầu chỉnh sửa (Có Redline) </h4>
-                  <p className="text-xs text-[#8A6A1F] mb-2"> Chưa ưng ý? Bạn có thể khoanh vùng, ghim điểm trực tiếp lên tranh và yêu cầu họa sĩ chỉnh sửa. </p>
-                  <p className="text-[11px] text-[#8A6A1F] mb-4 font-mono">
-                    Số lần sửa còn lại: {revisionsLeft} / {maxRevisions}
-                  </p>
+                <div className="p-4 bg-white border border-[#E7E9EE] rounded-lg space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-7 h-7 rounded-md bg-[#F7ECEC] border border-[#E9CDCC] text-[#882221] flex items-center justify-center shrink-0">
+                      <MessageSquare className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-[13px] font-semibold text-[#0B0D12]">Yêu cầu chỉnh sửa (Redline)</h4>
+                        <span className="text-[11px] font-mono font-medium text-[#5C6578] bg-[#F5F6F8] px-2 py-0.5 rounded">
+                          {revisionsLeft}/{maxRevisions} lượt
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#475467] mt-0.5 leading-relaxed">
+                        Chưa ưng ý? Bạn có thể khoanh vùng, ghim điểm trực tiếp lên tranh và yêu cầu họa sĩ chỉnh sửa.
+                      </p>
+                    </div>
+                  </div>
                   <button
+                    type="button"
                     onClick={() => setMode('revise')}
                     disabled={revisionsLeft <= 0}
-                    className="w-full py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F] text-[#F7F2E9] border border-[#8A6A1F] hover:brightness-110 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="w-full h-9 rounded-[9px] text-[13px] font-semibold bg-[#882221] hover:bg-[#721C1B] text-white shadow-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {revisionsLeft > 0 ? 'Mở Redline Canvas & Góp ý' : 'Đã hết lượt sửa miễn phí'}
                   </button>
@@ -591,26 +629,28 @@ export default function ApprovalRevisionModal({
               </div>
             ) : (
               <div className="space-y-4 animate-fadeIn">
-                <div className="p-3 bg-[#A8321C]/10 border border-[#A8321C]/30 rounded-xl text-xs text-[#A8321C] leading-relaxed">
-                  <strong>Mẹo:</strong> Dùng tool <strong>Ghim vị trí</strong> hoặc <strong>Bút đỏ</strong> bên khung tranh để đánh dấu trực tiếp chỗ cần sửa. </div>
+                <div className="p-3 bg-[#F9FAFB] border border-[#E7E9EE] rounded-lg text-xs text-[#475467] leading-relaxed">
+                  <strong className="text-[#0B0D12]">Mẹo:</strong> Dùng công cụ <strong className="text-[#882221]">Ghim vị trí</strong> hoặc <strong className="text-[#882221]">Bút đỏ</strong> bên khung tranh để đánh dấu trực tiếp chỗ cần sửa.
+                </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-[11px] font-space-grotesk font-bold text-[#8A6A1F] uppercase tracking-wider flex items-center gap-2">
-                      <AlertTriangle className="w-3.5 h-3.5" /> Chi tiết cần sửa đổi </label>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <label className="text-[11px] font-semibold text-[#5C6578] uppercase tracking-wider flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#882221]" /> Chi tiết cần sửa đổi
+                    </label>
                     <button
                       type="button"
                       disabled={isStandardizing || !feedback.trim()}
                       onClick={handleStandardizeFeedback}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-brand-periwinkle/30 bg-brand-periwinkle/10 hover:bg-brand-periwinkle/20 text-brand-periwinkle px-3 py-1 text-[11px] font-bold transition-all hover:border-brand-periwinkle/60 shadow-sm active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E9CDCC] bg-[#F7ECEC] hover:bg-[#F1DDDC] text-[#882221] px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       title="AI chuyển đổi phản hồi của bạn thành danh mục cần kiểm kỹ thuật rõ ràng cho họa sĩ"
                     >
                       {isStandardizing ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-periwinkle" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#882221]" />
                       ) : (
-                        <Sparkles className="w-3.5 h-3.5 text-brand-periwinkle" />
+                        <Sparkles className="w-3.5 h-3.5 text-[#882221]" />
                       )}
-                      <span>{isStandardizing ? 'Đang chuẩn hóa…' : 'AI Chuẩn hóa danh mục cần kiểm'}</span>
+                      <span>{isStandardizing ? 'Đang chuẩn hóa…' : 'AI Chuẩn hóa'}</span>
                     </button>
                   </div>
                   <textarea
@@ -618,18 +658,22 @@ export default function ApprovalRevisionModal({
                     value={feedback}
                     onChange={(e) => setFeedback(e.target.value)}
                     placeholder="Ví dụ: [Điểm 1]: Chỉnh lại ánh sáng phần tóc cho mềm hơn..."
-                    className="w-full p-4 bg-[#F0E7D8] border border-[#8A6A1F]/40 rounded-xl text-sm text-[#8A6A1F] text-[#8A6A1F] focus:outline-none focus:border-[#8A6A1F]/30 focus:ring-1 focus:ring-[#8A6A1F]/30"
+                    className="w-full p-3.5 bg-white border border-[#E7E9EE] rounded-lg text-sm text-[#0B0D12] placeholder:text-[#5C6578] focus:outline-none focus:border-[#E9CDCC] focus:ring-2 focus:ring-[#882221]/15"
                   />
                 </div>
                 <div className="flex gap-2">
                   <button
+                    type="button"
                     onClick={() => setMode('view')}
-                    className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#FFFCF6] text-[#746A5F] hover:bg-[#F0E7D8] transition-colors"
-                  > Quay lại </button>
+                    className="flex-1 h-9 rounded-[9px] text-[13px] font-semibold border border-[#E7E9EE] bg-white text-[#0B0D12] hover:bg-[#F5F6F8] transition-colors"
+                  >
+                    Quay lại
+                  </button>
                   <button
+                    type="button"
                     onClick={handleRequestRevision}
                     disabled={isSubmitting || !feedback.trim()}
-                    className="flex-1 py-2.5 rounded-xl text-xs font-bold bg-[#8A6A1F] text-[#F7F2E9] shadow-lg shadow-[#8A6A1F]/30 hover:brightness-110 transition-colors disabled:opacity-50"
+                    className="flex-1 h-9 rounded-[9px] text-[13px] font-semibold bg-[#882221] hover:bg-[#721C1B] text-white shadow-sm transition-colors disabled:opacity-45"
                   >
                     {isSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu sửa'}
                   </button>
