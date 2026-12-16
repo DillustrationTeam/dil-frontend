@@ -74,12 +74,12 @@ export function RevenueChart({ points }: { points: RevenuePointDto[] }) {
         viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
         role="img"
         aria-label="Biểu đồ doanh thu ròng theo thời gian"
-        className="h-60 w-full min-w-[520px]"
+        className="achart min-w-[520px]"
       >
         <defs>
           <linearGradient id="revenue-net-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#B24A26" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#B24A26" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="#882221" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#882221" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -91,11 +91,10 @@ export function RevenueChart({ points }: { points: RevenuePointDto[] }) {
               y1={tick.y}
               x2={CHART_WIDTH - PADDING.right}
               y2={tick.y}
-              stroke="#746A5F"
-              strokeOpacity="0.18"
-              strokeDasharray={tick.ratio === 0 ? undefined : '3 5'}
+              stroke="#EAECF0"
+              strokeDasharray={tick.ratio === 0 ? undefined : '3 4'}
             />
-            <text x={PADDING.left - 10} y={tick.y + 3} textAnchor="end" fontSize="10" fill="#746A5F">
+            <text x={PADDING.left - 10} y={tick.y + 3} textAnchor="end" fontSize="10" fill="#98A2B3">
               {formatAxisValue(tick.value)}
             </text>
           </g>
@@ -105,7 +104,7 @@ export function RevenueChart({ points }: { points: RevenuePointDto[] }) {
         <path
           d={geometry.linePath}
           fill="none"
-          stroke="#B24A26"
+          stroke="#882221"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -113,13 +112,13 @@ export function RevenueChart({ points }: { points: RevenuePointDto[] }) {
 
         {geometry.coords.map((coord, index) => (
           <g key={`${coord.point.periodLabel}-${index}`}>
-            <circle cx={coord.x} cy={coord.y} r="3" fill="#F7F2E9" stroke="#B24A26" strokeWidth="2">
+            <circle cx={coord.x} cy={coord.y} r="3.5" fill="#FFFFFF" stroke="#882221" strokeWidth="1.6">
               <title>
                 {`${coord.point.periodLabel}: ròng ${formatFullVnd(coord.point.netAmount)} · gộp ${formatFullVnd(coord.point.grossAmount)} · phí ${formatFullVnd(coord.point.feeAmount)}`}
               </title>
             </circle>
             {index % geometry.labelStep === 0 && (
-              <text x={coord.x} y={geometry.baseline + 18} textAnchor="middle" fontSize="10" fill="#746A5F">
+              <text x={coord.x} y={geometry.baseline + 18} textAnchor="middle" fontSize="10" fill="#98A2B3">
                 {coord.point.periodLabel}
               </text>
             )}

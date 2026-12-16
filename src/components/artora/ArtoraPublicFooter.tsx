@@ -1,52 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 
 export function ArtoraPublicFooter() {
-  const [email, setEmail] = useState('');
-  const [msg, setMsg] = useState('');
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !email.includes('@')) {
-      setMsg('Vui lòng nhập địa chỉ email hợp lệ.');
-      return;
-    }
-    setMsg('Cảm ơn bạn đã đăng ký nhận bản tin từ dillustration.');
-    setEmail('');
-  };
-
   return (
     <footer id="contact">
       <div className="container">
-        <div className="news">
-          <div className="reveal">
-            <h2>Đừng bỏ lỡ một nét vẽ nào</h2>
-            <p>Nhận những bức tranh mới, cuộc thi và phiên đấu giá gửi thẳng vào hộp thư.</p>
-          </div>
-          <form id="newsForm" className="reveal" noValidate onSubmit={handleSubmit}>
-            <input
-              type="email"
-              id="email"
-              className="input"
-              placeholder="Địa chỉ email"
-              aria-label="Địa chỉ email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <button className="btn" type="submit">
-              Đăng ký
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
-                <path d="M3 8h10M9 4l4 4-4 4" />
-              </svg>
-            </button>
-            <div className="msg" id="msg" aria-live="polite">
-              {msg}
-            </div>
-          </form>
-        </div>
-
         <div className="fgrid">
           <div className="about-f">
             <Link className="logo" href="/">

@@ -5,25 +5,28 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Eye, Check, MapPin, Globe } from 'lucide-react';
 import { creatorProfileSchema, CreatorProfileFormValues } from '../types/creator-profile.schema';
 import toast from 'react-hot-toast';
 import { creatorProfileService } from '@/features/creator-studio/services/creator-profile.service';
 import { extractErrorMessage } from '@/lib/api-client';
 import { useAuthStore } from '@/store/use-auth-store';
 
-
 export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'edit' }) {
   const editing = mode === 'edit';
   const router = useRouter();
-  const userId = useAuthStore(state => state.user?.id);
-  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [loadedUserId, setLoadedUserId] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
+
   const {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(creatorProfileSchema),
@@ -45,14 +48,31 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
   useEffect(() => {
     if (!editing || !isAuthenticated) return;
     let active = true;
-    creatorProfileService.getMyProfile().then(profile => {
-      if (!active) return;
-      reset({ displayName: profile.displayName, headline: profile.headline ?? '', bio: profile.bio ?? '', specialties: profile.specialties ?? '', location: profile.location ?? '', websiteUrl: profile.websiteUrl ?? '', bannerUrl: profile.bannerUrl ?? '', isAcceptingOrders: profile.isAcceptingOrders, availableSlots: profile.availableSlots });
-      setIsAcceptingOrders(profile.isAcceptingOrders);
-      setProfileId(profile.id);
-      setLoadedUserId(profile.userId);
-    }).catch(() => { if (active) setLoadError('Không tải được hồ sơ. Vui lòng thử tải lại trang.'); });
-    return () => { active = false; };
+    creatorProfileService
+      .getMyProfile()
+      .then((profile) => {
+        if (!active) return;
+        reset({
+          displayName: profile.displayName,
+          headline: profile.headline ?? '',
+          bio: profile.bio ?? '',
+          specialties: profile.specialties ?? '',
+          location: profile.location ?? '',
+          websiteUrl: profile.websiteUrl ?? '',
+          bannerUrl: profile.bannerUrl ?? '',
+          isAcceptingOrders: profile.isAcceptingOrders,
+          availableSlots: profile.availableSlots,
+        });
+        setIsAcceptingOrders(profile.isAcceptingOrders);
+        setProfileId(profile.id);
+        setLoadedUserId(profile.userId);
+      })
+      .catch(() => {
+        if (active) setLoadError('Không tải được hồ sơ. Vui lòng thử tải lại trang.');
+      });
+    return () => {
+      active = false;
+    };
   }, [editing, isAuthenticated, userId, reset]);
 
   const onSubmit = async (data: CreatorProfileFormValues) => {
@@ -67,7 +87,7 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
         location: editing ? data.location : data.location || undefined,
         websiteUrl: editing ? data.websiteUrl : data.websiteUrl || undefined,
         bannerUrl: editing ? data.bannerUrl : data.bannerUrl || undefined,
-        isAcceptingOrders: isAcceptingOrders,
+        isAcceptingOrders,
         availableSlots: data.availableSlots,
       });
 
@@ -79,123 +99,283 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
     }
   };
 
-  if (editing && !isAuthenticated) return <div className="p-8 text-[#6E6459]">Vui lòng <Link href="/login" className="text-[#B24A26] underline">đăng nhập</Link> để chỉnh sửa hồ sơ.</div>;
-  if (editing && (!profileId || loadedUserId !== userId)) return <div role="status" className="p-8 text-[#6E6459]">{loadError || 'Đang tải hồ sơ họa sĩ…'}</div>;
+  if (editing && !isAuthenticated) {
+    return (
+      <section className="card panel">
+        <div className="muted" style={{ padding: '16px' }}>
+          Vui lòng <Link href="/login" className="lnk">đăng nhập</Link> để chỉnh sửa hồ sơ.
+        </div>
+      </section>
+    );
+  }
+
+  if (editing && (!profileId || loadedUserId !== userId)) {
+    return (
+      <section className="card panel">
+        <div role="status" className="muted" style={{ padding: '16px' }}>
+          {loadError || 'Đang tải hồ sơ họa sĩ…'}
+        </div>
+      </section>
+    );
+  }
+
+  const previewName = watch('displayName') || user?.fullName || 'Họa sĩ Artora';
+  const previewHeadline = watch('headline') || 'Họa sĩ minh họa kỹ thuật số';
+  const previewSpecialties = (watch('specialties') || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const previewBanner = watch('bannerUrl') || '';
+  const previewLocation = watch('location') || '';
+  const previewWebsite = watch('websiteUrl') || '';
+  const previewSlots = watch('availableSlots') ?? 0;
 
   return (
-    <div className="glass-container rounded-[32px] p-8 max-w-3xl mx-auto">
-      <div className="mb-6">
-        <p className="text-xs uppercase tracking-[0.2em] text-[#B24A26]">{editing ? 'Creator profile' : 'Creator onboarding'}</p>
-        <h1 className="font-h1 text-3xl font-bold text-[#241F1A] mt-3">{editing ? 'Chỉnh sửa hồ sơ họa sĩ' : 'Set up your creator profile'}</h1>
-        {editing && <Link href={`/creators/${profileId}`} className="mt-3 inline-block text-sm text-[#B24A26]">← Quay lại hồ sơ</Link>}
-      </div>
-
-      <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="space-y-2 md:col-span-2">
-            <label htmlFor="creator-profile-displayName" className="text-xs uppercase tracking-wider text-[#6E6459]">Display name</label>
-            <input
-              id="creator-profile-displayName" {...register('displayName')}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]"
-              placeholder="Etherea Vox"
-            />
-            {errors.displayName && <p className="text-[#A8321C] text-xs">{errors.displayName.message}</p>}
-          </div>
-
-          <div className="space-y-2 md:col-span-2">
-            <label htmlFor="creator-profile-headline" className="text-xs uppercase tracking-wider text-[#6E6459]">Headline</label>
-            <input
-              id="creator-profile-headline" {...register('headline')}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]"
-              placeholder="Fantasy illustrator crafting cinematic worlds"
-            />
-            {errors.headline && <p className="text-[#A8321C] text-xs">{errors.headline.message}</p>}
-          </div>
-
-          <div className="space-y-2 md:col-span-2">
-            <label htmlFor="creator-profile-bio" className="text-xs uppercase tracking-wider text-[#6E6459]">Bio</label>
-            <textarea
-              id="creator-profile-bio" {...register('bio')}
-              className="w-full min-h-[120px] rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]"
-              placeholder="Tell collectors about your style, process, and experience."
-            />
-            {errors.bio && <p className="text-[#A8321C] text-xs">{errors.bio.message}</p>}
-          </div>
-
-          <div className="space-y-2 md:col-span-2">
-            <label htmlFor="creator-profile-specialties" className="text-xs uppercase tracking-wider text-[#6E6459]">Specialties</label>
-            <input
-              id="creator-profile-specialties" {...register('specialties')}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]"
-              placeholder="Anime, fantasy, character design"
-            />
-            {errors.specialties && <p className="text-[#A8321C] text-xs">{errors.specialties.message}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="creator-profile-location" className="text-xs uppercase tracking-wider text-[#6E6459]">Location</label>
-            <input
-              id="creator-profile-location" {...register('location')}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]"
-              placeholder="Ho Chi Minh City"
-            />
-            {errors.location && <p className="text-[#A8321C] text-xs">{errors.location.message}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="creator-profile-websiteUrl" className="text-xs uppercase tracking-wider text-[#6E6459]">Website</label>
-            <input
-              id="creator-profile-websiteUrl" {...register('websiteUrl')}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]"
-              placeholder="https://example.com"
-            />
-            {errors.websiteUrl && <p className="text-[#A8321C] text-xs">{errors.websiteUrl.message}</p>}
-          </div>
-
-          <div className="space-y-2 md:col-span-2">
-            <label htmlFor="creator-profile-bannerUrl" className="text-xs uppercase tracking-wider text-[#6E6459]">Banner image URL</label>
-            <input
-              id="creator-profile-bannerUrl" {...register('bannerUrl')}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]"
-              placeholder="https://images.example.com/banner.jpg"
-            />
-            {errors.bannerUrl && <p className="text-[#A8321C] text-xs">{errors.bannerUrl.message}</p>}
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4">
-          <div>
-            <p className="font-semibold text-[#241F1A]">Accepting commissions</p>
-            <p className="text-sm text-[#6E6459]">Let clients discover your open slots instantly.</p>
-          </div>
+    <>
+      <div className="pagehead">
+        <h1>{editing ? 'Chỉnh sửa hồ sơ họa sĩ' : 'Thiết lập hồ sơ họa sĩ'}</h1>
+        <div className="actions">
+          {editing && profileId && (
+            <Link href={`/creators/${profileId}`} className="btn">
+              <Eye className="w-4 h-4" />
+              Xem hồ sơ công khai
+            </Link>
+          )}
           <button
-            type="button"
-            role="switch"
-            aria-label="Accepting commissions"
-            aria-checked={isAcceptingOrders}
-            onClick={() => setIsAcceptingOrders((previous) => !previous)}
-            className={`relative h-7 w-12 rounded-full transition ${isAcceptingOrders ? 'bg-[#B24A26]' : 'bg-[#F0E7D8]'}`}
+            type="submit"
+            form="creator-profile-form"
+            disabled={isSubmitting}
+            className="btn primary"
           >
-            <span
-              className={`absolute top-1 h-5 w-5 rounded-full bg-[#F0E7D8] transition ${isAcceptingOrders ? 'left-6' : 'left-1'}`}
-            />
+            <Check className="w-4 h-4" />
+            {isSubmitting ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Tạo hồ sơ'}
           </button>
         </div>
+      </div>
 
-        <div className="space-y-2">
-          <label htmlFor="creator-profile-slots" className="text-xs uppercase tracking-wider text-[#6E6459]">Số lượt nhận đơn</label>
-          <input id="creator-profile-slots" type="number" min={0} max={100} {...register('availableSlots', { valueAsNumber: true })} className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A]" />
-          {errors.availableSlots && <p className="text-xs text-[#A8321C]">{errors.availableSlots.message}</p>}
+      <form id="creator-profile-form" onSubmit={handleSubmit(onSubmit)} className="cols2 apgrid">
+        <section className="card panel">
+          <div className="lbl" style={{ marginTop: 0, fontSize: '11.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: '12px' }}>
+            {editing ? 'Creator profile' : 'Creator onboarding'}
+          </div>
+          <div className="form">
+            <div className="field">
+              <label htmlFor="creator-profile-displayName">Tên hiển thị</label>
+              <input
+                id="creator-profile-displayName"
+                className="inp"
+                {...register('displayName')}
+                placeholder="Etherea Vox"
+              />
+              {errors.displayName && (
+                <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.displayName.message}</span>
+              )}
+            </div>
+
+            <div className="field">
+              <label htmlFor="creator-profile-headline">Dòng giới thiệu ngắn</label>
+              <input
+                id="creator-profile-headline"
+                className="inp"
+                {...register('headline')}
+                placeholder="Fantasy illustrator crafting cinematic worlds"
+              />
+              {errors.headline && (
+                <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.headline.message}</span>
+              )}
+            </div>
+
+            <div className="field">
+              <label htmlFor="creator-profile-bio">Giới thiệu</label>
+              <textarea
+                id="creator-profile-bio"
+                className="inp"
+                rows={4}
+                {...register('bio')}
+                placeholder="Chia sẻ với khách hàng về phong cách vẽ, quy trình làm việc và kinh nghiệm của bạn."
+              />
+              {errors.bio && (
+                <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.bio.message}</span>
+              )}
+            </div>
+
+            <div className="field">
+              <label htmlFor="creator-profile-specialties">Thế mạnh / phong cách</label>
+              <input
+                id="creator-profile-specialties"
+                className="inp"
+                {...register('specialties')}
+                placeholder="Anime, fantasy, character design"
+              />
+              <span className="hint">Phân tách bằng dấu phẩy</span>
+              {errors.specialties && (
+                <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.specialties.message}</span>
+              )}
+            </div>
+
+            <div className="frow">
+              <div className="field">
+                <label htmlFor="creator-profile-location">Khu vực</label>
+                <input
+                  id="creator-profile-location"
+                  className="inp"
+                  {...register('location')}
+                  placeholder="TP. Hồ Chí Minh"
+                />
+                {errors.location && (
+                  <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.location.message}</span>
+                )}
+              </div>
+
+              <div className="field">
+                <label htmlFor="creator-profile-websiteUrl">Trang web</label>
+                <input
+                  id="creator-profile-websiteUrl"
+                  className="inp"
+                  {...register('websiteUrl')}
+                  placeholder="https://example.com"
+                />
+                {errors.websiteUrl && (
+                  <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.websiteUrl.message}</span>
+                )}
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="creator-profile-bannerUrl">URL ảnh bìa</label>
+              <input
+                id="creator-profile-bannerUrl"
+                className="inp"
+                {...register('bannerUrl')}
+                placeholder="https://images.example.com/banner.jpg"
+              />
+              {errors.bannerUrl && (
+                <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.bannerUrl.message}</span>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <section className="card panel">
+            <h3>Nhận đơn đặt vẽ</h3>
+            <div className="tg" style={{ marginTop: '10px', borderTop: 0 }}>
+              <div>
+                <b>Đang mở nhận đơn đặt vẽ</b>
+                <small>Giúp khách hàng nhận biết ngay lượt trống nhận đơn của bạn.</small>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Đang mở nhận đơn đặt vẽ"
+                aria-checked={isAcceptingOrders}
+                onClick={() => setIsAcceptingOrders((previous) => !previous)}
+                className={`sw ${isAcceptingOrders ? 'on' : ''}`}
+              >
+                <i />
+              </button>
+            </div>
+
+            <div className="field" style={{ marginTop: '12px' }}>
+              <label htmlFor="creator-profile-slots">Số lượt nhận đơn</label>
+              <input
+                id="creator-profile-slots"
+                type="number"
+                min={0}
+                max={100}
+                className="inp"
+                {...register('availableSlots', { valueAsNumber: true })}
+              />
+              <span className="hint">Khách hàng thấy tối đa {Number.isFinite(previewSlots) ? previewSlots : 0} lượt nhận đơn khả dụng.</span>
+              {errors.availableSlots && (
+                <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.availableSlots.message}</span>
+              )}
+            </div>
+          </section>
+
+          <section className="card panel apprev">
+            <div className="apcov">
+              {/^https?:\/\//.test(previewBanner) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={previewBanner} alt="Ảnh bìa hồ sơ" />
+              ) : (
+                <div
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    background: 'linear-gradient(135deg, rgba(136,34,33,.22), rgba(212,175,55,.22))',
+                  }}
+                />
+              )}
+            </div>
+            <div style={{ padding: '0 18px 18px' }}>
+              <span
+                className="av"
+                style={{
+                  width: '64px',
+                  height: '64px',
+                  fontSize: '20px',
+                  marginTop: '-32px',
+                  border: '3px solid var(--card)',
+                  position: 'relative',
+                }}
+              >
+                {user?.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={user.avatarUrl}
+                    alt={previewName}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '999px' }}
+                  />
+                ) : (
+                  previewName.slice(0, 2).toUpperCase()
+                )}
+              </span>
+
+              <b style={{ display: 'block', fontSize: '17px', marginTop: '8px' }}>{previewName}</b>
+              <small className="muted" style={{ display: 'block', marginTop: '2px' }}>
+                {previewHeadline}
+              </small>
+
+              {(previewLocation || previewWebsite) && (
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '8px', fontSize: '12px', color: 'var(--muted)' }}>
+                  {previewLocation && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <MapPin className="w-3.5 h-3.5" />
+                      {previewLocation}
+                    </span>
+                  )}
+                  {previewWebsite && (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <Globe className="w-3.5 h-3.5" />
+                      {previewWebsite.replace(/^https?:\/\//, '')}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {previewSpecialties.length > 0 && (
+                <div className="tagrow" style={{ marginTop: '10px' }}>
+                  {previewSpecialties.map((s) => (
+                    <span key={s} className="chipt on sm">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div style={{ marginTop: '12px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <span className={`st ${isAcceptingOrders ? 'g' : 'n'}`}>
+                  {isAcceptingOrders ? 'Đang nhận đơn' : 'Tạm đóng nhận đơn'}
+                </span>
+                <span className="muted" style={{ fontSize: '12px' }}>
+                  {Number.isFinite(previewSlots) ? previewSlots : 0} lượt trống
+                </span>
+              </div>
+            </div>
+          </section>
         </div>
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded-xl bg-[#B24A26] px-5 py-3 text-sm font-bold text-[#F7F2E9] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isSubmitting ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Create profile'}
-        </button>
       </form>
-    </div>
+    </>
   );
 }

@@ -199,7 +199,7 @@ from{transform:translateY(8px);opacity:0}
   position:relative;width:38px;padding:0
 }
 .artora-account .bell .dot {
-  position:absolute;top:-6px;right:-6px;width:19px;height:19px;padding:0;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg);box-shadow:0 1px 2px rgba(16,24,40,.18)
+  position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;background:var(--accent);color:#fff;font-size:9px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg);box-shadow:0 1px 2px rgba(16,24,40,.18)
 }
 .artora-account .filters {
   display:flex;gap:14px;align-items:center;flex-wrap:wrap
@@ -1507,6 +1507,716 @@ from{transform:translateY(8px);opacity:0}
 }
 .artora-account .side.open .acct {
   display:block
+}
+}
+
+/* ===== XƯỞNG VẼ HỌA SĨ ===== */
+.artora-account .modesw {
+  display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--accent-soft);border:1px solid #E9CDCC
+}
+.artora-account .modesw button {
+  width:40px;height:34px;border:0;border-radius:9px;background:none;display:grid;place-items:center;color:#98A2B3;transition:.18s
+}
+.artora-account .modesw button:hover {
+  color:var(--accent)
+}
+.artora-account .modesw button.on {
+  background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.12)
+}
+.artora-account .modesw .ico {
+  width:18px;height:18px
+}
+.artora-account .lnk {
+  color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;cursor:pointer
+}
+.artora-account .lnk:hover {
+  text-decoration:underline
+}
+.artora-account .btn.icon {
+  width:34px;padding:0;justify-content:center
+}
+.artora-account .btn.sm.icon {
+  width:32px
+}
+.artora-account .btn.ghost {
+  border-color:transparent;background:none;box-shadow:none
+}
+.artora-account .stat .s .lnk {
+  font-size:12.5px
+}
+.artora-account .sechd {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap
+}
+.artora-account .sechd .tools {
+  display:flex;gap:8px;flex-wrap:wrap
+}
+.artora-account .cpills {
+  display:flex;gap:6px;flex-wrap:wrap
+}
+.artora-account .cpills button {
+  height:32px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:500;color:#475467;white-space:nowrap
+}
+.artora-account .cpills button:hover {
+  border-color:#E9CDCC;color:var(--accent)
+}
+.artora-account .cpills button.on {
+  background:var(--accent);border-color:var(--accent);color:#fff
+}
+.artora-account .chipt.sm {
+  height:24px;padding:0 9px;font-size:12px;display:inline-flex;align-items:center
+}
+.artora-account .chipt {
+  display:inline-flex;align-items:center;gap:5px
+}
+.artora-account .achart {
+  width:100%;height:230px;display:block
+}
+.artora-account .achart text {
+  font-size:10px;fill:#98A2B3;font-family:inherit
+}
+.artora-account .rsrc {
+  display:flex;flex-direction:column;gap:12px;margin-top:14px
+}
+.artora-account .rsrc .rv {
+  font-size:22px;font-weight:600;color:var(--accent);margin:8px 0 4px;letter-spacing:-.3px
+}
+.artora-account .rsrc .bar,
+.artora-account .prog2 .bar {
+  height:6px;border-radius:99px;background:#F2F4F7;overflow:hidden;margin-top:10px
+}
+.artora-account .rsrc .bar i,
+.artora-account .prog2 .bar i {
+  display:block;height:100%;background:var(--accent);border-radius:99px
+}
+.artora-account .rlist {
+  display:flex;flex-direction:column;gap:10px
+}
+.artora-account .ritem {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;transition:.15s
+}
+.artora-account .ritem:hover {
+  border-color:#E9CDCC;background:#FDFAFA
+}
+.artora-account .ritem b {
+  display:block;font-size:14px;font-weight:600
+}
+.artora-account .ritem small {
+  display:block;font-size:12.5px;color:var(--muted);margin-top:2px
+}
+
+/* yêu cầu mới: 2 cột */
+.artora-account .rqpane {
+  display:grid;grid-template-columns:300px minmax(0,1fr);border-top:1px solid var(--line);flex:1
+}
+.artora-account .rqlist {
+  border-right:1px solid var(--line);display:flex;flex-direction:column
+}
+.artora-account .rqh {
+  padding:14px 18px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line-soft)
+}
+.artora-account .rqh span {
+  margin-left:6px;color:var(--ink)
+}
+.artora-account .rqi {
+  display:block;text-align:left;width:100%;padding:14px 18px;border:0;border-bottom:1px solid var(--line-soft);background:none;position:relative
+}
+.artora-account .rqi:hover {
+  background:#FCFCFD
+}
+.artora-account .rqi.on {
+  background:var(--accent-soft)
+}
+.artora-account .rqi.on::before {
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)
+}
+.artora-account .rqi .mono {
+  font-size:12px;color:var(--accent)
+}
+.artora-account .rqi b {
+  display:block;font-size:14px;margin-top:4px
+}
+.artora-account .rqi small {
+  display:block;font-size:12.5px;color:var(--muted)
+}
+.artora-account .rqf {
+  display:flex;justify-content:space-between;margin-top:8px
+}
+.artora-account .rqf em {
+  font-style:normal;font-weight:600;color:var(--accent);font-size:13px
+}
+.artora-account .rqdet {
+  padding:22px 26px
+}
+.artora-account .lbl {
+  font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px
+}
+.artora-account .rqdesc p {
+  margin:0 0 10px;font-size:14px;line-height:1.65;color:#344054
+}
+.artora-account .aithumb {
+  width:120px;border:1px solid var(--line);border-radius:12px;padding:6px
+}
+.artora-account .aithumb small {
+  display:block;font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.35
+}
+.artora-account .rqmeta {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line-soft)
+}
+.artora-account .rqmeta small {
+  display:block;font-size:12.5px;color:var(--muted)
+}
+.artora-account .rqmeta b {
+  display:block;font-size:15px;margin-top:4px
+}
+.artora-account .rqact {
+  display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--line-soft)
+}
+
+/* bảng & lịch */
+.artora-account .ctable {
+  width:100%;border-collapse:collapse;font-size:13.5px
+}
+.artora-account .ctable th {
+  text-align:left;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:12px 20px;border-bottom:1px solid var(--line);white-space:nowrap;height:auto;background:transparent;border-top:0
+}
+.artora-account .ctable td {
+  padding:14px 20px;border-bottom:1px solid var(--line-soft);border-top:0;vertical-align:top;height:auto;white-space:normal
+}
+.artora-account .ctable td b {
+  display:block;font-weight:600
+}
+.artora-account .ctable td small {
+  display:block;font-size:12px;color:var(--muted)
+}
+.artora-account .ctable tr:hover td {
+  background:#FCFCFD
+}
+.artora-account .pct {
+  display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)
+}
+.artora-account .pct.full {
+  background:var(--green-soft);color:var(--green)
+}
+.artora-account .cal {
+  padding:16px 20px 20px
+}
+.artora-account .calh {
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:12px
+}
+.artora-account .calh h3 {
+  margin:0
+}
+.artora-account .calg {
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden
+}
+.artora-account .cw {
+  padding:8px;font-size:12px;font-weight:600;color:var(--muted);text-align:center;background:#F9FAFB;border-bottom:1px solid var(--line)
+}
+.artora-account .cd {
+  min-height:92px;padding:6px;border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);display:flex;flex-direction:column;gap:4px
+}
+.artora-account .cd:nth-child(7n) {
+  border-right:0
+}
+.artora-account .cd.off {
+  background:#FCFCFD
+}
+.artora-account .cd > span {
+  font-size:12px;color:#475467
+}
+.artora-account .cd.today > span {
+  display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-weight:600
+}
+.artora-account .cev {
+  font-size:11px;font-weight:500;border:0;border-radius:6px;padding:3px 6px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer
+}
+.artora-account .cev.b {
+  background:#EFF8FF;color:#175CD3
+}
+.artora-account .cev.g {
+  background:var(--green-soft);color:var(--green)
+}
+.artora-account .cev.r {
+  background:#FEF3F2;color:#B42318
+}
+.artora-account .cev.o {
+  background:#FFFAEB;color:#B54708
+}
+.artora-account .cev.n {
+  background:#F2F4F7;color:#475467
+}
+
+/* trao đổi */
+.artora-account .quota {
+  display:flex;gap:14px;align-items:center;padding:16px 20px;flex-wrap:wrap
+}
+.artora-account .quota b {
+  display:block;font-size:14.5px
+}
+.artora-account .quota small {
+  display:block;font-size:12.5px;color:var(--muted);margin-top:2px
+}
+.artora-account .pager {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--line-soft);flex-wrap:wrap;font-size:13px
+}
+.artora-account .tcols {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px
+}
+.artora-account .tcol {
+  border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px
+}
+.artora-account .tcol.mine {
+  background:var(--accent-soft);border-color:#E9CDCC
+}
+.artora-account .tcol h4 {
+  margin:0;font-size:14px
+}
+.artora-account .tcol .lbl {
+  margin:4px 0 0
+}
+.artora-account .thumbs {
+  display:flex;gap:8px;flex-wrap:wrap
+}
+.artora-account .tth {
+  width:76px;height:76px;border-radius:10px;overflow:hidden
+}
+.artora-account .tth .art {
+  width:100%;height:100%;aspect-ratio:auto
+}
+.artora-account .addimg {
+  width:76px;height:76px;border:1px dashed #D0D5DD;border-radius:10px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;color:var(--muted);padding:4px;text-align:center
+}
+.artora-account .addimg:hover {
+  border-color:var(--accent);color:var(--accent)
+}
+.artora-account .addimg .ico {
+  width:16px;height:16px
+}
+.artora-account .dlopts {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px
+}
+.artora-account .dlopts button {
+  position:relative;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff
+}
+.artora-account .dlopts button b {
+  display:block;font-size:14px
+}
+.artora-account .dlopts button small {
+  font-size:12px;color:var(--muted)
+}
+.artora-account .dlopts button .ico {
+  position:absolute;right:12px;top:12px;width:15px;height:15px;color:#98A2B3
+}
+.artora-account .dlopts button.on {
+  border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px rgba(136,34,33,.08)
+}
+
+/* bộ sưu tập */
+.artora-account .dropz {
+  width:100%;min-height:190px;border:1.5px dashed #D0D5DD;border-radius:14px;background:#FCFCFD;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px
+}
+.artora-account .dropz:hover {
+  border-color:var(--accent);background:var(--accent-soft)
+}
+.artora-account .dropz b {
+  font-size:14px
+}
+.artora-account .dropz small {
+  font-size:12.5px;color:var(--muted)
+}
+.artora-account .aibox {
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border-color:#E9CDCC
+}
+.artora-account .aibox small {
+  font-size:12.5px;color:var(--muted)
+}
+.artora-account .tagrow {
+  display:flex;gap:6px;flex-wrap:wrap;margin-top:8px
+}
+.artora-account .htag {
+  font-size:12px;color:#475467;background:#F2F4F7;border:0;border-radius:6px;padding:3px 8px
+}
+.artora-account button.htag:hover {
+  background:#FEF3F2;color:#B42318
+}
+.artora-account .pfgrid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px
+}
+.artora-account .pfc {
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column
+}
+.artora-account .pfimg .art {
+  aspect-ratio:4/3;border-radius:0
+}
+.artora-account .pfb {
+  padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px
+}
+.artora-account .pfb b {
+  display:block;font-size:15px
+}
+.artora-account .pfb small {
+  font-size:12.5px;color:var(--muted)
+}
+.artora-account .pfb > .chipt {
+  align-self:flex-start
+}
+.artora-account .aichk {
+  margin-top:4px
+}
+.artora-account .aichk b {
+  font-size:13.5px
+}
+.artora-account .aichk p {
+  margin:4px 0;font-size:13px
+}
+.artora-account .aiscore {
+  font-size:17px;font-weight:600;color:var(--green);margin:2px 0
+}
+.artora-account .aiscore.hi {
+  color:#D92D20
+}
+
+/* bảng giá */
+.artora-account .limsw {
+  display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:99px;background:#fff;font-size:13px
+}
+.artora-account .limsw span {
+  color:var(--muted)
+}
+.artora-account .limsw b {
+  font-size:13px;color:var(--accent);padding-right:8px
+}
+.artora-account .pkg {
+  border:1px solid var(--line);border-radius:14px;overflow:hidden
+}
+.artora-account .pkg.open {
+  border-color:#E9CDCC
+}
+.artora-account .pkgh {
+  display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;border:0;background:#fff;text-align:left;flex-wrap:wrap
+}
+.artora-account .pkg.open .pkgh {
+  background:var(--accent-soft)
+}
+.artora-account .pkgh .no {
+  width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600
+}
+.artora-account .pkg.open .pkgh .no {
+  background:#fff
+}
+.artora-account .pkgh b {
+  font-size:15px
+}
+.artora-account .pkgh .price {
+  font-weight:600;font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;background:#fff
+}
+.artora-account .pkgb {
+  padding:18px 16px;display:flex;flex-direction:column;gap:16px;border-top:1px solid #E9CDCC
+}
+.artora-account .pkg .unit .inp,
+.artora-account .msrow .unit .inp {
+  padding-right:72px
+}
+.artora-account .pkg .unit span,
+.artora-account .msrow .unit span {
+  font-size:12.5px
+}
+.artora-account .msrow {
+  display:flex;gap:10px;align-items:center;margin-bottom:8px
+}
+.artora-account .msrow > span {
+  width:52px;font-size:13px;font-weight:600;color:#475467;flex:none
+}
+.artora-account .msrow > .inp {
+  flex:1
+}
+.artora-account .addhd {
+  display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap
+}
+.artora-account .addhd h3 {
+  margin:0
+}
+
+/* hồ sơ họa sĩ */
+.artora-account .apgrid {
+  grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)
+}
+.artora-account .apprev {
+  padding:0;overflow:hidden
+}
+.artora-account .apcov .art {
+  aspect-ratio:3/1!important;border-radius:0
+}
+.artora-account .pfimg .art,
+.artora-account .jimg .art {
+  border-radius:0
+}
+@media (max-width:1000px) {
+.artora-account .apgrid {
+  grid-template-columns:minmax(0,1fr)
+}
+}
+.artora-account .apprev .avimg {
+  margin-top:-32px;border:3px solid #fff;border-radius:50%
+}
+
+/* giám khảo */
+.artora-account .jgrid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:18px
+}
+.artora-account .jc {
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column
+}
+.artora-account .jimg {
+  position:relative
+}
+.artora-account .jimg .art {
+  aspect-ratio:16/9;border-radius:0
+}
+.artora-account .jtags {
+  position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start
+}
+.artora-account .jtags span {
+  font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.94);display:inline-flex;gap:4px;align-items:center
+}
+.artora-account .jtags .scoring {
+  background:#FEF0C7;color:#93370D
+}
+.artora-account .jtags .open {
+  background:#D1E9FF;color:#175CD3
+}
+.artora-account .jmem {
+  position:absolute;right:10px;top:10px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.94);display:inline-flex;gap:4px;align-items:center
+}
+.artora-account .jb {
+  padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1
+}
+.artora-account .jb b {
+  font-size:16px
+}
+.artora-account .jb p {
+  margin:0;font-size:13px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
+.artora-account .jmeta {
+  display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#475467;padding-top:10px;border-top:1px solid var(--line-soft)
+}
+.artora-account .jmeta span {
+  display:flex;gap:6px;align-items:center
+}
+.artora-account .prog2 div:first-child {
+  display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)
+}
+.artora-account .prog2 .bar {
+  margin-top:6px
+}
+.artora-account .jb > .btn {
+  margin-top:auto
+}
+
+/* mã giảm giá */
+.artora-account .vgrid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:18px 20px 20px
+}
+.artora-account .vcard {
+  display:flex;border:1px solid var(--line);border-radius:14px;overflow:hidden
+}
+.artora-account .vcard.off {
+  opacity:.65
+}
+.artora-account .vl {
+  width:92px;flex:none;background:var(--accent);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative
+}
+.artora-account .vl::after {
+  content:"";position:absolute;right:-6px;top:0;bottom:0;width:12px;background:radial-gradient(circle at 6px 8px,#fff 4px,transparent 4.5px) 0 0/12px 16px repeat-y
+}
+.artora-account .vl b {
+  font-size:22px
+}
+.artora-account .vl small {
+  font-size:11px;letter-spacing:.1em;opacity:.8
+}
+.artora-account .vr {
+  flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0
+}
+.artora-account .vr small {
+  font-size:12.5px;color:var(--muted)
+}
+
+/* điều khoản */
+.artora-account .tier {
+  padding:14px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;display:block
+}
+.artora-account .tier:not(.on) {
+  display:flex;justify-content:space-between;align-items:center
+}
+.artora-account .tier.on {
+  background:var(--accent-soft);border-color:#E9CDCC
+}
+.artora-account .tier b {
+  display:block;font-size:14px
+}
+.artora-account .tier small {
+  font-size:12.5px;color:var(--muted)
+}
+.artora-account .tier .tx {
+  font-weight:600;color:var(--accent);font-size:14px
+}
+.artora-account .mult {
+  height:28px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:#475467
+}
+.artora-account .mult.on {
+  background:var(--accent);border-color:var(--accent);color:#fff
+}
+
+/* tài nguyên */
+.artora-account .asgrid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px
+}
+.artora-account .asc {
+  border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px
+}
+.artora-account .asc b {
+  font-size:13.5px
+}
+.artora-account .asc small {
+  font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.artora-account .pal {
+  display:flex;height:64px;border-radius:8px;overflow:hidden
+}
+.artora-account .pal i {
+  flex:1
+}
+
+@media (max-width:1000px) {
+.artora-account .rqpane {
+  grid-template-columns:minmax(0,1fr)
+}
+.artora-account .rqlist {
+  border-right:0;border-bottom:1px solid var(--line);max-height:280px;overflow:auto
+}
+.artora-account .dlopts {
+  grid-template-columns:repeat(2,minmax(0,1fr))
+}
+.artora-account .stats[style*="repeat(5"] {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important
+}
+}
+@media (max-width:860px) {
+.artora-account .tcols {
+  grid-template-columns:minmax(0,1fr)
+}
+.artora-account .rqmeta {
+  grid-template-columns:minmax(0,1fr)
+}
+.artora-account .rqdet {
+  padding:18px
+}
+.artora-account .cd {
+  min-height:64px
+}
+.artora-account .cev {
+  font-size:10px;padding:2px 4px
+}
+.artora-account .modesw button {
+  width:34px
+}
+.artora-account .stats[style*="repeat(2"] {
+  grid-template-columns:minmax(0,1fr)!important
+}
+}
+
+/* ===== PHÒNG LÀM VIỆC (WORKROOM LIST) ===== */
+.artora-account .wr-head {
+  display:grid;grid-template-columns:minmax(0,2.2fr) 170px 175px 125px 115px;align-items:center;gap:16px;padding:10px 20px;background:#F9FAFB;border-top:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted)
+}
+.artora-account .wr-head .num {
+  text-align:right
+}
+.artora-account .wr-row {
+  display:grid;grid-template-columns:minmax(0,2.2fr) 170px 175px 125px 115px;align-items:center;gap:16px;padding:16px 20px;border-top:1px solid var(--line);cursor:pointer;transition:background .15s ease
+}
+.artora-account .wr-row:hover {
+  background:#FAFAFB
+}
+.artora-account .wr-row:focus-visible {
+  outline:2px solid var(--accent);outline-offset:-2px;background:#FAFAFB
+}
+.artora-account .wr-main {
+  display:flex;align-items:center;gap:12px;min-width:0
+}
+.artora-account .wr-thumb {
+  width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--line);flex:none;background:#F9FAFB
+}
+.artora-account .wr-thumb-fallback {
+  width:44px;height:44px;border-radius:10px;border:1px solid #E9CDCC;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.02em;flex:none
+}
+.artora-account .wr-title-line {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0
+}
+.artora-account .wr-title-line b {
+  font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.35
+}
+.artora-account .wr-role {
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:18px;white-space:nowrap
+}
+.artora-account .wr-role.creator {
+  background:var(--accent-soft);color:var(--accent);border:1px solid #E9CDCC
+}
+.artora-account .wr-role.client {
+  background:#EFF4FF;color:#1D4ED8;border:1px solid #D1E0FF
+}
+.artora-account .wr-meta {
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px;font-size:12.5px;color:var(--muted);line-height:1.4
+}
+.artora-account .wr-due {
+  display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;line-height:18px
+}
+.artora-account .wr-due.soon {
+  background:var(--orange-soft);color:#B54708
+}
+.artora-account .wr-due.over {
+  background:var(--red-soft);color:#D92D20
+}
+.artora-account .wr-prog-col {
+  display:flex;flex-direction:column;gap:4px
+}
+.artora-account .wr-prog-col small {
+  font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.artora-account .wr-amt-col {
+  text-align:right;display:flex;flex-direction:column;gap:2px
+}
+.artora-account .wr-amt-col b {
+  font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums
+}
+.artora-account .wr-amt-col small {
+  font-size:11.5px;color:var(--muted)
+}
+.artora-account .wr-st-col {
+  display:flex;justify-content:flex-end
+}
+.artora-account .wr-act-col {
+  display:flex;justify-content:flex-end
+}
+.artora-account .wr-open {
+  display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;color:#344054;white-space:nowrap;transition:border-color .15s,color .15s,background .15s
+}
+.artora-account .wr-row:hover .wr-open {
+  border-color:#E9CDCC;background:var(--accent-soft);color:var(--accent)
+}
+.artora-account .wr-open svg {
+  width:14px;height:14px
+}
+@media (max-width:960px) {
+.artora-account .wr-head {
+  display:none
+}
+.artora-account .wr-row {
+  grid-template-columns:minmax(0,1fr);gap:12px
+}
+.artora-account .wr-amt-col, .artora-account .wr-st-col, .artora-account .wr-act-col {
+  text-align:left;justify-content:flex-start
 }
 }
 

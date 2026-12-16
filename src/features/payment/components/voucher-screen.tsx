@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, CircleAlert, Plus, RefreshCw, Tag, Trash2 } from 'lucide-react';
+import { CheckCircle2, CircleAlert, Copy, DollarSign, Plus, RefreshCw, Tag, Ticket, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { paymentService } from '../services/payment.service';
 import type { VoucherDto, VoucherRequest } from '../types/payment.types';
 import { VoucherApplyPanel } from './voucher-apply-panel';
 import { useLanguage } from '@/context/language-context';
-import { PageLoader } from '@/features/navigation';
 import { formatUniformDate } from '@/lib/date-utils';
 
 function formatVnd(value: number) {
@@ -134,256 +134,421 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
     }
   }
 
+  const safeVouchers = Array.isArray(vouchers) ? vouchers : [];
+  const isVoucherLive = (v: VoucherDto) => {
+    const notExpired = !v.endDate || new Date(v.endDate).getTime() >= Date.now();
+    const underLimit = !v.usageLimit || v.usedCount < v.usageLimit;
+    return v.isActive && notExpired && underLimit;
+  };
+  const liveCount = safeVouchers.filter(isVoucherLive).length;
+  const totalUsed = safeVouchers.reduce((sum, v) => sum + (v.usedCount || 0), 0);
+  const estimatedValue = safeVouchers.reduce(
+    (sum, v) => sum + (v.usedCount || 0) * (v.minOrderAmount || 0),
+    0
+  );
+
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard?.writeText(code);
+    toast.success(`Đã sao chép mã ${code}`);
+  };
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 text-on-surface">
-      {mode === 'creator' && <>
-        <div className="mb-6 flex items-center justify-between">
-          <Link href="/wallet" className="inline-flex items-center gap-2 text-sm text-brand-periwinkle hover:underline">
-            <ArrowLeft size={16} /> Quay lại ví </Link>
-          {userId && (
+    <>
+      <div className="pagehead">
+        <h1>
+          {mode === 'creator'
+            ? isVie
+              ? 'Trung tâm mã giảm giá'
+              : 'Creator Voucher Center'
+            : isVie
+              ? 'Mã giảm giá & ưu đãi'
+              : 'Vouchers & Promotions'}
+        </h1>
+        <div className="actions">
           <button
             type="button"
-            onClick={() => setShowCreate(!showCreate)}
-            className="inline-flex items-center gap-2 rounded-full bg-brand-periwinkle px-5 py-2 font-h1 text-xs font-bold text-[#FFFCF6] shadow hover:brightness-110"
+            onClick={loadVouchers}
+            disabled={loading}
+            className="btn"
           >
-            <Plus size={16} /> Tạo mã giảm giá mới </button>
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            {isVie ? 'Làm mới' : 'Refresh'}
+          </button>
+          {mode === 'creator' && userId && (
+            <button
+              type="button"
+              onClick={() => setShowCreate(!showCreate)}
+              className="btn primary"
+            >
+              <Plus size={15} />
+              {showCreate ? 'Đóng biểu mẫu' : 'Tạo mã giảm giá mới'}
+            </button>
           )}
         </div>
+      </div>
 
-        <h1 className="mb-2 font-h1 text-2xl font-bold">Trung tâm mã giảm giá</h1>
-        <p className="mb-6 text-sm text-on-surface-variant"> Khám phá mã ưu đãi áp dụng cho đặt tranh hoa hồng nghệ thuật và các phiên đấu giá độc quyền. </p>
-      </>}
+      <p className="muted" style={{ margin: '-6px 0 0' }}>
+        {mode === 'creator'
+          ? 'Tạo mã ưu đãi áp dụng cho đơn đặt vẽ và các phiên đấu giá độc quyền của bạn.'
+          : 'Kiểm tra và áp dụng mã ưu đãi cho đơn đặt vẽ và thanh toán đấu giá.'}
+      </p>
 
       {error && (
-        <div role="alert" className="mb-6 flex items-center gap-2 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-sm text-[#A8321C]">
-          <CircleAlert size={18} className="shrink-0" />
+        <div role="alert" className="box warn" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', color: 'var(--err)' }}>
+          <CircleAlert size={16} className="shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {success && (
-        <div role="status" className="mb-6 flex items-center gap-2 rounded-2xl border border-[#2F6B63]/40 bg-[#2F6B63]/10 p-4 text-sm text-[#2F6B63]">
-          <CheckCircle2 size={18} className="shrink-0" />
+        <div role="status" className="box soft" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', color: 'var(--ok)', fontWeight: 600 }}>
+          <CheckCircle2 size={16} className="shrink-0" />
           <span>{success}</span>
         </div>
       )}
 
-      {/* Form tạo mới voucher */}
+      {mode === 'creator' && (
+        <div className="stats">
+          <div className="stat">
+            <div className="top">
+              <span>Mã đang hiệu lực</span>
+              <Ticket size={16} />
+            </div>
+            <div className="val">{liveCount}</div>
+            <div className="sub">Trên tổng số {safeVouchers.length} mã</div>
+          </div>
+          <div className="stat">
+            <div className="top">
+              <span>Lượt đã dùng</span>
+              <CheckCircle2 size={16} />
+            </div>
+            <div className="val">{totalUsed.toLocaleString('vi-VN')}</div>
+            <div className="sub">Lượt áp dụng thành công</div>
+          </div>
+          <div className="stat">
+            <div className="top">
+              <span>Giá trị đơn tối thiểu qua mã</span>
+              <DollarSign size={16} />
+            </div>
+            <div className="val">{formatVnd(estimatedValue)}</div>
+            <div className="sub">Ước tính từ điều kiện tối thiểu</div>
+          </div>
+        </div>
+      )}
+
       {mode === 'creator' && showCreate && (
-        <section className="glass-container mb-8 rounded-3xl border border-brand-periwinkle/30 bg-brand-navy/80 p-6 md:p-8">
-          <h2 className="mb-4 font-h1 text-lg font-bold text-brand-periwinkle">Tạo mã ưu đãi mới</h2>
-          <form onSubmit={handleCreateVoucher} className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <section className="card panel">
+          <div className="sechd" style={{ marginBottom: '14px' }}>
             <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Mã giảm giá (viết hoa liền nhau)</label>
-              <input
-                type="text"
-                required
-                value={createForm.voucherCode}
-                onChange={(e) => setCreateForm({ ...createForm, voucherCode: e.target.value })}
-                placeholder="VD: DILCHAOHAY"
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 font-mono uppercase text-on-surface"
-              />
+              <h3>Tạo mã ưu đãi mới</h3>
+              <small className="muted">Thiết lập điều kiện áp dụng và thời hạn sử dụng.</small>
             </div>
-            <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Tên chương trình ưu đãi</label>
-              <input
-                type="text"
-                value={createForm.name || ''}
-                onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                placeholder="VD: Chào bạn mới giảm 10%"
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
-              />
+          </div>
+
+          <form onSubmit={handleCreateVoucher} className="form">
+            <div className="frow">
+              <div className="field">
+                <label>Mã giảm giá (viết hoa liền nhau) *</label>
+                <input
+                  type="text"
+                  required
+                  value={createForm.voucherCode}
+                  onChange={(e) => setCreateForm({ ...createForm, voucherCode: e.target.value })}
+                  placeholder="VD: DILCHAOHAY"
+                  className="inp mono"
+                  style={{ textTransform: 'uppercase' }}
+                />
+              </div>
+              <div className="field">
+                <label>Tên chương trình ưu đãi</label>
+                <input
+                  type="text"
+                  value={createForm.name || ''}
+                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                  placeholder="VD: Chào bạn mới giảm 10%"
+                  className="inp"
+                />
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Hình thức giảm</label>
-              <select
-                value={createForm.discountType}
-                onChange={(e) => setCreateForm({ ...createForm, discountType: e.target.value as 'Percent' | 'Fixed' })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
-              >
-                <option value="Percent">{isVie ? 'Theo phần trăm (%)' : 'Percentage (%)'}</option>
-                <option value="Fixed">{isVie ? 'Số tiền cố định (₫)' : 'Fixed amount (₫)'}</option>
-              </select>
+
+            <div className="frow">
+              <div className="field">
+                <label>Hình thức giảm</label>
+                <select
+                  value={createForm.discountType}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, discountType: e.target.value as 'Percent' | 'Fixed' })
+                  }
+                  className="inp"
+                >
+                  <option value="Percent">{isVie ? 'Theo phần trăm (%)' : 'Percentage (%)'}</option>
+                  <option value="Fixed">{isVie ? 'Số tiền cố định (₫)' : 'Fixed amount (₫)'}</option>
+                </select>
+              </div>
+              <div className="field">
+                <label>Mức giảm ({createForm.discountType === 'Percent' ? '%' : '₫'}) *</label>
+                <div className="unit">
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={createForm.discountValue}
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, discountValue: Number(e.target.value) || 0 })
+                    }
+                    className="inp"
+                  />
+                  <span>{createForm.discountType === 'Percent' ? '%' : '₫'}</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Mức giảm ({createForm.discountType === 'Percent' ? '%' : '₫'})</label>
-              <input
-                type="number"
-                min="1"
-                required
-                value={createForm.discountValue}
-                onChange={(e) => setCreateForm({ ...createForm, discountValue: Number(e.target.value) || 0 })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 font-bold text-on-surface"
-              />
+
+            <div className="frow">
+              <div className="field">
+                <label>Đơn hàng tối thiểu (₫)</label>
+                <div className="unit">
+                  <input
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value={createForm.minOrderAmount}
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, minOrderAmount: Number(e.target.value) || 0 })
+                    }
+                    className="inp"
+                  />
+                  <span>₫</span>
+                </div>
+              </div>
+              <div className="field">
+                <label>Giảm tối đa (trống = không giới hạn)</label>
+                <div className="unit">
+                  <input
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value={createForm.maxDiscountAmount ?? ''}
+                    onChange={(e) =>
+                      setCreateForm({
+                        ...createForm,
+                        maxDiscountAmount: e.target.value ? Number(e.target.value) : null,
+                      })
+                    }
+                    placeholder="VD: 100000"
+                    className="inp"
+                  />
+                  <span>₫</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Đơn hàng tối thiểu (₫)</label>
-              <input
-                type="number"
-                min="0"
-                step="1000"
-                value={createForm.minOrderAmount}
-                onChange={(e) => setCreateForm({ ...createForm, minOrderAmount: Number(e.target.value) || 0 })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
-              />
+
+            <div className="frow">
+              <div className="field">
+                <label>Ngày bắt đầu *</label>
+                <input
+                  type="date"
+                  required
+                  value={createForm.startDate}
+                  onChange={(e) => setCreateForm({ ...createForm, startDate: e.target.value })}
+                  className="inp"
+                />
+              </div>
+              <div className="field">
+                <label>Ngày kết thúc *</label>
+                <input
+                  type="date"
+                  required
+                  value={createForm.endDate}
+                  onChange={(e) => setCreateForm({ ...createForm, endDate: e.target.value })}
+                  className="inp"
+                />
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Giảm tối đa (để trống nếu không giới hạn)</label>
-              <input
-                type="number"
-                min="0"
-                step="1000"
-                value={createForm.maxDiscountAmount ?? ''}
-                onChange={(e) => setCreateForm({ ...createForm, maxDiscountAmount: e.target.value ? Number(e.target.value) : null })}
-                placeholder="VD: 100000"
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Ngày bắt đầu</label>
-              <input
-                type="date"
-                required
-                value={createForm.startDate}
-                onChange={(e) => setCreateForm({ ...createForm, startDate: e.target.value })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Ngày kết thúc</label>
-              <input
-                type="date"
-                required
-                value={createForm.endDate}
-                onChange={(e) => setCreateForm({ ...createForm, endDate: e.target.value })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs text-on-surface-variant">Tổng lượt sử dụng</label>
+
+            <div className="field" style={{ maxWidth: '280px' }}>
+              <label>Tổng lượt sử dụng</label>
               <input
                 type="number"
                 min="1"
                 value={createForm.usageLimit ?? 100}
-                onChange={(e) => setCreateForm({ ...createForm, usageLimit: Number(e.target.value) || null })}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface"
+                onChange={(e) =>
+                  setCreateForm({ ...createForm, usageLimit: Number(e.target.value) || null })
+                }
+                className="inp"
               />
             </div>
-            <div className="flex items-end justify-end gap-3 sm:col-span-2 md:col-span-3">
-              <button
-                type="button"
-                onClick={() => setShowCreate(false)}
-                className="rounded-full px-5 py-2 text-xs font-semibold text-outline hover:text-[#241F1A]"
-              > Hủy </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="rounded-full bg-brand-periwinkle px-6 py-2 font-h1 text-xs font-bold text-[#FFFCF6] shadow"
-              >
-                {submitting ? 'Đang lưu...' : 'Lưu mã giảm giá'}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" onClick={() => setShowCreate(false)} className="btn">
+                Hủy
+              </button>
+              <button type="submit" disabled={submitting} className="btn primary">
+                {submitting ? 'Đang lưu…' : 'Lưu mã giảm giá'}
               </button>
             </div>
           </form>
         </section>
       )}
 
-      {/* SCR-50 — Client nhập & áp mã cho giao dịch (kiểm tra chỉ đọc, áp dụng mới tiêu lượt) */}
-      {mode === 'client' && <div className="mb-8"><VoucherApplyPanel allowManualInput /></div>}
+      {mode === 'client' && <VoucherApplyPanel allowManualInput />}
 
-      {/* Bộ lọc trạng thái */}
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => setStatusFilter('')}
-            className={`rounded-full px-4 py-1.5 font-semibold transition ${
-              statusFilter === '' ? 'bg-brand-periwinkle text-[#FFFCF6]' : 'border border-[#221E1A]/10 bg-[#FFFCF6] text-on-surface-variant'
-            }`}
-          > Tất cả </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('Active')}
-            className={`rounded-full px-4 py-1.5 font-semibold transition ${
-              statusFilter === 'Active' ? 'bg-brand-periwinkle text-[#FFFCF6]' : 'border border-[#221E1A]/10 bg-[#FFFCF6] text-on-surface-variant'
-            }`}
-          > Đang hiệu lực </button>
-          <button
-            type="button"
-            onClick={() => setStatusFilter('Expired')}
-            className={`rounded-full px-4 py-1.5 font-semibold transition ${
-              statusFilter === 'Expired' ? 'bg-brand-periwinkle text-[#FFFCF6]' : 'border border-[#221E1A]/10 bg-[#FFFCF6] text-on-surface-variant'
-            }`}
-          > Hết hạn </button>
+      <section className="card tcard">
+        <div className="thead">
+          <div className="r">
+            <div className="tabs">
+              {(
+                [
+                  ['', 'Tất cả'],
+                  ['Active', 'Đang hiệu lực'],
+                  ['Expired', 'Hết hạn'],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setStatusFilter(k)}
+                  className={statusFilter === k ? 'on' : undefined}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={loadVouchers}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 text-xs text-outline hover:text-[#241F1A]"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới </button>
-      </div>
 
-      {/* Danh sách thẻ voucher */}
-      {loading ? (
-        <div className="glass-container rounded-3xl border border-[#221E1A]/10">
-          <PageLoader label="Đang tải danh sách mã giảm giá…" />
-        </div>
-      ) : !Array.isArray(vouchers) || vouchers.length === 0 ? (
-        <div className="glass-container rounded-3xl border border-[#221E1A]/10 p-12 text-center">
-          <Tag size={40} className="mx-auto mb-3 text-outline" />
-          <p className="text-on-surface-variant">Hiện chưa có mã giảm giá nào phù hợp với bộ lọc.</p>
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {vouchers.map((v) => {
-            const isPercent = v.discountType === 'Percent';
-            const isExpired = new Date(v.endDate) < new Date();
-            return (
-              <div
-                key={v.voucherId}
-                className="glass-container relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#221E1A]/10 p-5 transition hover:border-brand-periwinkle/40"
-              >
-                <div>
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="rounded-full border border-brand-periwinkle/30 bg-brand-periwinkle/10 px-3 py-0.5 font-mono text-xs font-bold text-brand-periwinkle">
+        {loading ? (
+          <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--muted)', fontSize: '13.5px' }}>
+            Đang tải danh sách mã giảm giá…
+          </div>
+        ) : safeVouchers.length === 0 ? (
+          <div className="empty" style={{ padding: '48px 20px' }}>
+            <div className="ico">
+              <Tag size={22} />
+            </div>
+            <b>Hiện chưa có mã giảm giá nào phù hợp với bộ lọc.</b>
+            <small>Thử chọn tab khác hoặc làm mới danh sách.</small>
+          </div>
+        ) : mode === 'creator' ? (
+          <div className="vgrid">
+            {safeVouchers.map((v) => {
+              const isPercent = v.discountType === 'Percent';
+              const live = isVoucherLive(v);
+              const limitExceeded = Boolean(v.usageLimit && v.usedCount >= v.usageLimit);
+              const pct = v.usageLimit ? Math.min(100, Math.round((v.usedCount / v.usageLimit) * 100)) : 0;
+
+              return (
+                <article key={v.voucherId} className={`vcard ${live ? '' : 'off'}`}>
+                  <div className="vl">
+                    <b>{isPercent ? `${v.discountValue}%` : `${Math.round(v.discountValue / 1000)}k`}</b>
+                    <small>GIẢM</small>
+                  </div>
+                  <div className="vr">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
+                      <span className="mono" style={{ fontWeight: 700, fontSize: '14px' }}>
+                        {v.voucherCode}
+                      </span>
+                      <span className={`st ${live ? 'g' : 'n'}`}>
+                        {live ? 'Đang hiệu lực' : limitExceeded ? 'Hết lượt' : 'Hết hạn'}
+                      </span>
+                    </div>
+
+                    <small>
+                      {v.name || (isPercent ? `Giảm ${v.discountValue}%` : `Giảm ${formatVnd(v.discountValue)}`)} · đơn từ{' '}
+                      {formatVnd(v.minOrderAmount)}
+                      {v.maxDiscountAmount ? ` · tối đa ${formatVnd(v.maxDiscountAmount)}` : ''}
+                    </small>
+
+                    {v.usageLimit ? (
+                      <div className="prog" style={{ marginTop: '4px' }}>
+                        <div className="bar">
+                          <i style={{ width: `${pct}%` }} />
+                        </div>
+                        <span>
+                          {v.usedCount}/{v.usageLimit}
+                        </span>
+                      </div>
+                    ) : (
+                      <small>Đã dùng: {v.usedCount} lượt</small>
+                    )}
+
+                    <small>HSD: {v.endDate ? formatUniformDate(v.endDate) : 'Không thời hạn'}</small>
+
+                    <div style={{ display: 'flex', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn sm"
+                        onClick={() => handleCopyCode(v.voucherCode)}
+                      >
+                        <Copy size={13} />
+                        Sao chép
+                      </button>
+                      {v.isMine && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(v.voucherId)}
+                          className="btn sm ghost danger"
+                        >
+                          <Trash2 size={13} />
+                          Xóa mã
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div style={{ padding: '18px 20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+            {safeVouchers.map((v) => {
+              const active = isVoucherLive(v);
+              const isPct = v.discountType === 'Percent';
+              return (
+                <div
+                  key={v.voucherId}
+                  className="box"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    opacity: active ? 1 : 0.6,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                    <b className="mono" style={{ fontSize: '15px' }}>
                       {v.voucherCode}
-                    </span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                      isExpired
-                        ? 'border-[#8A6A1F]/40 bg-[#8A6A1F]/10 text-[#8A6A1F]'
-                        : 'border-[#2F6B63]/40 bg-[#2F6B63]/10 text-[#2F6B63]'
-                    }`}>
-                      {isExpired ? 'Hết hạn' : 'Đang hoạt động'}
+                    </b>
+                    <span className={`st ${active ? 'g' : 'n'}`}>
+                      {active ? 'Đang hiệu lực' : 'Hết hạn'}
                     </span>
                   </div>
-                  <h3 className="font-h1 font-bold text-on-surface">{v.name || `Giảm ${v.discountValue}${isPercent ? '%' : ' ₫'}`}</h3>
-                  <p className="mt-1 font-h1 text-xl font-bold text-brand-periwinkle">
-                    {isPercent ? `Giảm ${v.discountValue}%` : `Giảm ${formatVnd(v.discountValue)}`}
-                  </p>
-                  <div className="mt-3 space-y-1 text-xs text-outline">
-                    <p>Đơn tối thiểu: {formatVnd(v.minOrderAmount)}</p>
-                    {v.maxDiscountAmount && <p>Giảm tối đa: {formatVnd(v.maxDiscountAmount)}</p>}
-                    <p>Hạn dùng: {formatUniformDate(v.endDate)}</p>
-                    <p>Đã dùng: {v.usedCount}{v.usageLimit ? ` / ${v.usageLimit}` : ''} lượt</p>
-                  </div>
-                </div>
-
-                {mode === 'creator' && v.isMine && (
-                  <div className="mt-4 flex justify-end border-t border-[#221E1A]/10 pt-3">
+                  <b style={{ fontSize: '21px', color: 'var(--accent)' }}>
+                    −{isPct ? `${v.discountValue}%` : formatVnd(v.discountValue)}
+                  </b>
+                  <small className="muted">
+                    Áp dụng: {(v.scope || []).join(', ') || 'Tất cả'} · đơn tối thiểu{' '}
+                    {v.minOrderAmount ? formatVnd(v.minOrderAmount) : '0 ₫'}
+                  </small>
+                  <small className="muted">
+                    Hạn: {v.endDate ? formatUniformDate(v.endDate) : 'Không thời hạn'}
+                  </small>
+                  {active && (
                     <button
                       type="button"
-                      onClick={() => handleDelete(v.voucherId)}
-                      className="inline-flex items-center gap-1 text-xs text-outline hover:text-[#A8321C]"
+                      className="btn sm"
+                      style={{ marginTop: '6px', alignSelf: 'flex-start' }}
+                      onClick={() => handleCopyCode(v.voucherCode)}
                     >
-                      <Trash2 size={14} /> Xóa mã </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
+                      <Copy size={13} />
+                      Sao chép mã
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </>
   );
 }

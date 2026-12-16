@@ -1,15 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, CircleAlert, DollarSign, Layers, RefreshCw, ShieldCheck, TrendingUp } from 'lucide-react';
+import { BarChart3, CircleAlert, DollarSign, Download, Layers, RefreshCw, ShieldCheck, TrendingUp } from 'lucide-react';
 import { paymentService } from '../services/payment.service';
-import type { RevenueBreakdownDto, RevenuePointDto, RevenueSnapshotDto, RevenueSummaryDto } from '../types/payment.types';
+import type {
+  RevenueBreakdownDto,
+  RevenuePointDto,
+  RevenueSnapshotDto,
+  RevenueSummaryDto,
+} from '../types/payment.types';
 import { RevenueChart } from './revenue-chart';
-import { AccountPageFooter, AccountPageHeading, AccountShell } from './account-shell';
 import { formatUniformDate } from '@/lib/date-utils';
+import toast from 'react-hot-toast';
 
 function formatVnd(value: number) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
+  return `${Math.round(value).toLocaleString('vi-VN')} ₫`;
 }
 
 export function RevenueScreen({ userId }: { userId: string | null }) {
@@ -48,199 +53,254 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
     }
   }
 
-  // Giữ loader trong ref: effect chỉ chạy lại theo `rangeDays`, không phụ thuộc
-  // identity của hàm (tránh react-hooks/exhaustive-deps).
   const loadDataRef = useRef(loadData);
   useEffect(() => {
     loadDataRef.current = loadData;
   });
 
   useEffect(() => {
-    // Chờ 1 microtask: tránh setState đồng bộ trong effect (react-hooks/set-state-in-effect).
     void (async () => {
       await Promise.resolve();
       await loadDataRef.current();
     })();
   }, [rangeDays, userId]);
 
+  const handleExportCsv = () => {
+    const csv =
+      'Ngày,Thu nhập ròng,Doanh thu gộp,Phí nền tảng\n' +
+      timeseries
+        .map((p) => `${p.periodLabel},${p.netAmount},${p.grossAmount},${p.feeAmount}`)
+        .join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `doanh-thu-${rangeDays}-ngay.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    toast.success('Đã xuất CSV');
+  };
+
+  const totalSourceNet = Math.max(
+    1,
+    breakdown.reduce((acc, b) => acc + Math.max(0, b.netAmount), 0),
+  );
+
   return (
-    <AccountShell active="revenue">
-      <AccountPageHeading
-        breadcrumb="Doanh thu"
-        title="Thống kê doanh thu"
-        description="Theo dõi thu nhập từ nhận vẽ tranh kỹ thuật số và bán tranh qua các phiên đấu giá."
-        actions={
-          <div className="flex items-center gap-2">
-            {[7, 30, 90].map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setRangeDays(d)}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                  rangeDays === d
-                    ? 'bg-brand-periwinkle text-[#FFFCF6]'
-                    : 'border border-[#221E1A]/10 bg-[#FFFCF6] text-on-surface-variant hover:bg-[#F0E7D8]'
-                }`}
-              >
-                {d} ngày qua
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={loadData}
-              disabled={loading}
-              className="rounded-full border border-[#221E1A]/10 bg-[#FFFCF6] p-2 text-outline hover:text-[#241F1A]"
-              title="Làm mới dữ liệu"
-            >
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            </button>
-          </div>
-        }
-      />
+    <>
+      <div className="pagehead">
+        <div>
+          <h1>Thống kê doanh thu</h1>
+          <p className="desc">
+            Theo dõi thu nhập từ nhận vẽ tranh kỹ thuật số và bán tranh qua các phiên đấu giá.
+          </p>
+        </div>
+        <div className="tools">
+          <button type="button" className="btn" onClick={handleExportCsv} disabled={timeseries.length === 0}>
+            <Download className="ico" />
+            Xuất CSV
+          </button>
+          <button
+            type="button"
+            className="btn icon"
+            onClick={() => void loadData()}
+            disabled={loading}
+            title="Làm mới dữ liệu"
+            aria-label="Làm mới dữ liệu"
+          >
+            <RefreshCw className={`ico${loading ? ' animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
 
       {error && (
-        <div role="alert" className="mb-6 flex items-center gap-2 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-sm text-[#A8321C]">
-          <CircleAlert size={18} className="shrink-0" />
+        <div
+          role="alert"
+          className="box"
+          style={{
+            borderColor: '#FDA29B',
+            background: '#FEF3F2',
+            color: '#D92D20',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            fontSize: 13.5,
+          }}
+        >
+          <CircleAlert className="ico" />
           <span>{error}</span>
         </div>
       )}
 
       {/* 5 Thẻ chỉ số tổng quan */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        <div className="glass-container rounded-3xl border border-brand-periwinkle/30 bg-brand-periwinkle/10 p-5">
-          <div className="mb-2 flex items-center justify-between text-xs text-brand-periwinkle">
-            <span className="font-semibold">Thu nhập thực nhận</span>
-            <DollarSign size={16} />
+      <div className="stats" style={{ gridTemplateColumns: 'repeat(5,minmax(0,1fr))' }}>
+        <div className="card stat">
+          <div className="l" style={{ justifyContent: 'space-between' }}>
+            <span>Thu nhập thực nhận</span>
+            <span style={{ color: 'var(--accent)' }}>
+              <DollarSign className="ico" />
+            </span>
           </div>
-          <p className="font-h1 text-2xl font-bold text-brand-periwinkle">
-            {formatVnd(summary?.netAmount ?? 0)}
-          </p>
-          <span className="mt-1 block text-xs text-outline">Đã khấu trừ phí nền tảng</span>
+          <div className="v">{formatVnd(summary?.netAmount ?? 0)}</div>
+          <div className="s">Đã khấu trừ phí nền tảng</div>
         </div>
 
-        <div className="glass-container rounded-3xl border border-[#221E1A]/10 p-5">
-          <div className="mb-2 flex items-center justify-between text-xs text-on-surface-variant">
+        <div className="card stat">
+          <div className="l" style={{ justifyContent: 'space-between' }}>
             <span>Tổng doanh thu gộp</span>
-            <TrendingUp size={16} className="text-[#2F6B63]" />
+            <span style={{ color: 'var(--accent)' }}>
+              <TrendingUp className="ico" />
+            </span>
           </div>
-          <p className="font-h1 text-2xl font-bold text-on-surface">
-            {formatVnd(summary?.grossAmount ?? 0)}
-          </p>
-          <span className="mt-1 block text-xs text-outline">
+          <div className="v">{formatVnd(summary?.grossAmount ?? 0)}</div>
+          <div className="s">
             Tổng giá trị đơn hàng
             {(summary?.penaltyFeeAmount ?? 0) > 0
               ? ` · phụ phí vi phạm ${formatVnd(summary!.penaltyFeeAmount!)}`
               : ''}
-          </span>
+          </div>
         </div>
 
-        {/* Tiền sàn đang giữ: KHÔNG phải doanh thu, nhưng người bán cần biết tiền đang ở đâu
-            (phiên đã chốt nhưng đang chờ giao tranh vật lý hoặc đang khiếu nại). */}
-        <div className="glass-container rounded-3xl border border-[#8A6A1F]/35 bg-[#8A6A1F]/5 p-5">
-          <div className="mb-2 flex items-center justify-between text-xs text-[#8A6A1F]">
-            <span className="font-semibold">Đang giữ ở sàn</span>
-            <ShieldCheck size={16} />
+        <div className="card stat">
+          <div className="l" style={{ justifyContent: 'space-between' }}>
+            <span>Đang giữ ở sàn</span>
+            <span style={{ color: 'var(--accent)' }}>
+              <ShieldCheck className="ico" />
+            </span>
           </div>
-          <p className="font-h1 text-2xl font-bold text-[#8A6A1F]">
-            {formatVnd(summary?.escrowHeldAmount ?? 0)}
-          </p>
-          <span className="mt-1 block text-xs text-outline">
+          <div className="v">{formatVnd(summary?.escrowHeldAmount ?? 0)}</div>
+          <div className="s">
             {(summary?.escrowDisputedAmount ?? 0) > 0
-              ? `Trong đó đóng băng do khiếu nại: ${formatVnd(summary!.escrowDisputedAmount!)}`
-              : 'Chưa phải doanh thu — chờ giao hàng / hết khiếu nại'}
-          </span>
+              ? `Đóng băng khiếu nại: ${formatVnd(summary!.escrowDisputedAmount!)}`
+              : 'Chờ giao hàng / hết khiếu nại'}
+          </div>
         </div>
 
-        <div className="glass-container rounded-3xl border border-[#221E1A]/10 p-5">
-          <div className="mb-2 flex items-center justify-between text-xs text-on-surface-variant">
+        <div className="card stat">
+          <div className="l" style={{ justifyContent: 'space-between' }}>
             <span>Đơn hoàn tất</span>
-            <BarChart3 size={16} className="text-[#2C6A86]" />
+            <span style={{ color: 'var(--accent)' }}>
+              <BarChart3 className="ico" />
+            </span>
           </div>
-          <p className="font-h1 text-2xl font-bold text-on-surface">
-            {summary?.completedOrderCount ?? 0}
-          </p>
-          <span className="mt-1 block text-xs text-outline">Hợp đồng và phiên đấu giá</span>
+          <div className="v">{summary?.completedOrderCount ?? 0}</div>
+          <div className="s">Hợp đồng và phiên đấu giá</div>
         </div>
 
-        <div className="glass-container rounded-3xl border border-[#221E1A]/10 p-5">
-          <div className="mb-2 flex items-center justify-between text-xs text-on-surface-variant">
+        <div className="card stat">
+          <div className="l" style={{ justifyContent: 'space-between' }}>
             <span>Giá trị trung bình mỗi đơn</span>
-            <Layers size={16} className="text-[#8A6A1F]" />
+            <span style={{ color: 'var(--accent)' }}>
+              <Layers className="ico" />
+            </span>
           </div>
-          <p className="font-h1 text-2xl font-bold text-on-surface">
-            {formatVnd(summary?.averageOrderValue ?? 0)}
-          </p>
-          <span className="mt-1 block text-xs text-outline">Trung bình trên đơn hàng</span>
+          <div className="v">{formatVnd(summary?.averageOrderValue ?? 0)}</div>
+          <div className="s">Trung bình trên đơn hàng</div>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Biểu đồ chuỗi thời gian (SVG, không cần thư viện chart) */}
-        <section className="glass-container rounded-3xl border border-[#221E1A]/10 p-6 lg:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-h1 text-base font-bold">Biến động doanh thu theo thời gian</h2>
-            <span className="text-[11px] text-outline">Đường: thu nhập ròng · đưa chuột lên điểm để xem gộp/phí</span>
+      {/* Biểu đồ + Cơ cấu nguồn thu */}
+      <div className="cols2">
+        <section className="card panel">
+          <h3>Biến động doanh thu theo thời gian</h3>
+          <p className="muted" style={{ margin: '4px 0 12px', fontSize: 13 }}>
+            Thu nhập ròng · rê chuột lên điểm để xem gộp/phí
+          </p>
+          <div className="cpills">
+            {[7, 30, 90].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setRangeDays(d)}
+                className={rangeDays === d ? 'on' : ''}
+              >
+                {d} ngày
+              </button>
+            ))}
           </div>
-          <RevenueChart points={timeseries} />
+          <div style={{ marginTop: 14 }}>
+            <RevenueChart points={timeseries} />
+          </div>
         </section>
 
-        {/* Cơ cấu nguồn thu */}
-        <section className="glass-container rounded-3xl border border-[#221E1A]/10 p-6">
-          <h2 className="mb-4 font-h1 text-base font-bold">Cơ cấu nguồn thu</h2>
+        <section className="card panel">
+          <h3>Cơ cấu nguồn thu</h3>
           {breakdown.length === 0 ? (
-            <div className="flex h-56 items-center justify-center text-sm text-outline"> Chưa có phân loại nguồn thu. </div>
+            <div className="muted" style={{ padding: '48px 0', textAlign: 'center', fontSize: 13 }}>
+              Chưa có phân loại nguồn thu.
+            </div>
           ) : (
-            <div className="space-y-4">
-              {breakdown.map((b) => (
-                <div key={b.key} className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-on-surface">
-                      {b.label === 'Commission' ? 'Vẽ tranh theo yêu cầu' : b.label === 'Auction' ? 'Đấu giá tác phẩm' : b.label}
-                    </span>
-                    <span className="font-mono text-outline">{b.orderCount} đơn</span>
+            <div className="rsrc">
+              {breakdown.map((b) => {
+                const label =
+                  b.label === 'Commission'
+                    ? 'Đơn đặt vẽ'
+                    : b.label === 'Auction'
+                      ? 'Đấu giá'
+                      : b.label;
+                const pct = Math.min(100, Math.round((Math.max(0, b.netAmount) / totalSourceNet) * 100));
+                return (
+                  <div key={b.key} className="box">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                      <b>{label}</b>
+                      <span className="muted">{b.orderCount} đơn</span>
+                    </div>
+                    <div className="rv">{formatVnd(b.netAmount)}</div>
+                    <div className="muted" style={{ fontSize: 12.5 }}>
+                      Doanh thu gộp: {formatVnd(b.grossAmount)}
+                    </div>
+                    <div className="bar">
+                      <i style={{ width: `${pct}%` }} />
+                    </div>
                   </div>
-                  <p className="mt-2 font-h1 text-lg font-bold text-brand-periwinkle">
-                    {formatVnd(b.netAmount)}
-                  </p>
-                  <p className="text-[11px] text-outline">Doanh thu gộp: {formatVnd(b.grossAmount)}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
       </div>
 
-      {/* Danh sách bản chụp sao lưu doanh thu (Snapshots) */}
-      <section className="glass-container mt-8 rounded-3xl border border-[#221E1A]/10 p-6">
-        <h2 className="mb-4 font-h1 text-base font-bold">Lịch sử kết toán doanh thu định kỳ</h2>
+      {/* Lịch sử kết toán doanh thu định kỳ */}
+      <section className="card tcard">
+        <div className="thead">
+          <div className="r">
+            <h2>Lịch sử kết toán doanh thu định kỳ</h2>
+          </div>
+        </div>
         {snapshots.length === 0 ? (
-          <p className="text-center text-sm text-outline">Chưa có bản ghi kết toán nào.</p>
+          <div className="empty sm">
+            <b>Chưa có bản ghi kết toán nào.</b>
+            <span>Các kỳ kết toán doanh thu định kỳ sẽ hiển thị tại đây.</span>
+          </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#221E1A]/10 text-outline">
+          <div style={{ overflowX: 'auto' }}>
+            <table className="ctable">
+              <thead>
                 <tr>
-                  <th className="pb-3">Ngày kết toán</th>
-                  <th className="pb-3">Phạm vi</th>
-                  <th className="pb-3 text-right">Doanh thu gộp</th>
-                  <th className="pb-3 text-right">Từ đấu giá</th>
-                  <th className="pb-3 text-right">Từ đơn đặt vẽ</th>
-                  <th className="pb-3 text-right">Phí sàn</th>
-                  <th className="pb-3 text-right">Thực nhận</th>
-                  <th className="pb-3 text-right">Số đơn</th>
+                  <th>Ngày kết toán</th>
+                  <th>Phạm vi</th>
+                  <th>Doanh thu gộp</th>
+                  <th>Từ đấu giá</th>
+                  <th>Từ đơn đặt vẽ</th>
+                  <th>Phí sàn</th>
+                  <th>Thực nhận</th>
+                  <th>Số đơn</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#221E1A]/10 font-mono">
+              <tbody>
                 {snapshots.map((s) => (
-                  <tr key={s.revenueSnapshotId} className="hover:bg-[#FFFCF6]">
-                    <td className="py-3 text-on-surface">{formatUniformDate(s.snapshotDate)}</td>
-                    <td className="py-3 text-on-surface-variant">{s.scope}</td>
-                    <td className="py-3 text-right text-on-surface">{formatVnd(s.grossAmount)}</td>
-                    <td className="py-3 text-right text-on-surface-variant">{formatVnd(s.auctionGrossAmount ?? 0)}</td>
-                    <td className="py-3 text-right text-on-surface-variant">{formatVnd(s.commissionGrossAmount ?? 0)}</td>
-                    <td className="py-3 text-right text-outline">{formatVnd(s.feeAmount)}</td>
-                    <td className="py-3 text-right font-bold text-brand-periwinkle">{formatVnd(s.netAmount)}</td>
-                    <td className="py-3 text-right text-on-surface">{s.completedOrderCount}</td>
+                  <tr key={s.revenueSnapshotId}>
+                    <td>
+                      <b>{formatUniformDate(s.snapshotDate)}</b>
+                    </td>
+                    <td>{s.scope}</td>
+                    <td>{formatVnd(s.grossAmount)}</td>
+                    <td className="muted">{formatVnd(s.auctionGrossAmount ?? 0)}</td>
+                    <td className="muted">{formatVnd(s.commissionGrossAmount ?? 0)}</td>
+                    <td className="muted">− {formatVnd(s.feeAmount)}</td>
+                    <td>
+                      <b>{formatVnd(s.netAmount)}</b>
+                    </td>
+                    <td>{s.completedOrderCount}</td>
                   </tr>
                 ))}
               </tbody>
@@ -248,8 +308,6 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
           </div>
         )}
       </section>
-
-      <AccountPageFooter right="Doanh thu tác giả" />
-    </AccountShell>
+    </>
   );
 }
