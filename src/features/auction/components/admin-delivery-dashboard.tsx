@@ -1,141 +1,162 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
   AlertTriangle,
-  ArrowUpRight,
   ExternalLink,
   Eye,
   FileText,
-  Package,
   RefreshCw,
-  Search,
-  ShieldCheck,
-  Truck,
   X,
 } from 'lucide-react';
+import { useLanguage } from '@/context/language-context';
 import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import { auctionService, auctionError } from '../services/auction.service';
 import type { PhysicalDeliveryListItemDto } from '../types/auction.types';
+import {
+  AdminDataTable,
+  AdminDataTableLabels,
+  AdminTableColumn,
+} from '@/features/admin/components/shared/admin-data-table';
+import { AdminDrawer, AdminDrawerAction } from '@/features/admin/components/shared/admin-drawer';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
-function formatVnd(value?: number | null) {
-  if (value === null || value === undefined) return '0 ₫';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(value);
+const PAGE_SIZE = 10;
+
+function formatVnd(value: number | null | undefined, isVie: boolean): string {
+  return `${Math.round(value ?? 0).toLocaleString(isVie ? 'vi-VN' : 'en-US')} ₫`;
 }
 
-const statusBadgeConfig: Record<
-  string,
-  { label: string; bg: string; text: string; border: string }
-> = {
-  AwaitingPhysical: {
-    label: 'Chờ người mua chọn',
-    bg: 'bg-[#8A6A1F]/10',
-    text: 'text-[#8A6A1F]',
-    border: 'border-[#8A6A1F]/40',
-  },
-  AwaitingShipment: {
-    label: 'Chờ gửi hàng',
-    bg: 'bg-[#B24A26]/10',
-    text: 'text-[#B24A26]',
-    border: 'border-[#B24A26]/40',
-  },
-  InTransit: {
-    label: 'Đang vận chuyển',
-    bg: 'bg-[#2C5A86]/10',
-    text: 'text-[#2C5A86]',
-    border: 'border-[#2C5A86]/40',
-  },
-  Delivered: {
-    label: 'Đã giao thành công',
-    bg: 'bg-[#2F6B63]/10',
-    text: 'text-[#2F6B63]',
-    border: 'border-[#2F6B63]/40',
-  },
-  Completed: {
-    label: 'Hoàn tất & Giải ngân',
-    bg: 'bg-[#2F6B63]/10',
-    text: 'text-[#2F6B63]',
-    border: 'border-[#2F6B63]/40',
-  },
-  Disputed: {
-    label: 'Khiếu nại',
-    bg: 'bg-[#A8321C]/10',
-    text: 'text-[#A8321C]',
-    border: 'border-[#A8321C]/40',
-  },
-  Resolved: {
-    label: 'Khiếu nại đã đóng',
-    bg: 'bg-[#8A6A1F]/10',
-    text: 'text-[#8A6A1F]',
-    border: 'border-[#8A6A1F]/40',
-  },
-  DigitalAccepted: {
-    label: 'Đã nhận bản điện tử',
-    bg: 'bg-[#2F6B63]/10',
-    text: 'text-[#2F6B63]',
-    border: 'border-[#2F6B63]/40',
-  },
-  Active: {
-    label: 'Đang đấu giá',
-    bg: 'bg-[#5F3F86]/10',
-    text: 'text-[#5F3F86]',
-    border: 'border-[#5F3F86]/40',
-  },
+const STATUS_TONE: Record<string, StatusTone> = {
+  AwaitingPhysical: 'n',
+  AwaitingShipment: 'o',
+  InTransit: 'b',
+  Delivered: 'g',
+  Completed: 'g',
+  Disputed: 'r',
+  Resolved: 'o',
+  DigitalAccepted: 'g',
+  Active: 'b',
 };
 
+function getStatusLabel(statusKey: string, isVie: boolean): string {
+  switch (statusKey) {
+    case 'AwaitingPhysical':
+      return isVie ? 'Chờ chọn cách nhận' : 'Awaiting Choice';
+    case 'AwaitingShipment':
+      return isVie ? 'Chờ người bán gửi' : 'Awaiting Shipment';
+    case 'InTransit':
+      return isVie ? 'Đang vận chuyển' : 'In Transit';
+    case 'Delivered':
+      return isVie ? 'Đã giao thành công' : 'Delivered';
+    case 'Completed':
+      return isVie ? 'Đã giải ngân' : 'Released';
+    case 'Disputed':
+      return isVie ? 'Có vấn đề' : 'Disputed';
+    case 'Resolved':
+      return isVie ? 'Khiếu nại đã đóng' : 'Resolved';
+    case 'DigitalAccepted':
+      return isVie ? 'Đã nhận bản điện tử' : 'Digital Accepted';
+    case 'Active':
+      return isVie ? 'Đang đấu giá' : 'Active';
+    default:
+      return statusKey;
+  }
+}
+
 export function AdminDeliveryDashboard() {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+
   const [items, setItems] = useState<PhysicalDeliveryListItemDto[]>([]);
+  const [tabCounts, setTabCounts] = useState<Record<string, number>>({
+    ALL: 0,
+    Active: 0,
+    AwaitingShipment: 0,
+    InTransit: 0,
+    Delivered: 0,
+    Disputed: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Filters
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(0);
 
-  // Proof Modal
+  const [inspectedItem, setInspectedItem] = useState<PhysicalDeliveryListItemDto | null>(null);
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
-  // Modal phân xử khiếu nại
   const [resolveTarget, setResolveTarget] = useState<PhysicalDeliveryListItemDto | null>(null);
   const [resolveNote, setResolveNote] = useState('');
   const [resolving, setResolving] = useState(false);
+
+  const computeDeliveryCounts = (allItems: PhysicalDeliveryListItemDto[]) => ({
+    ALL: allItems.length,
+    Active: allItems.filter((i) => i.auctionStatus === 'Active').length,
+    AwaitingShipment: allItems.filter(
+      (i) => i.delivery?.status === 'AwaitingShipment' || i.auctionStatus === 'AwaitingPhysical',
+    ).length,
+    InTransit: allItems.filter((i) => i.delivery?.status === 'InTransit').length,
+    Delivered: allItems.filter((i) => i.delivery?.status === 'Delivered').length,
+    Disputed: allItems.filter(
+      (i) => i.delivery?.status === 'Disputed' || i.auctionStatus === 'Disputed',
+    ).length,
+  });
 
   const fetchDeliveries = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await auctionService.getPhysicalDeliveries({
-        status: statusFilter === 'ALL' ? undefined : statusFilter,
-      });
+      const [data, allData] = await Promise.all([
+        auctionService.getPhysicalDeliveries({
+          status: statusFilter === 'ALL' ? undefined : statusFilter,
+        }),
+        statusFilter === 'ALL'
+          ? Promise.resolve(null)
+          : auctionService.getPhysicalDeliveries({}).catch(() => null),
+      ]);
       setItems(data);
+      setTabCounts(computeDeliveryCounts(statusFilter === 'ALL' ? data : (allData ?? data)));
     } catch (err) {
-      setError(auctionError(err) || 'Không thể tải dữ liệu giám sát vận chuyển.');
+      setError(
+        auctionError(err) ||
+          (isVie
+            ? 'Không thể tải dữ liệu giám sát vận chuyển.'
+            : 'Unable to load delivery monitoring data.'),
+      );
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, isVie]);
 
   useEffect(() => {
     let ignore = false;
-    auctionService
-      .getPhysicalDeliveries({
+    Promise.all([
+      auctionService.getPhysicalDeliveries({
         status: statusFilter === 'ALL' ? undefined : statusFilter,
-      })
-      .then((data) => {
+      }),
+      statusFilter === 'ALL'
+        ? Promise.resolve(null)
+        : auctionService.getPhysicalDeliveries({}).catch(() => null),
+    ])
+      .then(([data, allData]) => {
         if (!ignore) {
           setItems(data);
+          setTabCounts(computeDeliveryCounts(statusFilter === 'ALL' ? data : (allData ?? data)));
           setError(null);
         }
       })
       .catch((err) => {
         if (!ignore) {
-          setError(auctionError(err) || 'Không thể tải dữ liệu giám sát vận chuyển.');
+          setError(
+            auctionError(err) ||
+              (isVie
+                ? 'Không thể tải dữ liệu giám sát vận chuyển.'
+                : 'Unable to load delivery monitoring data.'),
+          );
         }
       })
       .finally(() => {
@@ -147,517 +168,684 @@ export function AdminDeliveryDashboard() {
     return () => {
       ignore = true;
     };
-  }, [statusFilter]);
+  }, [statusFilter, isVie]);
 
   async function handleResolve(decision: 'release' | 'refund' | 'close') {
     if (!resolveTarget) return;
     setResolving(true);
     try {
-      await auctionService.resolveDeliveryDispute(resolveTarget.auctionId, decision, resolveNote.trim() || null);
+      await auctionService.resolveDeliveryDispute(
+        resolveTarget.auctionId,
+        decision,
+        resolveNote.trim() || null,
+      );
       setResolveTarget(null);
       setResolveNote('');
+      setInspectedItem(null);
       await fetchDeliveries();
     } catch (err) {
-      setError(auctionError(err) || 'Không phân xử được khiếu nại.');
+      setError(
+        auctionError(err) ||
+          (isVie ? 'Không phân xử được khiếu nại.' : 'Failed to resolve dispute.'),
+      );
     } finally {
       setResolving(false);
     }
   }
 
-  // KPIs
-  const totalCount = items.length;
-  const awaitingShipmentCount = items.filter(
-    (i) => i.delivery?.status === 'AwaitingShipment' || i.auctionStatus === 'AwaitingPhysical'
-  ).length;
-  const inTransitCount = items.filter((i) => i.delivery?.status === 'InTransit').length;
-  const disputedCount = items.filter((i) => i.delivery?.status === 'Disputed').length;
-  const totalEscrowHold = items
-    .filter((i) => i.escrowStatus === 'Deposited' || i.delivery?.status === 'InTransit')
-    .reduce((sum, i) => sum + (i.finalPrice ?? i.currentPrice), 0);
-
-  const filteredItems = items.filter((item) => {
-    if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      item.artworkTitle.toLowerCase().includes(query) ||
-      item.sellerName.toLowerCase().includes(query) ||
-      (item.winnerName && item.winnerName.toLowerCase().includes(query)) ||
-      (item.delivery?.trackingCode && item.delivery.trackingCode.toLowerCase().includes(query)) ||
-      (item.delivery?.carrierName && item.delivery.carrierName.toLowerCase().includes(query)) ||
-      item.auctionId.toLowerCase().includes(query)
+  const filteredItems = useMemo(() => {
+    if (!searchQuery.trim()) return items;
+    const query = searchQuery.toLowerCase().trim();
+    return items.filter(
+      (item) =>
+        item.artworkTitle.toLowerCase().includes(query) ||
+        item.sellerName.toLowerCase().includes(query) ||
+        (item.winnerName && item.winnerName.toLowerCase().includes(query)) ||
+        (item.delivery?.trackingCode && item.delivery.trackingCode.toLowerCase().includes(query)) ||
+        (item.delivery?.carrierName && item.delivery.carrierName.toLowerCase().includes(query)) ||
+        item.auctionId.toLowerCase().includes(query),
     );
-  });
+  }, [items, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const paginatedItems = useMemo(
+    () => filteredItems.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE),
+    [filteredItems, safePage],
+  );
+
+  const tableLabels: Partial<AdminDataTableLabels> | undefined = isVie
+    ? undefined
+    : {
+        results: 'results',
+        noResults: 'No deliveries found',
+        selectedPrefix: 'Selected',
+        clearSelection: 'Clear',
+        loading: 'Loading...',
+        prevPage: 'Previous page',
+        nextPage: 'Next page',
+        selectAll: 'Select all',
+        selectRow: 'Select row',
+        range: (from, to, total) => `${from}–${to} of ${total}`,
+        page: (p, tp) => `Page ${p} / ${tp}`,
+      };
+
+  const columns: AdminTableColumn<PhysicalDeliveryListItemDto>[] = [
+    {
+      key: 'artwork',
+      label: isVie ? 'Đơn' : 'Order',
+      render: (item) => (
+        <div className="who">
+          <div className="art sm" style={{ position: 'relative' }}>
+            <Image
+              src={item.artworkImageUrl || '/weblogo.png'}
+              alt={item.artworkTitle}
+              fill
+              unoptimized
+              className="object-cover"
+            />
+          </div>
+          <span>
+            <b>{item.artworkTitle}</b>
+            <small className="muted">#AUC-{item.auctionId.slice(0, 8).toUpperCase()}</small>
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'seller',
+      label: isVie ? 'Người bán' : 'Seller',
+      render: (item) => <span>{item.sellerName}</span>,
+    },
+    {
+      key: 'buyer',
+      label: isVie ? 'Người mua' : 'Buyer',
+      render: (item) => (
+        <span>{item.winnerName || <span className="muted">{isVie ? 'Chưa chốt' : 'Unassigned'}</span>}</span>
+      ),
+    },
+    {
+      key: 'escrow',
+      label: isVie ? 'Đang ký quỹ' : 'Escrow',
+      numeric: true,
+      render: (item) => <b>{formatVnd(item.finalPrice ?? item.currentPrice, isVie)}</b>,
+    },
+    {
+      key: 'tracking',
+      label: isVie ? 'Vận chuyển' : 'Shipping',
+      render: (item) =>
+        item.delivery?.trackingCode ? (
+          <span>
+            {item.delivery.carrierName}
+            <div className="muted" style={{ fontSize: 12 }}>
+              {item.delivery.trackingCode}
+            </div>
+          </span>
+        ) : (
+          <span className="muted">—</span>
+        ),
+    },
+    {
+      key: 'due',
+      label: isVie ? 'Hạn xác nhận' : 'Confirm due',
+      render: (item) => (
+        <span className="muted">
+          {item.delivery?.autoConfirmAt ? formatUniformDate(item.delivery.autoConfirmAt) : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      label: isVie ? 'Trạng thái' : 'Status',
+      render: (item) => {
+        const delivery = item.delivery;
+        const statusKey = delivery?.status ?? item.auctionStatus;
+        const label = getStatusLabel(statusKey, isVie);
+        const tone = STATUS_TONE[statusKey] ?? 'n';
+        return <StatusBadge label={label} tone={tone} />;
+      },
+    },
+  ];
+
+  const inspectedStatusKey = inspectedItem
+    ? (inspectedItem.delivery?.status ?? inspectedItem.auctionStatus)
+    : '';
+  const isInspectedDisputed =
+    inspectedItem?.delivery?.status === 'Disputed' || inspectedItem?.auctionStatus === 'Disputed';
+
+  const drawerActions: AdminDrawerAction[] | undefined = inspectedItem
+    ? [
+        ...(isInspectedDisputed
+          ? [
+              {
+                label: isVie ? 'Phân xử khiếu nại' : 'Resolve Dispute',
+                tone: 'danger' as const,
+                onClick: () => {
+                  setResolveTarget(inspectedItem);
+                  setResolveNote('');
+                },
+              },
+            ]
+          : []),
+      ]
+    : undefined;
+
+  function buildTimelineSteps(item: PhysicalDeliveryListItemDto) {
+    const d = item.delivery;
+    const statusKey = d?.status ?? item.auctionStatus;
+    const order = ['AwaitingPhysical', 'AwaitingShipment', 'InTransit', 'Delivered', 'Completed'];
+    const currentIdx = Math.max(0, order.indexOf(statusKey));
+    const isIssue = statusKey === 'Disputed';
+    const isDone = statusKey === 'Completed' || item.escrowStatus === 'Released';
+
+    const rawSteps = [
+      {
+        title: isVie ? 'Người mua chọn nhận tranh vật lý' : 'Buyer selected physical delivery',
+        sub: d?.shippingAddress || '',
+      },
+      {
+        title: isVie ? 'Người bán đóng gói & gửi hàng' : 'Seller packs & ships order',
+        sub: d?.shippedAt
+          ? `${d.carrierName ?? ''} · ${formatUniformDate(d.shippedAt)}`
+          : '',
+      },
+      {
+        title: isVie ? 'Đang vận chuyển' : 'In transit',
+        sub: d?.trackingCode
+          ? `${isVie ? 'Mã vận đơn' : 'Tracking'} ${d.trackingCode}`
+          : '',
+      },
+      {
+        title: isVie ? 'Người mua xác nhận đã nhận' : 'Buyer confirms receipt',
+        sub: d?.autoConfirmAt
+          ? `${isVie ? 'Hạn' : 'Due'} ${formatUniformDate(d.autoConfirmAt)}`
+          : '',
+      },
+      {
+        title: isVie ? 'Giải ngân cho người bán' : 'Release funds to seller',
+        sub: formatVnd((item.finalPrice ?? item.currentPrice) * 0.9, isVie),
+      },
+    ];
+
+    return rawSteps.map((s, idx) => ({
+      ...s,
+      state:
+        isIssue && idx === 2
+          ? 'bad'
+          : idx < currentIdx || isDone
+            ? 'ok'
+            : idx === currentIdx
+              ? 'cur'
+              : '',
+    }));
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Title bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <>
+      <div className="head">
         <div>
-          <h1 className="text-2xl font-bold text-[#241F1A] flex items-center gap-2.5 font-h1">
-            <Truck className="text-[#8A6A1F]" size={26} />
-            Giám sát Vận chuyển &amp; Ký quỹ Bưu cục
-          </h1>
-          <p className="text-xs text-outline mt-1"> Quản trị đối soát vận đơn, bảo lãnh thanh toán ký quỹ sàn và xử lý khiếu nại tranh vật lý. </p>
+          <div className="crumb">{isVie ? 'Giao dịch' : 'Transactions'}</div>
+          <h1>{isVie ? 'Giao nhận & ký quỹ' : 'Deliveries & Escrow'}</h1>
         </div>
-
-        <button
-          type="button"
-          onClick={fetchDeliveries}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2 text-xs font-semibold text-[#241F1A] hover:bg-[#F0E7D8] transition disabled:opacity-50 self-start sm:self-auto"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới dữ liệu </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4">
-          <p className="text-[11px] font-medium text-outline">Tổng đơn vật lý</p>
-          <p className="mt-1 font-h1 text-xl font-bold text-[#241F1A]">{totalCount}</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#8A6A1F]/30 bg-[#8A6A1F]/5 p-4">
-          <p className="text-[11px] font-medium text-[#8A6A1F]">Chờ gửi bưu điện</p>
-          <p className="mt-1 font-h1 text-xl font-bold text-[#8A6A1F]">{awaitingShipmentCount}</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#2C5A86]/30 bg-[#2C5A86]/5 p-4">
-          <p className="text-[11px] font-medium text-[#2C5A86]">Đang trên đường giao</p>
-          <p className="mt-1 font-h1 text-xl font-bold text-[#2C5A86]">{inTransitCount}</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#2F6B63]/30 bg-[#2F6B63]/5 p-4">
-          <p className="text-[11px] font-medium text-[#2F6B63]">Tiền ký quỹ tạm giữ</p>
-          <p className="mt-1 font-h1 text-sm font-bold text-[#2F6B63]">{formatVnd(totalEscrowHold)}</p>
-        </div>
-
-        <div className="rounded-2xl border border-[#A8321C]/30 bg-[#A8321C]/5 p-4">
-          <p className="text-[11px] font-medium text-[#A8321C]">Đơn khiếu nại</p>
-          <p className="mt-1 font-h1 text-xl font-bold text-[#A8321C]">{disputedCount}</p>
+        <div className="tools">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => void fetchDeliveries()}
+            disabled={loading}
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            {isVie ? 'Làm mới' : 'Refresh'}
+          </button>
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#221E1A]/10 pb-4">
-        {/* Status Pills */}
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { key: 'ALL', label: 'Tất cả' },
-            { key: 'Active', label: 'Đang đấu giá' },
-            { key: 'AwaitingShipment', label: 'Chờ gửi hàng' },
-            { key: 'InTransit', label: 'Đang giao' },
-            { key: 'Delivered', label: 'Đã nhận' },
-            { key: 'Disputed', label: 'Khiếu nại' },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setStatusFilter(tab.key)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                statusFilter === tab.key
-                  ? 'bg-[#8A6A1F]/10 text-[#241F1A] shadow-sm'
-                  : 'bg-[#FFFCF6] text-outline hover:text-[#241F1A]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Search */}
-        <div className="relative min-w-[280px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tác phẩm, mã vận đơn, người mua..."
-            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-1.5 pl-8 pr-3 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#8A6A1F]/30 focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Error state */}
       {error && (
-        <div className="rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-xs text-[#A8321C] flex items-center gap-2">
+        <div
+          className="box soft"
+          style={{
+            color: 'var(--red)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 14,
+          }}
+        >
           <AlertTriangle size={16} />
           {error}
         </div>
       )}
 
-      {/* Loading state */}
-      {loading && (
-        <div className="py-20 text-center">
-          <RefreshCw size={24} className="mx-auto animate-spin text-[#8A6A1F]" />
-          <p className="mt-3 text-xs text-outline">Đang tải dữ liệu giám sát vận chuyển...</p>
-        </div>
-      )}
+      <AdminDataTable<PhysicalDeliveryListItemDto>
+        title={isVie ? 'Giao nhận & ký quỹ' : 'Deliveries & Escrow'}
+        rows={paginatedItems}
+        rowKey={(item) => item.auctionId}
+        columns={columns}
+        totalCount={filteredItems.length}
+        tabs={[
+          { key: 'ALL', label: isVie ? 'Tất cả' : 'All', count: tabCounts.ALL },
+          { key: 'Active', label: isVie ? 'Đang đấu giá' : 'Active', count: tabCounts.Active },
+          { key: 'AwaitingShipment', label: isVie ? 'Chờ gửi' : 'Awaiting Shipment', count: tabCounts.AwaitingShipment },
+          { key: 'InTransit', label: isVie ? 'Đang vận chuyển' : 'In Transit', count: tabCounts.InTransit },
+          { key: 'Delivered', label: isVie ? 'Đã nhận' : 'Delivered', count: tabCounts.Delivered },
+          { key: 'Disputed', label: isVie ? 'Có vấn đề' : 'Disputed', count: tabCounts.Disputed },
+        ]}
+        activeTab={statusFilter}
+        onTabChange={(k) => {
+          setStatusFilter(k);
+          setPage(0);
+        }}
+        searchValue={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          setPage(0);
+        }}
+        searchPlaceholder={
+          isVie ? 'Mã đơn, mã vận đơn, tên…' : 'Order ID, tracking code, name…'
+        }
+        labels={tableLabels}
+        page={safePage}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+        onRowClick={(item) => setInspectedItem(item)}
+        loading={loading}
+        emptyTitle={isVie ? 'Không tìm thấy đơn giao nhận nào' : 'No deliveries found'}
+        emptyHint={
+          isVie
+            ? 'Hãy thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.'
+            : 'Try adjusting the status filter or search query.'
+        }
+      />
 
-      {/* Empty State */}
-      {!loading && filteredItems.length === 0 && (
-        <div className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] py-16 text-center">
-          <Package size={40} className="mx-auto text-outline/50" />
-          <h3 className="mt-3 text-sm font-semibold text-[#241F1A]">Không tìm thấy đơn giao nhận nào</h3>
-          <p className="mt-1 text-xs text-outline">Hãy thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.</p>
-        </div>
-      )}
-
-      {/* Table danh sách đơn vận chuyển */}
-      {!loading && filteredItems.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]">
-          <table className="w-full text-left text-xs text-on-surface">
-            <thead className="border-b border-[#221E1A]/10 bg-[#F0E7D8] font-semibold text-outline text-[11px]">
-              <tr>
-                <th className="px-4 py-3">Tác phẩm &amp; Phiên</th>
-                <th className="px-4 py-3">Họa sĩ &amp; Người thắng</th>
-                <th className="px-4 py-3">Vận đơn &amp; Bưu cục</th>
-                <th className="px-4 py-3">Trạng thái &amp; Ký quỹ</th>
-                <th className="px-4 py-3">Biên lai bưu điện</th>
-                <th className="px-4 py-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#221E1A]/10">
-              {filteredItems.map((item) => {
-                const delivery = item.delivery;
-                const statusKey = delivery?.status ?? item.auctionStatus;
-                const paidEarly =
-                  item.auctionStatus === 'Completed' &&
-                  delivery?.status !== 'Delivered' &&
-                  delivery?.status !== 'Cancelled';
-                const badge = statusBadgeConfig[statusKey] ?? {
-                  label: statusKey,
-                  bg: 'bg-[#F0E7D8]',
-                  text: 'text-[#241F1A]',
-                  border: 'border-[#221E1A]/20',
-                };
-
-                return (
-                  <tr key={item.auctionId} className="hover:bg-[#FFFCF6] transition">
-                    {/* Tác phẩm */}
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#F0E7D8] border border-[#221E1A]/10">
-                          <Image
-                            src={item.artworkImageUrl || '/weblogo.png'}
-                            alt={item.artworkTitle}
-                            fill
-                            unoptimized
-                            className="object-cover"
-                          />
-                        </div>
-                        <div className="min-w-0 max-w-[200px]">
-                          <p className="font-semibold text-[#241F1A] truncate" title={item.artworkTitle}>
-                            {item.artworkTitle}
-                          </p>
-                          <p className="text-[10px] font-mono text-outline truncate">
-                            ID: {item.auctionId.slice(0, 8)}...
-                          </p>
-                          <p className="text-[11px] font-bold text-[#8A6A1F]">
-                            {formatVnd(item.finalPrice ?? item.currentPrice)}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Họa sĩ & Người thắng */}
-                    <td className="px-4 py-3.5 space-y-1">
-                      <p className="text-[#241F1A]"> Họa sĩ: <strong className="text-brand-periwinkle">{item.sellerName}</strong>
-                      </p>
-                      <p className="text-outline"> Người thắng: <strong className="text-[#241F1A]">{item.winnerName || 'Chưa chốt'}</strong>
-                      </p>
-                      {delivery?.recipientPhone && (
-                        <p className="text-[10px] text-outline">SĐT: {delivery.recipientPhone}</p>
-                      )}
-                    </td>
-
-                    {/* Vận đơn & Bưu cục */}
-                    <td className="px-4 py-3.5 space-y-1">
-                      {delivery?.trackingCode ? (
-                        <>
-                          <p className="text-[#241F1A] font-mono font-semibold">
-                            {delivery.carrierName}: <span className="text-[#8A6A1F]">{delivery.trackingCode}</span>
-                          </p>
-                          {delivery.trackingUrl && (
-                            <a
-                              href={delivery.trackingUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-brand-periwinkle underline hover:text-[#241F1A]"
-                            > Tra cứu bưu cục <ExternalLink size={10} />
-                            </a>
-                          )}
-                          {delivery.shippedAt && (
-                            <p className="text-[10px] text-outline">
-                              Gửi lúc: {formatUniformDate(delivery.shippedAt)}
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-outline italic text-[11px]">Chưa tạo vận đơn</span>
-                      )}
-                    </td>
-
-                    {/* Trạng thái & Ký quỹ */}
-                    <td className="px-4 py-3.5 space-y-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${badge.bg} ${badge.text} ${badge.border}`}
-                      >
-                        <Truck size={10} />
-                        {badge.label}
-                        {paidEarly && <span className="text-[10px] font-normal text-[#8A6A1F]"> · đã giải ngân trước</span>}
-                      </span>
-                      <div className="flex items-center gap-1 text-[11px] text-outline">
-                        <ShieldCheck size={12} className="text-[#2F6B63]" />
-                        <span>Ký quỹ: </span>
-                        <strong className="text-[#241F1A] font-mono text-[10px]">{item.escrowStatus}</strong>
-                      </div>
-                    </td>
-
-                    {/* Bằng chứng & Biên lai bưu điện */}
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-2">
-                        {delivery?.shippingReceiptUrl ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewImage({
-                                url: delivery.shippingReceiptUrl!,
-                                title: `Biên lai gửi hàng — ${item.artworkTitle}`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 px-2 py-1 text-[11px] font-semibold text-[#8A6A1F] hover:bg-[#8A6A1F]/20 transition"
-                          >
-                            <FileText size={11} /> Phiếu gửi </button>
-                        ) : (
-                          <span className="text-[11px] text-outline/50">—</span>
-                        )}
-
-                        {delivery?.packageImageUrl && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewImage({
-                                url: delivery.packageImageUrl!,
-                                title: `Ảnh kiện hàng đóng gói — ${item.artworkTitle}`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#221E1A]/20 bg-[#FFFCF6] px-2 py-1 text-[11px] font-semibold text-[#241F1A] hover:bg-[#F0E7D8] transition"
-                          >
-                            <Eye size={11} /> Ảnh kiện </button>
-                        )}
-
-                        {/* Ảnh bưu kiện ĐÃ ĐẾN NƠI do người bán báo — dùng để đối soát khiếu nại */}
-                        {delivery?.arrivalProofUrl && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewImage({
-                                url: delivery.arrivalProofUrl!,
-                                title: `Ảnh bưu kiện đã đến nơi — ${item.artworkTitle}`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#2F6B63]/40 bg-[#2F6B63]/10 px-2 py-1 text-[11px] font-semibold text-[#2F6B63] hover:bg-[#2F6B63]/20 transition"
-                          >
-                            <Eye size={11} /> Ảnh đến nơi </button>
-                        )}
-                      </div>
-                      {delivery?.sellerReportedDeliveredAt && (
-                        <p className="mt-1 text-[10px] text-[#2F6B63]">
-                          Người bán báo tới nơi: {formatUniformDateTime(delivery.sellerReportedDeliveredAt)}
-                        </p>
-                      )}
-                    </td>
-
-                    {/* Thao tác */}
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {(item.delivery?.status === 'Disputed' || item.auctionStatus === 'Disputed') && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setResolveTarget(item);
-                              // KHÔNG điền sẵn lời người mua vào ô ghi chú phân xử: đây là nhật ký phán quyết của
-      // admin, điền sẵn khiến log audit bị hiểu là do admin viết. Lý do của người mua đã
-      // hiển thị riêng ở khối bằng chứng phía trên.
-      setResolveNote('');
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/15 px-3 py-1.5 text-[11px] font-bold text-[#A8321C] hover:bg-[#A8321C]/20 transition"
-                          > Phân xử </button>
-                        )}
-                        <Link
-                          href={`/auctions/${item.auctionId}`}
-                          className="inline-flex items-center gap-1 rounded-xl bg-[#F0E7D8] px-3 py-1.5 text-[11px] font-semibold text-[#241F1A] hover:bg-[#8A6A1F]/10 hover:text-[#241F1A] transition"
-                        > Chi tiết <ArrowUpRight size={13} />
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Modal xem phóng to ảnh biên lai / bưu kiện.
-          z-[80] để luôn nổi trên modal phân xử (z-50): nếu cùng z-50 thì modal
-          phân xử render sau sẽ đè lên, bấm ảnh bằng chứng không thấy gì. */}
-      {previewImage && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#E5D8C2] p-4 backdrop-blur-sm"
-          onClick={() => setPreviewImage(null)}
-        >
-          <div
-            className="relative max-w-2xl w-full rounded-2xl border border-[#221E1A]/20 bg-brand-navy p-5 space-y-3"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#221E1A]/10 pb-3">
-              <h4 className="font-semibold text-[#241F1A] text-sm truncate">{previewImage.title}</h4>
-              <button
-                type="button"
-                onClick={() => setPreviewImage(null)}
-                className="rounded-lg p-1 text-outline hover:text-[#241F1A] transition"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#F0E7D8] border border-[#221E1A]/10">
+      {/* Row Detail Drawer */}
+      <AdminDrawer
+        open={!!inspectedItem}
+        onClose={() => setInspectedItem(null)}
+        title={inspectedItem?.artworkTitle ?? ''}
+        subtitle={
+          inspectedItem
+            ? `#AUC-${inspectedItem.auctionId.slice(0, 8).toUpperCase()} · ${inspectedItem.sellerName} → ${inspectedItem.winnerName || (isVie ? 'Chưa chốt' : 'Unassigned')}`
+            : undefined
+        }
+        badge={
+          inspectedItem ? (
+            <StatusBadge
+              label={getStatusLabel(inspectedStatusKey, isVie)}
+              tone={STATUS_TONE[inspectedStatusKey] ?? 'n'}
+            />
+          ) : undefined
+        }
+        actions={drawerActions}
+        closeLabel={isVie ? 'Đóng' : 'Close'}
+      >
+        {inspectedItem && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {/* Artwork Preview */}
+            <div
+              style={{
+                maxWidth: 360,
+                position: 'relative',
+                aspectRatio: '4 / 3',
+                borderRadius: 12,
+                overflow: 'hidden',
+                border: '1px solid var(--line)',
+              }}
+            >
               <Image
-                src={previewImage.url}
-                alt={previewImage.title}
+                src={inspectedItem.artworkImageUrl || '/weblogo.png'}
+                alt={inspectedItem.artworkTitle}
                 fill
                 unoptimized
-                className="object-contain"
+                className="object-cover"
               />
             </div>
 
-            <div className="flex justify-end pt-1">
+            {/* Timeline */}
+            <div className="sec">
+              <h4>{isVie ? 'Tiến trình' : 'Delivery timeline'}</h4>
+              <div className="tl">
+                {buildTimelineSteps(inspectedItem).map((step, idx) => (
+                  <div key={idx} className="it">
+                    <span className={`dot ${step.state}`} />
+                    <b style={{ fontSize: 13 }}>{step.title}</b>
+                    {step.sub ? (
+                      <div className="muted" style={{ fontSize: 12 }}>
+                        {step.sub}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Shipping & Package Photos */}
+            {(inspectedItem.delivery?.shippingReceiptUrl ||
+              inspectedItem.delivery?.packageImageUrl ||
+              inspectedItem.delivery?.arrivalProofUrl) && (
+              <div className="sec">
+                <h4>{isVie ? 'Ảnh đóng gói & vận đơn' : 'Packing & shipping photos'}</h4>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  {inspectedItem.delivery.shippingReceiptUrl && (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() =>
+                        setPreviewImage({
+                          url: inspectedItem.delivery!.shippingReceiptUrl!,
+                          title: isVie
+                            ? `Biên lai gửi hàng — ${inspectedItem.artworkTitle}`
+                            : `Shipping receipt — ${inspectedItem.artworkTitle}`,
+                        })
+                      }
+                    >
+                      <FileText size={13} />
+                      {isVie ? 'Ảnh vận đơn' : 'Shipping receipt'}
+                    </button>
+                  )}
+                  {inspectedItem.delivery.packageImageUrl && (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() =>
+                        setPreviewImage({
+                          url: inspectedItem.delivery!.packageImageUrl!,
+                          title: isVie
+                            ? `Ảnh kiện hàng — ${inspectedItem.artworkTitle}`
+                            : `Package photo — ${inspectedItem.artworkTitle}`,
+                        })
+                      }
+                    >
+                      <Eye size={13} />
+                      {isVie ? 'Ảnh đóng gói' : 'Package photo'}
+                    </button>
+                  )}
+                  {inspectedItem.delivery.arrivalProofUrl && (
+                    <button
+                      type="button"
+                      className="btn sm"
+                      onClick={() =>
+                        setPreviewImage({
+                          url: inspectedItem.delivery!.arrivalProofUrl!,
+                          title: isVie
+                            ? `Ảnh bưu kiện đến nơi — ${inspectedItem.artworkTitle}`
+                            : `Arrival proof — ${inspectedItem.artworkTitle}`,
+                        })
+                      }
+                    >
+                      <Eye size={13} />
+                      {isVie ? 'Ảnh đến nơi' : 'Arrival proof'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Info KV */}
+            <div className="sec">
+              <h4>{isVie ? 'Thông tin' : 'Details'}</h4>
+              <dl className="kv">
+                <dt>{isVie ? 'Đang ký quỹ' : 'Escrow amount'}</dt>
+                <dd>{formatVnd(inspectedItem.finalPrice ?? inspectedItem.currentPrice, isVie)}</dd>
+                <dt>{isVie ? 'Trạng thái ký quỹ' : 'Escrow status'}</dt>
+                <dd>{inspectedItem.escrowStatus}</dd>
+                {inspectedItem.delivery?.shippingAddress && (
+                  <>
+                    <dt>{isVie ? 'Địa chỉ nhận' : 'Shipping address'}</dt>
+                    <dd>{inspectedItem.delivery.shippingAddress}</dd>
+                  </>
+                )}
+                {inspectedItem.delivery?.recipientPhone && (
+                  <>
+                    <dt>{isVie ? 'Số điện thoại' : 'Recipient phone'}</dt>
+                    <dd>{inspectedItem.delivery.recipientPhone}</dd>
+                  </>
+                )}
+                {inspectedItem.delivery?.noteToSeller && (
+                  <>
+                    <dt>{isVie ? 'Ghi chú người mua' : 'Buyer note'}</dt>
+                    <dd>{inspectedItem.delivery.noteToSeller}</dd>
+                  </>
+                )}
+                {inspectedItem.delivery?.trackingUrl && (
+                  <>
+                    <dt>{isVie ? 'Tra cứu hành trình' : 'Tracking link'}</dt>
+                    <dd>
+                      <a
+                        href={inspectedItem.delivery.trackingUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                      >
+                        {inspectedItem.delivery.trackingCode || (isVie ? 'Mở liên kết' : 'Open link')}
+                        <ExternalLink size={12} />
+                      </a>
+                    </dd>
+                  </>
+                )}
+              </dl>
+            </div>
+
+            {isInspectedDisputed && inspectedItem.delivery?.disputeReason && (
+              <div className="box soft" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                <AlertTriangle size={16} style={{ color: 'var(--red)', flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  {isVie ? 'Người mua báo:' : 'Buyer reported:'}{' '}
+                  <b>{inspectedItem.delivery.disputeReason}</b>
+                </div>
+              </div>
+            )}
+
+            <Link
+              href={`/auctions/${inspectedItem.auctionId}`}
+              target="_blank"
+              className="btn"
+              style={{ justifyContent: 'center' }}
+            >
+              <ExternalLink size={14} />
+              {isVie ? 'Mở trang đấu giá trực tiếp' : 'Open Live Auction Page'}
+            </Link>
+          </div>
+        )}
+      </AdminDrawer>
+
+      {/* Image Preview Modal */}
+      {previewImage && (
+        <div className="mbg open" style={{ zIndex: 80 }} onClick={() => setPreviewImage(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()}>
+            <div className="mh" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {previewImage.title}
+              </h3>
+              <button type="button" className="iconbtn" onClick={() => setPreviewImage(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="mb">
+              <div className="art md" style={{ position: 'relative' }}>
+                <Image src={previewImage.url} alt={previewImage.title} fill unoptimized className="object-contain" />
+              </div>
+            </div>
+            <div className="mf" style={{ justifyContent: 'flex-start' }}>
               <a
                 href={previewImage.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs text-[#8A6A1F] underline hover:text-[#241F1A]"
-              > Mở ảnh gốc trong tab mới <ExternalLink size={12} />
+                style={{ color: 'var(--accent)' }}
+                className="inline-flex items-center gap-1.5"
+              >
+                {isVie ? 'Mở ảnh gốc trong tab mới' : 'Open original in new tab'} <ExternalLink size={12} />
               </a>
             </div>
           </div>
         </div>
       )}
 
-      {/* Modal phân xử khiếu nại giao nhận */}
+      {/* Dispute Resolution Modal */}
       {resolveTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#F0E7D8]/85 p-4 backdrop-blur-md">
-          <div className="w-full max-w-lg rounded-3xl border border-[#A8321C]/40 bg-[#F7F2E9] p-6 shadow-2xl">
-            <h3 className="font-h1 text-base font-bold text-[#A8321C]">Phân xử khiếu nại giao nhận</h3>
-            <p className="mt-1 text-xs text-on-surface-variant"> Phiên <strong className="text-[#241F1A]">{resolveTarget.artworkTitle}</strong> — ký quỹ <strong className="text-[#241F1A]"> {formatVnd(resolveTarget.finalPrice ?? resolveTarget.currentPrice)}</strong> đang bị đóng băng. </p>
-
-            {resolveTarget.delivery?.disputeReason && (
-              <p className="mt-3 rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/25 p-3 text-xs text-on-surface-variant"> Lý do người mua nêu: <span className="text-[#241F1A]">{resolveTarget.delivery.disputeReason}</span>
+        <div className="mbg open">
+          <div className="modal" style={{ width: 'min(560px, 100%)' }}>
+            <div className="mh">
+              <h3 style={{ color: 'var(--red)' }}>
+                {isVie ? 'Phân xử khiếu nại giao nhận' : 'Resolve Delivery Dispute'}
+              </h3>
+              <p>
+                {isVie ? 'Phiên' : 'Order'} <b>{resolveTarget.artworkTitle}</b> —{' '}
+                {isVie ? 'ký quỹ' : 'escrow'}{' '}
+                <b>{formatVnd(resolveTarget.finalPrice ?? resolveTarget.currentPrice, isVie)}</b>{' '}
+                {isVie ? 'đang bị đóng băng.' : 'is currently frozen.'}
               </p>
-            )}
+            </div>
 
-            {/* Ký quỹ đã giải ngân: không còn quỹ để hoàn, chỉ đóng được hồ sơ.
-                Nói rõ trước khi Admin bấm, để không tưởng hệ thống lỗi. */}
-            {resolveTarget.escrowStatus === 'Released' && (
-              <p className="mt-3 rounded-xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 p-3 text-xs text-[#8A6A1F]">
-                <strong>Ký quỹ đã giải ngân cho người bán.</strong> Sàn không thu hồi được khoản tiền này nữa,
- nên chỉ có thể <strong>đóng hồ sơ</strong>. Cả người mua và người bán sẽ nhận thông báo, người mua
- được mở quyền đánh giá người bán. </p>
-            )}
-
-            {(() => {
-              // Gộp ảnh cũ (1 URL, có thể phân tách bằng dấu phẩy) với danh sách ảnh mới (tối đa 5).
-              const legacy = resolveTarget.delivery?.disputeEvidenceUrl
-                ? resolveTarget.delivery.disputeEvidenceUrl.split(',').map((u) => u.trim()).filter(Boolean)
-                : [];
-              const gallery = Array.from(
-                new Set([...(resolveTarget.delivery?.disputeImageUrls ?? []), ...legacy].filter(Boolean)),
-              );
-              const videoUrl = resolveTarget.delivery?.disputeVideoUrl ?? null;
-              if (gallery.length === 0 && !videoUrl) return null;
-
-              return (
-                <div className="mt-3 rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-3">
-                  <p className="text-[11px] font-semibold text-[#A8321C]">
-                    Bằng chứng người mua tải lên ({gallery.length} ảnh{videoUrl ? ' + 1 video' : ''}):
-                  </p>
-                  {gallery.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {gallery.map((url, idx) => (
-                        <button
-                          key={url}
-                          type="button"
-                          onClick={() => setPreviewImage({ url, title: `Bằng chứng khiếu nại #${idx + 1}` })}
-                          className="relative h-20 w-20 cursor-zoom-in overflow-hidden rounded-lg border border-[#221E1A]/20 transition hover:border-[#A8321C]/30 hover:ring-2 hover:ring-[#A8321C]/40"
-                        >
-                          <Image src={url} alt={`Bằng chứng ${idx + 1}`} fill unoptimized className="object-cover" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {videoUrl && (
-                    <div className="mt-2 space-y-1">
-                      <p className="text-[11px] font-semibold text-[#A8321C]">Video bằng chứng:</p>
-                      { }
-                      <video src={videoUrl} controls className="max-h-56 w-full rounded-lg border border-[#221E1A]/10" />
-                      <a
-                        href={videoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-[10px] text-brand-periwinkle underline"
-                      > Mở video ở tab mới <ExternalLink size={10} />
-                      </a>
-                    </div>
-                  )}
+            <div className="mb">
+              {resolveTarget.delivery?.disputeReason && (
+                <div className="box soft">
+                  {isVie ? 'Lý do người mua nêu:' : 'Buyer claim:'}{' '}
+                  <span>{resolveTarget.delivery.disputeReason}</span>
                 </div>
-              );
-            })()}
+              )}
 
-            <label className="mt-4 block text-[11px] font-semibold text-on-surface-variant"> Ghi chú phân xử (lưu vào nhật ký) </label>
-            <textarea
-              value={resolveNote}
-              onChange={(e) => setResolveNote(e.target.value)}
-              rows={3}
-              placeholder="Ví dụ: Ảnh biên lai cho thấy tranh nguyên vẹn, bác khiếu nại."
-              className="mt-1 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#A8321C]/30 focus:outline-none"
-            />
+              {resolveTarget.escrowStatus === 'Released' && (
+                <div className="box soft" style={{ color: '#B54708' }}>
+                  <b>
+                    {isVie
+                      ? 'Ký quỹ đã giải ngân cho người bán.'
+                      : 'Escrow has already been released to the seller.'}
+                  </b>{' '}
+                  {isVie
+                    ? 'Sàn không thu hồi được khoản tiền này nữa, nên chỉ có thể đóng hồ sơ.'
+                    : 'The platform cannot claw back this payout, so only closing the ticket is available.'}
+                </div>
+              )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-[#221E1A]/10 pt-4">
+              {(() => {
+                const legacy = resolveTarget.delivery?.disputeEvidenceUrl
+                  ? resolveTarget.delivery.disputeEvidenceUrl
+                      .split(',')
+                      .map((u) => u.trim())
+                      .filter(Boolean)
+                  : [];
+                const gallery = Array.from(
+                  new Set([...(resolveTarget.delivery?.disputeImageUrls ?? []), ...legacy].filter(Boolean)),
+                );
+                const videoUrl = resolveTarget.delivery?.disputeVideoUrl ?? null;
+                if (gallery.length === 0 && !videoUrl) return null;
+
+                return (
+                  <div className="box soft">
+                    <p style={{ fontWeight: 600, color: 'var(--red)', margin: 0 }}>
+                      {isVie
+                        ? `Bằng chứng người mua tải lên (${gallery.length} ảnh${videoUrl ? ' + 1 video' : ''}):`
+                        : `Buyer evidence (${gallery.length} images${videoUrl ? ' + 1 video' : ''}):`}
+                    </p>
+                    {gallery.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                        {gallery.map((url, idx) => (
+                          <button
+                            key={url}
+                            type="button"
+                            onClick={() =>
+                              setPreviewImage({
+                                url,
+                                title: isVie ? `Bằng chứng khiếu nại #${idx + 1}` : `Dispute evidence #${idx + 1}`,
+                              })
+                            }
+                            className="art sm"
+                            style={{ width: 80, height: 80, position: 'relative', cursor: 'zoom-in' }}
+                          >
+                            <Image src={url} alt={`Evidence ${idx + 1}`} fill unoptimized className="object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {videoUrl && (
+                      <div style={{ marginTop: 8 }}>
+                        <p style={{ fontWeight: 600, color: 'var(--red)', margin: '0 0 6px' }}>
+                          {isVie ? 'Video bằng chứng:' : 'Evidence video:'}
+                        </p>
+                        <video
+                          src={videoUrl}
+                          controls
+                          style={{
+                            maxHeight: 220,
+                            width: '100%',
+                            borderRadius: 10,
+                            border: '1px solid var(--line)',
+                          }}
+                        />
+                        <a
+                          href={videoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ color: 'var(--accent)', fontSize: 11 }}
+                          className="inline-flex items-center gap-1"
+                        >
+                          {isVie ? 'Mở video ở tab mới' : 'Open video in new tab'} <ExternalLink size={10} />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              <div className="field">
+                <label>{isVie ? 'Ghi chú phân xử (lưu vào nhật ký)' : 'Arbitration note (audit log)'}</label>
+                <textarea
+                  className="inp"
+                  value={resolveNote}
+                  onChange={(e) => setResolveNote(e.target.value)}
+                  rows={3}
+                  placeholder={
+                    isVie
+                      ? 'Ví dụ: Ảnh biên lai cho thấy tranh nguyên vẹn, bác khiếu nại.'
+                      : 'e.g. Receipt photos confirm intact delivery, claim rejected.'
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="mf" style={{ flexWrap: 'wrap' }}>
               <button
                 type="button"
+                className="btn"
                 onClick={() => {
                   setResolveTarget(null);
                   setResolveNote('');
                 }}
                 disabled={resolving}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-outline hover:text-[#241F1A] transition disabled:opacity-50"
-              > Đóng </button>
+              >
+                {isVie ? 'Đóng' : 'Close'}
+              </button>
               <button
                 type="button"
+                className="btn primary"
                 onClick={() => handleResolve('release')}
                 disabled={resolving}
-                className="rounded-xl border border-[#2F6B63]/40 bg-[#2F6B63]/15 px-4 py-2 text-xs font-bold text-[#2F6B63] hover:bg-[#2F6B63]/20 transition disabled:opacity-50"
-              > Bác khiếu nại — giải ngân cho người bán </button>
+              >
+                {isVie ? 'Giải ngân cho người bán' : 'Release to Seller'}
+              </button>
               {resolveTarget.escrowStatus === 'Released' ? (
                 <button
                   type="button"
+                  className="btn danger"
                   onClick={() => handleResolve('close')}
                   disabled={resolving}
-                  className="rounded-xl bg-[#A8321C]/12 px-4 py-2 text-xs font-bold text-[#241F1A] hover:bg-[#A8321C]/10 transition disabled:opacity-50"
-                > Đóng khiếu nại — không hoàn được tiền </button>
+                >
+                  {isVie ? 'Đóng khiếu nại' : 'Close Ticket'}
+                </button>
               ) : (
                 <button
                   type="button"
+                  className="btn danger"
                   onClick={() => handleResolve('refund')}
                   disabled={resolving}
-                  className="rounded-xl bg-[#A8321C]/12 px-4 py-2 text-xs font-bold text-[#241F1A] hover:bg-[#A8321C]/10 transition disabled:opacity-50"
-                > Chấp nhận — hoàn tiền cho người mua </button>
+                >
+                  {isVie ? 'Hoàn tiền người mua' : 'Refund Buyer'}
+                </button>
               )}
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

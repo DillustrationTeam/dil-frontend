@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useLanguage } from '@/context/language-context';
+import { StatusBadge } from '@/features/admin/components/shared';
 import { juryService } from '../../../services/jury.service';
 import type { InvitationCandidateItem } from '../../../types/jury.types';
 
@@ -89,9 +90,6 @@ export function InviteJuryCard({
   }, [eventId, debouncedSearch, page, isVie]);
 
   useEffect(() => {
-    // `refreshKey` is bumped by the parent to force a manual refresh of the candidate
-    // list. It is intentionally a dependency of this effect (not of `fetchCandidates`)
-    // so the fetch re-runs when the parent asks for it.
     void fetchCandidates();
   }, [fetchCandidates, refreshKey]);
 
@@ -127,15 +125,13 @@ export function InviteJuryCard({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   return (
-    <aside className="glass-container rounded-2xl p-5 sm:p-6 h-fit border border-[#221E1A]/10 bg-[#FFFCF6]/90 backdrop-blur-xl flex flex-col gap-4">
+    <aside className="card panel flex flex-col gap-4 h-fit">
       <div>
-        <div className="flex items-center gap-2 mb-1">
-          <UserPlus className="w-5 h-5 text-brand-periwinkle" />
-          <h2 className="text-xl font-bold font-h1 text-on-surface">
-            {isVie ? 'Mời Ban giám khảo' : 'Invite Jury Member'}
-          </h2>
+        <div className="flex items-center" style={{ gap: 8, marginBottom: 4 }}>
+          <UserPlus size={16} style={{ color: 'var(--accent)' }} />
+          <h3 style={{ margin: 0 }}>{isVie ? 'Mời Ban giám khảo' : 'Invite Jury Member'}</h3>
         </div>
-        <p className="text-xs text-outline leading-relaxed">
+        <p className="text-xs" style={{ color: 'var(--muted)', lineHeight: 1.5, margin: 0 }}>
           {isVie
             ? 'Duyệt các Tác giả đã xác minh hoặc tìm kiếm tài khoản theo tên/email để gửi lời mời trực tiếp.'
             : 'Browse verified Creators or search platform accounts by name or email to send an invitation directly.'}
@@ -143,21 +139,18 @@ export function InviteJuryCard({
       </div>
 
       {/* Role to Invite Toggle */}
-      <div className="rounded-xl border border-[#221E1A]/10 bg-[#E5D8C2] p-2.5 flex flex-col gap-1.5">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-[#746A5F]">
+      <div className="box soft" style={{ padding: '10px 12px' }}>
+        <div className="text-xs font-semibold mb-2" style={{ color: 'var(--ink)' }}>
           {isVie ? 'Vai trò mời' : 'Invitation Role'}
-        </span>
-        <div className="grid grid-cols-2 gap-2">
+        </div>
+        <div className="flex items-center justify-center gap-3">
           <button
             type="button"
             onClick={() => setInviteAsHeadJury(false)}
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-              !inviteAsHeadJury
-                ? 'border-brand-periwinkle bg-brand-periwinkle/20 text-[#241F1A]'
-                : 'border-[#221E1A]/10 bg-[#FFFCF6] text-[#746A5F] hover:bg-[#F0E7D8]'
-            }`}
+            className={`btn sm ${!inviteAsHeadJury ? 'primary' : ''}`}
+            style={{ height: 31, padding: '0 14px', fontSize: 12 }}
           >
-            <UserCheck className="w-3.5 h-3.5 text-brand-periwinkle" />
+            <UserCheck size={13} />
             {isVie ? 'Giám khảo' : 'Jury'}
           </button>
           <button
@@ -169,58 +162,72 @@ export function InviteJuryCard({
                 ? (isVie ? 'Cuộc thi này đã có Trưởng ban giám khảo' : 'This event already has a Head Jury')
                 : (isVie ? 'Mời làm Trưởng ban giám khảo' : 'Invite as Head Jury')
             }
-            className={`flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold border transition-all ${
-              hasHeadJury
-                ? 'border-[#221E1A]/10 bg-[#FFFCF6] text-[#241F1A] cursor-not-allowed'
-                : inviteAsHeadJury
-                  ? 'border-[#8A6A1F]/30 bg-[#8A6A1F]/20 text-[#8A6A1F] cursor-pointer'
-                  : 'border-[#221E1A]/10 bg-[#FFFCF6] text-[#746A5F] hover:bg-[#F0E7D8] cursor-pointer'
-            }`}
+            className={`btn sm ${inviteAsHeadJury && !hasHeadJury ? 'primary' : ''}`}
+            style={{ height: 31, padding: '0 14px', fontSize: 12 }}
           >
-            <Crown className="w-3.5 h-3.5 text-[#8A6A1F]" />
+            <Crown size={13} />
             {isVie ? 'Trưởng ban' : 'Head Jury'}
           </button>
         </div>
       </div>
 
       {/* Search */}
-      <div className="space-y-2.5">
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#746A5F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={isVie ? 'Tìm theo tên, username hoặc email...' : 'Search name, username or email...'}
-            className="w-full h-9 pl-8 pr-8 rounded-xl border border-[#221E1A]/10 bg-[#E5D8C2] text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:outline-none focus:border-brand-periwinkle focus:ring-1 focus:ring-brand-periwinkle/30 transition-all"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#746A5F] hover:text-[#241F1A] cursor-pointer"
-              title={isVie ? 'Xóa tìm kiếm' : 'Clear search'}
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
+      <div className="relative">
+        <Search
+          size={14}
+          style={{
+            position: 'absolute',
+            left: 11,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: 'var(--muted)',
+            pointerEvents: 'none',
+          }}
+        />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={isVie ? 'Tìm theo tên, username hoặc email…' : 'Search name, username or email…'}
+          className="inp"
+          style={{ paddingLeft: 32, paddingRight: search ? 30 : 12, width: '100%' }}
+        />
+        {search && (
+          <button
+            type="button"
+            onClick={() => setSearch('')}
+            style={{
+              position: 'absolute',
+              right: 8,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--muted)',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: 2,
+            }}
+            title={isVie ? 'Xóa tìm kiếm' : 'Clear search'}
+          >
+            <X size={13} />
+          </button>
+        )}
       </div>
 
       {/* Candidate Directory List */}
       <div className="space-y-2 max-h-[420px] overflow-y-auto pr-0.5">
         {isLoading ? (
-          <div className="py-10 text-center text-xs text-[#746A5F] flex flex-col items-center gap-2">
-            <Users className="w-5 h-5 text-brand-periwinkle animate-pulse" />
-            <span>{isVie ? 'Đang tải người dùng...' : 'Loading platform users...'}</span>
+          <div className="py-10 text-center text-xs flex flex-col items-center gap-2" style={{ color: 'var(--muted)' }}>
+            <Users size={18} style={{ color: 'var(--accent)' }} />
+            <span>{isVie ? 'Đang tải người dùng…' : 'Loading platform users…'}</span>
           </div>
         ) : loadError ? (
-          <div className="p-3 rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 text-xs text-[#A8321C] flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="box soft text-xs flex items-start gap-2" style={{ color: 'var(--red)', borderColor: 'color-mix(in srgb, var(--red) 35%, transparent)' }}>
+            <AlertCircle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
             <span>{loadError}</span>
           </div>
         ) : candidates.length === 0 ? (
-          <div className="py-10 text-center text-xs text-outline border border-dashed border-[#221E1A]/10 rounded-xl px-3">
+          <div className="box soft py-8 text-center text-xs" style={{ color: 'var(--muted)' }}>
             {isVie ? 'Không tìm thấy tác giả phù hợp.' : 'No matching creators found.'}
           </div>
         ) : (
@@ -231,61 +238,64 @@ export function InviteJuryCard({
             return (
               <div
                 key={candidate.userId}
-                className="rounded-xl border border-[#221E1A]/10 bg-[#E5D8C2] p-3 flex flex-col gap-2 hover:border-[#221E1A]/20 transition-colors"
+                className="box soft flex flex-col gap-1.5"
+                style={{ padding: '10px 12px' }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-bold text-[#241F1A] truncate">
+                      <span className="text-xs font-semibold truncate" style={{ color: 'var(--ink)' }}>
                         {candidate.displayName}
                       </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border ${
-                          isCreator
-                            ? 'bg-brand-periwinkle/15 text-brand-periwinkle border-brand-periwinkle/30'
-                            : 'bg-[#F0E7D8] text-[#746A5F] border-[#221E1A]/10'
-                        }`}
-                      >
-                        {isCreator ? (isVie ? 'Tác giả' : 'Creator') : candidate.roles[0] || (isVie ? 'Khách hàng' : 'Client')}
-                      </span>
+                      <StatusBadge
+                        tone={isCreator ? 'b' : 'n'}
+                        label={isCreator ? (isVie ? 'Tác giả' : 'Creator') : candidate.roles[0] || (isVie ? 'Khách hàng' : 'Client')}
+                      />
                     </div>
                     {candidate.email && (
-                      <p className="text-[11px] text-[#746A5F] font-mono truncate mt-0.5">
+                      <p className="text-[11px] truncate mt-0.5 mb-0" style={{ color: 'var(--muted)' }}>
                         {candidate.email}
                       </p>
                     )}
                   </div>
 
                   {candidate.isAlreadyJury ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#2F6B63]/15 border border-[#2F6B63]/35 text-[10px] font-bold text-[#2F6B63] shrink-0">
-                      <CheckCircle2 className="w-3 h-3" />
-                      {isVie ? 'Giám khảo' : 'Jury'}
-                    </span>
+                    <StatusBadge
+                      tone="g"
+                      label={
+                        <span className="inline-flex items-center gap-1">
+                          <CheckCircle2 size={11} />
+                          {isVie ? 'Giám khảo' : 'Jury'}
+                        </span>
+                      }
+                    />
                   ) : candidate.hasPendingInvitation ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#8A6A1F]/15 border border-[#8A6A1F]/35 text-[10px] font-bold text-[#8A6A1F] shrink-0">
-                      <Clock className="w-3 h-3" />
-                      {isVie ? 'Chờ xác nhận' : 'Pending'}
-                    </span>
+                    <StatusBadge
+                      tone="o"
+                      label={
+                        <span className="inline-flex items-center gap-1">
+                          <Clock size={11} />
+                          {isVie ? 'Chờ xác nhận' : 'Pending'}
+                        </span>
+                      }
+                    />
                   ) : (
                     <button
                       type="button"
                       disabled={isJudgingPhaseActive || isInviting || !eventId}
                       onClick={() => void handleInviteCandidate(candidate)}
                       title={candidate.ineligibleReason || (isVie ? 'Gửi lời mời tham gia Ban giám khảo' : 'Send jury invitation')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                        candidate.canInvite
-                          ? 'bg-gradient-to-r from-[#B24A26] to-[#2F6B63] text-[#FFFCF6] hover:brightness-110 shadow-[0_0_12px_rgba(167,172,217,0.25)]'
-                          : 'border border-[#221E1A]/10 bg-[#FFFCF6] text-[#746A5F] hover:bg-[#F0E7D8]'
-                      }`}
+                      className={`btn sm ${candidate.canInvite ? 'primary' : ''}`}
+                      style={{ flexShrink: 0 }}
                     >
-                      <Send className={`w-3 h-3 ${isInviting ? 'animate-spin' : ''}`} />
-                      <span>{isInviting ? (isVie ? 'Đang gửi...' : 'Sending...') : (isVie ? 'Mời' : 'Invite')}</span>
+                      <Send size={11} className={isInviting ? 'animate-spin' : ''} />
+                      <span>{isInviting ? (isVie ? 'Đang gửi…' : 'Sending…') : (isVie ? 'Mời' : 'Invite')}</span>
                     </button>
                   )}
                 </div>
 
                 {candidate.ineligibleReason && !candidate.isAlreadyJury && !candidate.hasPendingInvitation && (
-                  <p className="text-[10px] text-[#8A6A1F] leading-snug">
+                  <p className="text-[11px] leading-snug mb-0" style={{ color: 'var(--orange)' }}>
                     {candidate.ineligibleReason}
                   </p>
                 )}
@@ -297,26 +307,31 @@ export function InviteJuryCard({
 
       {/* Pagination Footer */}
       {totalCount > pageSize && (
-        <div className="pt-2 border-t border-[#221E1A]/10 flex items-center justify-between text-[11px] text-[#746A5F]">
+        <div
+          className="pt-2.5 flex items-center justify-between text-xs"
+          style={{ borderTop: '1px solid var(--line)', color: 'var(--muted)' }}
+        >
           <span>
-            {isVie ? 'Trang' : 'Page'} <strong className="text-[#241F1A]">{page}</strong> / {totalPages} ({totalCount})
+            {isVie ? 'Trang' : 'Page'} <strong style={{ color: 'var(--ink)' }}>{page}</strong> / {totalPages} ({totalCount})
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center" style={{ gap: 6 }}>
             <button
               type="button"
               disabled={page <= 1 || isLoading}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] hover:bg-[#F0E7D8] disabled:opacity-40 cursor-pointer"
+              className="btn sm"
+              aria-label={isVie ? 'Trang trước' : 'Previous page'}
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              <ChevronLeft size={13} />
             </button>
             <button
               type="button"
               disabled={page >= totalPages || isLoading}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] hover:bg-[#F0E7D8] disabled:opacity-40 cursor-pointer"
+              className="btn sm"
+              aria-label={isVie ? 'Trang sau' : 'Next page'}
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              <ChevronRight size={13} />
             </button>
           </div>
         </div>

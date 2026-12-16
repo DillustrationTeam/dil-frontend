@@ -69,6 +69,8 @@ export interface AdminUserMetricsDto {
   newUsersToday: number;
   newUsersLast7Days: number;
   newUsersLast30Days: number;
+  /** Người dùng mới đăng ký trong đúng khoảng `days` đang chọn (7N/30N/90N/12T). */
+  newUsersInWindow: number;
   totalClients: number;
   totalCreators: number;
   totalModerators: number;
@@ -95,6 +97,8 @@ export interface AdminDailyRevenueDto {
   gmv: number;
   platformRevenue: number;
   escrowDeposited: number;
+  completedCount: number;
+  newUsersCount: number;
 }
 
 export interface AdminRecentTransactionDto {

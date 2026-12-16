@@ -1,63 +1,92 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatUniformDateTime } from '@/lib/date-utils';
 import { useLanguage } from '@/context/language-context';
 import {
-  AlertTriangle,
   Ban,
   CheckCircle2,
-  Gavel,
-  LoaderCircle,
+  ExternalLink,
   RefreshCw,
-  ShieldAlert,
   Undo2,
   X,
 } from 'lucide-react';
 import { auctionError, auctionService } from '../services/auction.service';
 import type { AuctionPenaltyAdminDto } from '../types/auction.types';
+import {
+  AdminDataTable,
+  AdminDataTableLabels,
+  AdminTableColumn,
+} from '@/features/admin/components/shared/admin-data-table';
+import { AdminDrawer, AdminDrawerAction } from '@/features/admin/components/shared/admin-drawer';
+import { AdminModal } from '@/features/admin/components/shared/admin-modal';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
 const MAX_REVOKE_REASON = 500;
+const PAGE_SIZE = 10;
 
-const levelMeta: Record<number, { label: string; className: string }> = {
-  1: { label: 'L1 · Cảnh cáo', className: 'border-[#8A6A1F]/40 bg-[#8A6A1F]/10 text-[#8A6A1F]' },
-  2: { label: 'L2 · Cảnh cáo nặng', className: 'border-[#B24A26]/40 bg-[#B24A26]/10 text-[#B24A26]' },
-  3: { label: 'L3 · Phụ phí 20%', className: 'border-[#A8321C]/40 bg-[#A8321C]/10 text-[#A8321C]' },
-  4: { label: 'L4 · Phụ phí 30%', className: 'border-[#A8321C]/40 bg-[#A8321C]/15 text-[#A8321C]' },
-  5: { label: 'L5 · Khoá bán 30 ngày', className: 'border-[#A8321C]/40 bg-[#A8321C]/20 text-[#A8321C]' },
-};
+function getLevelMeta(level: number, isVie: boolean): { label: string; tone: StatusTone } {
+  switch (level) {
+    case 1:
+      return { label: isVie ? 'L1 · Cảnh cáo' : 'L1 · Warning', tone: 'o' };
+    case 2:
+      return { label: isVie ? 'L2 · Cảnh cáo nặng' : 'L2 · Severe Warning', tone: 'o' };
+    case 3:
+      return { label: isVie ? 'L3 · Phụ phí 20%' : 'L3 · 20% Surcharge', tone: 'r' };
+    case 4:
+      return { label: isVie ? 'L4 · Phụ phí 30%' : 'L4 · 30% Surcharge', tone: 'r' };
+    case 5:
+      return { label: isVie ? 'L5 · Khoá bán 30 ngày' : 'L5 · 30d Listing Ban', tone: 'r' };
+    default:
+      return { label: `L${level}`, tone: 'o' };
+  }
+}
+
+function initialsOf(name: string | null | undefined): string {
+  const parts = (name || 'S').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+}
 
 function formatDate(value?: string | null) {
   return formatUniformDateTime(value, { fallback: '—' });
 }
 
-/**
- * Sổ án phạt giao hàng của người bán (L1–L5) + thu hồi án phạt.
- *
- * Trước đây thang phạt chỉ hiện trong trang chi tiết phiên của chính người bán, Ban quản trị
- * không có chỗ nào xem toàn bộ án phạt đang hiệu lực, cũng không có cách sửa một án phạt bị
- * tạo nhầm — người bán bị oan phải chịu phụ phí/khoá bán cho tới khi hết hạn.
- */
 export function AuctionPenaltyConsole() {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const isVie = lang === 'VIE';
+
   const [items, setItems] = useState<AuctionPenaltyAdminDto[]>([]);
+  const [tabCounts, setTabCounts] = useState<Record<string, number>>({
+    '': 0,
+    Active: 0,
+    Consumed: 0,
+    Revoked: 0,
+  });
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Mặc định xem TẤT CẢ: án đã chạy xong (Consumed) vẫn là lịch sử người vận hành cần thấy —
-  // trước đây mặc định lọc Active nên một seller chỉ có án Consumed trông như chưa từng bị phạt.
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [minLevel, setMinLevel] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(0);
 
+  const [inspected, setInspected] = useState<AuctionPenaltyAdminDto | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<AuctionPenaltyAdminDto | null>(null);
   const [revokeReason, setRevokeReason] = useState('');
   const [revoking, setRevoking] = useState(false);
   const [revokeError, setRevokeError] = useState<string | null>(null);
+
+  const computeCounts = (list: AuctionPenaltyAdminDto[]) => ({
+    '': list.length,
+    Active: list.filter((p) => p.status === 'Active').length,
+    Consumed: list.filter((p) => p.status === 'Consumed').length,
+    Revoked: list.filter((p) => p.status === 'Revoked').length,
+  });
 
   const load = useCallback(
     async (nextCursor?: string) => {
@@ -65,24 +94,42 @@ export function AuctionPenaltyConsole() {
       else setLoading(true);
       setError(null);
       try {
-        const res = await auctionService.getPenalties(
-          {
-            status: statusFilter || undefined,
-            minLevel: minLevel ? Number(minLevel) : undefined,
-          },
-          nextCursor,
-          20,
-        );
+        const [res, allRes] = await Promise.all([
+          auctionService.getPenalties(
+            {
+              status: statusFilter || undefined,
+              minLevel: minLevel ? Number(minLevel) : undefined,
+            },
+            nextCursor,
+            20,
+          ),
+          !nextCursor && statusFilter
+            ? auctionService
+                .getPenalties(
+                  { minLevel: minLevel ? Number(minLevel) : undefined },
+                  undefined,
+                  100,
+                )
+                .catch(() => null)
+            : Promise.resolve(null),
+        ]);
         setItems((prev) => (nextCursor ? [...prev, ...res.items] : res.items));
         setCursor(res.nextCursor);
+        if (!nextCursor) {
+          const source = !statusFilter ? res.items : allRes?.items;
+          if (source) setTabCounts(computeCounts(source));
+        }
       } catch (err: unknown) {
-        setError(auctionError(err) || 'Không tải được danh sách án phạt.');
+        setError(
+          auctionError(err) ||
+            (isVie ? 'Không tải được danh sách án phạt.' : 'Failed to load seller penalties.'),
+        );
       } finally {
         setLoading(false);
         setLoadingMore(false);
       }
     },
-    [statusFilter, minLevel],
+    [statusFilter, minLevel, isVie],
   );
 
   useEffect(() => {
@@ -102,11 +149,19 @@ export function AuctionPenaltyConsole() {
     if (!revokeTarget) return;
     const reason = revokeReason.trim();
     if (reason.length < 10) {
-      setRevokeError('Lý do thu hồi phải có ít nhất 10 ký tự để lưu vết kiểm toán.');
+      setRevokeError(
+        isVie
+          ? 'Lý do thu hồi phải có ít nhất 10 ký tự để lưu vết kiểm toán.'
+          : 'Revoke reason must be at least 10 characters for the audit log.',
+      );
       return;
     }
     if (reason.length > MAX_REVOKE_REASON) {
-      setRevokeError(`Lý do tối đa ${MAX_REVOKE_REASON} ký tự.`);
+      setRevokeError(
+        isVie
+          ? `Lý do tối đa ${MAX_REVOKE_REASON} ký tự.`
+          : `Reason cannot exceed ${MAX_REVOKE_REASON} characters.`,
+      );
       return;
     }
 
@@ -114,21 +169,25 @@ export function AuctionPenaltyConsole() {
     setRevokeError(null);
     try {
       const res = await auctionService.revokePenalty(revokeTarget.penaltyId, reason);
-      setItems((prev) =>
-        prev.map((p) =>
-          p.penaltyId === res.penaltyId
-            ? {
-                ...p,
-                status: res.status,
-                revokedAt: res.revokedAt,
-                revokeReason: res.revokeReason,
-                revokedByAdminName: 'Bạn',
-              }
-            : p,
-        ),
+      const updated = (p: AuctionPenaltyAdminDto): AuctionPenaltyAdminDto =>
+        p.penaltyId === res.penaltyId
+          ? {
+              ...p,
+              status: res.status,
+              revokedAt: res.revokedAt,
+              revokeReason: res.revokeReason,
+              revokedByAdminName: isVie ? 'Bạn' : 'You',
+            }
+          : p;
+      setItems((prev) => prev.map(updated));
+      setInspected((prev) => (prev ? updated(prev) : null));
+      setSuccess(
+        isVie
+          ? `Đã thu hồi án phạt L${res.strikeLevel} của ${revokeTarget.sellerName ?? 'người bán'}.`
+          : `Revoked L${res.strikeLevel} penalty for ${revokeTarget.sellerName ?? 'seller'}.`,
       );
-      setSuccess(`Đã thu hồi án phạt L${res.strikeLevel} của ${revokeTarget.sellerName ?? 'người bán'}.`);
       setRevokeTarget(null);
+      void load();
     } catch (err: unknown) {
       setRevokeError(auctionError(err));
     } finally {
@@ -136,255 +195,412 @@ export function AuctionPenaltyConsole() {
     }
   }
 
-  const activeCount = items.filter((p) => p.status === 'Active').length;
-  const consumedCount = items.filter((p) => p.status === 'Consumed').length;
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (p) =>
+        (p.sellerName && p.sellerName.toLowerCase().includes(q)) ||
+        (p.sellerEmail && p.sellerEmail.toLowerCase().includes(q)) ||
+        (p.reason && p.reason.toLowerCase().includes(q)) ||
+        p.penaltyId.toLowerCase().includes(q),
+    );
+  }, [items, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const paginatedItems = useMemo(
+    () => filteredItems.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE),
+    [filteredItems, safePage],
+  );
+
+  const tableLabels: Partial<AdminDataTableLabels> | undefined = isVie
+    ? undefined
+    : {
+        results: 'results',
+        noResults: 'No penalties found',
+        selectedPrefix: 'Selected',
+        clearSelection: 'Clear',
+        loading: 'Loading...',
+        prevPage: 'Previous page',
+        nextPage: 'Next page',
+        selectAll: 'Select all',
+        selectRow: 'Select row',
+        range: (from, to, total) => `${from}–${to} of ${total}`,
+        page: (p, tp) => `Page ${p} / ${tp}`,
+      };
+
+  const penaltyStatusLabel = (status: string) => {
+    if (status === 'Active') return isVie ? 'Đang hiệu lực' : 'Active';
+    if (status === 'Consumed') return isVie ? 'Đã chạy xong' : 'Consumed';
+    return isVie ? 'Đã thu hồi' : 'Revoked';
+  };
+
+  const penaltyStatusTone = (status: string): StatusTone => {
+    if (status === 'Active') return 'r';
+    if (status === 'Revoked') return 'g';
+    return 'n';
+  };
+
+  const columns: AdminTableColumn<AuctionPenaltyAdminDto>[] = [
+    {
+      key: 'seller',
+      label: isVie ? 'Người bị phạt' : 'Seller',
+      render: (p) => {
+        const name = p.sellerName ?? (isVie ? 'Không rõ' : 'Unknown');
+        return (
+          <div className="who">
+            <span className="av">{initialsOf(name)}</span>
+            <span>
+              <b>{name}</b>
+              <small className="muted">{p.sellerEmail ?? `#PEN-${p.penaltyId.slice(0, 8).toUpperCase()}`}</small>
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'reason',
+      label: isVie ? 'Vi phạm' : 'Violation',
+      render: (p) => (
+        <span style={{ whiteSpace: 'normal', display: 'block', maxWidth: 280 }}>
+          {p.reason ? t(p.reason) : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'level',
+      label: isVie ? 'Hình thức' : 'Penalty',
+      render: (p) => {
+        const meta = getLevelMeta(p.strikeLevel, isVie);
+        return <span className="tag">{meta.label}</span>;
+      },
+    },
+    {
+      key: 'sessions',
+      label: isVie ? 'Phụ phí / Lượt' : 'Surcharge',
+      numeric: true,
+      render: (p) => (
+        <span>
+          <b>{p.surchargePercent != null ? `${p.surchargePercent}%` : '—'}</b>
+          <br />
+          <small className="muted">
+            {p.sessionsUsed}/{p.sessionsTotal} {isVie ? 'phiên' : 'sessions'}
+          </small>
+        </span>
+      ),
+    },
+    {
+      key: 'createdAt',
+      label: isVie ? 'Ghi nhận' : 'Recorded',
+      render: (p) => (
+        <span className="muted">
+          {formatDate(p.createdAt)}
+          {p.banUntil ? (
+            <>
+              <br />
+              <small style={{ color: 'var(--red)' }}>
+                <Ban size={10} style={{ display: 'inline', marginRight: 3 }} />
+                {isVie ? 'Cấm tới' : 'Ban until'} {formatDate(p.banUntil)}
+              </small>
+            </>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      label: isVie ? 'Trạng thái' : 'Status',
+      render: (p) => (
+        <StatusBadge label={penaltyStatusLabel(p.status)} tone={penaltyStatusTone(p.status)} />
+      ),
+    },
+  ];
+
+  const drawerActions: AdminDrawerAction[] | undefined = inspected
+    ? [
+        ...(inspected.status !== 'Revoked'
+          ? [
+              {
+                label: isVie ? 'Gỡ án phạt' : 'Revoke Penalty',
+                tone: 'danger' as const,
+                icon: <Undo2 size={14} />,
+                onClick: () => openRevoke(inspected),
+              },
+            ]
+          : []),
+      ]
+    : undefined;
 
   return (
-    <div className="w-full text-on-surface">
-      <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <div className="wrap">
+      <div className="head">
         <div>
-          <h1 className="font-h1 text-2xl font-bold md:text-3xl">Án phạt người bán</h1>
-          <p className="mt-1 text-xs text-on-surface-variant"> Thang phạt giao hàng L1–L5 theo Quy chế giao nhận. Thu hồi án phạt khi phán quyết sai — thao tác được lưu vết. </p>
+          <div className="crumb">{isVie ? 'Giao dịch' : 'Transactions'}</div>
+          <h1>{isVie ? 'Án phạt người bán' : 'Seller Penalties'}</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="inline-flex items-center gap-2 self-start rounded-full border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2 text-xs font-semibold hover:bg-[#F0E7D8]"
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới </button>
+        <div className="tools">
+          <select
+            value={minLevel}
+            onChange={(e) => {
+              setMinLevel(e.target.value);
+              setPage(0);
+            }}
+            className="inp"
+            aria-label={isVie ? 'Mức phạt tối thiểu' : 'Minimum level'}
+            style={{ width: 'auto', height: 36 }}
+          >
+            <option value="">{isVie ? 'Tất cả mức phạt' : 'All penalty levels'}</option>
+            <option value="3">{isVie ? 'Từ L3 (có phụ phí)' : 'From L3 (surcharge)'}</option>
+            <option value="5">{isVie ? 'L5 (khoá bán)' : 'L5 (listing ban)'}</option>
+          </select>
+
+          <button type="button" className="btn" onClick={() => void load()} disabled={loading}>
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            {isVie ? 'Làm mới' : 'Refresh'}
+          </button>
+        </div>
       </div>
 
       {error && (
-        <div role="alert" className="mb-5 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-sm text-[#A8321C]">
+        <div role="alert" className="box soft" style={{ color: 'var(--red)', marginBottom: 14 }}>
           {error}
         </div>
       )}
       {success && (
-        <div role="status" className="mb-5 flex items-center gap-2 rounded-2xl border border-[#2F6B63]/40 bg-[#2F6B63]/10 p-4 text-sm text-[#2F6B63]">
+        <div
+          role="status"
+          className="box soft"
+          style={{
+            color: 'var(--green)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 14,
+          }}
+        >
           <CheckCircle2 size={16} /> {success}
-          <button type="button" onClick={() => setSuccess(null)} className="ml-auto text-[#2F6B63] hover:text-[#241F1A]">
+          <button
+            type="button"
+            className="iconbtn"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => setSuccess(null)}
+          >
             <X size={14} />
           </button>
         </div>
       )}
 
-      <div className="mb-5 flex flex-wrap items-end gap-4 rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 text-xs">
-        <label className="block">
-          <span className="mb-1 block text-outline">{isVie ? 'Trạng thái' : 'Status'}</span>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface focus:border-brand-periwinkle focus:outline-none"
-          >
-            <option value="">{isVie ? 'Tất cả' : 'All'}</option>
-            <option value="Active">{isVie ? 'Đang hiệu lực' : 'Active'}</option>
-            <option value="Consumed">{isVie ? 'Đã chạy xong' : 'Consumed'}</option>
-            <option value="Revoked">{isVie ? 'Đã thu hồi' : 'Revoked'}</option>
-          </select>
-        </label>
-
-        <label className="block">
-          <span className="mb-1 block text-outline">{isVie ? 'Mức phạt tối thiểu' : 'Minimum level'}</span>
-          <select
-            value={minLevel}
-            onChange={(e) => setMinLevel(e.target.value)}
-            className="rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface focus:border-brand-periwinkle focus:outline-none"
-          >
-            <option value="">{isVie ? 'Tất cả' : 'All'}</option>
-            <option value="3">{isVie ? 'Từ L3 (có phụ phí)' : 'From L3 (surcharge)'}</option>
-            <option value="5">{isVie ? 'L5 (khoá bán)' : 'L5 (listing block)'}</option>
-          </select>
-        </label>
-
-        <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 px-3 py-1.5 font-semibold text-[#8A6A1F]">
-          <ShieldAlert size={13} /> {activeCount} {isVie ? 'đang hiệu lực' : 'active'}
-          {consumedCount > 0 && <span className="text-outline">· {consumedCount} {isVie ? 'đã chạy xong' : 'consumed'}</span>}
-        </span>
-      </div>
-
-      {loading ? (
-        <div className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-12 text-center text-outline">
-          <LoaderCircle size={26} className="mx-auto mb-2 animate-spin" /> Đang tải sổ án phạt… </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-12 text-center text-outline">
-          <Gavel size={36} className="mx-auto mb-3 opacity-40" />
-          <p className="text-sm">Không có án phạt nào khớp bộ lọc.</p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6]">
-          <table className="w-full min-w-[900px] text-left text-xs">
-            <thead className="border-b border-[#221E1A]/10 text-[11px] uppercase tracking-wide text-outline">
-              <tr>
-                <th className="px-4 py-3">Người bán</th>
-                <th className="px-4 py-3">Mức</th>
-                <th className="px-4 py-3">Lượt phụ phí</th>
-                <th className="px-4 py-3">Lý do</th>
-                <th className="px-4 py-3">Hiệu lực</th>
-                <th className="px-4 py-3">Ghi nhận</th>
-                <th className="px-4 py-3 text-right">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((p) => {
-                const meta = levelMeta[p.strikeLevel] ?? levelMeta[1];
-                const isActive = p.status === 'Active';
-                const isConsumed = p.status === 'Consumed';
-                const statusLabel = isActive ? 'Đang hiệu lực' : isConsumed ? 'Đã chạy xong' : 'Đã thu hồi';
-                return (
-                  <tr key={p.penaltyId} className="border-b border-[#221E1A]/10 last:border-0 hover:bg-[#FFFCF6]">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-on-surface">{p.sellerName ?? 'Không rõ'}</p>
-                      <p className="text-[11px] text-outline">{p.sellerEmail ?? p.sellerId.slice(0, 8)}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full border px-2.5 py-0.5 font-semibold ${meta.className}`}>
-                        {meta.label}
-                      </span>
-                      {p.escrowReleasedAtStrike && (
-                        <p className="mt-1 text-[10px] text-[#A8321C]">Ký quỹ đã giải ngân khi phạt</p>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-on-surface-variant">
-                      {p.sessionsUsed}/{p.sessionsTotal}
-                      {p.surchargePercent != null && (
-                        <span className="ml-1 text-[#8A6A1F]">· {p.surchargePercent}%</span>
-                      )}
-                      {p.banUntil && (
-                        <p className="mt-1 inline-flex items-center gap-1 text-[10px] text-[#A8321C]">
-                          <Ban size={10} /> tới {formatDate(p.banUntil)}
-                        </p>
-                      )}
-                    </td>
-                    <td className="max-w-[260px] px-4 py-3 text-on-surface-variant">
-                      <p className="line-clamp-2">{p.reason ?? '—'}</p>
-                      {p.revokedAt && (
-                        <p className="mt-1 text-[10px] text-[#A8321C]">
-                          Đã thu hồi: {p.revokeReason ?? '—'} ({p.revokedByAdminName ?? 'N/A'})
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 font-semibold ${
-                          isActive
-                            ? 'border-[#8A6A1F]/40 bg-[#8A6A1F]/10 text-[#8A6A1F]'
-                            : 'border-[#221E1A]/10 bg-[#FFFCF6] text-outline'
-                        }`}
-                      >
-                        {statusLabel}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-on-surface-variant">{formatDate(p.createdAt)}</td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <Link
-                          href={`/auctions/${p.sourceAuctionId}`}
-                          className="rounded-full border border-[#221E1A]/10 px-3 py-1.5 text-[11px] font-semibold text-outline hover:text-[#241F1A]"
-                        > Phiên gốc </Link>
-                        {p.status !== 'Revoked' && (
-                          <button
-                            type="button"
-                            onClick={() => openRevoke(p)}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#A8321C]/40 bg-[#A8321C]/15 px-3 py-1.5 text-[11px] font-bold text-[#A8321C] hover:bg-[#A8321C]/20"
-                          >
-                            <Undo2 size={12} /> Thu hồi </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <AdminDataTable<AuctionPenaltyAdminDto>
+        title={isVie ? 'Án phạt người bán' : 'Seller penalties'}
+        rows={paginatedItems}
+        rowKey={(p) => p.penaltyId}
+        columns={columns}
+        totalCount={filteredItems.length}
+        tabs={[
+          { key: '', label: isVie ? 'Tất cả' : 'All', count: tabCounts[''] },
+          { key: 'Active', label: isVie ? 'Đang hiệu lực' : 'Active', count: tabCounts.Active },
+          { key: 'Consumed', label: isVie ? 'Đã chạy xong' : 'Consumed', count: tabCounts.Consumed },
+          { key: 'Revoked', label: isVie ? 'Đã gỡ' : 'Revoked', count: tabCounts.Revoked },
+        ]}
+        activeTab={statusFilter}
+        onTabChange={(key) => {
+          setStatusFilter(key);
+          setPage(0);
+        }}
+        searchValue={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          setPage(0);
+        }}
+        searchPlaceholder={isVie ? 'Người bị phạt, vi phạm…' : 'Seller, violation…'}
+        labels={tableLabels}
+        page={safePage}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+        onRowClick={(p) => setInspected(p)}
+        loading={loading}
+        emptyTitle={
+          isVie ? 'Không có án phạt nào khớp bộ lọc' : 'No penalties match the selected filter'
+        }
+        emptyHint={
+          isVie
+            ? 'Chưa có dữ liệu phù hợp.'
+            : 'Try adjusting the status tab, penalty level, or search query.'
+        }
+      />
 
       {cursor && !loading && (
-        <div className="mt-6 text-center">
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
           <button
             type="button"
+            className="btn"
             disabled={loadingMore}
             onClick={() => void load(cursor)}
-            className="inline-flex items-center gap-2 rounded-full border border-brand-periwinkle/40 bg-brand-periwinkle/10 px-6 py-2.5 font-h1 text-xs font-bold text-brand-periwinkle transition hover:bg-brand-periwinkle hover:text-[#FFFCF6] disabled:opacity-50"
           >
-            {loadingMore ? 'Đang tải...' : 'Tải thêm án phạt'}
+            {loadingMore
+              ? isVie
+                ? 'Đang tải…'
+                : 'Loading…'
+              : isVie
+                ? 'Tải thêm án phạt'
+                : 'Load more penalties'}
           </button>
         </div>
       )}
 
-      {revokeTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#E5D8C2] p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] p-6 shadow-2xl">
-            <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/15 text-[#A8321C]">
-                <AlertTriangle size={20} />
-              </div>
-              <div className="flex-1">
-                <h3 className="font-h1 text-base font-bold">Thu hồi án phạt L{revokeTarget.strikeLevel}</h3>
-                <p className="mt-1 text-xs text-on-surface-variant">
-                  {revokeTarget.sellerName ?? 'Người bán'} · {revokeTarget.sellerEmail ?? revokeTarget.sellerId.slice(0, 8)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRevokeTarget(null)}
-                className="text-outline hover:text-[#241F1A]"
-                aria-label="Đóng"
-              >
-                <X size={18} />
-              </button>
+      {/* Inspection Drawer matching admin.html C.pens */}
+      <AdminDrawer
+        open={!!inspected}
+        onClose={() => setInspected(null)}
+        title={inspected?.sellerName ?? (isVie ? 'Chi tiết án phạt' : 'Penalty details')}
+        subtitle={
+          inspected
+            ? `#PEN-${inspected.penaltyId.slice(0, 8).toUpperCase()}${inspected.reason ? ` · ${t(inspected.reason)}` : ''}`
+            : undefined
+        }
+        badge={
+          inspected ? (
+            <StatusBadge
+              label={penaltyStatusLabel(inspected.status)}
+              tone={penaltyStatusTone(inspected.status)}
+            />
+          ) : undefined
+        }
+        actions={drawerActions}
+        closeLabel={isVie ? 'Đóng' : 'Close'}
+      >
+        {inspected && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="sec">
+              <h4>{isVie ? 'Chi tiết' : 'Details'}</h4>
+              <dl className="kv">
+                <dt>{isVie ? 'Vi phạm' : 'Violation'}</dt>
+                <dd>{inspected.reason ? t(inspected.reason) : '—'}</dd>
+                <dt>{isVie ? 'Hình thức' : 'Penalty level'}</dt>
+                <dd>{getLevelMeta(inspected.strikeLevel, isVie).label}</dd>
+                <dt>{isVie ? 'Phụ phí' : 'Surcharge'}</dt>
+                <dd>
+                  {inspected.surchargePercent != null
+                    ? `${inspected.surchargePercent}% (${inspected.sessionsUsed}/${inspected.sessionsTotal} ${isVie ? 'phiên' : 'sessions'})`
+                    : isVie
+                      ? 'Không'
+                      : 'None'}
+                </dd>
+                <dt>{isVie ? 'Ghi nhận' : 'Recorded at'}</dt>
+                <dd>{formatDate(inspected.createdAt)}</dd>
+                {inspected.banUntil && (
+                  <>
+                    <dt>{isVie ? 'Cấm bán tới' : 'Ban until'}</dt>
+                    <dd style={{ color: 'var(--red)' }}>{formatDate(inspected.banUntil)}</dd>
+                  </>
+                )}
+                {inspected.revokedAt && (
+                  <>
+                    <dt>{isVie ? 'Thu hồi lúc' : 'Revoked at'}</dt>
+                    <dd>
+                      {formatDate(inspected.revokedAt)} ({inspected.revokedByAdminName ?? 'Admin'})
+                      {inspected.revokeReason ? ` — ${t(inspected.revokeReason)}` : ''}
+                    </dd>
+                  </>
+                )}
+              </dl>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-[#221E1A]/10 bg-[#F0E7D8]/25 p-3 text-[11px] text-on-surface-variant">
-              <p>
-                <strong className="text-[#241F1A]">Lý do ghi nhận:</strong> {revokeTarget.reason ?? '—'}
+            <div className="sec">
+              <h4>
+                {isVie
+                  ? 'Khung phạt luỹ tiến (cấu hình ở Phí & chính sách)'
+                  : 'Progressive penalty tiers (Fees & Policies)'}
+              </h4>
+              <div className="box soft" style={{ fontSize: 13, lineHeight: 1.7 }}>
+                {isVie
+                  ? 'L1: Cảnh cáo · L2: Cảnh cáo nặng · L3: Phụ phí 20% · L4: Phụ phí 30% · L5: Khoá tài khoản bán 30 ngày'
+                  : 'L1: Warning · L2: Severe Warning · L3: 20% Surcharge · L4: 30% Surcharge · L5: 30-day Listing Ban'}
+              </div>
+            </div>
+
+            <Link
+              href={`/auctions/${inspected.sourceAuctionId}`}
+              target="_blank"
+              className="btn"
+              style={{ justifyContent: 'center' }}
+            >
+              <ExternalLink size={14} />
+              {isVie ? 'Mở phiên đấu giá gốc' : 'Open Source Auction'}
+            </Link>
+          </div>
+        )}
+      </AdminDrawer>
+
+      {/* Revoke Modal */}
+      <AdminModal
+        open={!!revokeTarget}
+        onClose={() => !revoking && setRevokeTarget(null)}
+        title={
+          revokeTarget
+            ? isVie
+              ? `Thu hồi án phạt L${revokeTarget.strikeLevel}`
+              : `Revoke L${revokeTarget.strikeLevel} Penalty`
+            : ''
+        }
+        description={
+          revokeTarget
+            ? `${revokeTarget.sellerName ?? (isVie ? 'Người bán' : 'Seller')} · ${revokeTarget.sellerEmail ?? revokeTarget.sellerId.slice(0, 8)}`
+            : undefined
+        }
+        cancelLabel={isVie ? 'Huỷ' : 'Cancel'}
+        confirmLabel={isVie ? 'Xác nhận thu hồi' : 'Confirm Revoke'}
+        confirmTone="dangerfill"
+        confirmLoading={revoking}
+        loadingLabel={isVie ? 'Đang thu hồi…' : 'Revoking…'}
+        onConfirm={submitRevoke}
+      >
+        {revokeTarget && (
+          <>
+            <div className="box soft">
+              <p style={{ margin: 0 }}>
+                <b>{isVie ? 'Lý do ghi nhận:' : 'Recorded reason:'}</b>{' '}
+                {revokeTarget.reason ? t(revokeTarget.reason) : '—'}
               </p>
-              <p className="mt-1">
-                <strong className="text-[#241F1A]">Phụ phí:</strong> {revokeTarget.surchargePercent ?? 0}% trong{' '}
-                {revokeTarget.sessionsTotal} phiên · đã dùng {revokeTarget.sessionsUsed}
+              <p style={{ margin: '6px 0 0' }}>
+                <b>{isVie ? 'Phụ phí:' : 'Surcharge:'}</b>{' '}
+                {revokeTarget.surchargePercent ?? 0}% ({revokeTarget.sessionsUsed}/
+                {revokeTarget.sessionsTotal} {isVie ? 'phiên' : 'sessions'})
               </p>
             </div>
 
-            <label className="mt-4 block text-xs">
-              <span className="mb-1 block font-semibold">Lý do thu hồi (bắt buộc, lưu vào nhật ký)</span>
+            <div className="field">
+              <label>
+                {isVie
+                  ? 'Lý do thu hồi (bắt buộc, lưu vào nhật ký)'
+                  : 'Revoke reason (required, saved to audit log)'}
+              </label>
               <textarea
+                className="inp"
                 value={revokeReason}
                 onChange={(e) => setRevokeReason(e.target.value)}
                 rows={4}
                 maxLength={MAX_REVOKE_REASON}
-                placeholder="Ví dụ: Khiếu nại đã được phân xử lại, bằng chứng bưu cục cho thấy người bán gửi hàng đúng hạn."
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy px-3 py-2 text-on-surface focus:border-brand-periwinkle focus:outline-none"
+                placeholder={
+                  isVie
+                    ? 'Ví dụ: Khiếu nại đã được phân xử lại, bằng chứng bưu cục cho thấy người bán gửi hàng đúng hạn.'
+                    : 'e.g. Dispute re-evaluated, carrier proof confirms on-time shipment.'
+                }
               />
-              <span className="mt-1 block text-right text-[10px] text-outline">
+              <span className="hint" style={{ textAlign: 'right', display: 'block' }}>
                 {revokeReason.length}/{MAX_REVOKE_REASON}
               </span>
-            </label>
+            </div>
 
             {revokeError && (
-              <p className="mt-2 rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 px-3 py-2 text-[11px] text-[#A8321C]">
+              <div className="box soft" style={{ color: 'var(--red)' }}>
                 {revokeError}
-              </p>
+              </div>
             )}
-
-            <div className="mt-5 flex items-center justify-end gap-3 border-t border-[#221E1A]/10 pt-4">
-              <button
-                type="button"
-                onClick={() => setRevokeTarget(null)}
-                className="rounded-full border border-[#221E1A]/10 px-4 py-2 text-xs font-semibold text-outline hover:text-[#241F1A]"
-              > Huỷ </button>
-              <button
-                type="button"
-                onClick={() => void submitRevoke()}
-                disabled={revoking}
-                className="inline-flex items-center gap-2 rounded-full bg-[#A8321C]/12 px-5 py-2 text-xs font-bold text-[#241F1A] hover:brightness-110 disabled:opacity-50"
-              >
-                {revoking ? <LoaderCircle size={13} className="animate-spin" /> : <Undo2 size={13} />}
-                {revoking ? 'Đang thu hồi…' : 'Xác nhận thu hồi'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </AdminModal>
     </div>
   );
 }

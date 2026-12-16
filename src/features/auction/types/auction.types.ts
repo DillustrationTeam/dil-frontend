@@ -188,7 +188,8 @@ export interface AuctionParticipantDto {
 export interface BidDto {
   bidId: string;
   bidderId: string;
-  bidder: { userId: string; fullName: string | null } | null;
+  bidderFullName?: string | null;
+  bidder: { userId: string; fullName: string | null; avatarUrl?: string | null } | null;
   amount: number;
   holdAmount: number;
   bidStatus: string;

@@ -1,16 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import {
-  Search,
-  RotateCw,
-  AlertTriangle,
-  Scale,
-  X,
-} from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import toast from 'react-hot-toast';
+import { AdminDrawer, StatusBadge } from '@/features/admin/components/shared';
 import { DisputesStats } from './disputes-stats';
-import { DisputeQueueTable, formatDisputeCode } from './dispute-queue-table';
+import { DisputeQueueTable, formatDisputeCode, type DisputeStatusFilter } from './dispute-queue-table';
 import { DisputeInspectionPanel } from './dispute-inspection-panel';
 import {
   ContestSearchSelect,
@@ -46,11 +40,10 @@ export function DisputesTab() {
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  const inspectionRef = useRef<HTMLDivElement>(null);
 
   const ALL_CONTESTS_ITEM: EventListItemDto = {
     id: 'all',
-    title: 'All Contests (Queue-wide)',
+    title: isVie ? 'Tất cả cuộc thi (Toàn hàng đợi)' : 'All Contests (Queue-wide)',
     status: 'All',
   } as EventListItemDto;
 
@@ -98,7 +91,7 @@ export function DisputesTab() {
         const res = await adminDisputeService.getSubmissionDisputeQueue({
           // If targetEventId is 'all', query all disputes across all contests
           eventId: isGuid && targetEventId !== 'all' ? resolvedGuid : undefined,
-          status: statusFilter !== 'All' ? statusFilter : undefined,
+          status: undefined,
           page: 1,
           pageSize: 100,
         });
@@ -171,11 +164,11 @@ export function DisputesTab() {
     });
   }, [contestDisputes, statusFilter, searchQuery]);
 
-  // Derive the active dispute ID: If selectedDisputeId is in filteredDisputes, keep it; otherwise default to filteredDisputes[0]?.id
+  // Derive the active dispute ID only when user explicitly selected one in filteredDisputes
   const effectiveSelectedDisputeId =
     selectedDisputeId && filteredDisputes.some((d) => d.id === selectedDisputeId)
       ? selectedDisputeId
-      : filteredDisputes[0]?.id ?? null;
+      : null;
 
   // Pagination calculation
   const totalCount = filteredDisputes.length;
@@ -185,7 +178,7 @@ export function DisputesTab() {
     return filteredDisputes.slice(start, start + pageSize);
   }, [filteredDisputes, page, pageSize]);
 
-  // Currently selected dispute for deep inspection
+  // Currently selected dispute for subpanel inspection
   const selectedDispute = useMemo(() => {
     if (!effectiveSelectedDisputeId) return null;
     return disputes.find((d) => d.id === effectiveSelectedDisputeId) || null;
@@ -193,9 +186,6 @@ export function DisputesTab() {
 
   const handleInspect = (item: SubmissionDisputeDto) => {
     setSelectedDisputeId(item.id);
-    if (inspectionRef.current) {
-      inspectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   };
 
   // Execute ruling handler
@@ -232,6 +222,17 @@ export function DisputesTab() {
     }
   };
 
+  const statusCounts = useMemo<Record<DisputeStatusFilter, number>>(
+    () => ({
+      All: contestDisputes.length,
+      Pending: contestDisputes.filter((d) => d.status === 'Pending').length,
+      UnderReview: contestDisputes.filter((d) => d.status === 'UnderReview').length,
+      Resolved: contestDisputes.filter((d) => d.status === 'Resolved').length,
+      Rejected: contestDisputes.filter((d) => d.status === 'Rejected').length,
+    }),
+    [contestDisputes]
+  );
+
   // KPI Statistics - Strictly derived from contestDisputes to ensure 100% sync with table!
   const openCount = contestDisputes.filter((d) => d.status === 'Pending' || d.status === 'UnderReview').length;
   const highPriorityCount = contestDisputes.filter((d) => d.priority === 'High').length;
@@ -239,50 +240,11 @@ export function DisputesTab() {
   const overdueCount = 0;
 
   return (
-    <div className="space-y-6">
-      {/* 1. Header with Title & Live Refresh Button */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-brand-periwinkle/20 text-brand-periwinkle flex items-center justify-center border border-brand-periwinkle/30 shrink-0">
-              <Scale className="w-4 h-4" />
-            </div>
-            <h1 className="font-h1 text-2xl font-extrabold text-[#241F1A]">
-              {isVie ? 'Hàng đợi Giải quyết Tranh chấp Sự kiện' : 'Contest Dispute Resolution Queue'}
-            </h1>
-          </div>
-          <p className="text-xs text-[#6E6459] mt-1 font-body">
-            {isVie
-              ? 'Kiểm tra các bài dự thi bị báo cáo, khiếu nại chênh lệch điểm, cảnh báo tranh chấp AI và thực thi phán quyết trọng tài.'
-              : 'Investigate reported contest submissions, score variance appeals, AI artwork flags, and execute arbitrator rulings.'}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* Pending Count Pill */}
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#8A6A1F]/20 text-[#8A6A1F] text-xs font-bold rounded-full border border-[#8A6A1F]/40 shadow-[0_0_12px_rgba(245,158,11,0.2)]">
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>{isVie ? `${openCount} Khiếu nại đang chờ xử lý` : `${openCount} Cases Under Review`}</span>
-          </span>
-
-          {/* Sync Live Queue Button */}
-          <button
-            type="button"
-            onClick={() => void loadDisputes(selectedEventId)}
-            disabled={isLoading}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F0E7D8] hover:bg-[#F0E7D8] text-[#241F1A] text-xs font-bold transition-all border border-[#221E1A]/10 disabled:opacity-50 cursor-pointer"
-            title={isVie ? 'Làm mới hàng đợi' : 'Refresh queue'}
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-brand-periwinkle' : ''}`} />
-            <span className="hidden sm:inline">{isVie ? 'Đồng bộ hàng đợi' : 'Sync Live Queue'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Target Contest Selector & Status Banner (Identical to Jury Permissions) */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]/80 backdrop-blur-xl">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="text-xs font-semibold text-[#B24A26] uppercase tracking-wider shrink-0">
+    <div className="space-y-4">
+      {/* Target Contest Selector */}
+      <div className="card panel">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label className="text-xs font-semibold shrink-0" style={{ color: 'var(--muted)' }}>
             {isVie ? 'Cuộc thi mục tiêu:' : 'Target Contest:'}
           </label>
           <ContestSearchSelect
@@ -295,28 +257,9 @@ export function DisputesTab() {
             showAllOption={true}
           />
         </div>
-
-        {/* Status Indicator */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-outline">{isVie ? 'Trạng thái giai đoạn chấm:' : 'Judging Phase Status:'}</span>
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-bold ${selectedEventId === 'all'
-                ? 'bg-brand-periwinkle/20 text-brand-periwinkle border border-brand-periwinkle/30'
-                : isJudgingPhaseActive
-                  ? 'bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40'
-                  : 'bg-[#2F6B63]/20 text-[#2F6B63] border border-[#2F6B63]/40'
-              }`}
-          >
-            {selectedEventId === 'all'
-              ? (isVie ? '🌐 Hàng đợi chung đang kích hoạt' : '🌐 Global Queue Active')
-              : isJudgingPhaseActive
-                ? (isVie ? '🔒 Đã bắt đầu chấm (Đã khóa)' : '🔒 Judging Started (Locked)')
-                : (isVie ? '🔓 Mở phân công giám khảo' : '🔓 Open for Jury Assignments')}
-          </span>
-        </div>
       </div>
 
-      {/* 3. KPI Summary Badges */}
+      {/* KPI Summary Cards */}
       <DisputesStats
         openCount={openCount}
         highPriorityCount={highPriorityCount}
@@ -324,73 +267,82 @@ export function DisputesTab() {
         overdueCount={overdueCount}
       />
 
-      {/* 4. Searchbar & Status Filter Toolbar (All Categories and All Priorities removed) */}
-      <div className="glass-container rounded-2xl p-4 border border-[#221E1A]/10 bg-[#FFFCF6]/80 backdrop-blur-xl flex flex-wrap items-center gap-3">
-        {/* Search Bar on the Left */}
-        <div className="relative flex-1 min-w-[260px]">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#746A5F] pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder={isVie ? 'Tìm tranh chấp theo mã đơn, tiêu đề hoặc lý do...' : 'Search dispute by case ID, title, or reason...'}
-            className="w-full h-10 pl-10 pr-9 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-xl text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:outline-none focus:border-brand-periwinkle focus:ring-1 focus:ring-brand-periwinkle/30 transition-all font-body"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#746A5F] hover:text-[#241F1A] p-0.5 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Filter by Status */}
-        <div className="relative min-w-[160px]">
-          <select
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as SubmissionDisputeStatus);
-              setPage(1);
-            }}
-            className="w-full h-10 px-3 pr-8 bg-[#E5D8C2] border border-[#221E1A]/10 rounded-xl text-xs text-[#241F1A] focus:outline-none focus:border-brand-periwinkle focus:ring-1 focus:ring-brand-periwinkle/30 transition-all cursor-pointer font-medium"
-          >
-            <option value="All" className="bg-[#FFFCF6]">{isVie ? 'Tất cả trạng thái' : 'All Statuses'}</option>
-            <option value="Pending" className="bg-[#FFFCF6]">{isVie ? 'Chờ xử lý' : 'Pending'}</option>
-            <option value="UnderReview" className="bg-[#FFFCF6]">{isVie ? 'Đang duyệt' : 'Under Review'}</option>
-            <option value="Resolved" className="bg-[#FFFCF6]">{isVie ? 'Đã giải quyết' : 'Resolved'}</option>
-            <option value="Rejected" className="bg-[#FFFCF6]">{isVie ? 'Đã từ chối' : 'Rejected'}</option>
-          </select>
-        </div>
-      </div>
-
-      {/* 5. Flagged Contest Dispute Queue Table */}
+      {/* Flagged Contest Dispute Queue Table */}
       <DisputeQueueTable
         items={paginatedItems}
         selectedDisputeId={effectiveSelectedDisputeId}
         isLoading={isLoading}
         onInspect={handleInspect}
         page={page}
-        totalPages={totalPages}
+        pageSize={pageSize}
         totalCount={totalCount}
         onPageChange={setPage}
+        statusFilter={statusFilter as DisputeStatusFilter}
+        onStatusFilterChange={(next) => {
+          setStatusFilter(next as SubmissionDisputeStatus);
+          setPage(1);
+        }}
+        statusCounts={statusCounts}
+        searchQuery={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          setPage(1);
+        }}
       />
 
-      {/* 6. Detailed Inspection & Ruling Console (Below the Table) */}
-      <div ref={inspectionRef}>
+      {/* Detailed Inspection & Ruling Subpanel */}
+      <AdminDrawer
+        open={Boolean(selectedDispute)}
+        onClose={() => setSelectedDisputeId(null)}
+        title={isVie ? 'Hồ sơ tranh chấp & Bảng phán quyết' : 'Dispute Dossier & Ruling Console'}
+        subtitle={
+          selectedDispute
+            ? `${formatDisputeCode(selectedDispute.id)} · ${selectedDispute.eventTitle || (isVie ? 'Cuộc thi' : 'Contest Event')}`
+            : undefined
+        }
+        badge={
+          selectedDispute ? (
+            <StatusBadge
+              tone={
+                selectedDispute.status === 'Pending'
+                  ? 'o'
+                  : selectedDispute.status === 'UnderReview'
+                  ? 'b'
+                  : selectedDispute.status === 'Resolved'
+                  ? 'g'
+                  : 'n'
+              }
+              label={
+                selectedDispute.status === 'Pending'
+                  ? isVie
+                    ? 'Chờ xử lý'
+                    : 'Pending'
+                  : selectedDispute.status === 'UnderReview'
+                  ? isVie
+                    ? 'Đang duyệt'
+                    : 'Under Review'
+                  : selectedDispute.status === 'Resolved'
+                  ? isVie
+                    ? 'Đã giải quyết'
+                    : 'Resolved'
+                  : isVie
+                  ? 'Đã từ chối'
+                  : 'Rejected'
+              }
+            />
+          ) : undefined
+        }
+        wide
+        closeLabel={isVie ? 'Đóng' : 'Close'}
+      >
         <DisputeInspectionPanel
           dispute={selectedDispute}
           isLoading={isLoading}
           isSubmitting={isSubmitting}
           onExecuteRuling={handleExecuteRuling}
-          onClose={selectedDispute ? () => setSelectedDisputeId(null) : undefined}
+          onClose={() => setSelectedDisputeId(null)}
         />
-      </div>
+      </AdminDrawer>
     </div>
   );
 }

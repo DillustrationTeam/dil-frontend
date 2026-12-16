@@ -121,9 +121,12 @@ body:has(.artora-public) {
 .artora-public .btn.outline {
   outline: none;
 }
-body:has(.artora-account),
-body:has(.artora-admin) {
+body:has(.artora-account) {
   background: #F5F6F8;
+  color: #0B0D12;
+}
+body:has(.artora-admin) {
+  background: #fffcf1;
   color: #0B0D12;
 }
 body:has(.artora-public, .artora-account, .artora-admin) .legacy-floating-chrome {
