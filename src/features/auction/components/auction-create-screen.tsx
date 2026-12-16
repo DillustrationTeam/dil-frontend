@@ -228,7 +228,7 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                 id="buyNowPrice"
                 type="number"
                 min={form.startPrice + form.bidStep}
-                step="1000"
+                step={1}
                 value={form.buyNowPrice ?? ''}
                 onChange={(e) => setForm({ ...form, buyNowPrice: e.target.value ? Number(e.target.value) : null })}
                 placeholder="Để trống nếu không áp dụng"
@@ -304,7 +304,7 @@ export function AuctionCreateScreen({ userId }: { userId: string | null }) {
                   maxLength={500}
                   rows={3}
                   placeholder="Ví dụ: Tranh sơn dầu trên toan hạt mịn 60x80cm, có đóng khung gỗ sồi kèm lót màng xốp khí chống va đập khi gửi bưu điện..."
-                  className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs text-[#241F1A] placeholder-white/30 focus:border-brand-periwinkle focus:outline-none"
+                  className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-brand-periwinkle focus:outline-none"
                 />
                 <p className="text-[11px] text-outline text-right">
                   {(form.physicalDescription || '').length}/500 ký tự

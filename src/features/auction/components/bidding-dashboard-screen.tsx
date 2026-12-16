@@ -86,6 +86,9 @@ export function BiddingDashboardScreen({
           <h1>Phiên Đấu Giá Của Tôi</h1>
         </div>
         <div className="tools">
+          <Link className="btn" href="/my-auctions/statistics">
+            Thống kê
+          </Link>
           <Link className="btn" href="/my-auctions/deliveries">
             Đơn giao tranh vật lý
           </Link>

@@ -69,6 +69,16 @@ const TICKER_WORDS = [
   'Auto-bid có giá trần',
 ];
 
+const GRID_PAGE_SIZE = 12;
+/** 20 trang × 100 = 2000 phiên; chặn vòng lặp vô hạn nếu API trả cursor lỗi. */
+const MAX_ACTIVE_PAGES = 20;
+const ACTIVE_FILTERS: AuctionFilters = { status: 'Active,Scheduled', sort: 'ending_soon' };
+const CANCELLED_FILTERS: AuctionFilters = { status: 'Cancelled', sort: 'newest' };
+const HISTORY_FILTERS: AuctionFilters = {
+  status: 'Ended,Settled,Completed,AwaitingPhysical,InTransit,Disputed,Expired',
+  sort: 'newest',
+};
+
 export function AuctionListScreen({
   userId,
   isCreator,
@@ -80,6 +90,7 @@ export function AuctionListScreen({
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'all' | 'Active' | 'Upcoming' | 'Ended'>('all');
   const [sort, setSort] = useState<'end' | 'hi' | 'lo' | 'new'>('end');
+  const [page, setPage] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [remindedIds, setRemindedIds] = useState<Record<string, boolean>>({});
 
@@ -91,18 +102,39 @@ export function AuctionListScreen({
   useEffect(() => {
     let active = true;
     setLoading(true);
-    const filters: AuctionFilters = {
-      status:
-        'Scheduled,Active,Ended,Settled,Completed,AwaitingPhysical,InTransit,Disputed,Expired',
-      sort: 'ending_soon',
+
+    // Danh sách trang chủ gồm 3 nhóm, đúng thứ tự:
+    // 1) TẤT CẢ phiên đang hoạt động (Active/Scheduled) — lặp cursor để lấy đủ;
+    // 2) 12 phiên bị huỷ TẠO gần đây nhất (sort=newest);
+    // 3) 12 phiên đã kết thúc TẠO gần đây nhất (Ended/Settled/Completed/...).
+    // Phân trang ở client, 12 phiên/trang.
+    const empty = { items: [] as AuctionListItemDto[], nextCursor: null, total: null };
+
+    const loadActive = async () => {
+      const acc: AuctionListItemDto[] = [];
+      let cursor: string | undefined;
+      for (let i = 0; i < MAX_ACTIVE_PAGES; i += 1) {
+        const res = await auctionService.list(ACTIVE_FILTERS, cursor, undefined, 100);
+        acc.push(...(res.items ?? []));
+        if (!res.nextCursor) break;
+        cursor = res.nextCursor ?? undefined;
+      }
+      return acc;
     };
-    auctionService
-      .list(filters)
-      .then((res) => {
+
+    const activePromise = loadActive().catch(() => [] as AuctionListItemDto[]);
+    const cancelledPromise = auctionService
+      .list(CANCELLED_FILTERS, undefined, undefined, 12)
+      .catch(() => empty);
+    const historyPromise = auctionService
+      .list(HISTORY_FILTERS, undefined, undefined, 12)
+      .catch(() => empty);
+
+    Promise.all([activePromise, cancelledPromise, historyPromise])
+      .then(([activeItems, cancelledRes, historyRes]) => {
         if (!active) return;
-        setAuctions(res.items);
+        setAuctions([...activeItems, ...cancelledRes.items, ...historyRes.items]);
       })
-      .catch(() => undefined)
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -119,25 +151,39 @@ export function AuctionListScreen({
   }, [auctions, nowMs]);
 
   const filtered = useMemo(() => {
-    const rank: Record<'Active' | 'Upcoming' | 'Ended', number> = {
-      Active: 0,
-      Upcoming: 1,
-      Ended: 2,
+    // Thứ tự mặc định ('end'): đang hoạt động → phiên bị huỷ mới nhất → phiên đã kết thúc mới nhất.
+    // Trong từng nhóm giữ nguyên thứ tự API trả về (sort ổn định của JS).
+    const groupRank = (a: AuctionListItemDto) => {
+      const phase = derivePhase(a, nowMs);
+      if (phase === 'Active') return 0;
+      if (phase === 'Upcoming') return 1;
+      return a.auctionStatus === 'Cancelled' ? 2 : 3;
     };
     return auctions
       .filter((a) => tab === 'all' || derivePhase(a, nowMs) === tab)
       .sort((a, b) => {
-        const pa = derivePhase(a, nowMs);
-        const pb = derivePhase(b, nowMs);
         if (sort === 'hi') return b.currentPrice - a.currentPrice;
         if (sort === 'lo') return a.currentPrice - b.currentPrice;
         if (sort === 'new') return new Date(b.startAt).getTime() - new Date(a.startAt).getTime();
-        if (rank[pa] !== rank[pb]) return rank[pa] - rank[pb];
-        return pa === 'Ended'
-          ? new Date(b.endAt).getTime() - new Date(a.endAt).getTime()
-          : new Date(a.endAt).getTime() - new Date(b.endAt).getTime();
+        return groupRank(a) - groupRank(b);
       });
   }, [auctions, tab, sort, nowMs]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / GRID_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const visibleAuctions = useMemo(
+    () => filtered.slice(safePage * GRID_PAGE_SIZE, (safePage + 1) * GRID_PAGE_SIZE),
+    [filtered, safePage],
+  );
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i);
+    const set = new Set<number>([0, totalPages - 1, safePage - 1, safePage, safePage + 1]);
+    return [...set].filter((n) => n >= 0 && n < totalPages).sort((a, b) => a - b);
+  }, [totalPages, safePage]);
+  const goPage = (next: number) => {
+    setPage(Math.max(0, Math.min(totalPages - 1, next)));
+    document.getElementById('grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const upcomingLots = useMemo(
     () => auctions.filter((a) => derivePhase(a, nowMs) === 'Upcoming').slice(0, 4),
@@ -279,7 +325,10 @@ export function AuctionListScreen({
               className="select"
               id="sort"
               value={sort}
-              onChange={(e) => setSort(e.target.value as 'end' | 'hi' | 'lo' | 'new')}
+              onChange={(e) => {
+                setSort(e.target.value as 'end' | 'hi' | 'lo' | 'new');
+                setPage(0);
+              }}
             >
               <option value="end">Sắp kết thúc</option>
               <option value="hi">Giá cao nhất</option>
@@ -295,7 +344,10 @@ export function AuctionListScreen({
               key={k}
               type="button"
               className={tab === k ? 'on' : undefined}
-              onClick={() => setTab(k)}
+              onClick={() => {
+                setTab(k);
+                setPage(0);
+              }}
             >
               {k === 'all' ? 'Tất cả' : PHASE_LABEL[k]}
             </button>
@@ -303,8 +355,8 @@ export function AuctionListScreen({
         </div>
 
         <div className="ac-grid" id="grid">
-          {filtered.length > 0 ? (
-            filtered.map((a) => {
+          {visibleAuctions.length > 0 ? (
+            visibleAuctions.map((a) => {
               const phase = derivePhase(a, nowMs);
               const startMs = new Date(a.startAt).getTime();
               const endMs = new Date(a.endAt).getTime();
@@ -390,6 +442,34 @@ export function AuctionListScreen({
             )
           )}
         </div>
+
+        {!loading && totalPages > 1 && (
+          <div className="tabs reveal" style={{ marginTop: 28, justifyContent: 'center' }}>
+            <button type="button" onClick={() => goPage(safePage - 1)} disabled={safePage === 0}>
+              ‹ Trước
+            </button>
+            {pageNumbers.map((n, idx) => (
+              <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {idx > 0 && n - pageNumbers[idx - 1] > 1 && <span aria-hidden="true">…</span>}
+                <button
+                  type="button"
+                  className={n === safePage ? 'on' : undefined}
+                  aria-current={n === safePage ? 'page' : undefined}
+                  onClick={() => goPage(n)}
+                >
+                  {n + 1}
+                </button>
+              </span>
+            ))}
+            <button
+              type="button"
+              onClick={() => goPage(safePage + 1)}
+              disabled={safePage >= totalPages - 1}
+            >
+              Sau ›
+            </button>
+          </div>
+        )}
       </main>
 
       {/* ================= UPCOMING LOTS & HOW IT WORKS ================= */}

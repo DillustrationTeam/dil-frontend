@@ -48,35 +48,66 @@ from{opacity:0;transform:translateY(-8px)}
   text-align:center;font-size:clamp(34px,3.6vw,52px);margin:8px 0 32px
 }
 .artora-public .pg-auction .bidbox {
-  border-radius:16px;background:var(--wine);color:#fff;padding:28px
+  border-radius:16px;background:var(--wine);color:#fff;padding:22px
 }
 .artora-public .pg-auction .bidbox .lbl {
   font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)
 }
 .artora-public .pg-auction .bidbox .cd {
-  display:flex;gap:10px;margin:16px 0 26px
+  display:flex;gap:10px;margin:12px 0 18px
 }
 .artora-public .pg-auction .bidbox .cd div {
-  flex:1;min-width:0;padding:16px 8px 12px
+  flex:1;min-width:0;padding:12px 8px 10px
 }
 .artora-public .pg-auction .bidbox .cd b {
-  font-size:clamp(32px,3.4vw,48px);animation:cdTick .4s var(--ease)
+  font-size:clamp(26px,2.8vw,40px);animation:cdTick .4s var(--ease)
 }
 @keyframes cdTick {
   from { transform:translateY(-8px); opacity:0 }
   to { transform:translateY(0); opacity:1 }
 }
 .artora-public .pg-auction .bidbox .cur {
-  display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding-top:22px;border-top:1px solid rgba(255,255,255,.14)
+  padding-top:16px;border-top:1px solid rgba(255,255,255,.14)
+}
+/* Có số dư ví: giá và ví nằm 2 cột, ngăn bằng đường kẻ dọc ở giữa */
+.artora-public .pg-auction .bidbox .cur.has-wallet {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)
+}
+.artora-public .pg-auction .bidbox .cur.has-wallet .cur-main {
+  padding-right:20px
 }
 .artora-public .pg-auction .bidbox .cur b {
-  font-family:var(--serif);font-weight:400;font-size:clamp(34px,4vw,56px);line-height:1;white-space:nowrap;display:block;margin-top:6px
+  font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.2vw,44px);line-height:1;white-space:nowrap;display:block;margin-top:6px
+}
+.artora-public .pg-auction .bidbox .cur.has-wallet b {
+  font-size:clamp(22px,2.2vw,30px)
 }
 .artora-public .pg-auction .bidbox .cur .buynow {
-  font-family:var(--serif);font-size:clamp(17px,2vw,22px);color:rgba(255,255,255,.75);white-space:nowrap
+  font-family:var(--serif);font-size:clamp(15px,1.6vw,18px);color:rgba(255,255,255,.75);white-space:nowrap
 }
 .artora-public .pg-auction .bidbox .cur small {
-  color:rgba(255,255,255,.65);font-size:14px
+  display:block;margin-top:10px;color:rgba(255,255,255,.65);font-size:12.5px
+}
+.artora-public .pg-auction .bidbox .wbox {
+  padding-left:20px;border-left:1px solid rgba(255,255,255,.14)
+}
+.artora-public .pg-auction .bidbox .wbox .wlbl {
+  display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:rgba(255,255,255,.7)
+}
+.artora-public .pg-auction .bidbox .wbox .lock {
+  display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:13px;color:rgba(255,255,255,.72)
+}
+/* Màn hẹp: về lại 1 cột, đường ngăn chuyển thành ngang để số dư không tràn */
+@media(max-width:560px) {
+  .artora-public .pg-auction .bidbox .cur.has-wallet {
+    grid-template-columns:minmax(0,1fr)
+  }
+  .artora-public .pg-auction .bidbox .cur.has-wallet .cur-main {
+    padding-right:0
+  }
+  .artora-public .pg-auction .bidbox .wbox {
+    margin-top:14px;padding-top:14px;padding-left:0;border-left:0;border-top:1px solid rgba(255,255,255,.14)
+  }
 }
 .artora-public .pg-auction .esc {
   display:flex;gap:14px;margin-top:18px;padding:16px;border-radius:12px;background:#fffaf0;border:1.5px solid rgba(233,180,76,.5);box-shadow:0 10px 26px -20px rgba(136,34,33,.45)

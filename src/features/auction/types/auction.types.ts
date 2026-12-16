@@ -100,6 +100,8 @@ export interface AuctionDeliveryDto {
   disputeResolution?: 'release' | 'refund' | 'paid-out' | string | null;
   disputeResolvedAt?: string | null;
   disputeResolvedNote?: string | null;
+  /** Thoi diem nguoi mua mo khieu nai — han 24h nguoi ban gui bang chung khang cao. */
+  disputeOpenedAt?: string | null;
   /** Nguoi mua duoc phep danh gia nguoi ban cho phien nay. */
   canRateSeller?: boolean;
   /** Nguoi mua da danh gia nguoi ban cho phien nay roi. */
@@ -108,6 +110,15 @@ export interface AuctionDeliveryDto {
   sellerReportedDeliveredAt?: string | null;
   /** Anh buu kien da den noi — bat buoc khi don gui hang khong co link tra cuu hanh trinh. */
   arrivalProofUrl?: string | null;
+  /** Kháng cáo của người bán sau khi Admin phân xử khiếu nại. */
+  sellerAppealReason?: string | null;
+  sellerAppealImageUrls?: string[] | null;
+  sellerAppealVideoUrl?: string | null;
+  sellerAppealAt?: string | null;
+  /** Pending | Accepted | Rejected. Null = chưa kháng cáo. */
+  sellerAppealStatus?: 'Pending' | 'Accepted' | 'Rejected' | string | null;
+  sellerAppealResolvedAt?: string | null;
+  sellerAppealResolvedNote?: string | null;
 }
 
 /** Kết quả đánh giá người bán sau khi giao dịch đấu giá khép lại. */
