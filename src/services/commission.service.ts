@@ -102,6 +102,12 @@ export const commissionService = {
     }>>(`/commissions/${id}/deliverables`);
     return res.data.data;
   },
+  streamDeliverableFile: async (id: string, fileId: string): Promise<ArrayBuffer> => {
+    const res = await apiClient.get<ArrayBuffer>(`/commissions/${id}/deliverables/${encodeURIComponent(fileId)}/stream`, {
+      responseType: 'arraybuffer',
+    });
+    return res.data;
+  },
   deleteDeliverable: async (id: string, fileId: string) => {
     const res = await apiClient.delete<ApiResponse<{
       version: string;
