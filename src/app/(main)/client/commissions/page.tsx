@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatUniformDate } from '@/lib/date-utils';
 import { commissionService } from '@/services/commission.service';
+import { useWorkroomTabsStore } from '@/features/chat/store/use-workroom-tabs-store';
 import type { Commission, CommissionStatus } from '@/types/commission.types';
 
 const STATUS_META: Record<CommissionStatus, { label: string; cls: string }> = {
@@ -24,6 +25,7 @@ function fmtVnd(value?: number) {
 
 export default function ClientCommissionsPage() {
   const router = useRouter();
+  const openRoomTab = useWorkroomTabsStore((s) => s.openRoomTab);
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<CommissionStatus | ''>('');
@@ -154,7 +156,23 @@ export default function ClientCommissionsPage() {
                     <tr
                       key={c.id}
                       style={{ cursor: 'pointer' }}
-                      onClick={() => router.push(`/workroom/${c.id}`)}
+                      onClick={(e) => {
+                        if (c.status === 'PendingAcceptance' || c.status === 'Negotiating') {
+                          router.push(`/client/requests/${c.id}`);
+                          return;
+                        }
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) {
+                          router.push(`/workroom/${c.id}`);
+                          return;
+                        }
+                        openRoomTab(c.id, {
+                          title: c.title,
+                          code: `#CMD-${c.id.slice(0, 6).toUpperCase()}`,
+                          partnerName: c.creatorName || 'Họa sĩ',
+                          isCreator: false,
+                          status: c.status,
+                        });
+                      }}
                     >
                       <td className="mono">#{c.id.slice(0, 8).toUpperCase()}</td>
                       <td style={{ whiteSpace: 'normal', maxWidth: 260 }}>

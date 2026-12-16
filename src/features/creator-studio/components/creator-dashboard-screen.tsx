@@ -8,6 +8,7 @@ import { RevenueChart, paymentService, walletService } from '@/features/payment'
 import { creatorProfileService } from '@/features/creator-studio/services/creator-profile.service';
 import { Commission, CommissionStatus } from '@/types/commission.types';
 import { formatUniformDate } from '@/lib/date-utils';
+import { useWorkroomTabsStore } from '@/features/chat/store/use-workroom-tabs-store';
 
 const money = (value?: number) =>
   `${Math.round(value ?? 0).toLocaleString('vi-VN')} ₫`;
@@ -426,6 +427,19 @@ export function CreatorDashboardScreen() {
                   {!awaitingInitialEscrow ? (
                     <Link
                       href={`/workroom/${commission.id}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                          return;
+                        }
+                        e.preventDefault();
+                        useWorkroomTabsStore.getState().openRoomTab(commission.id, {
+                          title: commission.title,
+                          code: `#CMD-${commission.id.slice(0, 6).toUpperCase()}`,
+                          partnerName: commission.clientName || 'Khách hàng',
+                          isCreator: true,
+                          status: commission.status,
+                        });
+                      }}
                       className={`btn sm ${commission.status === 'Disputed' ? '' : 'primary'}`}
                     >
                       {commission.status === 'Cancelled' || commission.status === 'Disputed'

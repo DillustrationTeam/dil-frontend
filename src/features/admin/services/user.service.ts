@@ -347,6 +347,31 @@ export const adminUserService = {
     }
   },
 
+  async adjustTrustScore(
+    id: string,
+    payload: { delta: number; reason: string }
+  ): Promise<{ scoreBefore: number; scoreAfter: number; tierLabel: string }> {
+    const response = await apiClient.post<
+      ApiResponse<{ scoreBefore: number; scoreAfter: number; tierLabel: string }>
+    >(`/admin/users/${id}/trust-score`, payload);
+
+    if (response.data.error) {
+      throw new Error(
+        response.data.error.details?.join(', ') ||
+          response.data.error.title ||
+          'Failed to adjust trust score.'
+      );
+    }
+
+    return (
+      response.data.data || {
+        scoreBefore: 100,
+        scoreAfter: 100,
+        tierLabel: 'Tốt',
+      }
+    );
+  },
+
   /**
    * Cập nhật danh sách vai trò phân quyền (Roles) cho người dùng (SCR-23 / UC31)
    */

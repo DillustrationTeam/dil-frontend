@@ -148,6 +148,21 @@ export function UserTable({ items, meta, isLoading, error, onInspect, onPageChan
       render: (user) => <span>{formatVnd(user.walletBalance)}</span>,
     },
     {
+      key: 'trustScore',
+      label: isVie ? 'Uy tín' : 'Trust',
+      render: (user) => {
+        const score = user.trustScore ?? 100;
+        const tone: StatusTone = score >= 80 ? 'g' : score >= 50 ? 'o' : 'r';
+        const label = user.trustTierLabel || (score >= 80 ? 'Tốt' : score >= 50 ? 'Cảnh báo' : score >= 20 ? 'Hạn chế' : 'Đình chỉ');
+        return (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <b className="tnum" style={{ fontSize: 13 }}>{score}/100</b>
+            <StatusBadge label={label} tone={tone} />
+          </span>
+        );
+      },
+    },
+    {
       key: 'status',
       label: isVie ? 'Trạng thái' : 'Status',
       render: (user) => {

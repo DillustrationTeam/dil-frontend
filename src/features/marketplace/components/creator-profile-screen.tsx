@@ -5,6 +5,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import '@/styles/pages/creator.css';
 import { formatUniformDate } from '@/lib/date-utils';
+import { apiClient } from '@/lib/api-client';
 import CreateCommissionModal from '@/components/modals/CreateCommissionModal';
 import {
   creatorRateCardService,
@@ -70,6 +71,21 @@ export function CreatorProfileScreen({ id }: { id: string }) {
   const [rates, setRates] = useState<RateCardPackage[]>([]);
   const [reviews, setReviews] = useState<CreatorReviewDto[]>([]);
   const [terms, setTerms] = useState<CreatorTermsDto | null>(null);
+  const [deliveryStats, setDeliveryStats] = useState<{
+    commissionCompletionRate: number;
+    totalOrders: number;
+    completedCount: number;
+    cancelledCount: number;
+    disputeCount: number;
+    evaluatedWithDeadlineCount: number;
+    onTimeCount: number;
+    lateCount: number;
+    onTimeRate: number;
+    lateRate: number;
+    disputeRate: number;
+    averageTurnaroundDays: number;
+    averageDelayHours: number;
+  } | null>(null);
   const [following, setFollowing] = useState(false);
   const [busyFollow, setBusyFollow] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -89,8 +105,9 @@ export function CreatorProfileScreen({ id }: { id: string }) {
       creatorRateCardService.get(id).catch(() => []),
       marketplaceService.getCreatorReviews(id).catch(() => []),
       creatorProfileService.getTerms(id).catch(() => null),
+      apiClient.get(`/creator-profiles/${id}/statistics`).catch(() => null),
     ])
-      .then(([nextProfile, allArtworks, nextRates, nextReviews, nextTerms]) => {
+      .then(([nextProfile, allArtworks, nextRates, nextReviews, nextTerms, nextStatsRes]) => {
         if (!active) return;
         setProfile(nextProfile);
         setArtworks(
@@ -101,6 +118,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
         setRates(nextRates);
         setReviews(nextReviews);
         setTerms(nextTerms);
+        setDeliveryStats(nextStatsRes?.data?.data ?? null);
       })
       .catch(() => {
         if (active) setProfile(null);
@@ -315,7 +333,83 @@ export function CreatorProfileScreen({ id }: { id: string }) {
           </div>
         </div>
 
-        <div className="kpis reveal">
+        {deliveryStats && deliveryStats.totalOrders > 0 && (
+          <div
+            className="reveal"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px 24px',
+              marginTop: 36,
+              padding: '11px 18px',
+              background: 'linear-gradient(90deg, #882221 0%, #6F1A19 100%)',
+              color: 'rgba(255, 255, 255, 0.88)',
+              fontSize: 13,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+                color: '#FFFFFF',
+              }}
+            >
+              Hiệu suất giao hàng
+            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 18px' }}>
+              <span>
+                Đúng hạn:{' '}
+                <strong style={{ color: '#FFFFFF', fontWeight: 700 }}>
+                  {deliveryStats.evaluatedWithDeadlineCount > 0
+                    ? `${deliveryStats.onTimeRate}% (${deliveryStats.onTimeCount}/${deliveryStats.evaluatedWithDeadlineCount})`
+                    : 'Chưa có hạn chót'}
+                </strong>
+              </span>
+              <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
+              <span>
+                Trễ đơn:{' '}
+                <strong style={{ color: deliveryStats.lateRate > 0 ? '#FDE68A' : '#FFFFFF', fontWeight: 700 }}>
+                  {deliveryStats.evaluatedWithDeadlineCount > 0
+                    ? `${deliveryStats.lateRate}% (${deliveryStats.lateCount})`
+                    : '0%'}
+                </strong>
+                {deliveryStats.averageDelayHours > 0 ? ` (TB ${deliveryStats.averageDelayHours}h)` : ''}
+              </span>
+              <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
+              <span>
+                Hoàn thành:{' '}
+                <strong style={{ color: '#FFFFFF', fontWeight: 700 }}>
+                  {Math.round(deliveryStats.commissionCompletionRate * 100)}%
+                </strong>{' '}
+                ({deliveryStats.completedCount} xong / {deliveryStats.cancelledCount} hủy)
+              </span>
+              {deliveryStats.averageTurnaroundDays > 0 && (
+                <>
+                  <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
+                  <span>
+                    TB <strong style={{ color: '#FFFFFF', fontWeight: 700 }}>{deliveryStats.averageTurnaroundDays} ngày</strong>/đơn
+                  </span>
+                </>
+              )}
+              <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
+              <span>
+                Tranh chấp:{' '}
+                <strong style={{ color: deliveryStats.disputeRate > 0 ? '#FDE68A' : '#FFFFFF', fontWeight: 700 }}>
+                  {deliveryStats.disputeRate}% ({deliveryStats.disputeCount})
+                </strong>
+              </span>
+            </div>
+          </div>
+        )}
+
+        <div
+          className="kpis reveal"
+          style={deliveryStats && deliveryStats.totalOrders > 0 ? { marginTop: 0, borderTop: 'none' } : undefined}
+        >
           <div>
             <b>{profile.ratingAverage.toFixed(1)}</b>
             <span>★ {profile.ratingCount} đánh giá</span>
@@ -335,6 +429,10 @@ export function CreatorProfileScreen({ id }: { id: string }) {
           <div>
             <b>{profile.availableSlots}</b>
             <span>slot còn trống</span>
+          </div>
+          <div>
+            <b>{profile.trustScore ?? 100}/100</b>
+            <span>uy tín · {profile.trustTierLabel || 'Tốt'}</span>
           </div>
         </div>
 

@@ -8,6 +8,7 @@ import { formatUniformDate } from '@/lib/date-utils';
 import { commissionService } from '@/services/commission.service';
 import type { Commission, CommissionStatus } from '@/types/commission.types';
 import { chatService } from '../services/chat.service';
+import { useWorkroomTabsStore } from '../store/use-workroom-tabs-store';
 import type { WorkroomUnreadCountDto } from '../types/chat.types';
 
 const NO_WORKROOM_STATUSES: CommissionStatus[] = ['PendingAcceptance', 'Negotiating'];
@@ -88,6 +89,8 @@ const GROUP_META: Record<'doing' | 'complaint' | 'done' | 'cancelled', { label: 
 
 export function WorkroomListScreen({ userId }: { userId?: string | null }) {
   const router = useRouter();
+  const openTabs = useWorkroomTabsStore((s) => s.openTabs);
+  const openRoomTab = useWorkroomTabsStore((s) => s.openRoomTab);
   const [rows, setRows] = useState<WorkroomRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'all' | 'doing' | 'complaint' | 'done' | 'cancelled'>('all');
@@ -325,17 +328,34 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                         : 'Tổng giá trị đơn'
                       : 'Chưa chốt giá';
 
+                const isOpenInTabs = openTabs.includes(c.id);
+                const handleOpenRoom = (e?: React.MouseEvent) => {
+                  if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1)) {
+                    router.push(`/workroom/${c.id}`);
+                    return;
+                  }
+                  openRoomTab(c.id, {
+                    title: c.title,
+                    code: `#CMD-${c.id.slice(0, 6).toUpperCase()}`,
+                    partnerName,
+                    isCreator: viewerRole === 'Creator',
+                    status: c.status,
+                    milestoneLabel: milestoneHint,
+                    unreadCount,
+                  });
+                };
+
                 return (
                   <div
                     key={c.id}
-                    className="wr-row"
+                    className={`wr-row ${isOpenInTabs ? 'is-open' : ''}`}
                     role="button"
                     tabIndex={0}
-                    onClick={() => router.push(`/workroom/${c.id}`)}
+                    onClick={handleOpenRoom}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        router.push(`/workroom/${c.id}`);
+                        handleOpenRoom();
                       }
                     }}
                   >
@@ -356,6 +376,7 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                           >
                             {viewerRole === 'Creator' ? 'Bạn là Họa sĩ' : 'Bạn là Khách hàng'}
                           </span>
+                          {isOpenInTabs && <span className="open-pill">Đang mở</span>}
                           {unreadCount > 0 && (
                             <span className="badge red">{unreadCount} tin mới</span>
                           )}
