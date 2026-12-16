@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
+import { NotificationBell } from '@/features/notification';
 
 function initialsOf(name?: string | null) {
   const parts = (name || '?')
@@ -158,6 +159,13 @@ export function ArtoraPublicHeader() {
                   )}
                   {isAdmin ? 'Quản trị' : 'Xưởng vẽ'}
                 </Link>
+
+                <NotificationBell
+                  userId={user?.id ?? null}
+                  triggerClassName="dl-bell"
+                  badgeClassName="dl-bell-dot"
+                  iconSize={18}
+                />
 
                 <div className={`dl-user${userMenuOpen ? ' open' : ''}`} ref={userMenuRef}>
                   <button

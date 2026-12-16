@@ -74,25 +74,23 @@ function Shell({ view, actions, children }: { view: WorkstationView; actions?: R
   const [title, subtitle] = titles[view];
 
   return (
-    <div className="w-full space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-h1 text-balance text-2xl font-bold text-[#241F1A] sm:text-3xl">{title}</h1>
-          <p className="mt-1.5 text-sm text-[#6E6459]">{subtitle}</p>
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
+    <>
+      <div className="pagehead">
+        <h1>{title}</h1>
+        {actions && <div className="actions">{actions}</div>}
       </div>
+      <p className="muted" style={{ margin: '-6px 0 0' }}>{subtitle}</p>
       {children}
-    </div>
+    </>
   );
 }
 
 function Toggle({ label, description, checked, disabled = false, onChange }: { label: string; description: string; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void }) {
   return (
-    <div className="mt-4 flex items-center justify-between gap-4 py-1.5">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-[#241F1A]">{label}</p>
-        <p className="mt-0.5 text-xs text-[#B8B6C4]">{description}</p>
+    <div className="tg">
+      <div>
+        <b>{label}</b>
+        <small>{description}</small>
       </div>
       <button
         type="button"
@@ -101,9 +99,9 @@ function Toggle({ label, description, checked, disabled = false, onChange }: { l
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B24A26] disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "bg-[#B24A26]" : "bg-[#F0E7D8]"}`}
+        className={`sw ${checked ? 'on' : ''}`}
       >
-        <span className={`inline-block h-4 w-4 rounded-full bg-[#FFFCF6] shadow transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`} />
+        <i />
       </button>
     </div>
   );
@@ -111,14 +109,12 @@ function Toggle({ label, description, checked, disabled = false, onChange }: { l
 
 function LicenseRow({ title, detail, value }: { title: string; detail: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-[#FFFCF6] p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-[#241F1A]">{title}</p>
-          <p className="mt-1 text-xs text-[#6E6459]">{detail}</p>
-        </div>
-        <strong className="shrink-0 font-mono text-sm text-[#B24A26]">{value}</strong>
+    <div className="tier">
+      <div>
+        <b>{title}</b>
+        <small>{detail}</small>
       </div>
+      <span className="tx">{value}</span>
     </div>
   );
 }
@@ -328,25 +324,46 @@ function Artworks() {
 
   return (
     <Shell view="artworks">
-      <form onSubmit={handleSubmit} className="grid gap-6 xl:grid-cols-[1fr_340px]">
-        <section className="glass-container rounded-[28px] p-5 sm:p-7">
-          <button type="button" onClick={() => inputRef.current?.click()} className="relative flex min-h-72 w-full flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-[#221E1A]/20 bg-[#FFFCF6] p-6 transition hover:border-[#B24A26]/70">
+      <section className="card panel">
+        <form onSubmit={handleSubmit} className="form">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className={`dropz ${preview ? 'has' : ''}`}
+          >
             {preview ? (
-              <Image src={preview} alt="Artwork preview" fill unoptimized className="object-contain" />
+              <>
+                <div style={{ position: 'relative', width: '200px', height: '140px', borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--line)' }}>
+                  <Image src={preview} alt="Artwork preview" fill unoptimized className="object-contain" />
+                </div>
+                <b>{imageFile?.name || 'tac-pham-moi.png'}</b>
+                <small>Bấm để chọn tệp khác</small>
+              </>
             ) : (
               <>
-                <span className="rounded-2xl bg-[#B24A26]/15 p-4"><Upload className="h-7 w-7 text-[#B24A26]" /></span>
-                <strong className="mt-4 text-sm text-[#241F1A]">Tải tệp tác phẩm gốc</strong>
-                <span className="mt-1 text-xs text-[#746A5F]">PNG, JPG, WEBP · tối đa 25 MB</span>
+                <span className="chipico" style={{ width: '52px', height: '52px', borderRadius: '14px' }}>
+                  <Upload className="w-5 h-5" />
+                </span>
+                <b>Tải tệp tác phẩm gốc</b>
+                <small>PNG, JPG, WEBP, GIF · tối đa 25 MB</small>
               </>
             )}
             <input ref={inputRef} onChange={chooseFile} type="file" accept="image/*" className="hidden" />
           </button>
 
-          <div className="mt-6 grid gap-5">
-            <label className="text-sm text-[#6E6459]"> Tiêu đề tác phẩm <input maxLength={200} required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Ví dụ: Violet afternoon" className="mt-2 w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]" />
-            </label>
+          <div className="field">
+            <label>Tiêu đề tác phẩm</label>
+            <input
+              maxLength={200}
+              required
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Ví dụ: Violet afternoon"
+              className="inp"
+            />
+          </div>
 
+          <div className="box soft">
             <ArtworkMetadataAssistant
               file={imageFile}
               onApply={(value) => {
@@ -364,77 +381,126 @@ function Artworks() {
                 }
               }}
             />
+          </div>
 
-            <label className="text-sm text-[#6E6459]"> Danh mục lớn <span className="text-[#A8321C]">*</span>
-              <select
-                required
-                value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
-                className="mt-2 w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]"
-              >
-                <option value="">{isVie ? '-- Chọn danh mục chính của tác phẩm --' : '-- Select the artwork main category --'}</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="field">
+            <label>Danh mục lớn *</label>
+            <select
+              required
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+              className="inp"
+            >
+              <option value="">{isVie ? '-- Chọn danh mục chính của tác phẩm --' : '-- Select the artwork main category --'}</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-            <label className="text-sm text-[#6E6459]"> Mô tả <textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Chia sẻ cảm hứng hoặc câu chuyện phía sau tác phẩm..." className="mt-2 min-h-28 w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]" />
-            </label>
+          <div className="field">
+            <label>Mô tả</label>
+            <textarea
+              rows={3}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Chia sẻ cảm hứng hoặc câu chuyện phía sau tác phẩm…"
+              className="inp"
+            />
+          </div>
 
-            <div>
-              <p className="text-sm text-[#6E6459]">Tags</p>
-              <div className="mt-2 flex gap-2">
-                <input value={tag} onChange={(event) => setTag(event.target.value)} onKeyDown={(event) => {
+          <div className="field">
+            <label>Thẻ tag</label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <input
+                value={tag}
+                onChange={(event) => setTag(event.target.value)}
+                onKeyDown={(event) => {
                   if (event.key === 'Enter') {
                     event.preventDefault();
                     addTag();
                   }
-                }} placeholder="Nhập tag và Enter" className="min-w-0 flex-1 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-sm outline-none focus:border-[#B24A26]" />
-                <button type="button" onClick={addTag} className="rounded-2xl bg-[#F0E7D8] px-4 text-[#B24A26]">+</button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
+                }}
+                placeholder="Nhập tag và Enter"
+                className="inp"
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              <button type="button" onClick={addTag} className="btn icon" aria-label="Thêm tag">
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+            {tags.length > 0 && (
+              <div className="tagrow">
                 {tags.map((item) => (
                   <button
                     key={item}
                     type="button"
                     onClick={() => setTags((current) => current.filter((tagItem) => tagItem !== item))}
-                    className="rounded-full bg-[#B24A26]/15 px-2 py-1 text-[11px] text-[#A8321C]"
+                    className="htag"
                   >
-                    #{item}
+                    #{item} ×
                   </button>
                 ))}
               </div>
-            </div>
+            )}
           </div>
-        </section>
 
-        <aside className="glass-container rounded-[28px] p-5">
-          <h2 className="font-h1 text-lg font-semibold text-[#241F1A]">Thông tin xuất bản</h2>
-          <Toggle label="Tác phẩm tạo bằng AI" description="Bật nếu bạn dùng AI để tạo hình ảnh này." checked={isAiGenerated} onChange={setIsAiGenerated} />
-          <p className="mt-5 text-xs leading-5 text-[#746A5F]">Tác phẩm sẽ được kiểm duyệt trước khi xuất hiện công khai. Bạn có thể chỉnh sửa và theo dõi trạng thái trong hồ sơ tác phẩm bên dưới.</p>
-          <p className="mt-3 rounded-xl border border-[#B24A26]/25 bg-[#B24A26]/5 p-3 text-xs leading-5 text-[#6E6459]">Sau khi bấm Lưu tác phẩm, hệ thống tự động kiểm tra ảnh AI. Tiến trình và điểm nghi ngờ sẽ hiện trên tác phẩm trong portfolio; chọn file thôi chưa bắt đầu quét.</p>
+          <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: '4px' }}>
+            <Toggle
+              label="Tác phẩm tạo bằng AI"
+              description="Bật nếu bạn dùng AI để tạo hình ảnh này."
+              checked={isAiGenerated}
+              onChange={setIsAiGenerated}
+            />
+          </div>
 
-          <button type="submit" disabled={uploading || !profileReady} className="mt-6 w-full rounded-2xl bg-[#B24A26] px-5 py-3 text-sm font-bold text-[#F7F2E9] disabled:opacity-60">
-            {uploading ? 'Đang tải lên...' : 'Lưu tác phẩm'}
+          <div className="box soft" style={{ fontSize: '13px' }}>
+            Sau khi bấm Lưu tác phẩm, hệ thống tự động kiểm tra ảnh AI. Tiến trình và điểm nghi ngờ sẽ hiện trên tác phẩm trong hồ sơ; chọn file thôi chưa bắt đầu quét. Tác phẩm được kiểm duyệt trước khi xuất hiện công khai.
+          </div>
+
+          <button
+            type="submit"
+            disabled={uploading || !profileReady}
+            className="btn primary"
+            style={{ height: '44px', justifyContent: 'center' }}
+          >
+            {uploading ? 'Đang tải lên…' : 'Lưu tác phẩm'}
           </button>
 
-          {saved ? <p role="status" className="mt-3 flex items-center gap-2 text-sm text-[#BCE6B8]"><Check className="h-4 w-4 shrink-0" /> Đã lưu. Xem trạng thái kiểm tra AI trong hồ sơ tác phẩm bên dưới.</p> : null}
-          {error ? <p className="mt-3 text-sm text-[#ff9aa2]">{error}</p> : null}
-        </aside>
-      </form>
+          {saved && (
+            <p role="status" style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: 0, fontSize: '13px', color: 'var(--ok)', fontWeight: 600 }}>
+              <Check className="h-4 w-4 shrink-0" /> Đã lưu. Xem trạng thái kiểm tra AI trong hồ sơ tác phẩm bên dưới.
+            </p>
+          )}
+          {error && <p role="alert" style={{ margin: 0, fontSize: '13px', color: 'var(--err)' }}>{error}</p>}
+        </form>
+      </section>
 
-      <section className="glass-container rounded-[28px] p-5 sm:p-7">
-        <div className="flex flex-col gap-4 border-b border-[#221E1A]/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <section className="card panel">
+        <div className="sechd">
           <div>
-            <h2 className="font-h1 text-xl font-semibold text-[#241F1A]">{isVie ? 'Hồ sơ tác phẩm của bạn' : 'Your artwork portfolio'}</h2>
-            <p className="mt-1 text-sm text-[#6E6459]">{artworks.length} {isVie ? 'tác phẩm' : 'artworks'}</p>
+            <h3>{isVie ? 'Hồ sơ tác phẩm của bạn' : 'Your artwork portfolio'}</h3>
+            <small className="muted">
+              {artworks.length} {isVie ? 'tác phẩm' : 'artworks'} ·{' '}
+              {artworks.reduce((sum, a) => sum + (a.viewCount || 0), 0).toLocaleString('vi-VN')}{' '}
+              {isVie ? 'lượt xem' : 'views'}
+            </small>
           </div>
-          <div className="grid gap-2 sm:grid-cols-[minmax(220px,1fr)_170px]">
-            <input value={artworkSearch} onChange={(event) => setArtworkSearch(event.target.value)} placeholder={isVie ? 'Tìm tên, mô tả hoặc tag' : 'Search title, description, or tag'} className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-sm text-[#241F1A] outline-none focus:border-[#B24A26]" />
-            <select value={artworkStatus} onChange={(event) => setArtworkStatus(event.target.value)} className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-sm text-[#241F1A] outline-none">
+          <div className="tools">
+            <input
+              value={artworkSearch}
+              onChange={(event) => setArtworkSearch(event.target.value)}
+              placeholder={isVie ? 'Tìm tên, mô tả hoặc tag' : 'Search title, description, or tag'}
+              className="inp"
+              style={{ minWidth: '210px' }}
+            />
+            <select
+              value={artworkStatus}
+              onChange={(event) => setArtworkStatus(event.target.value)}
+              className="inp"
+            >
               <option value="All">{isVie ? 'Mọi trạng thái' : 'All statuses'}</option>
               <option value="Pending">{isVie ? 'Đang duyệt' : 'Pending review'}</option>
               <option value="Approved">{isVie ? 'Đã duyệt' : 'Approved'}</option>
@@ -444,76 +510,226 @@ function Artworks() {
             </select>
           </div>
         </div>
-        {loadingArtworks ? <p className="py-10 text-center text-sm text-[#6E6459]">{isVie ? 'Đang tải hồ sơ tác phẩm...' : 'Loading artwork portfolio...'}</p> : artworks.length === 0 ? <p className="py-10 text-center text-sm text-[#6E6459]">{isVie ? 'Chưa có tác phẩm phù hợp.' : 'No matching artworks.'}</p> : (
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {artworks.map((artwork) => (
-              <article key={artwork.id} className="overflow-hidden rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]">
-                <div className="relative aspect-[4/3] bg-[#F0E7D8]">
-                  <Image src={artwork.thumbnailUrl || artwork.imageUrl} alt={artwork.title} fill unoptimized className="object-contain" />
-                </div>
-                <div className="space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="truncate text-sm font-semibold text-[#241F1A]">{artwork.title}</h3>
-                      <p className="mt-1 text-xs text-[#B24A26]">{artwork.moderationStatus} · {artwork.viewCount} {isVie ? 'lượt xem' : 'views'}</p>
-                      {(artwork.categoryName || artwork.style) && (
-                        <span className="mt-1.5 inline-block rounded-full bg-[#B24A26]/15 border border-[#B24A26]/30 px-2 py-0.5 text-[10px] font-semibold text-[#8C3718]">
-                          {artwork.categoryName || artwork.style}
-                        </span>
-                      )}
+
+        {loadingArtworks ? (
+          <div className="muted" style={{ padding: '40px 0', textAlign: 'center', fontSize: '13.5px' }}>
+            {isVie ? 'Đang tải hồ sơ tác phẩm…' : 'Loading artwork portfolio…'}
+          </div>
+        ) : artworks.length === 0 ? (
+          <div className="empty" style={{ padding: '42px 20px' }}>
+            <div className="ico">
+              <Upload className="w-5 h-5" />
+            </div>
+            <b>{isVie ? 'Chưa có tác phẩm phù hợp' : 'No matching artworks'}</b>
+            <small>{isVie ? 'Thử từ khóa hoặc trạng thái khác.' : 'Try adjusting your search or filter.'}</small>
+          </div>
+        ) : (
+          <div className="pfgrid">
+            {artworks.map((artwork) => {
+              const statusColor =
+                artwork.moderationStatus === 'Approved'
+                  ? 'var(--ok)'
+                  : artwork.moderationStatus === 'Rejected' || artwork.moderationStatus === 'Flagged'
+                    ? 'var(--err)'
+                    : 'var(--warn)';
+              return (
+                <article key={artwork.id} className="pfc">
+                  <div className="pfimg" style={{ position: 'relative' }}>
+                    <Image
+                      src={artwork.thumbnailUrl || artwork.imageUrl}
+                      alt={artwork.title}
+                      fill
+                      unoptimized
+                      className="object-contain"
+                    />
+                  </div>
+                  <div className="pfb">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'flex-start' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{artwork.title}</b>
+                        <small>
+                          <span style={{ color: statusColor, fontWeight: 600 }}>{artwork.moderationStatus}</span> ·{' '}
+                          {artwork.viewCount.toLocaleString('vi-VN')} {isVie ? 'lượt xem' : 'views'}
+                        </small>
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(artwork)}
+                          title="Chỉnh sửa tác phẩm"
+                          aria-label={`Chỉnh sửa ${artwork.title}`}
+                          className="btn sm icon"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingArtwork(artwork)}
+                          title="Xóa tác phẩm"
+                          aria-label={`Xóa ${artwork.title}`}
+                          className="btn sm icon ghost danger"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex shrink-0 gap-1">
-                      <button type="button" onClick={() => openEdit(artwork)} title="Chỉnh sửa tác phẩm" aria-label={`Chỉnh sửa ${artwork.title}`} className="rounded-lg border border-[#221E1A]/10 p-2 text-[#6E6459] hover:bg-[#F0E7D8] hover:text-[#241F1A]"><Pencil className="h-3.5 w-3.5" /></button>
-                      <button type="button" onClick={() => setDeletingArtwork(artwork)} title="Xóa tác phẩm" aria-label={`Xóa ${artwork.title}`} className="rounded-lg border border-[#A8321C]/30 p-2 text-[#A8321C] hover:bg-[#A8321C]/10"><Trash2 className="h-3.5 w-3.5" /></button>
+
+                    {(artwork.categoryName || artwork.style) && (
+                      <div>
+                        <span className="chipt on sm">{artwork.categoryName || artwork.style}</span>
+                      </div>
+                    )}
+
+                    {artwork.tags.length > 0 && (
+                      <div className="tagrow">
+                        {artwork.tags.map((item) => (
+                          <span key={item} className="htag">
+                            #{item}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="box aichk">
+                      <ArtworkScanPanel
+                        key={`${artwork.id}:${artwork.imageUrl}`}
+                        artworkId={artwork.id}
+                        compact
+                        onCompleted={
+                          scanNotices[artwork.id] === artwork.imageUrl
+                            ? () => {
+                                setScanNotices((current) => {
+                                  if (current[artwork.id] !== artwork.imageUrl) return current;
+                                  const next = { ...current };
+                                  delete next[artwork.id];
+                                  return next;
+                                });
+                              }
+                            : undefined
+                        }
+                      />
                     </div>
                   </div>
-                  {artwork.tags.length ? <div className="flex flex-wrap gap-1.5">{artwork.tags.map((item) => <span key={item} className="rounded-full bg-[#FFFCF6] px-2 py-1 text-[10px] text-[#6E6459]">#{item}</span>)}</div> : null}
-                  <ArtworkScanPanel key={`${artwork.id}:${artwork.imageUrl}`} artworkId={artwork.id} compact onCompleted={scanNotices[artwork.id] === artwork.imageUrl ? () => {
-                    setScanNotices(current => {
-                      if (current[artwork.id] !== artwork.imageUrl) return current;
-                      const next = { ...current };
-                      delete next[artwork.id];
-                      return next;
-                    });
-                  } : undefined} />
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>
 
-      {editingArtwork ? <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#E5D8C2] p-4" role="dialog" aria-modal="true" aria-label="Chỉnh sửa tác phẩm">
-        <form onSubmit={saveEdit} className="w-full max-w-xl space-y-4 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 sm:p-6">
-          <div className="flex items-center justify-between"><h2 className="font-h1 text-lg font-semibold text-[#241F1A]">Chỉnh sửa tác phẩm</h2><button type="button" onClick={() => setEditingArtwork(null)} className="rounded-lg p-2 text-[#6E6459] hover:bg-[#F0E7D8]" aria-label="Đóng"><X className="h-4 w-4" /></button></div>
-          <button type="button" onClick={() => editImageInputRef.current?.click()} className="relative flex h-44 w-full items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#221E1A]/10 bg-[#F0E7D8] text-xs text-[#241F1A] hover:border-[#B24A26]/60">{editingImagePreview ? <Image src={editingImagePreview} alt="Ảnh artwork mới" fill unoptimized className="object-contain" /> : <span>Chọn ảnh thay thế</span>}<span className="absolute bottom-2 right-2 rounded-lg bg-[#E5D8C2] px-2 py-1">Thay ảnh</span></button>
-          <input ref={editImageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={chooseEditImage} className="hidden" />
-          <label className="block text-sm text-[#6E6459]">Tiêu đề<input value={editTitle} onChange={(event) => setEditTitle(event.target.value)} maxLength={200} required className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]" /></label>
-          <label className="block text-sm text-[#6E6459]"> {isVie ? 'Danh mục lớn' : 'Main category'} <select
-              value={editCategoryId}
-              onChange={(event) => setEditCategoryId(event.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]"
+      {editingArtwork && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chỉnh sửa tác phẩm"
+        >
+          <form onSubmit={saveEdit} className="card panel w-full max-w-xl space-y-4 bg-white">
+            <div className="sechd">
+              <h3>Chỉnh sửa tác phẩm</h3>
+              <button type="button" onClick={() => setEditingArtwork(null)} className="btn sm icon" aria-label="Đóng">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => editImageInputRef.current?.click()}
+              className="dropz has"
+              style={{ position: 'relative', minHeight: '170px', width: '100%' }}
             >
-              <option value="">{isVie ? '-- Giữ nguyên hoặc chọn danh mục --' : '-- Keep current or pick a category --'}</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm text-[#6E6459]">Mô tả<textarea value={editDescription} onChange={(event) => setEditDescription(event.target.value)} className="mt-1.5 min-h-24 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]" /></label>
-          <label className="block text-sm text-[#6E6459]">Tags, phân cách bằng dấu phẩy<input value={editTags} onChange={(event) => setEditTags(event.target.value)} className="mt-1.5 w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-[#241F1A] outline-none focus:border-[#B24A26]" /></label>
-          <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingArtwork(null)} className="rounded-xl border border-[#221E1A]/10 px-4 py-2 text-sm text-[#241F1A]">Hủy</button><button type="submit" disabled={savingEdit} className="rounded-xl bg-[#B24A26] px-4 py-2 text-sm font-semibold text-[#F7F2E9] disabled:opacity-60">{savingEdit ? 'Đang lưu...' : 'Lưu thay đổi'}</button></div>
-        </form>
-      </div> : null}
-      {deletingArtwork ? <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#E5D8C2] p-4" role="alertdialog" aria-modal="true" aria-labelledby="delete-artwork-title">
-        <div className="w-full max-w-sm rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5">
-          <h2 id="delete-artwork-title" className="font-h1 text-lg font-semibold text-[#241F1A]">Xóa tác phẩm?</h2>
-          <p className="mt-2 text-sm leading-5 text-[#6E6459]">“{deletingArtwork.title}” sẽ bị gỡ khỏi hồ sơ tác phẩm và marketplace.</p>
-          <div className="mt-5 flex justify-end gap-2"><button type="button" disabled={deleteBusy} onClick={() => setDeletingArtwork(null)} className="rounded-xl border border-[#221E1A]/10 px-4 py-2 text-sm text-[#241F1A]">Hủy</button><button type="button" disabled={deleteBusy} onClick={confirmDeleteArtwork} className="rounded-xl bg-[#A8321C] hover:bg-[#8E2816] px-4 py-2 text-sm font-semibold text-[#FFFCF6] transition-colors disabled:opacity-60">{deleteBusy ? 'Đang xóa...' : 'Xóa tác phẩm'}</button></div>
+              {editingImagePreview ? (
+                <div style={{ position: 'relative', width: '100%', height: '140px' }}>
+                  <Image src={editingImagePreview} alt="Ảnh artwork mới" fill unoptimized className="object-contain" />
+                </div>
+              ) : (
+                <span>Chọn ảnh thay thế</span>
+              )}
+              <small>Bấm để thay ảnh khác</small>
+            </button>
+            <input
+              ref={editImageInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={chooseEditImage}
+              className="hidden"
+            />
+            <div className="field">
+              <label>Tiêu đề</label>
+              <input
+                value={editTitle}
+                onChange={(event) => setEditTitle(event.target.value)}
+                maxLength={200}
+                required
+                className="inp"
+              />
+            </div>
+            <div className="field">
+              <label>{isVie ? 'Danh mục lớn' : 'Main category'}</label>
+              <select
+                value={editCategoryId}
+                onChange={(event) => setEditCategoryId(event.target.value)}
+                className="inp"
+              >
+                <option value="">{isVie ? '-- Giữ nguyên hoặc chọn danh mục --' : '-- Keep current or pick a category --'}</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Mô tả</label>
+              <textarea
+                rows={3}
+                value={editDescription}
+                onChange={(event) => setEditDescription(event.target.value)}
+                className="inp"
+              />
+            </div>
+            <div className="field">
+              <label>Tags, phân cách bằng dấu phẩy</label>
+              <input
+                value={editTags}
+                onChange={(event) => setEditTags(event.target.value)}
+                className="inp"
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" onClick={() => setEditingArtwork(null)} className="btn">
+                Hủy
+              </button>
+              <button type="submit" disabled={savingEdit} className="btn primary">
+                {savingEdit ? 'Đang lưu…' : 'Lưu thay đổi'}
+              </button>
+            </div>
+          </form>
         </div>
-      </div> : null}
+      )}
+
+      {deletingArtwork && (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/45 p-4"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="delete-artwork-title"
+        >
+          <div className="card panel w-full max-w-sm bg-white">
+            <h3 id="delete-artwork-title">Xóa tác phẩm?</h3>
+            <p className="muted" style={{ marginTop: '8px', fontSize: '13.5px' }}>
+              “{deletingArtwork.title}” sẽ bị gỡ khỏi hồ sơ tác phẩm và marketplace.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
+              <button type="button" disabled={deleteBusy} onClick={() => setDeletingArtwork(null)} className="btn">
+                Hủy
+              </button>
+              <button type="button" disabled={deleteBusy} onClick={confirmDeleteArtwork} className="btn danger">
+                {deleteBusy ? 'Đang xóa…' : 'Xóa tác phẩm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Shell>
   );
 }
@@ -826,11 +1042,11 @@ function Terms() {
 
   const headerActions = (
     <>
-      <span className={`rounded-xl px-3 py-2 text-xs font-medium ${isDirty ? "bg-[#8A6A1F]/15 text-[#8A6A1F]" : "bg-[#FFFCF6] text-[#6E6459]"}`}>
+      <span className="chipt">
         {loading
-          ? "Đang tải..."
+          ? 'Đang tải…'
           : isDirty
-            ? "Chưa lưu thay đổi"
+            ? 'Chưa lưu thay đổi'
             : updatedAt
               ? `v${extended.version} · Đã lưu ${formatUniformDate(updatedAt)}`
               : `Phiên bản v${extended.version}`}
@@ -840,24 +1056,26 @@ function Terms() {
           type="button"
           disabled={saving}
           onClick={revertChanges}
-          className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F0E7D8] px-3.5 py-2.5 text-xs font-semibold text-[#241F1A] transition hover:bg-[#F0E7D8] disabled:opacity-50"
+          className="btn"
         >
-          <RotateCcw className="h-3.5 w-3.5" /> Hoàn tác </button>
+          <RotateCcw className="h-3.5 w-3.5" /> Hoàn tác
+        </button>
       )}
       <button
         type="button"
         disabled={!canEdit}
         onClick={() => setShowPreview(true)}
-        className="inline-flex items-center gap-1.5 rounded-2xl bg-[#F0E7D8] px-4 py-2.5 text-xs font-semibold text-[#A8321C] transition hover:bg-[#F0E7D8] disabled:opacity-45"
+        className="btn"
       >
-        <Eye className="h-3.5 w-3.5" /> Xem trước </button>
+        <Eye className="h-3.5 w-3.5" /> Xem trước
+      </button>
       <button
         type="button"
         disabled={!canEdit || saving || !multiplierValid || hasInvalidClause}
         onClick={() => void save()}
-        className="rounded-2xl bg-[#B24A26] px-5 py-2.5 text-xs font-bold text-[#F7F2E9] transition hover:bg-[#8C3718] disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn primary"
       >
-        {saving ? "Đang lưu..." : "Lưu điều khoản"}
+        {saving ? 'Đang lưu…' : 'Lưu điều khoản'}
       </button>
     </>
   );
@@ -865,269 +1083,292 @@ function Terms() {
   return (
     <Shell view="terms" actions={headerActions}>
       {loadError && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#A8321C]/15 px-4 py-3 text-sm text-[#A8321C]">
-          <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
+        <div role="alert" className="box warn" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13.5px' }}>
+            <AlertCircle className="h-4 w-4 shrink-0" style={{ color: 'var(--err)' }} />
             {loadError}
           </span>
-          <button
-            type="button"
-            onClick={() => void loadState()}
-            className="rounded-xl bg-[#F0E7D8] px-3 py-1.5 text-xs font-semibold text-[#241F1A] transition hover:bg-[#F0E7D8]"
-          > Thử tải lại </button>
+          <button type="button" onClick={() => void loadState()} className="btn sm">
+            Thử tải lại
+          </button>
         </div>
       )}
 
       {saveError && (
-        <div role="alert" className="flex items-center gap-2 rounded-2xl bg-[#A8321C]/15 px-4 py-3 text-xs text-[#A8321C]">
+        <div role="alert" className="box warn" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--err)' }}>
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{saveError}</span>
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className="glass-container rounded-3xl p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="font-h1 text-balance text-lg font-bold text-[#241F1A]">Bản quyền sử dụng</h2>
-              <p className="mt-1.5 text-pretty text-sm text-[#6E6459]">Phụ phí thương mại và quyền khai thác tác phẩm.</p>
+      <section className="card panel">
+        <div className="sechd">
+          <div>
+            <h3>Bản quyền sử dụng</h3>
+            <small className="muted">Phụ phí thương mại và quyền khai thác tác phẩm.</small>
+          </div>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            {CREATOR_TERMS_PRESETS.map((preset, idx) => (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={!canEdit}
+                onClick={() => requestApplyPreset(idx)}
+                title={preset.description}
+                className="chipt"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {pendingPresetIdx !== null && (
+          <div className="box soft" style={{ marginBottom: '12px' }}>
+            <b style={{ fontSize: '13px' }}>
+              Áp dụng “{CREATOR_TERMS_PRESETS[pendingPresetIdx]?.label}” sẽ thay đổi nội dung hiện tại.
+            </b>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+              <button type="button" onClick={() => commitPreset(pendingPresetIdx, true)} className="btn primary sm">
+                Áp dụng &amp; giữ điều khoản riêng
+              </button>
+              <button type="button" onClick={() => commitPreset(pendingPresetIdx, false)} className="btn sm">
+                Ghi đè toàn bộ
+              </button>
+              <button type="button" onClick={() => setPendingPresetIdx(null)} className="btn ghost sm">
+                Hủy
+              </button>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {CREATOR_TERMS_PRESETS.map((preset, idx) => (
+          </div>
+        )}
+
+        <LicenseRow title="Cá nhân" detail="Dùng cá nhân, phi thương mại" value="1.0× giá gốc" />
+
+        <div className="tier on" style={{ marginTop: '10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div>
+              <b>Thương mại</b>
+              <small>Branding / livestream / kinh doanh</small>
+            </div>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {[1.5, 2, 2.5].map((presetMult) => (
                 <button
-                  key={preset.id}
+                  key={presetMult}
                   type="button"
                   disabled={!canEdit}
-                  onClick={() => requestApplyPreset(idx)}
-                  title={preset.description}
-                  className="rounded-xl bg-[#F0E7D8] px-3 py-1.5 text-xs font-medium text-[#A8321C] transition hover:bg-[#F0E7D8] disabled:opacity-45"
+                  onClick={() => setCommercial(String(presetMult))}
+                  className={`mult ${Number(commercial) === presetMult ? 'on' : ''}`}
                 >
-                  {preset.label}
+                  {presetMult}×
                 </button>
               ))}
             </div>
           </div>
-
-          {pendingPresetIdx !== null && (
-            <div className="mt-4 rounded-2xl bg-[#8A6A1F]/10 p-3.5 text-xs text-[#8A6A1F]">
-              <p className="font-semibold">Áp dụng &ldquo;{CREATOR_TERMS_PRESETS[pendingPresetIdx]?.label}&rdquo; sẽ thay đổi nội dung hiện tại.</p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                <button type="button" onClick={() => commitPreset(pendingPresetIdx, true)} className="rounded-xl bg-[#B24A26] px-3 py-1.5 font-bold text-[#F7F2E9]">Áp dụng &amp; giữ điều khoản riêng</button>
-                <button type="button" onClick={() => commitPreset(pendingPresetIdx, false)} className="rounded-xl bg-[#F0E7D8] px-3 py-1.5 font-semibold text-[#241F1A]">Ghi đè toàn bộ</button>
-                <button type="button" onClick={() => setPendingPresetIdx(null)} className="rounded-xl px-2.5 py-1.5 text-[#746A5F] hover:text-[#241F1A]">Hủy</button>
-              </div>
-            </div>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', margin: '12px 0' }}>
+            <input
+              type="number"
+              min={1}
+              max={10}
+              step="0.1"
+              disabled={!canEdit}
+              value={commercial}
+              onChange={(event) => setCommercial(event.target.value)}
+              aria-label="Hệ số thương mại"
+              className="inp"
+              style={{ width: '90px' }}
+            />
+            <span className="muted">× giá gốc</span>
+          </div>
+          {!multiplierValid && (
+            <p role="alert" style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--err)' }}>
+              Nhập hệ số từ 1.0 đến 10.0.
+            </p>
           )}
-
-          <div className="mt-6 space-y-3">
-            <LicenseRow title="Cá nhân" detail="Dùng cá nhân, phi thương mại" value="1.0× giá gốc" />
-            <div className="rounded-2xl bg-[#B24A26]/[.08] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-medium text-[#241F1A]">Thương mại</p>
-                  <p className="mt-0.5 text-xs text-[#6E6459]">Branding / livestream / kinh doanh</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {[1.5, 2, 2.5].map((presetMult) => (
-                    <button
-                      key={presetMult}
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() => setCommercial(String(presetMult))}
-                      className={`rounded-lg px-2 py-1 font-mono text-xs transition ${Number(commercial) === presetMult ? "bg-[#B24A26] font-bold text-[#F7F2E9]" : "bg-[#F0E7D8] text-[#6E6459] hover:bg-[#F0E7D8]"}`}
-                    >
-                      {presetMult}×
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="mt-3 flex items-center gap-2">
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  step="0.1"
-                  disabled={!canEdit}
-                  value={commercial}
-                  onChange={(event) => setCommercial(event.target.value)}
-                  aria-label="Hệ số thương mại"
-                  className="w-20 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-center font-mono text-sm text-[#241F1A] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none focus:border-[#B24A26] disabled:opacity-50"
-                />
-                <span className="text-sm text-[#A8321C]">× giá gốc</span>
-              </div>
-              {!multiplierValid && (
-                <p role="alert" className="mt-2 text-xs text-[#A8321C]">Nhập hệ số từ 1.0 đến 10.0.</p>
-              )}
-              <label className="mt-4 block text-sm text-[#6E6459]"> Phạm vi thương mại được phép <textarea
-                  rows={2}
-                  disabled={!canEdit}
-                  value={extended.commercialScope ?? ""}
-                  onChange={(event) => setExtended((prev) => ({ ...prev, commercialScope: event.target.value }))}
-                  className="mt-2 min-h-20 w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-sm text-[#241F1A] outline-none focus:border-[#B24A26] disabled:opacity-50"
-                />
-              </label>
-            </div>
-          </div>
-
-          <div className="mt-4 divide-y divide-[#221E1A]/10 border-t border-[#221E1A]/10 pt-2">
-            <Toggle
-              label="Cho phép họa sĩ đăng hồ sơ tác phẩm"
-              description="Đăng mẫu có dấu chìm lên hồ sơ/MXH sau khi bàn giao."
-              checked={Boolean(extended.allowPortfolioDisplay)}
-              disabled={!canEdit}
-              onChange={(value) => setExtended((prev) => ({ ...prev, allowPortfolioDisplay: value }))}
-            />
-            <Toggle
-              label="Yêu cầu ghi nguồn"
-              description="Khách hàng cần ghi tên/tài khoản họa sĩ khi đăng tải tác phẩm."
-              checked={Boolean(extended.requireCredit)}
-              disabled={!canEdit}
-              onChange={(value) => setExtended((prev) => ({ ...prev, requireCredit: value }))}
-            />
-            <Toggle
-              label="Cấm AI training / NFT"
-              description="Nghiêm cấm nạp tranh vào mô hình AI hoặc đúc NFT/Crypto."
-              checked={Boolean(extended.prohibitAiTraining)}
-              disabled={!canEdit}
-              onChange={(value) => setExtended((prev) => ({ ...prev, prohibitAiTraining: value }))}
-            />
-            <Toggle
-              label="Chống bán lại tệp gốc (gói Cá nhân)"
-              description="Không chuyển nhượng hoặc bán lại tệp khi đặt gói Cá nhân."
-              checked={Boolean(extended.prohibitResale)}
-              disabled={!canEdit}
-              onChange={(value) => setExtended((prev) => ({ ...prev, prohibitResale: value }))}
-            />
-          </div>
-        </section>
-
-        <section className="glass-container rounded-3xl p-6">
-          <div>
-            <h2 className="font-h1 text-balance text-lg font-bold text-[#241F1A]">Phạm vi vẽ &amp; điều khoản riêng</h2>
-            <p className="mt-1.5 text-sm text-[#6E6459]">Nội dung nhận vẽ, giới hạn và các quy định bổ sung của bạn.</p>
-          </div>
-
-          <p className="mt-4 rounded-2xl bg-[#FFFCF6] px-3.5 py-2.5 text-xs leading-5 text-[#B8B6C4]">
-            <strong className="text-[#241F1A]">Quy chế chung của sàn:</strong> Ký quỹ theo mốc, số lần sửa theo Rate Card, hủy đơn 48h và tự động nghiệm thu 72h áp dụng thống nhất. </p>
-
-          <label className="mt-5 block text-sm text-[#6E6459]">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#2F6B63]">
-              <ShieldCheck className="h-4 w-4" /> Nhận vẽ (Will Draw) </span>
+          <div className="field">
+            <label>Phạm vi thương mại được phép</label>
             <textarea
+              rows={2}
               disabled={!canEdit}
-              value={extended.willDraw ?? ""}
+              value={extended.commercialScope ?? ''}
+              onChange={(event) => setExtended((prev) => ({ ...prev, commercialScope: event.target.value }))}
+              className="inp"
+            />
+          </div>
+        </div>
+
+        <div style={{ marginTop: '10px' }}>
+          <Toggle
+            label="Cho phép họa sĩ đăng hồ sơ tác phẩm"
+            description="Đăng mẫu có dấu chìm lên hồ sơ/MXH sau khi bàn giao."
+            checked={Boolean(extended.allowPortfolioDisplay)}
+            disabled={!canEdit}
+            onChange={(value) => setExtended((prev) => ({ ...prev, allowPortfolioDisplay: value }))}
+          />
+          <Toggle
+            label="Yêu cầu ghi nguồn"
+            description="Khách hàng cần ghi tên/tài khoản họa sĩ khi đăng tải tác phẩm."
+            checked={Boolean(extended.requireCredit)}
+            disabled={!canEdit}
+            onChange={(value) => setExtended((prev) => ({ ...prev, requireCredit: value }))}
+          />
+          <Toggle
+            label="Cấm AI training / NFT"
+            description="Nghiêm cấm nạp tranh vào mô hình AI hoặc đúc NFT/Crypto."
+            checked={Boolean(extended.prohibitAiTraining)}
+            disabled={!canEdit}
+            onChange={(value) => setExtended((prev) => ({ ...prev, prohibitAiTraining: value }))}
+          />
+          <Toggle
+            label="Chống bán lại tệp gốc (gói Cá nhân)"
+            description="Không chuyển nhượng hoặc bán lại tệp khi đặt gói Cá nhân."
+            checked={Boolean(extended.prohibitResale)}
+            disabled={!canEdit}
+            onChange={(value) => setExtended((prev) => ({ ...prev, prohibitResale: value }))}
+          />
+        </div>
+      </section>
+
+      <section className="card panel">
+        <h3>Phạm vi vẽ &amp; điều khoản riêng</h3>
+        <p className="muted" style={{ margin: '4px 0 14px', fontSize: '13px' }}>
+          Nội dung nhận vẽ, giới hạn và các quy định bổ sung của bạn.
+        </p>
+
+        <div className="box soft" style={{ fontSize: '13px' }}>
+          <b>Quy chế chung của sàn:</b> Ký quỹ theo mốc, số lần sửa theo Rate Card, hủy đơn 48h và tự động nghiệm thu 72h áp dụng thống nhất.
+        </div>
+
+        <div className="form" style={{ marginTop: '16px' }}>
+          <div className="field">
+            <label style={{ color: 'var(--green)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <ShieldCheck className="h-4 w-4" /> Nhận vẽ (Will Draw)
+            </label>
+            <textarea
+              rows={2}
+              disabled={!canEdit}
+              value={extended.willDraw ?? ''}
               onChange={(event) => setExtended((prev) => ({ ...prev, willDraw: event.target.value }))}
-              className="mt-2 min-h-24 w-full rounded-2xl border border-[#2F6B63]/30 bg-[#FFFCF6] p-3 text-sm text-[#241F1A] outline-none focus:border-[#2F6B63]/40 disabled:opacity-50"
+              className="inp"
             />
-          </label>
+          </div>
 
-          <label className="mt-5 block text-sm text-[#6E6459]">
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#A8321C]">
+          <div className="field">
+            <label style={{ color: '#D92D20', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <Ban className="h-4 w-4" /> Từ chối vẽ (Won&apos;t Draw)
-            </span>
+            </label>
             <textarea
+              rows={2}
               disabled={!canEdit}
-              value={extended.wontDraw ?? ""}
+              value={extended.wontDraw ?? ''}
               onChange={(event) => setExtended((prev) => ({ ...prev, wontDraw: event.target.value }))}
-              className="mt-2 min-h-24 w-full rounded-2xl border border-[#A8321C]/30 bg-[#FFFCF6] p-3 text-sm text-[#241F1A] outline-none focus:border-[#A8321C]/40 disabled:opacity-50"
+              className="inp"
             />
-          </label>
+          </div>
 
-          <div className="mt-5 divide-y divide-[#221E1A]/10 border-t border-[#221E1A]/10 pt-2">
+          <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: '4px' }}>
             <Toggle
-              label="Cho phép khách dùng AI phác thảo reference / Allow clients to use AI reference sketches"
-              description="Khách có thể bấm nút AI để sinh ảnh phác thảo bố cục dựa trên brief, trước khi gửi đơn. / Clients can generate a layout sketch from their brief before submitting the order."
+              label="Cho phép khách dùng AI phác thảo reference"
+              description="Khách có thể bấm nút AI để sinh ảnh phác thảo bố cục dựa trên brief, trước khi gửi đơn."
               checked={allowAiReferenceSketch}
               disabled={!canEdit}
               onChange={setAllowAiReferenceSketch}
             />
           </div>
 
-          <label className="mt-5 block text-sm text-[#6E6459]">
-            Lưu ý &amp; hạn chế sử dụng
+          <div className="field">
+            <label>Lưu ý &amp; hạn chế sử dụng</label>
             <textarea
+              rows={3}
               disabled={!canEdit}
-              value={extended.usageRestrictions ?? ""}
+              value={extended.usageRestrictions ?? ''}
               onChange={(event) => setExtended((prev) => ({ ...prev, usageRestrictions: event.target.value }))}
-              className="mt-2 min-h-20 w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-sm text-[#241F1A] outline-none focus:border-[#B24A26] disabled:opacity-50"
+              className="inp"
             />
-          </label>
+          </div>
 
-          <div className="mt-6 border-t border-[#221E1A]/10 pt-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="font-h1 text-base font-bold text-[#241F1A]">Điều khoản bổ sung riêng</h3>
-                <p className="mt-0.5 text-pretty text-xs text-[#B8B6C4]">Thêm tối đa 10 điều khoản theo cách làm việc của bạn.</p>
-              </div>
+          <div className="sechd" style={{ margin: '6px 0 0' }}>
+            <div>
+              <b style={{ fontSize: '14px' }}>Điều khoản bổ sung riêng</b>
+              <small className="muted" style={{ display: 'block' }}>
+                Thêm tối đa 10 điều khoản theo cách làm việc của bạn.
+              </small>
+            </div>
+            <button
+              type="button"
+              disabled={!canEdit || draftClauses.length >= 10}
+              onClick={() => addCustomClause()}
+              className="chipt on"
+            >
+              <Plus className="h-3.5 w-3.5" /> Thêm điều khoản
+            </button>
+          </div>
+
+          <div className="tagrow">
+            {CLAUSE_SNIPPETS.map((snippet) => (
               <button
+                key={snippet.title}
                 type="button"
                 disabled={!canEdit || draftClauses.length >= 10}
-                onClick={() => addCustomClause()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F0E7D8] px-3 py-2 text-xs font-semibold text-[#A8321C] transition hover:bg-[#F0E7D8] disabled:opacity-45"
+                onClick={() => addCustomClause(snippet)}
+                className="htag"
               >
-                <Plus className="h-3.5 w-3.5" /> Thêm điều khoản </button>
-            </div>
-
-            <div className="mb-3 flex flex-wrap gap-1.5">
-              {CLAUSE_SNIPPETS.map((snippet) => (
-                <button
-                  key={snippet.title}
-                  type="button"
-                  disabled={!canEdit || draftClauses.length >= 10}
-                  onClick={() => addCustomClause(snippet)}
-                  className="rounded-lg bg-[#FFFCF6] px-2.5 py-1 text-[11px] text-[#6E6459] transition hover:bg-[#F0E7D8] hover:text-[#241F1A] disabled:opacity-45"
-                >
-                  + {snippet.title}
-                </button>
-              ))}
-            </div>
-
-            {draftClauses.length > 0 && (
-              <div className="space-y-3">
-                {draftClauses.map((clause, index) => {
-                  const clauseErr = clauseErrorAt(clause);
-                  return (
-                    <article key={clause.id} className="rounded-2xl bg-[#FFFCF6] p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <input
-                          disabled={!canEdit}
-                          maxLength={150}
-                          value={clause.title}
-                          onChange={(event) => updateCustomClause(clause.id, "title", event.target.value)}
-                          placeholder={`Tiêu đề điều khoản #${index + 1}`}
-                          className="w-full bg-transparent text-sm font-medium text-[#241F1A] outline-none placeholder:text-[#746A5F]"
-                        />
-                        <button
-                          type="button"
-                          disabled={!canEdit}
-                          onClick={() => removeCustomClause(clause.id)}
-                          aria-label={`Xóa điều khoản ${index + 1}`}
-                          className="rounded-xl bg-[#FFFCF6] p-1.5 text-[#B8B6C4] transition hover:text-[#A8321C] disabled:opacity-45"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                      <textarea
-                        disabled={!canEdit}
-                        maxLength={1500}
-                        value={clause.content}
-                        onChange={(event) => updateCustomClause(clause.id, "content", event.target.value)}
-                        placeholder="Nội dung chi tiết..."
-                        className="mt-3 min-h-20 w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-sm text-[#241F1A] outline-none focus:border-[#B24A26] disabled:opacity-50"
-                      />
-                      {clauseErr && <p role="alert" className="mt-2 text-xs text-[#A8321C]">{clauseErr}</p>}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
+                + {snippet.title}
+              </button>
+            ))}
           </div>
-        </section>
-      </div>
+
+          {draftClauses.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {draftClauses.map((clause, index) => {
+                const clauseErr = clauseErrorAt(clause);
+                return (
+                  <article key={clause.id} className="box">
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <input
+                        disabled={!canEdit}
+                        maxLength={150}
+                        value={clause.title}
+                        onChange={(event) => updateCustomClause(clause.id, 'title', event.target.value)}
+                        placeholder={`Tiêu đề điều khoản #${index + 1}`}
+                        className="inp"
+                        style={{ fontWeight: 600, border: 0, padding: 0, height: 'auto', boxShadow: 'none' }}
+                      />
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => removeCustomClause(clause.id)}
+                        aria-label={`Xóa điều khoản ${index + 1}`}
+                        className="btn sm icon ghost danger"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <textarea
+                      rows={2}
+                      disabled={!canEdit}
+                      maxLength={1500}
+                      value={clause.content}
+                      onChange={(event) => updateCustomClause(clause.id, 'content', event.target.value)}
+                      placeholder="Nội dung chi tiết…"
+                      className="inp"
+                      style={{ marginTop: '8px' }}
+                    />
+                    {clauseErr && (
+                      <p role="alert" style={{ margin: '6px 0 0', fontSize: '12px', color: 'var(--err)' }}>
+                        {clauseErr}
+                      </p>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
 
       {showPreview && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#E5D8C2] p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setShowPreview(false);
           }}
@@ -1136,15 +1377,15 @@ function Terms() {
             role="dialog"
             aria-modal="true"
             aria-label="Xem trước điều khoản dịch vụ"
-            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F0E7D8] shadow-2xl"
+            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-[#D0D5DD] bg-white shadow-2xl"
           >
-            <header className="flex items-center justify-between border-b border-[#221E1A]/10 px-6 py-4">
-              <h2 className="font-h1 text-base font-bold text-[#241F1A]">Xem trước hiển thị với khách hàng</h2>
+            <header className="flex items-center justify-between border-b border-[#EAECF0] px-6 py-4">
+              <h3 style={{ margin: 0 }}>Xem trước hiển thị với khách hàng</h3>
               <button
                 type="button"
                 onClick={() => setShowPreview(false)}
                 aria-label="Đóng xem trước"
-                className="rounded-xl bg-[#FFFCF6] p-2 text-[#746A5F] transition hover:bg-[#F0E7D8] hover:text-[#241F1A]"
+                className="btn sm icon"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1250,73 +1491,118 @@ function AiRules() {
 
   return (
     <Shell view="ai-rules">
-      <div className="grid gap-6 xl:grid-cols-[.8fr_1.2fr]">
-        <section className="glass-container rounded-3xl p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <Bot className="h-6 w-6 text-[#B24A26]" />
-              <h2 className="mt-4 font-h1 text-lg font-bold text-[#241F1A]">Auto-reply cho chat</h2>
-              <p className="mt-2 text-sm text-[#6E6459]">Tự động trả lời ngay khi khách hàng gửi tin nhắn đầu tiên.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className={`text-xs font-medium ${enabled ? 'text-[#B24A26]' : 'text-[#6E6459]'}`}>
-                {enabled ? 'Đang bật' : 'Đang tắt'}
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={enabled}
-                onClick={toggleAutoReply}
-                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
-                  enabled ? 'border-[#B24A26] bg-[#B24A26]' : 'border-[#221E1A]/20 bg-[#F0E7D8]'
-                }`}
-                aria-label="Bật tắt Auto-reply"
-              >
-                <span
-                  className={`inline-block h-5 w-5 transform rounded-full transition-transform ${
-                    enabled ? 'translate-x-6 bg-[#F7F2E9]' : 'translate-x-1 bg-[#FFFCF6]'
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-
-          <label className="mt-6 block text-sm text-[#6E6459]"> Mẫu tin nhắn <textarea value={template} onChange={(event) => setTemplate(event.target.value)} className="mt-2 min-h-36 w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-sm text-[#241F1A] outline-none focus:border-[#B24A26]" />
-          </label>
-          <button type="button" onClick={saveAutoReply} className="mt-5 w-full rounded-2xl bg-[#B24A26] py-3 text-sm font-bold text-[#F7F2E9]"> Lưu automation </button>
-        </section>
-
-        <section>
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-h1 text-lg font-bold text-[#241F1A]">FAQ tự động</h2>
-              <p className="mt-1 text-sm text-[#6E6459]">Câu trả lời tự động gửi ngay khi khách hỏi câu tương ứng.</p>
-            </div>
-            <button type="button" onClick={addFaq} className="rounded-xl bg-[#F0E7D8] p-2 text-[#B24A26]" aria-label="Thêm FAQ">
-              <Plus className="h-4 w-4" />
+      <section className="card panel">
+        <div className="sechd">
+          <span className="chipico">
+            <Bot className="h-5 w-5" />
+          </span>
+          <div className="limsw" style={{ border: 0, padding: 0, background: 'none' }}>
+            <span>{enabled ? 'Đang bật' : 'Đang tắt'}</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={enabled}
+              onClick={toggleAutoReply}
+              className={`sw ${enabled ? 'on' : ''}`}
+              aria-label="Bật tắt Auto-reply"
+            >
+              <i />
             </button>
           </div>
+        </div>
 
-          <div className="space-y-3">
-            {faqs.map((faq, index) => (
-              <article key={faq.id ?? `draft-${index}`} className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4">
-                <input value={faq.q} onChange={(event) => setFaqs((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, q: event.target.value } : item))} className="w-full bg-transparent text-sm font-medium text-[#241F1A] outline-none" />
-                <textarea value={faq.a} onChange={(event) => setFaqs((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, a: event.target.value } : item))} className="mt-3 min-h-20 w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-sm text-[#241F1A] outline-none focus:border-[#B24A26]" />
-                <div className="mt-3 flex items-center gap-2">
-                  <button type="button" onClick={() => saveFaq(index)} className="rounded-xl bg-[#F0E7D8] px-3 py-2 text-xs text-[#B24A26]"> Lưu FAQ </button>
+        <h3>Auto-reply cho chat</h3>
+        <p className="muted" style={{ margin: '4px 0 14px', fontSize: '13px' }}>
+          Tự động trả lời ngay khi khách hàng gửi tin nhắn đầu tiên.
+        </p>
+
+        <div className="field">
+          <label>Mẫu tin nhắn</label>
+          <textarea
+            rows={4}
+            value={template}
+            onChange={(event) => setTemplate(event.target.value)}
+            className="inp"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={saveAutoReply}
+          className="btn primary"
+          style={{ width: '100%', justifyContent: 'center', height: '42px', marginTop: '14px' }}
+        >
+          Lưu automation
+        </button>
+      </section>
+
+      <section className="card panel">
+        <div className="sechd">
+          <div>
+            <h3>FAQ tự động</h3>
+            <small className="muted">Câu trả lời tự động gửi ngay khi khách hỏi câu tương ứng.</small>
+          </div>
+          <button type="button" onClick={addFaq} className="btn icon" aria-label="Thêm FAQ">
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {faqs.length > 0 ? (
+            faqs.map((faq, index) => (
+              <article key={faq.id ?? `draft-${index}`} className="box">
+                <input
+                  value={faq.q}
+                  onChange={(event) =>
+                    setFaqs((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, q: event.target.value } : item
+                      )
+                    )
+                  }
+                  placeholder="Câu hỏi của khách"
+                  className="inp"
+                  style={{ fontWeight: 600, border: 0, padding: 0, height: 'auto', boxShadow: 'none' }}
+                />
+                <textarea
+                  rows={2}
+                  value={faq.a}
+                  onChange={(event) =>
+                    setFaqs((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, a: event.target.value } : item
+                      )
+                    )
+                  }
+                  placeholder="Câu trả lời tự động"
+                  className="inp"
+                  style={{ marginTop: '8px' }}
+                />
+                <div style={{ display: 'flex', gap: '6px', marginTop: '10px' }}>
+                  <button type="button" onClick={() => saveFaq(index)} className="btn sm">
+                    Lưu FAQ
+                  </button>
                   <button
                     type="button"
                     onClick={() => deleteFaq(index)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-[#A8321C]/15 px-3 py-2 text-xs text-[#A8321C] hover:bg-[#A8321C]/20"
+                    className="btn sm ghost danger"
                     aria-label="Xóa FAQ"
                   >
-                    <Trash2 className="h-3.5 w-3.5" /> Xóa </button>
+                    <Trash2 className="h-3.5 w-3.5" /> Xóa
+                  </button>
                 </div>
               </article>
-            ))}
-          </div>
-        </section>
-      </div>
+            ))
+          ) : (
+            <div className="empty" style={{ padding: '36px 20px' }}>
+              <div className="ico">
+                <Bot className="h-5 w-5" />
+              </div>
+              <b>Chưa có câu hỏi nào</b>
+              <small>Bấm + để thêm câu hỏi thường gặp.</small>
+            </div>
+          )}
+        </div>
+      </section>
     </Shell>
   );
 }
@@ -1334,19 +1620,33 @@ function Waitlist() {
 
   useEffect(() => {
     let active = true;
-    commissionService.getByCreator()
-      .then((items) => { if (active) setCommissions(items); })
-      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải đặt vẽ.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    commissionService
+      .getByCreator()
+      .then((items) => {
+        if (active) setCommissions(items);
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'Không thể tải đặt vẽ.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const visibleCommissions = commissions.filter((commission) => {
     const matchesStatus = status === 'All' || commission.status === status;
     const term = search.trim().toLocaleLowerCase();
-    const matchesSearch = !term || `${commission.title} ${commission.clientName ?? ''} ${commission.clientId}`.toLocaleLowerCase().includes(term);
+    const matchesSearch =
+      !term ||
+      `${commission.title} ${commission.clientName ?? ''} ${commission.clientId}`
+        .toLocaleLowerCase()
+        .includes(term);
     return matchesStatus && matchesSearch;
   });
+
   const COMMISSION_STATUS_EN: Record<CommissionStatus, string> = {
     PendingAcceptance: 'Pending acceptance',
     InProgress: 'In progress',
@@ -1367,29 +1667,36 @@ function Waitlist() {
     Cancelled: 'Đã hủy',
     Disputed: 'Đang tranh chấp',
   };
-  const statusColors: Record<CommissionStatus, string> = {
-    PendingAcceptance: 'bg-[#F0E7D8] text-[#6E6459]',
-    InProgress: 'bg-[#2C5A86]/15 text-[#2C5A86]',
-    Negotiating: 'bg-[#8A6A1F]/15 text-[#8A6A1F]',
-    SubmittedFinal: 'bg-[#2C6A86]/15 text-[#2C6A86]',
-    Delivered: 'bg-[#2F6B63]/15 text-[#2F6B63]',
-    Completed: 'bg-[#2F6B63]/15 text-[#2F6B63]',
-    Cancelled: 'bg-[#A8321C]/15 text-[#A8321C]',
-    Disputed: 'bg-[#B24A26]/15 text-[#B24A26]',
+  const statusTone: Record<CommissionStatus, string> = {
+    PendingAcceptance: 'y',
+    InProgress: 'b',
+    Negotiating: 'o',
+    SubmittedFinal: 'b',
+    Delivered: 'g',
+    Completed: 'g',
+    Cancelled: 'n',
+    Disputed: 'r',
   };
-  const money = (amount?: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount ?? 0);
+
+  const money = (amount?: number) =>
+    new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount ?? 0);
   const monthStart = new Date(monthCursor.getFullYear(), monthCursor.getMonth(), 1);
   const monthOffset = (monthStart.getDay() + 6) % 7;
   const daysInMonth = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0).getDate();
   const calendarCellCount = Math.ceil((monthOffset + daysInMonth) / 7) * 7;
   const calendarDays = Array.from({ length: calendarCellCount }, (_, index) => {
     const day = index - monthOffset + 1;
-    return day < 1 || day > daysInMonth ? null : new Date(monthCursor.getFullYear(), monthCursor.getMonth(), day);
+    return day < 1 || day > daysInMonth
+      ? null
+      : new Date(monthCursor.getFullYear(), monthCursor.getMonth(), day);
   });
   const monthCommissions = visibleCommissions.filter((commission) => {
     if (!commission.deadlineAt) return false;
     const deadline = new Date(commission.deadlineAt);
-    return deadline.getFullYear() === monthCursor.getFullYear() && deadline.getMonth() === monthCursor.getMonth();
+    return (
+      deadline.getFullYear() === monthCursor.getFullYear() &&
+      deadline.getMonth() === monthCursor.getMonth()
+    );
   });
   const dateKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
   const commissionsByDate = new Map<string, Commission[]>();
@@ -1398,8 +1705,8 @@ function Waitlist() {
     commissionsByDate.set(key, [...(commissionsByDate.get(key) ?? []), commission]);
   }
   const undatedCommissions = visibleCommissions.filter((commission) => !commission.deadlineAt);
-  const monthLabel = monthCursor.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' });
   const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
   const transactionPercent = (commission: Commission) => {
     const total = commission.finalPrice || commission.totalPrice || commission.price || 0;
     if (!total) return 0;
@@ -1409,57 +1716,250 @@ function Waitlist() {
 
   return (
     <Shell view="waitlist">
-      <section className="overflow-hidden rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]">
-        <div className="grid gap-3 border-b border-[#221E1A]/10 p-4 xl:grid-cols-[minmax(220px,1fr)_220px_auto] xl:items-center">
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={isVie ? 'Tìm tên khách hoặc đặt vẽ' : 'Search client or commission'} className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-sm text-[#241F1A] outline-none focus:border-[#B24A26]" />
-          <select value={status} onChange={(event) => setStatus(event.target.value as 'All' | CommissionStatus)} className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2.5 text-sm text-[#241F1A] outline-none">
-            <option value="All">{isVie ? 'Tất cả trạng thái' : 'All statuses'}</option>
-            {(Object.keys(statusLabels) as CommissionStatus[]).map((value) => <option key={value} value={value}>{isVie ? statusLabels[value] : COMMISSION_STATUS_EN[value]}</option>)}
-          </select>
-          <div className="inline-flex w-fit rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-1" role="group" aria-label={isVie ? 'Chế độ hiển thị waitlist' : 'Waitlist display mode'}>
-            <button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${view === 'table' ? 'bg-[#B24A26] text-[#F7F2E9]' : 'text-[#6E6459] hover:text-[#241F1A]'}`}><List className="h-4 w-4" />{isVie ? 'Bảng' : 'Table'}</button>
-            <button type="button" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium ${view === 'calendar' ? 'bg-[#B24A26] text-[#F7F2E9]' : 'text-[#6E6459] hover:text-[#241F1A]'}`}><CalendarDays className="h-4 w-4" />{isVie ? 'Lịch tháng' : 'Month calendar'}</button>
+      <section className="card tcard">
+        <div className="thead">
+          <div className="r">
+            <div className="tools" style={{ flex: 1, flexWrap: 'wrap' }}>
+              <label className="search" style={{ flex: 1, minWidth: '220px' }}>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={isVie ? 'Tìm tên khách hoặc đơn đặt vẽ' : 'Search client or commission'}
+                />
+              </label>
+              <select
+                value={status}
+                onChange={(event) => setStatus(event.target.value as 'All' | CommissionStatus)}
+                className="inp"
+              >
+                <option value="All">{isVie ? 'Tất cả trạng thái' : 'All statuses'}</option>
+                {(Object.keys(statusLabels) as CommissionStatus[]).map((value) => (
+                  <option key={value} value={value}>
+                    {isVie ? statusLabels[value] : COMMISSION_STATUS_EN[value]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="seg" role="group" aria-label={isVie ? 'Chế độ hiển thị waitlist' : 'Waitlist display mode'}>
+              <button
+                type="button"
+                aria-pressed={view === 'table'}
+                onClick={() => setView('table')}
+                className={view === 'table' ? 'on' : ''}
+              >
+                <List className="h-3.5 w-3.5" style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} />
+                {isVie ? 'Bảng' : 'Table'}
+              </button>
+              <button
+                type="button"
+                aria-pressed={view === 'calendar'}
+                onClick={() => setView('calendar')}
+                className={view === 'calendar' ? 'on' : ''}
+              >
+                <CalendarDays className="h-3.5 w-3.5" style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} />
+                {isVie ? 'Lịch tháng' : 'Month calendar'}
+              </button>
+            </div>
           </div>
         </div>
-        {loading ? <p className="py-12 text-center text-sm text-[#6E6459]">{isVie ? 'Đang tải đặt vẽ...' : 'Loading commissions...'}</p> : error ? <p className="py-12 text-center text-sm text-[#ff9aa2]">{error}</p> : visibleCommissions.length === 0 ? <p className="py-12 text-center text-sm text-[#6E6459]">{isVie ? 'Không có đặt vẽ phù hợp.' : 'No matching commissions.'}</p> : (
-          view === 'table' ? <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] text-left text-sm">
-              <thead className="border-b border-[#221E1A]/10 bg-[#FFFCF6] text-[11px] uppercase tracking-wide text-[#746A5F]"><tr><th className="px-4 py-3 font-medium">{isVie ? 'Khách hàng' : 'Client'}</th><th className="px-4 py-3 font-medium">Commission</th><th className="px-4 py-3 font-medium">{isVie ? 'Trạng thái' : 'Status'}</th><th className="px-4 py-3 font-medium">{isVie ? 'Hạn hoàn thành' : 'Deadline'}</th><th className="px-4 py-3 font-medium">{isVie ? 'Thanh toán' : 'Payment'}</th><th className="px-4 py-3 font-medium">{isVie ? 'Ghi chú' : 'Notes'}</th></tr></thead>
-              <tbody className="divide-y divide-[#221E1A]/10">{visibleCommissions.map((commission) => {
-                const percent = transactionPercent(commission);
-                return <tr key={commission.id} className="align-top hover:bg-[#FFFCF6]">
-                  <td className="px-4 py-3.5"><p className="font-medium text-[#241F1A]">{commission.clientName || `Client ${commission.clientId.slice(0, 8)}`}</p><p className="mt-1 font-mono text-[10px] text-[#746A5F]">#{commission.id.slice(0, 8).toUpperCase()}</p></td>
-                  <td className="px-4 py-3.5"><Link href={`/workroom/${commission.id}`} className="font-medium text-[#A8321C] hover:text-[#241F1A]">{commission.title}<ChevronRight className="ml-1 inline h-3.5 w-3.5" /></Link></td>
-                  <td className="px-4 py-3.5"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs ${statusColors[commission.status]}`}>{isVie ? statusLabels[commission.status] : COMMISSION_STATUS_EN[commission.status]}</span>{commission.status === 'InProgress' ? <p className="mt-1 text-[10px] text-[#746A5F]">Stage {commission.currentStage}</p> : null}</td>
-                  <td className="px-4 py-3.5 text-[#6E6459]">{commission.deadlineAt ? formatUniformDate(commission.deadlineAt) : '—'}</td>
-                  <td className="px-4 py-3.5"><span className="inline-flex rounded-md bg-[#A8321C]/15 px-2 py-1 text-xs font-medium text-[#A8321C]">{percent}%</span><p className="mt-1 text-[10px] text-[#746A5F]">{money((commission.escrowHeldAmount ?? 0) + (commission.disbursedAmount ?? 0))} / {money(commission.finalPrice || commission.totalPrice || commission.price || 0)}</p></td>
-                  <td className="max-w-[240px] px-4 py-3.5 text-xs leading-5 text-[#6E6459]"><p className="line-clamp-2" title={commission.description || ''}>{commission.description || '—'}</p></td>
-                </tr>;
-              })}</tbody>
+
+        {loading ? (
+          <div className="muted" style={{ padding: '48px 20px', textAlign: 'center', fontSize: '13.5px' }}>
+            {isVie ? 'Đang tải đặt vẽ…' : 'Loading commissions…'}
+          </div>
+        ) : error ? (
+          <div style={{ padding: '48px 20px', textAlign: 'center', fontSize: '13.5px', color: 'var(--err)' }}>
+            {error}
+          </div>
+        ) : visibleCommissions.length === 0 ? (
+          <div className="empty" style={{ padding: '48px 20px' }}>
+            <div className="ico">
+              <List className="h-5 w-5" />
+            </div>
+            <b>{isVie ? 'Không tìm thấy đơn phù hợp' : 'No matching commissions'}</b>
+            <small>{isVie ? 'Thử từ khóa hoặc trạng thái khác.' : 'Try adjusting your search or filter.'}</small>
+          </div>
+        ) : view === 'table' ? (
+          <div style={{ overflowX: 'auto' }}>
+            <table className="ctable">
+              <thead>
+                <tr>
+                  <th>{isVie ? 'Khách hàng' : 'Client'}</th>
+                  <th>{isVie ? 'Đơn đặt vẽ' : 'Commission'}</th>
+                  <th>{isVie ? 'Trạng thái' : 'Status'}</th>
+                  <th>{isVie ? 'Hạn hoàn thành' : 'Deadline'}</th>
+                  <th>{isVie ? 'Thanh toán' : 'Payment'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleCommissions.map((commission) => {
+                  const percent = transactionPercent(commission);
+                  const totalPrice = commission.finalPrice || commission.totalPrice || commission.price || 0;
+                  const settled = (commission.escrowHeldAmount ?? 0) + (commission.disbursedAmount ?? 0);
+                  const clientName = commission.clientName || `Client ${commission.clientId.slice(0, 8)}`;
+                  const isOverdue =
+                    commission.deadlineAt &&
+                    commission.status === 'InProgress' &&
+                    new Date(commission.deadlineAt).getTime() < Date.now();
+
+                  return (
+                    <tr key={commission.id}>
+                      <td>
+                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                          <span className="av" style={{ width: '30px', height: '30px', fontSize: '11px', flexShrink: 0 }}>
+                            {clientName.slice(0, 2).toUpperCase()}
+                          </span>
+                          <div>
+                            <b style={{ display: 'block', fontSize: '13.5px' }}>{clientName}</b>
+                            <small className="mono" style={{ color: 'var(--muted)' }}>
+                              #{commission.id.slice(0, 8).toUpperCase()}
+                            </small>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <Link
+                          href={commission.status === 'PendingAcceptance' ? '/creator/requests' : `/workroom/${commission.id}`}
+                          className="lnk"
+                        >
+                          {commission.title} ›
+                        </Link>
+                        {commission.description && (
+                          <small className="muted" style={{ display: 'block', marginTop: '2px', maxWidth: '280px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {commission.description}
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        <span className={`st ${statusTone[commission.status]}`}>
+                          {isVie ? statusLabels[commission.status] : COMMISSION_STATUS_EN[commission.status]}
+                        </span>
+                        {commission.status === 'InProgress' && (
+                          <small className="muted" style={{ display: 'block', marginTop: '4px' }}>
+                            {isVie ? `Giai đoạn ${commission.currentStage}` : `Stage ${commission.currentStage}`}
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        {commission.deadlineAt ? (
+                          <span>
+                            {formatUniformDate(commission.deadlineAt)}{' '}
+                            {isOverdue && <span className="flag hi">Quá hạn</span>}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td>
+                        <span className={`pct ${percent === 100 ? 'full' : ''}`}>{percent}%</span>
+                        <small className="muted" style={{ display: 'block', marginTop: '3px' }}>
+                          {money(settled)} / {money(totalPrice)}
+                        </small>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
             </table>
-          </div> : <div className="p-4 sm:p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="font-h1 text-base font-semibold capitalize text-[#241F1A]">{monthLabel}</p>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setMonthCursor((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))} className="rounded-lg border border-[#221E1A]/10 p-2 text-[#6E6459] hover:bg-[#F0E7D8]" aria-label="Tháng trước"><ChevronLeft className="h-4 w-4" /></button>
-                <button type="button" onClick={() => setMonthCursor(new Date(new Date().getFullYear(), new Date().getMonth(), 1))} className="rounded-lg border border-[#221E1A]/10 px-3 py-2 text-xs text-[#6E6459] hover:bg-[#F0E7D8]">Hôm nay</button>
-                <button type="button" onClick={() => setMonthCursor((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))} className="rounded-lg border border-[#221E1A]/10 p-2 text-[#6E6459] hover:bg-[#F0E7D8]" aria-label="Tháng sau"><ChevronRight className="h-4 w-4" /></button>
+          </div>
+        ) : (
+          <div className="cal">
+            <div className="calh">
+              <h3>
+                Tháng {monthCursor.getMonth() + 1} Năm {monthCursor.getFullYear()}
+              </h3>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => setMonthCursor((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
+                  className="btn sm icon"
+                  aria-label="Tháng trước"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMonthCursor(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}
+                  className="btn sm"
+                >
+                  Hôm nay
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMonthCursor((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
+                  className="btn sm icon"
+                  aria-label="Tháng sau"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
             </div>
-            <div className="overflow-x-auto">
-              <div className="grid min-w-[720px] grid-cols-7 border-l border-t border-[#221E1A]/10">
-                {weekdays.map((weekday) => <div key={weekday} className="border-b border-r border-[#221E1A]/10 bg-[#FFFCF6] px-2 py-2 text-center text-[10px] font-semibold uppercase text-[#746A5F]">{weekday}</div>)}
+
+            <div style={{ overflowX: 'auto' }}>
+              <div className="calg" style={{ minWidth: '640px' }}>
+                {weekdays.map((weekday) => (
+                  <div key={weekday} className="cw">
+                    {weekday}
+                  </div>
+                ))}
                 {calendarDays.map((date, index) => {
                   const dayCommissions = date ? commissionsByDate.get(dateKey(date)) ?? [] : [];
                   const isToday = date?.toDateString() === new Date().toDateString();
-                  return <div key={date ? dateKey(date) : `empty-${index}`} className={`min-h-28 border-b border-r border-[#221E1A]/10 p-2 ${date ? 'bg-[#FFFCF6]/60' : 'bg-[#F0E7D8]/10'}`}>
-                    {date ? <><span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${isToday ? 'bg-[#B24A26] font-bold text-[#F7F2E9]' : 'text-[#6E6459]'}`}>{date.getDate()}</span><div className="mt-1 space-y-1">{dayCommissions.slice(0, 3).map((commission) => <Link key={commission.id} href={`/workroom/${commission.id}`} title={`${commission.clientName || 'Client'} · ${commission.title}`} className={`block truncate rounded px-1.5 py-1 text-[10px] ${statusColors[commission.status]}`}>{commission.clientName || commission.title}</Link>)}{dayCommissions.length > 3 ? <p className="px-1 text-[10px] text-[#746A5F]">+{dayCommissions.length - 3} more</p> : null}</div></> : null}
-                  </div>;
+                  return (
+                    <div
+                      key={date ? dateKey(date) : `empty-${index}`}
+                      className={`cd ${!date ? 'off' : ''} ${isToday ? 'today' : ''}`}
+                    >
+                      {date && (
+                        <>
+                          <span>{date.getDate()}</span>
+                          {dayCommissions.slice(0, 3).map((commission) => (
+                            <Link
+                              key={commission.id}
+                              href={`/workroom/${commission.id}`}
+                              title={`${commission.clientName || 'Client'} · ${commission.title}`}
+                              className={`cev ${statusTone[commission.status]}`}
+                            >
+                              {commission.clientName || commission.title}
+                            </Link>
+                          ))}
+                          {dayCommissions.length > 3 && (
+                            <small className="muted" style={{ fontSize: '10px', marginTop: '2px', display: 'block' }}>
+                              +{dayCommissions.length - 3} đơn
+                            </small>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  );
                 })}
               </div>
             </div>
-            {undatedCommissions.length ? <section className="mt-5 border-t border-[#221E1A]/10 pt-4"><h3 className="text-xs font-semibold uppercase tracking-wider text-[#746A5F]">Chưa có hạn chót <span className="ml-1 text-[#6E6459]">{undatedCommissions.length}</span></h3><div className="mt-2 divide-y divide-[#221E1A]/10">{undatedCommissions.map((commission) => <Link key={commission.id} href={`/workroom/${commission.id}`} className="flex items-center justify-between gap-3 py-3 text-sm hover:bg-[#FFFCF6]"><span className="min-w-0 truncate text-[#241F1A]">{commission.title}<span className="ml-2 text-xs text-[#746A5F]">{commission.clientName || `Client ${commission.clientId.slice(0, 8)}`}</span></span><span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] ${statusColors[commission.status]}`}>{statusLabels[commission.status]}</span></Link>)}</div></section> : null}
-            {!monthCommissions.length && !undatedCommissions.length ? <p className="py-10 text-center text-sm text-[#746A5F]">Không có hạn chót trong tháng này.</p> : null}
+
+            {undatedCommissions.length > 0 && (
+              <div className="box soft" style={{ marginTop: '16px' }}>
+                <b style={{ fontSize: '12.5px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted)' }}>
+                  Chưa có hạn chót ({undatedCommissions.length})
+                </b>
+                <div className="rows" style={{ marginTop: '8px' }}>
+                  {undatedCommissions.map((commission) => (
+                    <Link
+                      key={commission.id}
+                      href={`/workroom/${commission.id}`}
+                      className="tg"
+                      style={{ padding: '8px 0' }}
+                    >
+                      <div>
+                        <b>{commission.title}</b>
+                        <small>{commission.clientName || `Client ${commission.clientId.slice(0, 8)}`}</small>
+                      </div>
+                      <span className={`st ${statusTone[commission.status]}`}>{statusLabels[commission.status]}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>

@@ -1,313 +1,276 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Copy, ExternalLink, QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { formatUniformDateTime } from '@/lib/date-utils';
 import { paymentService } from '../services/payment.service';
+import { walletService } from '../services/wallet.service';
 import type { PaymentOrderDto } from '../types/payment.types';
-import { AccountPageFooter, AccountPageHeading, AccountShell } from './account-shell';
-import { InlineLoader } from '@/features/navigation';
-import { z } from 'zod';
+import type { WalletOverviewDto, WalletTransactionDto } from '../types/wallet.types';
 
-const depositSchema = z.number().min(10000, 'Số tiền nạp tối thiểu là 10.000 ₫.')
-  .max(500000000, 'Số tiền nạp tối đa là 500.000.000 ₫.');
+const QUICK_AMOUNTS = [50000, 100000, 200000, 500000, 1000000, 2000000];
 
-const quickAmounts = [50000, 100000, 200000, 500000, 1000000, 2000000];
-
-function formatVnd(value: number) {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
+function fmtVnd(value: number) {
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value))} ₫`;
 }
 
-/**
- * Cổng cũ có thể trả về `qrCode` là CHUỖI QR theo chuẩn VietQR (EMVCo), không phải URL ảnh.
- * Vì vậy không thể gán thẳng vào <img src>. Hàm này chuẩn hoá:
- * - Ảnh dựng sẵn (data URI / URL ảnh) → dùng trực tiếp.
- * - Chuỗi QR thô → dựng ảnh QR qua dịch vụ mã hoá, giữ nguyên toàn bộ dữ liệu
- *   (số tiền, nội dung chuyển khoản) để ứng dụng ngân hàng quét được.
- */
 function resolveQrImageSrc(qrCode?: string | null): string | null {
   const raw = (qrCode ?? '').trim();
   if (!raw) return null;
-  if (raw.startsWith('data:image')) return raw;
-  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith('data:image') || /^https?:\/\//i.test(raw)) return raw;
   return `https://api.qrserver.com/v1/create-qr-code/?size=512x512&margin=0&data=${encodeURIComponent(raw)}`;
 }
 
 export function DepositScreen({ userId }: { userId: string | null }) {
   const [amount, setAmount] = useState<number>(100000);
-  const [customAmount, setCustomAmount] = useState<string>('100000');
+  const [overview, setOverview] = useState<WalletOverviewDto | null>(null);
+  const [recentDeposits, setRecentDeposits] = useState<WalletTransactionDto[]>([]);
   const [order, setOrder] = useState<PaymentOrderDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [qrFailed, setQrFailed] = useState(false);
 
-  const qrImageSrc = resolveQrImageSrc(order?.qrCode);
-  const hasManualTransferDetails = Boolean(order?.accountNumber);
+  useEffect(() => {
+    if (!userId) return;
+    walletService.getOverview().then(setOverview).catch(() => undefined);
+    walletService
+      .getTransactions({ walletTxType: 'Deposit' }, undefined, undefined)
+      .then((res) => setRecentDeposits(res.items.slice(0, 4)))
+      .catch(() => undefined);
+  }, [userId]);
 
-  async function handleCreateOrder(e: React.FormEvent) {
-    e.preventDefault();
+  const handleCreateOrder = async () => {
     if (!userId) {
-      setError('Vui lòng đăng nhập để thực hiện nạp tiền.');
+      toast.error('Vui lòng đăng nhập để thực hiện nạp tiền.');
       return;
     }
-    const parsed = depositSchema.safeParse(amount);
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Số tiền nạp không hợp lệ.');
+    if (amount < 10000 || amount > 500000000) {
+      toast.error('Số tiền nạp từ 10.000 ₫ đến 500.000.000 ₫');
       return;
     }
-    setError(null);
-    setQrFailed(false);
     setLoading(true);
     try {
-      const returnUrl = typeof window !== 'undefined' ? `${window.location.origin}/wallet` : 'http://localhost:3000/wallet';
-      const cancelUrl = typeof window !== 'undefined' ? `${window.location.origin}/deposit` : 'http://localhost:3000/deposit';
-      const res = await paymentService.createOrder(parsed.data, returnUrl, cancelUrl);
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+      const res = await paymentService.createOrder(amount, `${origin}/wallet`, `${origin}/deposit`);
       setOrder(res);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Tạo đơn nạp tiền thất bại. Vui lòng thử lại.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Tạo đơn nạp tiền thất bại.');
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  async function handleCheckStatus() {
+  const handleCheckStatus = async () => {
     if (!order) return;
     setChecking(true);
     try {
       const res = await paymentService.order(order.paymentOrderId);
-      setOrder({
-        ...res,
-        checkoutAction: order.checkoutAction,
-        checkoutFields: order.checkoutFields,
-      });
+      setOrder({ ...res, checkoutAction: order.checkoutAction, checkoutFields: order.checkoutFields });
       if (res.paymentOrderStatus === 'Paid' || res.paymentOrderStatus === 'Completed') {
-        setError(null);
+        toast.success('PayOS đã xác nhận nạp tiền thành công!');
+        walletService.getOverview().then(setOverview).catch(() => undefined);
+      } else {
+        toast('Đơn nạp tiền đang chờ xác nhận từ PayOS.');
       }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể kiểm tra trạng thái đơn.');
+    } catch {
+      toast.error('Không thể kiểm tra trạng thái đơn.');
     } finally {
       setChecking(false);
     }
-  }
+  };
 
-  function handleCopy(text: string) {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
-  const isPaid = order?.paymentOrderStatus === 'Paid' || order?.paymentOrderStatus === 'Completed';
+  const qrImageSrc = resolveQrImageSrc(order?.qrCode);
 
   return (
-    <AccountShell active="deposit">
-      <AccountPageHeading
-        breadcrumb="Nạp tiền"
-        title="Nạp tiền vào ví"
-        description="Số dư dùng để đặt giá đấu giá, thanh toán tranh nghệ thuật và đặt vẽ tranh."
-        actions={
-          <span className="flex items-center gap-1.5 text-xs text-outline">
-            <ShieldCheck size={16} className="text-brand-periwinkle" /> Cổng thanh toán bảo mật </span>
-        }
-      />
+    <>
+      <div className="pagehead">
+        <div>
+          <h1>Nạp tiền vào ví</h1>
+        </div>
+      </div>
 
-      <div className="glass-container rounded-3xl border border-[#221E1A]/10 p-6 md:p-8">
-        {error && (
-          <div role="alert" className="mb-6 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-sm text-[#A8321C]">
-            {error}
+      <div className="cols2">
+        <section className="card panel">
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 16,
+              gap: 12,
+            }}
+          >
+            <h3>Số dư dùng để đặt giá đấu giá, thanh toán tranh nghệ thuật và đặt vẽ tranh.</h3>
+            <span className="tag" style={{ whiteSpace: 'nowrap' }}>
+              Cổng thanh toán bảo mật
+            </span>
           </div>
-        )}
 
-        {!order ? (
-          <form onSubmit={handleCreateOrder} className="space-y-6">
-            <div>
-              <label className="mb-3 block text-sm font-medium text-on-surface-variant">Chọn nhanh số tiền nạp</label>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {quickAmounts.map((val) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => {
-                      setAmount(val);
-                      setCustomAmount(val.toString());
-                    }}
-                    className={`rounded-2xl border p-4 text-center font-h1 text-base font-semibold transition-all ${
-                      amount === val
-                        ? 'border-brand-periwinkle bg-brand-periwinkle/15 text-brand-periwinkle shadow-lg'
-                        : 'border-[#221E1A]/10 bg-[#FFFCF6] text-on-surface hover:border-[#221E1A]/20'
-                    }`}
-                  >
-                    {formatVnd(val)}
-                  </button>
-                ))}
+          <div className="form">
+            <div className="flabel">Chọn nhanh số tiền nạp</div>
+            <div className="dchips">
+              {QUICK_AMOUNTS.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  className={a === amount ? 'on' : undefined}
+                  onClick={() => setAmount(a)}
+                >
+                  {fmtVnd(a)}
+                </button>
+              ))}
+            </div>
+
+            <div className="field">
+              <label>Hoặc nhập số tiền tùy ý (₫)</label>
+              <div className="unit">
+                <input
+                  className="inp"
+                  type="number"
+                  min={10000}
+                  max={500000000}
+                  step={1000}
+                  value={amount}
+                  onChange={(e) => setAmount(Number(e.target.value) || 0)}
+                  style={{ height: 46, fontSize: 17, fontWeight: 600 }}
+                />
+                <span>₫</span>
               </div>
+              <span className="hint">Từ 10.000 ₫ đến 500.000.000 ₫ · Miễn phí giao dịch</span>
             </div>
 
-            <div>
-              <label htmlFor="custom-amount" className="mb-2 block text-sm font-medium text-on-surface-variant">
-                Hoặc nhập số tiền tùy ý (₫)
-              </label>
-              <input
-                id="custom-amount"
-                type="number"
-                min="10000"
-                max="500000000"
-                step="1000"
-                value={customAmount}
-                onChange={(e) => {
-                  setCustomAmount(e.target.value);
-                  setAmount(Number(e.target.value) || 0);
-                }}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-brand-navy/60 px-4 py-3 font-h1 text-lg font-semibold text-on-surface placeholder:text-outline focus:border-brand-periwinkle focus:outline-none"
-                placeholder="Nhập số tiền tối thiểu 10.000 ₫"
-              />
-              <span className="mt-1 block text-xs text-outline">Từ 10.000 ₫ đến 500.000.000 ₫ · Miễn phí giao dịch</span>
+            <div className="box soft" style={{ fontSize: 13, display: 'flex', gap: 10 }}>
+              <span>
+                Phương thức thanh toán: <b>VietQR qua PayOS</b>. Hệ thống ghi nhận tiền vào ví sau khi PayOS xác nhận giao dịch.
+              </span>
             </div>
-
-            <div className="rounded-2xl border border-brand-periwinkle/20 bg-brand-periwinkle/5 p-4 text-xs text-on-surface-variant"> Phương thức thanh toán: <strong>VietQR qua PayOS</strong>. Hệ thống ghi nhận tiền vào ví sau khi PayOS xác nhận giao dịch. </div>
 
             <button
-              type="submit"
-              disabled={loading || amount < 10000}
-              className="w-full rounded-full bg-brand-periwinkle py-3.5 text-center font-h1 text-sm font-bold text-[#FFFCF6] shadow-lg transition hover:brightness-110 disabled:opacity-50"
+              type="button"
+              className="btn primary block"
+              style={{ height: 46, fontSize: 15 }}
+              disabled={loading}
+              onClick={() => void handleCreateOrder()}
             >
-              {loading ? <InlineLoader label="Đang khởi tạo đơn…" /> : `Tạo mã nạp ${formatVnd(amount)}`}
+              {loading ? 'Đang tạo mã nạp…' : `Tạo mã nạp ${fmtVnd(amount)}`}
             </button>
-          </form>
-        ) : (
-          <div className="space-y-6">
-            {isPaid ? (
-              <div className="rounded-2xl border border-[#2F6B63]/40 bg-[#2F6B63]/10 p-6 text-center">
-                <CheckCircle2 size={48} className="mx-auto mb-3 text-[#2F6B63]" />
-                <h2 className="font-h1 text-xl font-bold text-[#2F6B63]">Nạp tiền thành công!</h2>
-                <p className="mt-1 text-sm text-on-surface-variant">
-                  Đơn nạp #{order.orderRef} với số tiền {formatVnd(order.amount)} đã được cộng vào số dư ví của bạn.
-                </p>
-                <div className="mt-6 flex justify-center gap-3">
-                  <Link href="/wallet" className="rounded-full bg-brand-periwinkle px-6 py-2.5 font-h1 text-xs font-bold text-[#FFFCF6]"> Xem số dư ví </Link>
-                  <button
-                    type="button"
-                    onClick={() => setOrder(null)}
-                    className="rounded-full border border-[#221E1A]/10 px-6 py-2.5 text-xs font-semibold hover:bg-[#F0E7D8]"
-                  > Tạo đơn nạp khác </button>
+          </div>
+        </section>
+
+        <section className="card panel">
+          <h3>Số dư hiện tại</h3>
+          <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-.48px', margin: '6px 0 14px' }}>
+            {overview ? fmtVnd(overview.wallet.balance) : '—'}
+          </div>
+          <div className="kv">
+            <div>
+              <span>Tạm giữ</span>
+              <b>{overview ? fmtVnd(overview.wallet.lockedBalance) : '—'}</b>
+            </div>
+            <div>
+              <span>Chờ rút</span>
+              <b>{overview ? fmtVnd(overview.summary.pendingPayoutAmount) : '—'}</b>
+            </div>
+          </div>
+
+          <div className="sec" style={{ marginTop: 16 }}>
+            <h4>Lần nạp gần đây</h4>
+            {recentDeposits.length > 0 ? (
+              recentDeposits.map((t) => (
+                <div className="tg" key={t.walletTransactionId}>
+                  <div>
+                    <b>{fmtVnd(t.amount)}</b>
+                    <small>
+                      {formatUniformDateTime(t.createdAt)} · {t.note || 'Nạp tiền'}
+                    </small>
+                  </div>
+                  <span className="st g">Thành công</span>
                 </div>
-              </div>
+              ))
             ) : (
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 text-center">
-                  <div className="mb-3 flex items-center gap-2 text-sm font-medium text-brand-periwinkle">
-                    <QrCode size={18} /> Quét mã VietQR để thanh toán </div>
-                  {qrImageSrc && !qrFailed ? (
-                    <div className="overflow-hidden rounded-xl border border-[#221E1A]/20 bg-[#F0E7D8] p-2 shadow-xl">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={qrImageSrc}
-                        alt="Mã QR thanh toán"
-                        className="size-56 object-contain"
-                        onError={() => setQrFailed(true)}
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex size-56 flex-col items-center justify-center rounded-xl bg-[#F0E7D8] p-4 text-center text-xs text-outline">
-                      <QrCode size={28} className="mb-2 opacity-60" /> PayOS sẽ hiển thị VietQR trên trang thanh toán bảo mật. </div>
-                  )}
-                  {qrImageSrc && qrFailed && (
-                    <p className="mt-2 max-w-56 text-[11px] text-[#8A6A1F]"> Không tải được ảnh mã QR. Bạn vẫn có thể chuyển khoản theo thông tin bên cạnh. </p>
-                  )}
-                  {order.checkoutAction && order.checkoutFields?.length ? (
-                    <form method="POST" action={order.checkoutAction} target="_blank" className="mt-4">
-                      {order.checkoutFields.map((field) => (
-                        <input key={field.name} type="hidden" name={field.name} value={field.value} />
-                      ))}
-                      <button
-                        type="submit"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-periwinkle hover:underline"
-                      > Mở cổng thanh toán PayOS <ExternalLink size={14} />
-                      </button>
-                    </form>
-                  ) : order.paymentUrl ? (
-                    <a
-                      href={order.paymentUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-periwinkle hover:underline"
-                    > Mở trang thanh toán ngân hàng <ExternalLink size={14} />
-                    </a>
-                  ) : null}
-                </div>
-
-                <div className="space-y-4 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 text-sm">
-                  <h3 className="font-h1 font-bold text-on-surface">
-                    {hasManualTransferDetails ? 'Thông tin chuyển khoản' : 'Thông tin đơn nạp'}
-                  </h3>
-                  <div className="space-y-3 text-xs">
-                    <div>
-                      <span className="text-outline">Số tiền cần chuyển:</span>
-                      <p className="font-h1 text-lg font-bold text-brand-periwinkle">{formatVnd(order.amount)}</p>
-                    </div>
-                    {order.accountNumber && (
-                      <div>
-                        <span className="text-outline">Số tài khoản nhận:</span>
-                        <div className="flex items-center justify-between rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 font-mono text-sm">
-                          <span>{order.accountNumber}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(order.accountNumber || '')}
-                            className="text-brand-periwinkle hover:text-[#241F1A]"
-                            title="Sao chép số tài khoản"
-                          >
-                            <Copy size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    {order.accountName && (
-                      <div>
-                        <span className="text-outline">Chủ tài khoản:</span>
-                        <p className="font-semibold text-on-surface">{order.accountName}</p>
-                      </div>
-                    )}
-                    {hasManualTransferDetails ? (
-                      <div>
-                        <span className="text-outline">Nội dung chuyển khoản (bắt buộc):</span>
-                        <div className="flex items-center justify-between rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 font-mono text-sm text-brand-periwinkle">
-                          <span>{order.orderRef}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(order.orderRef)}
-                            className="text-brand-periwinkle hover:text-[#241F1A]"
-                            title="Sao chép nội dung"
-                          >
-                            <Copy size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-on-surface-variant"> Mở cổng PayOS để lấy VietQR đã gắn đúng số tiền và mã đơn. Không tự sửa nội dung thanh toán. </p>
-                    )}
-                    {copied && <p className="text-xs text-[#2F6B63]">Đã sao chép vào bộ nhớ tạm!</p>}
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      disabled={checking}
-                      onClick={handleCheckStatus}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-periwinkle py-2.5 font-h1 text-xs font-bold text-[#FFFCF6] shadow hover:brightness-110"
-                    >
-                      <RefreshCw size={14} className={checking ? 'animate-spin' : ''} />
-                      {checking ? 'Đang kiểm tra...' : 'Tôi đã chuyển khoản'}
-                    </button>
-                  </div>
-                </div>
+              <div className="muted" style={{ fontSize: 13 }}>
+                Chưa có lần nạp nào.
               </div>
             )}
           </div>
-        )}
+
+          <Link className="btn sm" style={{ marginTop: 14 }} href="/wallet">
+            Xem ví &amp; lịch sử
+          </Link>
+        </section>
       </div>
 
-      <AccountPageFooter right="Nạp tiền vào ví" />
-    </AccountShell>
+      {order && (
+        <div
+          className="mbg open"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOrder(null);
+          }}
+        >
+          <div className="modal" role="dialog" aria-modal="true">
+            <div className="mhd">
+              <div>
+                <h3>Quét mã VietQR để nạp tiền</h3>
+                <p className="muted" style={{ fontSize: 13 }}>
+                  Mở ứng dụng ngân hàng, quét mã và giữ nguyên nội dung chuyển khoản.
+                </p>
+              </div>
+              <button type="button" className="iconbtn" onClick={() => setOrder(null)}>
+                ✕
+              </button>
+            </div>
+            <div className="mbd">
+              {qrImageSrc && (
+                <img
+                  src={qrImageSrc}
+                  alt="VietQR"
+                  style={{ width: 200, height: 200, display: 'block', margin: '0 auto 14px' }}
+                />
+              )}
+              <div className="kv">
+                <div>
+                  <span>Số tiền</span>
+                  <b>{fmtVnd(order.amount)}</b>
+                </div>
+                {order.accountNumber && (
+                  <div>
+                    <span>Số tài khoản</span>
+                    <b className="mono">{order.accountNumber}</b>
+                  </div>
+                )}
+                {order.orderRef && (
+                  <div>
+                    <span>Mã tham chiếu</span>
+                    <b className="mono">{order.orderRef}</b>
+                  </div>
+                )}
+                <div>
+                  <span>Trạng thái</span>
+                  <b>{order.paymentOrderStatus}</b>
+                </div>
+              </div>
+            </div>
+            <div className="mft">
+              <button type="button" className="btn" onClick={() => setOrder(null)}>
+                Đóng
+              </button>
+              {order.paymentUrl && (
+                <a className="btn" href={order.paymentUrl} target="_blank" rel="noreferrer">
+                  Mở cổng PayOS
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn primary"
+                disabled={checking}
+                onClick={() => void handleCheckStatus()}
+              >
+                {checking ? 'Đang kiểm tra…' : 'Tôi đã chuyển khoản'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

@@ -240,7 +240,7 @@ export default function RegisterPage() {
       });
       setAuth(res);
       toast.success(isEng ? 'Account created!' : 'Đăng ký tài khoản thành công!');
-      router.push(roleChoice === 'artist' ? '/become-creator' : '/client/owned-artworks');
+      router.push(roleChoice === 'artist' ? '/become-creator' : '/');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Đăng ký thất bại. Vui lòng thử lại.';
       setFormErr(msg);
@@ -333,7 +333,7 @@ export default function RegisterPage() {
             }
             onSuccess={(authRes) => {
               setAuth(authRes);
-              router.push('/client/owned-artworks');
+              router.push('/');
             }}
             onCancel={() => setPasswordSetup(null)}
           />
@@ -351,7 +351,7 @@ export default function RegisterPage() {
             }
             onSuccess={(authRes) => {
               setAuth(authRes);
-              router.push('/client/owned-artworks');
+              router.push('/');
             }}
             onCancel={() => setGoogleRegistration(null)}
           />
