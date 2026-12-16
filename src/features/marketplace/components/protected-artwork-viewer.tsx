@@ -141,6 +141,9 @@ export function ProtectedArtworkViewer({
   // 2. Hàm vẽ ảnh SẠCH 100% với mắt thường + Nhúng thuỷ vân VÔ HÌNH cấp độ vi mô (Micro-Steganography)
   const paintCanvas = useCallback(
     (img: HTMLImageElement) => {
+      if (!img || !img.complete || img.naturalWidth === 0 || img.naturalHeight === 0) {
+        return;
+      }
       const canvas = canvasRef.current;
       const container = containerRef.current;
       if (!canvas || !container) return;
@@ -195,7 +198,13 @@ export function ProtectedArtworkViewer({
       // Với ảnh động GIF, thẻ <img> bên dưới đảm nhiệm phát chuyển động mượt mà,
       // còn Canvas chỉ phủ lớp thuỷ vân vi mô trong suốt phía trên để không làm đứng hình GIF.
       if (!isAnimatedGif) {
-        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        try {
+          ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        } catch {
+          ctx.restore();
+          setError('Không tải được ảnh tác phẩm.');
+          return;
+        }
       }
 
       // Nhúng Thuỷ vân VÔ HÌNH (Micro-Steganography, alpha = 0.008 ~ lệch chỉ 2/255 đơn vị RGB):
@@ -232,6 +241,7 @@ export function ProtectedArtworkViewer({
   useEffect(() => {
     let isCancelled = false;
     let retriedWithoutCors = false;
+    const candidates: HTMLImageElement[] = [];
 
     if (!effectiveUrl) {
       loadedImageRef.current = null;
@@ -240,47 +250,70 @@ export function ProtectedArtworkViewer({
       return;
     }
 
-    const img = new window.Image();
-    if (effectiveUrl.startsWith(API_ORIGIN)) {
-      img.crossOrigin = 'anonymous';
-    }
-
-    img.onload = () => {
+    const handleLoaded = (targetImg: HTMLImageElement) => {
       if (isCancelled) return;
-      loadedImageRef.current = img;
-      setError(null);
-      paintCanvas(img);
-    };
-
-    // Ảnh lỗi thì báo lỗi — KHÔNG thay bằng ảnh mẫu của người khác.
-    img.onerror = () => {
-      if (isCancelled) return;
-      if (img.crossOrigin && !retriedWithoutCors) {
-        retriedWithoutCors = true;
-        const retryImg = new window.Image();
-        retryImg.onload = img.onload;
-        retryImg.onerror = () => {
-          if (isCancelled) return;
-          setError('Không tải được ảnh tác phẩm.');
-        };
-        retryImg.src = effectiveUrl;
+      if (!targetImg.complete || targetImg.naturalWidth === 0 || targetImg.naturalHeight === 0) {
+        loadedImageRef.current = null;
+        setError('Không tải được ảnh tác phẩm.');
         return;
       }
+      loadedImageRef.current = targetImg;
+      setError(null);
+      paintCanvas(targetImg);
+    };
+
+    const failWithBrokenState = () => {
+      if (isCancelled) return;
+      loadedImageRef.current = null;
       setError('Không tải được ảnh tác phẩm.');
     };
 
-    img.src = effectiveUrl;
+    const loadImage = (src: string, useCors: boolean, onFail: () => void) => {
+      const candidate = new window.Image();
+      candidates.push(candidate);
+      if (useCors) {
+        candidate.crossOrigin = 'anonymous';
+      }
+      candidate.onload = () => handleLoaded(candidate);
+      candidate.onerror = () => {
+        if (!isCancelled) onFail();
+      };
+      candidate.src = src;
+    };
+
+    const tryFallbackOrFail = () => {
+      if (fallbackImageUrl && fallbackImageUrl !== effectiveUrl) {
+        loadImage(fallbackImageUrl, false, failWithBrokenState);
+        return;
+      }
+      failWithBrokenState();
+    };
+
+    const initialUseCors = effectiveUrl.startsWith(API_ORIGIN);
+    loadImage(effectiveUrl, initialUseCors, () => {
+      if (initialUseCors && !retriedWithoutCors) {
+        retriedWithoutCors = true;
+        loadImage(effectiveUrl, false, tryFallbackOrFail);
+        return;
+      }
+      tryFallbackOrFail();
+    });
 
     return () => {
       isCancelled = true;
+      for (const candidate of candidates) {
+        candidate.onload = null;
+        candidate.onerror = null;
+      }
     };
-  }, [effectiveUrl, paintCanvas]);
+  }, [effectiveUrl, fallbackImageUrl, paintCanvas]);
 
   // Vẽ lại khi thay đổi kích thước khung nhìn
   useEffect(() => {
     const handleResize = () => {
-      if (loadedImageRef.current) {
-        paintCanvas(loadedImageRef.current);
+      const currentImg = loadedImageRef.current;
+      if (currentImg && currentImg.complete && currentImg.naturalWidth > 0) {
+        paintCanvas(currentImg);
       }
     };
     window.addEventListener('resize', handleResize);
