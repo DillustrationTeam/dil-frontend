@@ -177,11 +177,16 @@ export function CreatorProfileScreen({ id }: { id: string }) {
     return out;
   }, [artworks, profile?.bannerUrl]);
 
+  const creatorArtworkPool = useMemo(
+    () =>
+      [...new Set(artworks.map((a) => a.thumbnailUrl || a.imageUrl).filter(Boolean) as string[])],
+    [artworks],
+  );
+
   const portfolioSamples = useMemo(() => {
     const fromRates = rates.flatMap((r) => r.sampleUrls || []);
-    const fromArt = artworks.map((a) => a.thumbnailUrl || a.imageUrl).filter(Boolean) as string[];
-    return [...new Set([...fromRates, ...fromArt])].slice(0, 4);
-  }, [rates, artworks]);
+    return [...new Set([...fromRates, ...creatorArtworkPool])].slice(0, 4);
+  }, [rates, creatorArtworkPool]);
 
   const derivedCategories = useMemo(
     () => [...new Set(artworks.map((a) => a.categoryName).filter(Boolean) as string[])],
@@ -484,98 +489,144 @@ export function CreatorProfileScreen({ id }: { id: string }) {
           {tab === 'order' && (
             <>
               {rates.length > 0 ? (
-                <div className="rate">
-                  {rates.map((r, i) => {
-                    const slot = getPackageSlotInfo(r);
-                    const isPick = i === 1 || (rates.length === 1 && i === 0);
-                    const canBook = !isOwn && profile.isAcceptingOrders && !slot.isFull;
-                    const samples = r.sampleUrls?.filter(Boolean) ?? [];
-                    const sampleCur = samples.length > 0 ? (pkgSampleIdx[r.id] ?? 0) % samples.length : 0;
-                    const activeSample = samples[sampleCur];
+                <>
+                  {(() => {
+                    const hasAnySamples =
+                      rates.some((r) => (r.sampleUrls?.filter(Boolean).length ?? 0) > 0) ||
+                      creatorArtworkPool.length > 0;
                     return (
-                      <div className={`card hov reveal${isPick ? ' pick' : ''}`} key={r.id}>
-                        {activeSample && (
-                          <div className="pkg-sample" onClick={() => setLightboxImg(activeSample)}>
-                            <img
-                              src={activeSample}
-                              alt={r.name}
-                              loading="lazy"
-                              onError={(e) => {
-                                e.currentTarget.src = FALLBACK_COVERS[i % FALLBACK_COVERS.length];
-                              }}
-                            />
-                            {samples.length > 1 && (
-                              <>
-                                <button
-                                  type="button"
-                                  className="nav-btn prev"
-                                  aria-label="Ảnh mẫu trước"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setPkgSampleIdx((cur) => ({
-                                      ...cur,
-                                      [r.id]: (sampleCur - 1 + samples.length) % samples.length,
-                                    }));
-                                  }}
-                                >
-                                  ‹
-                                </button>
-                                <button
-                                  type="button"
-                                  className="nav-btn next"
-                                  aria-label="Ảnh mẫu tiếp theo"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setPkgSampleIdx((cur) => ({
-                                      ...cur,
-                                      [r.id]: (sampleCur + 1) % samples.length,
-                                    }));
-                                  }}
-                                >
-                                  ›
-                                </button>
-                                <span className="cnt">
-                                  {sampleCur + 1}/{samples.length}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        )}
-                        <span
-                          className="muted"
-                          style={{ fontSize: 13, letterSpacing: '.1em', textTransform: 'uppercase' }}
-                        >
-                          {isPick ? 'Phổ biến nhất' : `Gói 0${i + 1}`}
-                        </span>
-                        <h3 style={{ marginTop: 10 }}>{r.name}</h3>
-                        <div className="p">Từ {formatVnd(r.price)}</div>
-                        <ul>
-                          <li>{r.description || 'Thực hiện theo yêu cầu chi tiết của bạn'}</li>
-                          <li>
-                            {r.milestones?.length || 1} cột mốc · {r.maxRevisions ?? 3} lần sửa
-                          </li>
-                          <li>Bàn giao file gốc độ phân giải cao (PSD · PNG)</li>
-                        </ul>
-                        {canBook ? (
-                          <button
-                            type="button"
-                            className={`btn ${isPick ? 'light' : 'outline'}`}
-                            onClick={() => {
-                              setSelectedPackageId(r.id);
-                              setShowCommissionModal(true);
-                            }}
-                          >
-                            Gửi yêu cầu <ArrowIcon />
-                          </button>
-                        ) : (
-                          <button type="button" className="btn outline" disabled>
-                            {isOwn ? 'Gói của bạn' : 'Đang kín lịch'}
-                          </button>
+                      <div className="rate-h reveal">
+                        <h3>Bảng giá đặt vẽ</h3>
+                        {hasAnySamples && (
+                          <span className="muted" style={{ fontSize: 14 }}>
+                            Ảnh mẫu từ họa sĩ · bấm để xem lớn
+                          </span>
                         )}
                       </div>
                     );
-                  })}
-                </div>
+                  })()}
+                  <div className="rate">
+                    {rates.map((r, i) => {
+                      const slot = getPackageSlotInfo(r);
+                      const isPick = i === 1 || (rates.length === 1 && i === 0);
+                      const canBook = !isOwn && profile.isAcceptingOrders && !slot.isFull;
+                      const ownSamples = r.sampleUrls?.filter(Boolean) ?? [];
+                      const per = Math.min(3, creatorArtworkPool.length);
+                      const samples =
+                        ownSamples.length > 0
+                          ? ownSamples
+                          : per > 0
+                            ? Array.from(
+                                { length: per },
+                                (_, k) =>
+                                  creatorArtworkPool[(i * per + k) % creatorArtworkPool.length],
+                              )
+                            : [];
+                      const sampleTag =
+                        ownSamples.length > 0
+                          ? r.categoryName
+                            ? `Mẫu · ${r.categoryName}`
+                            : 'Ảnh mẫu'
+                          : r.categoryName
+                            ? `Portfolio · ${r.categoryName}`
+                            : 'Mẫu · Portfolio';
+                      const sampleCur =
+                        samples.length > 0 ? (pkgSampleIdx[r.id] ?? 0) % samples.length : 0;
+                      const activeSample = samples[sampleCur];
+                      return (
+                        <div className={`card hov reveal${isPick ? ' pick' : ''}`} key={r.id}>
+                          {samples.length > 0 && (
+                            <figure className="smp">
+                              <div
+                                className="smp-v"
+                                onClick={() => activeSample && setLightboxImg(activeSample)}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                  if ((e.key === 'Enter' || e.key === ' ') && activeSample) {
+                                    e.preventDefault();
+                                    setLightboxImg(activeSample);
+                                  }
+                                }}
+                                aria-label={`Xem lớn ảnh mẫu ${r.name}`}
+                              >
+                                {samples.map((u, k) => (
+                                  <img
+                                    key={`${r.id}-smp-${k}`}
+                                    className={k === sampleCur ? 'on' : undefined}
+                                    src={u}
+                                    alt={`${r.name} — mẫu ${k + 1}`}
+                                    loading="lazy"
+                                  />
+                                ))}
+                              </div>
+                              <span className="smp-tag">
+                                <i />
+                                {sampleTag}
+                              </span>
+                              {samples.length > 1 && (
+                                <div className="smp-th">
+                                  {samples.map((u, k) => (
+                                    <button
+                                      key={`${r.id}-th-${k}`}
+                                      type="button"
+                                      className={k === sampleCur ? 'on' : undefined}
+                                      aria-label={`Mẫu ${k + 1}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setPkgSampleIdx((cur) => ({ ...cur, [r.id]: k }));
+                                      }}
+                                      onMouseEnter={() => {
+                                        setPkgSampleIdx((cur) => ({ ...cur, [r.id]: k }));
+                                      }}
+                                    >
+                                      <img src={u} alt="" loading="lazy" />
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              <span className="smp-n">
+                                {String(sampleCur + 1).padStart(2, '0')} /{' '}
+                                {String(samples.length).padStart(2, '0')}
+                              </span>
+                            </figure>
+                          )}
+                          <span
+                            className="muted"
+                            style={{ fontSize: 13, letterSpacing: '.1em', textTransform: 'uppercase' }}
+                          >
+                            {isPick ? 'Phổ biến nhất' : `Gói 0${i + 1}`}
+                          </span>
+                          <h3 style={{ marginTop: 10 }}>{r.name}</h3>
+                          <div className="p">Từ {formatVnd(r.price)}</div>
+                          <ul>
+                            <li>{r.description || 'Thực hiện theo yêu cầu chi tiết của bạn'}</li>
+                            <li>
+                              {r.milestones?.length || 1} cột mốc · {r.maxRevisions ?? 3} lần sửa
+                            </li>
+                            <li>Bàn giao file gốc độ phân giải cao (PSD · PNG)</li>
+                          </ul>
+                          {canBook ? (
+                            <button
+                              type="button"
+                              className={`btn ${isPick ? 'light' : 'outline'}`}
+                              onClick={() => {
+                                setSelectedPackageId(r.id);
+                                setShowCommissionModal(true);
+                              }}
+                            >
+                              Gửi yêu cầu <ArrowIcon />
+                            </button>
+                          ) : (
+                            <button type="button" className="btn outline" disabled>
+                              {isOwn ? 'Gói của bạn' : 'Đang kín lịch'}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               ) : (
                 <div className="empty">
                   <h3>Họa sĩ chưa thiết lập bảng giá</h3>
