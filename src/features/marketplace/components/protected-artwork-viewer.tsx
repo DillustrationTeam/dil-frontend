@@ -198,14 +198,39 @@ export function ProtectedArtworkViewer({
         ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
       }
 
-      // Nhúng Thuỷ vân VÔ HÌNH (Micro-Steganography, alpha = 0.008 ~ lệch chỉ 2/255 đơn vị RGB):
-      // Mắt người hoàn toàn KHÔNG THỂ nhìn thấy (tranh sạch 100% nguyên bản),
-      // nhưng khi đưa ảnh chụp màn hình vào bộ lọc khuếch đại tương phản (Equalize/Levels) sẽ hiện rõ mã biên lai!
       ctx.save();
       ctx.beginPath();
       ctx.rect(offsetX, offsetY, drawW, drawH);
       ctx.clip();
 
+      // Thuỷ vân HIỂN THỊ (visible watermark): chữ nghiêng lặp chéo dày đặc, mờ nhẹ,
+      // kèm tên người đăng để ai xem cũng biết ảnh đang được bảo vệ và thuộc về ai.
+      ctx.save();
+      ctx.rotate((-28 * Math.PI) / 180);
+      ctx.font = "italic 600 18px 'Playfair Display', Georgia, serif";
+      ctx.fillStyle = 'rgba(36, 31, 26, 0.14)';
+      ctx.textBaseline = 'middle';
+      const brandLine = 'dillustration';
+      const creatorLine = receipt?.creatorName || '';
+      const lineHeight = 22;
+      const blockWidth =
+        Math.max(ctx.measureText(brandLine).width, creatorLine ? ctx.measureText(creatorLine).width : 0) + 60;
+      const blockHeight = (creatorLine ? lineHeight * 2 : lineHeight) + 55;
+      for (let y = -containerH; y < containerH * 2; y += blockHeight) {
+        for (let x = -containerW; x < containerW * 2; x += blockWidth) {
+          if (creatorLine) {
+            ctx.fillText(brandLine, x, y - lineHeight / 2);
+            ctx.fillText(creatorLine, x, y + lineHeight / 2);
+          } else {
+            ctx.fillText(brandLine, x, y);
+          }
+        }
+      }
+      ctx.restore();
+
+      // Nhúng Thuỷ vân VÔ HÌNH (Micro-Steganography, alpha = 0.008 ~ lệch chỉ 2/255 đơn vị RGB):
+      // Mắt người hoàn toàn KHÔNG THỂ nhìn thấy (tranh sạch 100% nguyên bản),
+      // nhưng khi đưa ảnh chụp màn hình vào bộ lọc khuếch đại tương phản (Equalize/Levels) sẽ hiện rõ mã biên lai!
       const overlayText =
         receipt?.overlayMaskText ||
         `DIL • ${receipt?.receiptToken || 'PROTECTED'} • ${formatUniformDate(new Date())}`;

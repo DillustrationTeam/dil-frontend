@@ -20,10 +20,11 @@ function initialsOf(name?: string | null) {
 export function ArtoraPublicHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [floating, setFloating] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const lastScrollYRef = useRef(0);
 
   const { lang, setLang } = useLanguage();
   const language = lang === 'ENG' ? 'en' : 'vi';
@@ -40,16 +41,31 @@ export function ArtoraPublicHeader() {
   const displayName = user?.fullName || user?.email || 'Thành viên';
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
     setMenuOpen(false);
     setUserMenuOpen(false);
   }, [pathname]);
+
+  // Header trôi theo trang bình thường khi cuộn xuống (position: static, không JS).
+  // Chỉ khi cuộn LÊN giữa trang mới nổi lại thành thanh cố định ở đầu màn hình.
+  useEffect(() => {
+    lastScrollYRef.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (menuOpen) {
+        // giữ nguyên trạng thái khi menu mobile đang mở
+      } else if (y <= 0) {
+        setFloating(false);
+      } else if (y < lastScrollYRef.current) {
+        setFloating(true);
+      } else if (y > lastScrollYRef.current) {
+        setFloating(false);
+      }
+      lastScrollYRef.current = y;
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -78,51 +94,7 @@ export function ArtoraPublicHeader() {
 
   return (
     <>
-      <div className="topbar">
-        <div className="container">
-          <span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d="m3 16 5-5 4 4 3-3 6 6" />
-              <circle cx="15.5" cy="8.5" r="1.5" />
-            </svg>
-            Digital Gallery &amp; Art Marketplace
-          </span>
-          <div className="r">
-            <Link href="/auctions">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="m14 4 6 6M10 8l6 6M12 6l-8 8 4 4 8-8M3 21h10" />
-              </svg>
-              {language === 'en' ? 'Live auctions' : 'Phiên đấu giá đang mở'}
-            </Link>
-            {hasHydrated && isAuthenticated ? (
-              <Link href={isAdmin ? '/admin' : '/client/commissions'}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21a8 8 0 0 1 16 0" />
-                </svg>
-                {isAdmin
-                  ? language === 'en'
-                    ? 'Admin Console'
-                    : 'Trang quản trị'
-                  : language === 'en'
-                    ? 'My Workspace'
-                    : 'Xưởng vẽ của tôi'}
-              </Link>
-            ) : (
-              <Link href="/login">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21a8 8 0 0 1 16 0" />
-                </svg>
-                {language === 'en' ? 'Log in' : 'Đăng nhập'}
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <nav className={`nav${scrolled ? ' scrolled' : ''}`} id="nav">
+      <nav className={`nav${floating ? ' nav-floating' : ''}`} id="nav">
         <div className="container">
           <Link className="logo" href="/">
             <em>dillustration</em>
@@ -301,6 +273,7 @@ export function ArtoraPublicHeader() {
           </button>
         </div>
       </nav>
+      <div className={`nav-spacer${floating ? ' show' : ''}`} aria-hidden="true" />
     </>
   );
 }
