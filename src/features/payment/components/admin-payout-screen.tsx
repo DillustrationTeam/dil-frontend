@@ -388,99 +388,6 @@ export function AdminPayoutScreen() {
         ]
       : undefined;
 
-  const columns: AdminTableColumn<PayoutDto>[] = [
-    {
-      key: 'id',
-      label: 'Mã yêu cầu',
-      render: (payout) => (
-        <span className="mono" style={{ color: 'var(--accent)', fontWeight: 600, cursor: 'pointer' }} onClick={() => handleCopy(payout.payoutRequestId)}>
-          #{payout.payoutRequestId.substring(0, 8)}{' '}
-          {copiedId === payout.payoutRequestId ? <Check className="w-3.5 h-3.5" style={{ display: 'inline' }} /> : <Copy className="w-3.5 h-3.5" style={{ display: 'inline' }} />}
-        </span>
-      ),
-    },
-    { key: 'amount', label: 'Số tiền rút', numeric: true, render: (payout) => <b>{formatVnd(payout.amount)}</b> },
-    {
-      key: 'bank',
-      label: 'Tài khoản thụ hưởng',
-      render: (payout) =>
-        payout.bankAccount ? (
-          <span style={{ fontSize: 12.5 }}>
-            <Building2 className="w-3.5 h-3.5" style={{ display: 'inline' }} /> {payout.bankAccount.bankName}
-            <br />
-            <span className="mono muted">STK: {payout.bankAccount.accountNumberMasked}</span>
-            <br />
-            <span className="muted">Chủ TK: {payout.bankAccount.accountHolder}</span>
-          </span>
-        ) : (
-          <span className="muted">Không có thông tin</span>
-        ),
-    },
-    {
-      key: 'notes',
-      label: 'Ghi chú',
-      render: (payout) => (
-        <span className="muted" style={{ fontSize: 12.5 }}>
-          {payout.payoutNote ? <>Ghi chú: {payout.payoutNote}</> : null}
-          {payout.transactionRef ? (
-            <>
-              <br />
-              Mã GD: {payout.transactionRef}
-            </>
-          ) : null}
-          {payout.rejectReason ? (
-            <>
-              <br />
-              Lý do từ chối: {payout.rejectReason}
-            </>
-          ) : null}
-          {!payout.payoutNote && !payout.transactionRef && !payout.rejectReason ? '—' : null}
-        </span>
-      ),
-    },
-    {
-      key: 'time',
-      label: 'Thời gian',
-      render: (payout) => (
-        <span className="muted" style={{ fontSize: 12.5 }}>
-          Tạo: {formatDate(payout.createdAt)}
-          {payout.processedAt ? (
-            <>
-              <br />
-              Xử lý: {formatDate(payout.processedAt)}
-            </>
-          ) : null}
-        </span>
-      ),
-    },
-    {
-      key: 'status',
-      label: 'Trạng thái',
-      render: (payout) => {
-        const info = STATUS_BADGES[payout.payoutStatus] || { label: payout.payoutStatus, tone: 'n' as StatusTone };
-        return <StatusBadge label={info.label} tone={info.tone} />;
-      },
-    },
-    {
-      key: 'actions',
-      label: 'Thao tác',
-      numeric: true,
-      render: (payout) =>
-        payout.payoutStatus === 'Pending' ? (
-          <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-            <button type="button" className="btn sm primary" onClick={() => openActionModal(payout, 'approve')}>
-              <Check className="w-3.5 h-3.5" /> Duyệt
-            </button>
-            <button type="button" className="btn sm danger" onClick={() => openActionModal(payout, 'reject')}>
-              <X className="w-3.5 h-3.5" /> Từ chối
-            </button>
-          </div>
-        ) : (
-          <span className="muted">Đã hoàn tất</span>
-        ),
-    },
-  ];
-
   return (
     <div className="wrap">
       <div className="head">
@@ -499,10 +406,6 @@ export function AdminPayoutScreen() {
             {isVie ? 'Làm mới' : 'Refresh'}
           </button>
         </div>
-        <button type="button" className="btn" onClick={() => void fetchPayouts()} disabled={loading}>
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Làm mới
-        </button>
       </div>
 
       {successMsg && (

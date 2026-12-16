@@ -551,68 +551,6 @@ export function AdminDashboardConsole() {
     });
   }, [activeLifecycle]);
 
-  // Sparkline thật cho 4 thẻ KPI — theo đúng khoảng ngày đang chọn ở trên (revenueTrend).
-  const gmvSpark = useMemo(() => buildSparklinePath(revenueTrend.map((d) => d.gmv)), [revenueTrend]);
-  const feeSpark = useMemo(() => buildSparklinePath(revenueTrend.map((d) => d.platformRevenue)), [revenueTrend]);
-  const completedSpark = useMemo(() => buildSparklinePath(revenueTrend.map((d) => d.completedCount)), [revenueTrend]);
-  const newUsersSpark = useMemo(() => buildSparklinePath(revenueTrend.map((d) => d.newUsersCount)), [revenueTrend]);
-
-  // "Vòng đời giao dịch": tổng hợp trạng thái HIỆN TẠI theo từng nghiệp vụ (commission/auction/
-  // arttrade) — mỗi nghiệp vụ có bộ trạng thái riêng, không dùng chung một taxonomy. Đây là
-  // snapshot hiện tại (giống inProgressCount/totalCommissions ở các thẻ KPI), không lọc theo
-  // bộ lọc 7N/30N/90N/12T phía trên.
-  const lifecycleGroups = useMemo(() => {
-    const colors = {
-      pending: '#98A2B3',
-      active: '#0BA5EC',
-      completed: '#12B76A',
-      disputed: '#D92D20',
-      cancelled: '#667085',
-    };
-    const groups = [
-      {
-        key: 'commission',
-        label: isVie ? 'Đặt vẽ' : 'Commissions',
-        total: commissionMetrics?.totalCommissions ?? 0,
-        statuses: [
-          { key: 'pending', label: isVie ? 'Chờ nhận' : 'Pending acceptance', value: commissionMetrics?.pendingAcceptanceCount ?? 0, color: colors.pending },
-          { key: 'active', label: isVie ? 'Đang thực hiện' : 'In progress', value: commissionMetrics?.inProgressCount ?? 0, color: colors.active },
-          { key: 'completed', label: isVie ? 'Hoàn tất' : 'Completed', value: commissionMetrics?.completedCount ?? 0, color: colors.completed },
-          { key: 'disputed', label: isVie ? 'Tranh chấp' : 'Disputed', value: commissionMetrics?.disputedCount ?? 0, color: colors.disputed },
-          { key: 'cancelled', label: isVie ? 'Đã huỷ' : 'Cancelled', value: commissionMetrics?.cancelledCount ?? 0, color: colors.cancelled },
-        ],
-      },
-      {
-        key: 'auction',
-        label: isVie ? 'Đấu giá' : 'Auctions',
-        total: auctionMetrics?.totalAuctions ?? 0,
-        statuses: [
-          { key: 'pending', label: isVie ? 'Đã lên lịch' : 'Scheduled', value: auctionMetrics?.scheduledCount ?? 0, color: colors.pending },
-          { key: 'active', label: isVie ? 'Đang diễn ra' : 'Active', value: auctionMetrics?.activeCount ?? 0, color: colors.active },
-          { key: 'completed', label: isVie ? 'Đã giải quyết' : 'Settled', value: auctionMetrics?.completedSettledCount ?? 0, color: colors.completed },
-          { key: 'disputed', label: isVie ? 'Tranh chấp' : 'Disputed', value: auctionMetrics?.disputedCount ?? 0, color: colors.disputed },
-          { key: 'cancelled', label: isVie ? 'Huỷ / hết hạn' : 'Cancelled / expired', value: auctionMetrics?.cancelledExpiredCount ?? 0, color: colors.cancelled },
-        ],
-      },
-      {
-        key: 'trade',
-        label: isVie ? 'Đổi tranh' : 'Art trades',
-        total: tradeMetrics?.totalTrades ?? 0,
-        statuses: [
-          { key: 'pending', label: isVie ? 'Đề xuất' : 'Proposed', value: tradeMetrics?.proposedCount ?? 0, color: colors.pending },
-          { key: 'active', label: isVie ? 'Đang thực hiện' : 'In progress', value: tradeMetrics?.inProgressCount ?? 0, color: colors.active },
-          { key: 'completed', label: isVie ? 'Hoàn tất' : 'Completed', value: tradeMetrics?.completedCount ?? 0, color: colors.completed },
-          { key: 'disputed', label: isVie ? 'Tranh chấp' : 'Disputed', value: tradeMetrics?.disputedCount ?? 0, color: colors.disputed },
-          { key: 'cancelled', label: isVie ? 'Huỷ / từ chối' : 'Cancelled / rejected', value: tradeMetrics?.cancelledRejectedCount ?? 0, color: colors.cancelled },
-        ],
-      },
-    ];
-    return groups.map((g) => ({
-      ...g,
-      statuses: g.statuses.map((s) => ({ ...s, pct: g.total > 0 ? s.value / g.total : 0 })),
-    }));
-  }, [commissionMetrics, auctionMetrics, tradeMetrics, isVie]);
-
   const queueTotal =
     (actionRequiredQueue?.pendingCreatorApplicationsCount ?? 0) +
     (actionRequiredQueue?.flaggedArtworksCount ?? 0) +
