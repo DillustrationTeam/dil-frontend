@@ -3,11 +3,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { Package, Trophy, Users, Wallet } from 'lucide-react';
 import '@/styles/pages/auction.css';
 import { formatUniformDate, formatUniformDateTime, formatUniformTime } from '@/lib/date-utils';
 import {
   auctionError,
   auctionService,
+  auctionStatusLabels,
   useAuctionHub,
   type AuctionCertificateDto,
   type AuctionDetailDto,
@@ -23,6 +25,8 @@ import { PhysicalDeliveryCard } from './physical-delivery-card';
 import { AuctionCertificateCard } from './auction-certificate-card';
 import { DeliverablesDownloadModal } from './deliverables-download-modal';
 import { PhysicalDeliveryAgreementModal } from './physical-delivery-agreement-modal';
+import { AuctionSessionStats } from './auction-session-stats';
+import { SellerDisputeAppealPanel } from './seller-appeal-panel';
 
 function ArrowIcon() {
   return (
@@ -243,12 +247,71 @@ export function AuctionDetailScreen({
   const art = auction.artwork;
   const imgUrl = art?.imageUrl || art?.thumbnailUrl || '';
   const live = auction.auctionStatus === 'Active' && new Date(auction.endAt).getTime() > nowMs;
+  const upcoming = auction.auctionStatus === 'Scheduled' && new Date(auction.startAt).getTime() > nowMs;
   const isSeller = Boolean(userId && auction.seller?.userId === userId);
   const minimumNextBid =
     auction.bidCount === 0 ? auction.startPrice : auction.currentPrice + auction.bidStep;
-  const cd = getCountdownParts(auction.endAt, nowMs);
+  // Nhãn trạng thái tiếng Việt (API trả enum tiếng Anh: AwaitingPhysical, InTransit, ...).
+  const statusText = auctionStatusLabels[auction.auctionStatus] ?? auction.auctionStatus;
+  const statusTone = live
+    ? 'live'
+    : upcoming || auction.auctionStatus === 'AwaitingPhysical' || auction.auctionStatus === 'InTransit'
+      ? 'gold'
+      : auction.auctionStatus === 'Completed' || auction.auctionStatus === 'Settled'
+        ? 'ok'
+        : 'ghost';
+  // Phiên chưa mở (Scheduled) đếm ngược tới lúc BẮT ĐẦU, không phải tới lúc kết thúc.
+  const cd = getCountdownParts(upcoming ? auction.startAt : auction.endAt, nowMs);
   const parsedBid = Number(bidAmount.replace(/\D/g, '')) || 0;
   const parsedMaxAutoBid = Number(maxAutoBid.replace(/\D/g, '')) || 0;
+  const participants = auction.participants ?? [];
+  const bidderCount = participants.filter((p) => p.role === 'Bidder').length;
+  // Người đấu giá (bỏ seller) — dùng cho bản tóm tắt gọn sau khi phiên chốt.
+  const bidders = participants
+    .filter((p) => p.role === 'Bidder' || (p.bidCount ?? 0) > 0)
+    .sort((a, b) => (b.highestBid ?? 0) - (a.highestBid ?? 0));
+  // Phiên đã khép lại (không còn đếm ngược / không nhận bid nữa).
+  const ended = !live && !upcoming;
+  const winnerParticipant = auction.winnerId
+    ? participants.find((p) => p.userId === auction.winnerId) ?? null
+    : null;
+  const winnerName = winnerParticipant?.fullName || 'Người thắng cuộc';
+  const isWinnerUser = Boolean(userId && auction.winnerId && auction.winnerId === userId);
+  const finalPrice = auction.finalPrice ?? auction.currentPrice;
+
+  // Card người tạo phiên: khi phiên đã chốt thì đưa lên đầu cột phải.
+  const sellerCard = (
+    <div className="seller">
+      <span
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: '50%',
+          background: 'var(--primary)',
+          color: '#fff',
+          display: 'grid',
+          placeItems: 'center',
+          fontFamily: 'var(--serif)',
+          fontSize: 16,
+          flexShrink: 0,
+        }}
+      >
+        {initialsOf(auction.seller?.fullName)}
+      </span>
+      <div>
+        <b>{auction.seller?.fullName || 'Họa sĩ dillustration'}</b>
+        <small>Người tạo phiên đấu giá</small>
+      </div>
+      {auction.seller?.creatorProfileId && (
+        <Link
+          className="btn outline sm"
+          href={`/creators/${auction.seller.creatorProfileId}`}
+        >
+          Xem profile
+        </Link>
+      )}
+    </div>
+  );
 
   const handleSubmitBid = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -362,6 +425,7 @@ export function AuctionDetailScreen({
               />
             </div>
 
+            {!ended && (
             <div className="hist reveal">
               <div className="hd">
                 <h3>Lịch sử đặt giá</h3>
@@ -451,15 +515,102 @@ export function AuctionDetailScreen({
                 </button>
               )}
             </div>
+            )}
+
+            {ended ? (
+              <div className="reveal mt-6 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="font-h1 flex items-center gap-2 text-base font-bold text-[#241F1A]">
+                    <Users size={18} className="text-[#B24A26]" /> Người tham gia
+                  </h3>
+                  <span className="rounded-full border border-[#B24A26]/25 bg-[#B24A26]/10 px-3 py-1 text-xs font-semibold text-[#A8321C]">
+                    {bidderCount} người đã đặt giá
+                  </span>
+                </div>
+
+                {bidders.length > 0 ? (
+                  <div className="mt-3">
+                    <div className="flex items-center gap-3 border-b border-[#221E1A]/10 pb-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-outline">
+                      <span className="min-w-0 flex-1">Người đấu giá</span>
+                      <span className="w-20 text-right">Số lần đấu</span>
+                      <span className="w-28 text-right">Giá cao nhất</span>
+                    </div>
+                    <ul>
+                      {bidders.map((p) => (
+                        <li
+                          key={p.userId}
+                          className="flex items-center gap-3 border-b border-[#221E1A]/10 py-2.5 text-sm last:border-b-0"
+                        >
+                          <b className="min-w-0 flex-1 truncate font-medium text-[#241F1A]">
+                            {p.fullName || 'Thành viên'}
+                          </b>
+                          <span className="w-20 text-right tabular-nums text-[#241F1A]">
+                            {p.bidCount ?? 0} lượt
+                          </span>
+                          <span className="w-28 text-right font-semibold tabular-nums text-[#8A6A1F]">
+                            {p.highestBid ? formatVnd(p.highestBid) : '—'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-xs text-outline">Chưa có lượt đặt giá nào.</p>
+                )}
+              </div>
+            ) : (
+            <div className="reveal mt-6 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-h1 flex items-center gap-2 text-base font-bold text-[#241F1A]">
+                  <Users size={18} className="text-[#B24A26]" /> Người tham gia
+                </h3>
+                <span className="rounded-full border border-[#B24A26]/25 bg-[#B24A26]/10 px-3 py-1 text-xs font-semibold text-[#A8321C]">
+                  {bidderCount} người đã đặt giá
+                </span>
+              </div>
+
+              {participants.length > 0 ? (
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {participants.map((p) => (
+                    <li
+                      key={p.userId}
+                      className="flex items-center gap-3 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 py-2.5"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EFE6D8] text-[13px] font-semibold text-[#5D554B]">
+                        {initialsOf(p.fullName)}
+                      </span>
+                      <span className="min-w-0">
+                        <b className="block truncate text-sm font-semibold text-[#241F1A]">
+                          {p.fullName || 'Thành viên'}
+                        </b>
+                        <small className="block text-xs text-outline">
+                          {p.role === 'Seller'
+                            ? 'Tác giả'
+                            : (p.bidCount ?? 0) > 0
+                              ? `Đã đặt ${p.bidCount} lượt`
+                              : 'Người đấu giá'}
+                        </small>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-xs text-outline">Chưa có người tham gia.</p>
+              )}
+            </div>
+            )}
           </div>
 
           <div className="info">
+            {ended && sellerCard}
+
+            {!ended && (
             <div className="bidbox reveal">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 2 }}>
-                <span className={`badge ${live ? 'live' : 'ghost'}`}>
-                  {live ? 'Đang diễn ra' : auction.auctionStatus}
+                <span className={`badge ${statusTone}`}>{statusText}</span>
+                <span className="lbl">
+                  {live ? 'Thời gian còn lại' : upcoming ? 'Bắt đầu sau' : 'Phiên đã đóng'}
                 </span>
-                <span className="lbl">{live ? 'Thời gian còn lại' : 'Phiên đã đóng'}</span>
               </div>
               <div className="cd dark">
                 <div>
@@ -479,81 +630,164 @@ export function AuctionDetailScreen({
                   <span>Giây</span>
                 </div>
               </div>
-              <div className="cur">
-                <div>
-                  <span className="lbl">{live ? 'Giá đang dẫn đầu' : 'Giá chốt'}</span>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-                    <b id="cur">{formatVnd(auction.finalPrice ?? auction.currentPrice)}</b>
-                    {auction.buyNowPrice ? (
-                      <span className="buynow">Giá mua ngay: {formatVnd(auction.buyNowPrice)}</span>
-                    ) : null}
-                  </div>
+              <div className={`cur${wallet ? ' has-wallet' : ''}`}>
+                <div className="cur-main">
+                  <span className="lbl">{live ? 'Giá đang dẫn đầu' : upcoming ? 'Giá khởi điểm' : 'Giá chốt'}</span>
+                  <b id="cur">{formatVnd(auction.finalPrice ?? auction.currentPrice)}</b>
+                  <small>Bước: +{formatVnd(auction.bidStep)}</small>
                 </div>
-                <small>Bước: +{formatVnd(auction.bidStep)}</small>
+
+                {wallet && (
+                  <div className="wbox">
+                    <span className="wlbl">
+                      <Wallet size={15} /> Số dư ví khả dụng
+                    </span>
+                    <b className="bal">{formatVnd(wallet.wallet.balance)}</b>
+                    <div className="lock">
+                      <span>Tiền đang khóa cọc:</span>
+                      <span>{formatVnd(wallet.wallet.lockedBalance)}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
+            )}
 
-            <div className="seller">
-              <span
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: '50%',
-                  background: 'var(--primary)',
-                  color: '#fff',
-                  display: 'grid',
-                  placeItems: 'center',
-                  fontFamily: 'var(--serif)',
-                  fontSize: 16,
-                  flexShrink: 0,
-                }}
-              >
-                {initialsOf(auction.seller?.fullName)}
-              </span>
-              <div>
-                <b>{auction.seller?.fullName || 'Họa sĩ dillustration'}</b>
-                <small>Người tạo phiên đấu giá</small>
-              </div>
-              {auction.seller?.creatorProfileId && (
-                <Link
-                  className="btn outline sm"
-                  href={`/creators/${auction.seller.creatorProfileId}`}
-                >
-                  Xem profile
-                </Link>
-              )}
-            </div>
+            {!ended && sellerCard}
 
-            {auction.hasPhysicalCopy && (
-              <div className="esc reveal">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
-                  <path d="M9 12l2 2 4-4" />
-                </svg>
-                <div>
-                  <b>Bản tranh vật lý &amp; Giao vận an toàn · P2P Escrow</b>
-                  <p>
-                    Sàn trung gian bảo chứng ký quỹ 100% · Nhả tiền sau khi người mua xác nhận đã nhận tranh
-                    {auction.physicalDescription ? (
-                      <>
-                        <br />
+            {ended && (
+              <div className="reveal mt-[18px] space-y-4 rounded-3xl border border-[#8A6A1F]/35 bg-[#8A6A1F]/5 p-5 md:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="font-h1 flex items-center gap-2 text-base font-bold text-[#241F1A]">
+                    <Trophy size={18} className="text-[#8A6A1F]" /> Kết quả phiên đấu giá
+                  </h3>
+                  <span className={`badge ${statusTone}`}>{statusText}</span>
+                </div>
+
+                {auction.winnerId ? (
+                  <div className="space-y-3 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#8A6A1F]/15 text-sm font-semibold text-[#8A6A1F]">
+                        {initialsOf(winnerName)}
+                      </span>
+                      <div className="min-w-0">
+                        <b className="block truncate text-base font-semibold text-[#241F1A]">
+                          {isWinnerUser ? 'Chúc mừng bạn đã thắng cuộc!' : winnerName}
+                        </b>
+                        <small className="block text-xs text-outline">
+                          {isWinnerUser
+                            ? 'Bạn là người thắng cuộc phiên này'
+                            : 'Người thắng cuộc phiên đấu giá'}
+                        </small>
+                      </div>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3 border-t border-[#221E1A]/10 pt-3">
+                      <span className="text-xs text-outline">Giá chốt</span>
+                      <b className="font-h1 text-2xl font-bold text-[#8A6A1F]">
+                        {formatVnd(finalPrice)}
+                      </b>
+                    </div>
+                    {isWinnerUser && (
+                      <div className="flex flex-wrap gap-2 pt-1">
                         <button
                           type="button"
-                          onClick={() => setShowPhysicalAgreement(true)}
-                          style={{
-                            display: 'inline',
-                            color: 'var(--primary)',
-                            fontWeight: 500,
-                            textDecoration: 'underline',
-                            cursor: 'pointer',
+                          className="btn sm"
+                          onClick={async () => {
+                            try {
+                              const d = await auctionService.download(auction.auctionId);
+                              setDeliverable(d);
+                            } catch {
+                              toast.error('Chưa có tệp bàn giao.');
+                            }
                           }}
                         >
-                          Chi tiết
+                          Tải tệp bàn giao
                         </button>
-                      </>
-                    ) : null}
-                  </p>
+                        <button
+                          type="button"
+                          className="btn outline sm"
+                          onClick={async () => {
+                            try {
+                              const c = await auctionService.getCertificate(auction.auctionId);
+                              setCertificate(c);
+                            } catch {
+                              toast.error('Chưa có chứng nhận sở hữu.');
+                            }
+                          }}
+                        >
+                          Xem chứng nhận
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4">
+                    <p className="text-sm font-semibold text-[#241F1A]">
+                      Phiên khép lại không có người thắng
+                    </p>
+                    <p className="mt-1 text-xs text-outline">
+                      {auction.auctionStatus === 'Cancelled'
+                        ? 'Phiên đã bị huỷ.'
+                        : auction.auctionStatus === 'Expired'
+                          ? 'Người thắng quá hạn thanh toán.'
+                          : 'Không có lượt đặt giá nào.'}
+                    </p>
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* Kháng cáo của người bán khi người mua mở khiếu nại giao nhận (gửi bằng chứng trong 24h) */}
+            {isSeller &&
+            auction.delivery &&
+            (auction.delivery.status === 'Disputed' ||
+              auction.delivery.disputeReason ||
+              auction.delivery.sellerAppealStatus) ? (
+              <SellerDisputeAppealPanel
+                auctionId={auction.auctionId}
+                delivery={auction.delivery}
+                onUpdated={() => void loadDetail(true)}
+              />
+            ) : null}
+
+            {!ended && auction.hasPhysicalCopy && (
+              <div className="reveal mt-[18px] space-y-4 rounded-3xl border border-[#8A6A1F]/35 bg-[#8A6A1F]/5 p-5 md:p-6">
+                <div className="flex items-center gap-2.5 border-b border-[#8A6A1F]/30 pb-4">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8A6A1F]/15 text-[#8A6A1F]">
+                    <Package size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-h1 flex flex-wrap items-center gap-2 text-sm font-bold text-[#241F1A]">
+                      Bản tranh vật lý &amp; Giao vận an toàn
+                      <span className="rounded-full bg-[#8A6A1F]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#8A6A1F]">
+                        P2P Escrow
+                      </span>
+                    </h3>
+                    <p className="text-xs text-outline">
+                      Sàn trung gian bảo chứng ký quỹ 100% · Nhả tiền sau khi người mua xác nhận đã nhận tranh
+                    </p>
+                  </div>
                 </div>
+
+                {auction.physicalDescription ? (
+                  <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3.5">
+                    <p className="text-xs font-semibold text-[#B24A26]">
+                      Chi tiết tranh vật lý từ người bán:
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-[#241F1A]">
+                      {auction.physicalDescription}
+                    </p>
+                  </div>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => setShowPhysicalAgreement(true)}
+                  className="text-xs font-semibold text-[#B24A26] underline underline-offset-2 transition hover:opacity-80"
+                >
+                  Chi tiết
+                </button>
               </div>
             )}
 
@@ -625,7 +859,12 @@ export function AuctionDetailScreen({
                   </div>
                 </div>
 
-                <button className="btn block" type="submit" disabled={submitting || isSeller}>
+                <button
+                  className="btn block"
+                  type="submit"
+                  disabled={submitting || isSeller}
+                  style={{ ['--base' as string]: '#9a2b22', ['--hov' as string]: '#6b1a16' }}
+                >
                   {submitting
                     ? 'Đang gửi…'
                     : isSeller
@@ -642,7 +881,13 @@ export function AuctionDetailScreen({
                     type="button"
                     disabled={buyingNow}
                     onClick={() => setConfirmBuyNow(true)}
-                    style={{ ['--base' as string]: 'linear-gradient(90deg,#e9b44c,var(--primary))', marginTop: 10 }}
+                    style={{
+                      ['--base' as string]: 'linear-gradient(90deg,#e7c07a,#d3a04b)',
+                      ['--hov' as string]: '#b8862f',
+                      ['--fg' as string]: '#3a2410',
+                      ['--fgh' as string]: '#2e0206',
+                      marginTop: 10,
+                    }}
                   >
                     {buyingNow ? 'Đang xử lý…' : `Mua ngay ${formatVnd(auction.buyNowPrice)}`}
                     {!buyingNow && <ArrowIcon />}
@@ -653,48 +898,16 @@ export function AuctionDetailScreen({
                   Bằng việc đặt giá, bạn đồng ý với Quy chế sàn đấu giá &amp; Điều lệ bản quyền.
                 </p>
               </form>
-            ) : (
+            ) : upcoming ? (
               <div className="ended-note reveal">
-                Phiên này đã khép lại. Khám phá các phiên khác đang diễn ra.
+                Phiên sẽ bắt đầu sau {cd.d} ngày {cd.h}:{cd.m}:{cd.s}. Khám phá các phiên khác đang diễn ra.
                 <div style={{ marginTop: 14, display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
                   <Link className="btn sm" href="/auctions">
                     Phiên đang mở <ArrowIcon />
                   </Link>
-                  {userId && auction.winnerId === userId && (
-                    <>
-                      <button
-                        type="button"
-                        className="btn outline sm"
-                        onClick={async () => {
-                          try {
-                            const d = await auctionService.download(auction.auctionId);
-                            setDeliverable(d);
-                          } catch {
-                            toast.error('Chưa có tệp bàn giao.');
-                          }
-                        }}
-                      >
-                        Tải tệp bàn giao
-                      </button>
-                      <button
-                        type="button"
-                        className="btn outline sm"
-                        onClick={async () => {
-                          try {
-                            const c = await auctionService.getCertificate(auction.auctionId);
-                            setCertificate(c);
-                          } catch {
-                            toast.error('Chưa có chứng nhận sở hữu.');
-                          }
-                        }}
-                      >
-                        Xem chứng nhận
-                      </button>
-                    </>
-                  )}
                 </div>
               </div>
-            )}
+            ) : null}
 
             {userId && (auction.winnerId === userId || isSeller) && auction.hasPhysicalCopy && (
               <div style={{ marginTop: 28, display: 'grid', gap: 16 }}>
@@ -707,6 +920,8 @@ export function AuctionDetailScreen({
             )}
           </div>
         </div>
+
+        {isSeller && <AuctionSessionStats auction={auction} />}
 
         <div style={{ height: 120 }} />
       </main>

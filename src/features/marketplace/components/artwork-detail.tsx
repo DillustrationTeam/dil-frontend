@@ -465,7 +465,10 @@ function ArtworkDetailContent({
                         <div>
                           <b>{r.reviewerName || 'Khách hàng'}</b>
                           <small>
-                            {r.commissionTitle || 'Đơn đặt vẽ'} · {formatUniformDate(r.createdAt, { fallback: '' })}
+                            {r.source?.toLowerCase() === 'auction'
+                              ? 'Phiên đấu giá'
+                              : r.commissionTitle || 'Đơn đặt vẽ'}{' '}
+                            · {formatUniformDate(r.createdAt, { fallback: '' })}
                           </small>
                         </div>
                         <span className="s">{'★'.repeat(Math.max(1, Math.round(r.rating || 5)))}</span>

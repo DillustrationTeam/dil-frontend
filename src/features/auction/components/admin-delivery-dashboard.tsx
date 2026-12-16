@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Gavel,
   RefreshCw,
   X,
 } from 'lucide-react';
@@ -89,9 +90,6 @@ export function AdminDeliveryDashboard() {
   const [inspectedItem, setInspectedItem] = useState<PhysicalDeliveryListItemDto | null>(null);
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
-  const [resolveTarget, setResolveTarget] = useState<PhysicalDeliveryListItemDto | null>(null);
-  const [resolveNote, setResolveNote] = useState('');
-  const [resolving, setResolving] = useState(false);
 
   const computeDeliveryCounts = (allItems: PhysicalDeliveryListItemDto[]) => ({
     ALL: allItems.length,
@@ -169,29 +167,6 @@ export function AdminDeliveryDashboard() {
       ignore = true;
     };
   }, [statusFilter, isVie]);
-
-  async function handleResolve(decision: 'release' | 'refund' | 'close') {
-    if (!resolveTarget) return;
-    setResolving(true);
-    try {
-      await auctionService.resolveDeliveryDispute(
-        resolveTarget.auctionId,
-        decision,
-        resolveNote.trim() || null,
-      );
-      setResolveTarget(null);
-      setResolveNote('');
-      setInspectedItem(null);
-      await fetchDeliveries();
-    } catch (err) {
-      setError(
-        auctionError(err) ||
-          (isVie ? 'Không phân xử được khiếu nại.' : 'Failed to resolve dispute.'),
-      );
-    } finally {
-      setResolving(false);
-    }
-  }
 
   const filteredItems = useMemo(() => {
     if (!searchQuery.trim()) return items;
@@ -313,22 +288,9 @@ export function AdminDeliveryDashboard() {
   const isInspectedDisputed =
     inspectedItem?.delivery?.status === 'Disputed' || inspectedItem?.auctionStatus === 'Disputed';
 
-  const drawerActions: AdminDrawerAction[] | undefined = inspectedItem
-    ? [
-        ...(isInspectedDisputed
-          ? [
-              {
-                label: isVie ? 'Phân xử khiếu nại' : 'Resolve Dispute',
-                tone: 'danger' as const,
-                onClick: () => {
-                  setResolveTarget(inspectedItem);
-                  setResolveNote('');
-                },
-              },
-            ]
-          : []),
-      ]
-    : undefined;
+  // Nút "Phân xử khiếu nại" đã bỏ khỏi drawer: phân xử thực hiện ở trang riêng
+  // /admin/deliveries/[auctionId]/dispute (nút "Đến trang phân xử" ở cuối drawer).
+  const drawerActions: AdminDrawerAction[] | undefined = undefined;
 
   function buildTimelineSteps(item: PhysicalDeliveryListItemDto) {
     const d = item.delivery;
@@ -636,13 +598,12 @@ export function AdminDeliveryDashboard() {
             )}
 
             <Link
-              href={`/auctions/${inspectedItem.auctionId}`}
-              target="_blank"
+              href={`/admin/deliveries/${inspectedItem.auctionId}/dispute`}
               className="btn"
               style={{ justifyContent: 'center' }}
             >
-              <ExternalLink size={14} />
-              {isVie ? 'Mở trang đấu giá trực tiếp' : 'Open Live Auction Page'}
+              <Gavel size={14} />
+              {isVie ? 'Đến trang phân xử' : 'Go to Arbitration'}
             </Link>
           </div>
         )}
@@ -675,173 +636,6 @@ export function AdminDeliveryDashboard() {
               >
                 {isVie ? 'Mở ảnh gốc trong tab mới' : 'Open original in new tab'} <ExternalLink size={12} />
               </a>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Dispute Resolution Modal */}
-      {resolveTarget && (
-        <div className="mbg open">
-          <div className="modal" style={{ width: 'min(560px, 100%)' }}>
-            <div className="mh">
-              <h3 style={{ color: 'var(--red)' }}>
-                {isVie ? 'Phân xử khiếu nại giao nhận' : 'Resolve Delivery Dispute'}
-              </h3>
-              <p>
-                {isVie ? 'Phiên' : 'Order'} <b>{resolveTarget.artworkTitle}</b> —{' '}
-                {isVie ? 'ký quỹ' : 'escrow'}{' '}
-                <b>{formatVnd(resolveTarget.finalPrice ?? resolveTarget.currentPrice, isVie)}</b>{' '}
-                {isVie ? 'đang bị đóng băng.' : 'is currently frozen.'}
-              </p>
-            </div>
-
-            <div className="mb">
-              {resolveTarget.delivery?.disputeReason && (
-                <div className="box soft">
-                  {isVie ? 'Lý do người mua nêu:' : 'Buyer claim:'}{' '}
-                  <span>{resolveTarget.delivery.disputeReason}</span>
-                </div>
-              )}
-
-              {resolveTarget.escrowStatus === 'Released' && (
-                <div className="box soft" style={{ color: '#B54708' }}>
-                  <b>
-                    {isVie
-                      ? 'Ký quỹ đã giải ngân cho người bán.'
-                      : 'Escrow has already been released to the seller.'}
-                  </b>{' '}
-                  {isVie
-                    ? 'Sàn không thu hồi được khoản tiền này nữa, nên chỉ có thể đóng hồ sơ.'
-                    : 'The platform cannot claw back this payout, so only closing the ticket is available.'}
-                </div>
-              )}
-
-              {(() => {
-                const legacy = resolveTarget.delivery?.disputeEvidenceUrl
-                  ? resolveTarget.delivery.disputeEvidenceUrl
-                      .split(',')
-                      .map((u) => u.trim())
-                      .filter(Boolean)
-                  : [];
-                const gallery = Array.from(
-                  new Set([...(resolveTarget.delivery?.disputeImageUrls ?? []), ...legacy].filter(Boolean)),
-                );
-                const videoUrl = resolveTarget.delivery?.disputeVideoUrl ?? null;
-                if (gallery.length === 0 && !videoUrl) return null;
-
-                return (
-                  <div className="box soft">
-                    <p style={{ fontWeight: 600, color: 'var(--red)', margin: 0 }}>
-                      {isVie
-                        ? `Bằng chứng người mua tải lên (${gallery.length} ảnh${videoUrl ? ' + 1 video' : ''}):`
-                        : `Buyer evidence (${gallery.length} images${videoUrl ? ' + 1 video' : ''}):`}
-                    </p>
-                    {gallery.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                        {gallery.map((url, idx) => (
-                          <button
-                            key={url}
-                            type="button"
-                            onClick={() =>
-                              setPreviewImage({
-                                url,
-                                title: isVie ? `Bằng chứng khiếu nại #${idx + 1}` : `Dispute evidence #${idx + 1}`,
-                              })
-                            }
-                            className="art sm"
-                            style={{ width: 80, height: 80, position: 'relative', cursor: 'zoom-in' }}
-                          >
-                            <Image src={url} alt={`Evidence ${idx + 1}`} fill unoptimized className="object-cover" />
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {videoUrl && (
-                      <div style={{ marginTop: 8 }}>
-                        <p style={{ fontWeight: 600, color: 'var(--red)', margin: '0 0 6px' }}>
-                          {isVie ? 'Video bằng chứng:' : 'Evidence video:'}
-                        </p>
-                        <video
-                          src={videoUrl}
-                          controls
-                          style={{
-                            maxHeight: 220,
-                            width: '100%',
-                            borderRadius: 10,
-                            border: '1px solid var(--line)',
-                          }}
-                        />
-                        <a
-                          href={videoUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          style={{ color: 'var(--accent)', fontSize: 11 }}
-                          className="inline-flex items-center gap-1"
-                        >
-                          {isVie ? 'Mở video ở tab mới' : 'Open video in new tab'} <ExternalLink size={10} />
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              <div className="field">
-                <label>{isVie ? 'Ghi chú phân xử (lưu vào nhật ký)' : 'Arbitration note (audit log)'}</label>
-                <textarea
-                  className="inp"
-                  value={resolveNote}
-                  onChange={(e) => setResolveNote(e.target.value)}
-                  rows={3}
-                  placeholder={
-                    isVie
-                      ? 'Ví dụ: Ảnh biên lai cho thấy tranh nguyên vẹn, bác khiếu nại.'
-                      : 'e.g. Receipt photos confirm intact delivery, claim rejected.'
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="mf" style={{ flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  setResolveTarget(null);
-                  setResolveNote('');
-                }}
-                disabled={resolving}
-              >
-                {isVie ? 'Đóng' : 'Close'}
-              </button>
-              <button
-                type="button"
-                className="btn primary"
-                onClick={() => handleResolve('release')}
-                disabled={resolving}
-              >
-                {isVie ? 'Giải ngân cho người bán' : 'Release to Seller'}
-              </button>
-              {resolveTarget.escrowStatus === 'Released' ? (
-                <button
-                  type="button"
-                  className="btn danger"
-                  onClick={() => handleResolve('close')}
-                  disabled={resolving}
-                >
-                  {isVie ? 'Đóng khiếu nại' : 'Close Ticket'}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn danger"
-                  onClick={() => handleResolve('refund')}
-                  disabled={resolving}
-                >
-                  {isVie ? 'Hoàn tiền người mua' : 'Refund Buyer'}
-                </button>
-              )}
             </div>
           </div>
         </div>

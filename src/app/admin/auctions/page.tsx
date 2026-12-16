@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { auctionService, auctionError } from '@/features/auction/services/auction.service';
 import { useAuctionHub } from '@/features/auction/hooks/use-auction-hub';
+import { AdminAuctionOverviewStats } from '@/features/auction/components/admin-auction-overview-stats';
+import { AUCTION_STATUS_QUERY } from '@/features/auction/utils/auction-statistics';
 import type {
   AuctionDetailDto,
   AuctionListItemDto,
@@ -34,6 +36,22 @@ import { StatCards } from '@/features/admin/components/shared/stat-cards';
 import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
 const PAGE_SIZE = 10;
+
+/** 20 trang × 100 = 2000 phiên; chặn vòng lặp vô hạn nếu API trả cursor lỗi. */
+const MAX_PAGES = 20;
+
+/** API mặc định ẩn Settled/Cancelled/Completed/Disputed/Expired → truyền đủ chuỗi status mới thấy đủ phiên. */
+async function fetchAllAuctions(status: string): Promise<AuctionListItemDto[]> {
+  const acc: AuctionListItemDto[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const res = await auctionService.list({ status, sort: 'newest' }, cursor, undefined, 100);
+    acc.push(...(res.items ?? []));
+    if (!res.nextCursor) break;
+    cursor = res.nextCursor ?? undefined;
+  }
+  return acc;
+}
 
 type StatusTabKey = 'ALL' | 'Active' | 'Scheduled' | 'Settled' | 'Ended' | 'Cancelled';
 
@@ -322,13 +340,12 @@ export default function AdminAuctionsPage() {
   const fetchAuctions = async () => {
     setLoading(true);
     try {
-      const filter = statusFilter === 'ALL' ? {} : { status: statusFilter };
-      const [res, allRes] = await Promise.all([
-        auctionService.list(filter, undefined, undefined, 100),
-        auctionService.list({}, undefined, undefined, 100),
+      const [tabItems, allItems] = await Promise.all([
+        fetchAllAuctions(statusFilter === 'ALL' ? AUCTION_STATUS_QUERY : statusFilter),
+        fetchAllAuctions(AUCTION_STATUS_QUERY),
       ]);
-      setAuctions(res.items || []);
-      setAllAuctions(allRes.items || []);
+      setAuctions(tabItems);
+      setAllAuctions(allItems);
     } catch (err) {
       toast.error(auctionError(err));
     } finally {
@@ -338,15 +355,14 @@ export default function AdminAuctionsPage() {
 
   useEffect(() => {
     let ignore = false;
-    const filter = statusFilter === 'ALL' ? {} : { status: statusFilter };
     Promise.all([
-      auctionService.list(filter, undefined, undefined, 100),
-      auctionService.list({}, undefined, undefined, 100),
+      fetchAllAuctions(statusFilter === 'ALL' ? AUCTION_STATUS_QUERY : statusFilter),
+      fetchAllAuctions(AUCTION_STATUS_QUERY),
     ])
-      .then(([res, allRes]) => {
+      .then(([tabItems, allItems]) => {
         if (!ignore) {
-          setAuctions(res.items || []);
-          setAllAuctions(allRes.items || []);
+          setAuctions(tabItems);
+          setAllAuctions(allItems);
         }
       })
       .catch((err) => {
@@ -750,6 +766,9 @@ export default function AdminAuctionsPage() {
           </button>
         </div>
       </div>
+
+      {/* Thống kê toàn bộ phiên trong hệ thống — nằm trên danh sách phiên */}
+      <AdminAuctionOverviewStats />
 
       <AdminDataTable<AuctionListItemDto>
         title={isVie ? 'Phiên đấu giá' : 'Auctions'}
