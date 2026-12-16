@@ -100,13 +100,13 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
   --base:var(--primary);--hov:var(--ink);--fg:#fff;--fgh:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:4px;background:var(--hov);color:var(--fg);font-size:15px;font-weight:500;position:relative;overflow:hidden;isolation:isolate;border:1px solid transparent;transition:color .5s var(--spring),border-color .5s var(--spring);white-space:nowrap
 }
 .artora-public .btn::before, .artora-public .btn::after {
-  content:"";position:absolute;top:0;bottom:0;width:52%;background:var(--base);z-index:-1;transition:transform .75s var(--spring)
+  content:"";position:absolute;top:0;bottom:0;width:52%;background:var(--base);background-size:192.31% 100%;z-index:-1;transition:transform .75s var(--spring)
 }
 .artora-public .btn::before {
-  left:0;transform-origin:left center
+  left:0;background-position:left;transform-origin:left center
 }
 .artora-public .btn::after {
-  right:0;transform-origin:right center
+  right:0;background-position:right;transform-origin:right center
 }
 .artora-public .btn:hover::before, .artora-public .btn:hover::after, .artora-public .hov:hover .btn::before, .artora-public .hov:hover .btn::after {
   transform:scaleX(0)
@@ -158,37 +158,24 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
   opacity:1!important;transform:none!important;filter:none!important
 }
 }
-.artora-public .topbar {
-  background:var(--bg2);font-size:14px
-}
-.artora-public .topbar .container {
-  display:flex;justify-content:space-between;align-items:center;gap:12px 32px;flex-wrap:wrap;min-height:44px
-}
-.artora-public .topbar .r {
-  display:flex;gap:32px;flex-wrap:wrap
-}
-.artora-public .topbar span, .artora-public .topbar a {
-  display:inline-flex;align-items:center;gap:8px
-}
-.artora-public .topbar svg {
-  width:16px;height:16px;color:var(--primary)
-}
-.artora-public .topbar a:hover {
-  color:var(--primary)
-}
-@media(max-width:700px) {
-.artora-public .topbar {
-  display:none
-}
-}
 .artora-public .nav {
-  position:sticky;top:0;z-index:50;background:var(--bg);transition:box-shadow .3s
-}
-.artora-public .nav.scrolled {
-  box-shadow:0 1px 0 var(--line)
+  position:static;background:var(--bg)
 }
 .artora-public .nav .container {
   display:flex;align-items:center;justify-content:space-between;height:88px;gap:24px
+}
+.artora-public .nav.nav-floating {
+  position:fixed;top:0;left:0;right:0;z-index:50;box-shadow:0 1px 0 var(--line);animation:navFloatIn .35s var(--ease)
+}
+.artora-public .nav-spacer {
+  height:0
+}
+.artora-public .nav-spacer.show {
+  height:88px
+}
+@keyframes navFloatIn {
+  from { transform:translateY(-100%); opacity:0 }
+  to { transform:translateY(0); opacity:1 }
 }
 .artora-public .logo {
   display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:30px;letter-spacing:-.02em

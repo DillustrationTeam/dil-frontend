@@ -238,12 +238,6 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
   order:-1
 }
 }
-.artora-public .pg-index .nav {
-  position:sticky;top:0;z-index:50;background:var(--bg);transition:box-shadow .3s
-}
-.artora-public .pg-index .nav.scrolled {
-  box-shadow:0 1px 0 var(--line)
-}
 .artora-public .pg-index .nav .container {
   display:flex;align-items:center;justify-content:space-between;height:88px
 }

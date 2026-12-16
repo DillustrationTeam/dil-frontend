@@ -496,14 +496,6 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
         </div>
       )}
 
-      {/* Mô tả tranh vật lý từ Họa sĩ */}
-      {auction.physicalDescription && (
-        <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 text-xs text-on-surface-variant space-y-1">
-          <span className="font-semibold text-brand-periwinkle">Chi tiết tranh vật lý từ người bán:</span>
-          <p className="text-[#241F1A]/90 whitespace-pre-wrap">{auction.physicalDescription}</p>
-        </div>
-      )}
-
       {/* Tùy chọn dành cho Người thắng phiên khi đang ở trạng thái AwaitingPhysical */}
       {isWinner && auction.auctionStatus === 'AwaitingPhysical' && !auction.requiresPhysicalDelivery && (
         <div className="rounded-2xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/20 p-5 space-y-3">

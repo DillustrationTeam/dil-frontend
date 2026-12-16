@@ -69,7 +69,13 @@ const TICKER_WORDS = [
   'Auto-bid có giá trần',
 ];
 
-export function AuctionListScreen({ userId }: { userId?: string | null }) {
+export function AuctionListScreen({
+  userId,
+  isCreator,
+}: {
+  userId?: string | null;
+  isCreator?: boolean;
+}) {
   const [auctions, setAuctions] = useState<AuctionListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'all' | 'Active' | 'Upcoming' | 'Ended'>('all');
@@ -253,17 +259,34 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
               {loading ? 'Đang tải phiên đấu giá…' : `${filtered.length} phiên`}
             </p>
           </div>
-          <select
-            className="select reveal"
-            id="sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as 'end' | 'hi' | 'lo' | 'new')}
-          >
-            <option value="end">Sắp kết thúc</option>
-            <option value="hi">Giá cao nhất</option>
-            <option value="lo">Giá thấp nhất</option>
-            <option value="new">Mới nhất</option>
-          </select>
+          <div className="reveal" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            {isCreator ? (
+              <Link className="btn" href="/auctions/create">
+                Tạo phiên đấu giá <ArrowIcon />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  toast.error('Bạn cần là họa sĩ (Creator) để tạo phiên đấu giá.')
+                }
+              >
+                Tạo phiên đấu giá <ArrowIcon />
+              </button>
+            )}
+            <select
+              className="select"
+              id="sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as 'end' | 'hi' | 'lo' | 'new')}
+            >
+              <option value="end">Sắp kết thúc</option>
+              <option value="hi">Giá cao nhất</option>
+              <option value="lo">Giá thấp nhất</option>
+              <option value="new">Mới nhất</option>
+            </select>
+          </div>
         </div>
 
         <div className="tabs reveal" id="tb" style={{ marginBottom: 34 }}>
