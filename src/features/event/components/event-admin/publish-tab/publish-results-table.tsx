@@ -97,12 +97,12 @@ export function PublishResultsTable({
                   ? 'Kết quả đã công bố chính thức'
                   : 'Results Officially Published'
                 : isAwardAllocationsConfirmed
-                ? isVie
-                  ? 'Đã xác nhận phân bổ giải thưởng'
-                  : 'Award Allocations Confirmed'
-                : isVie
-                ? 'Chờ phê duyệt giải thưởng'
-                : 'Pending Award Approval'
+                  ? isVie
+                    ? 'Đã xác nhận phân bổ giải thưởng'
+                    : 'Award Allocations Confirmed'
+                  : isVie
+                    ? 'Chờ phê duyệt giải thưởng'
+                    : 'Pending Award Approval'
             }
           />
         </div>

@@ -819,15 +819,15 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
               ? 'Tìm theo mã biên lai (WR-..., PUB-..., WIP-..., FIN-...), mã tác phẩm hoặc mã đơn hàng.'
               : 'Search by receipt token (WR-..., PUB-..., WIP-..., FIN-...), artwork ID, or commission ID.'}
           </p>
-          <form onSubmit={handleTraceSearch} className="frow" style={{ marginTop: 10 }}>
+          <form onSubmit={handleTraceSearch} className="flex items-center gap-2.5" style={{ marginTop: 10 }}>
             <input
               type="text"
-              className="inp"
+              className="inp flex-1 min-w-0"
               value={traceInput}
               onChange={(e) => setTraceInput(e.target.value)}
               placeholder={isVie ? 'Mã đơn hàng hoặc mã biên lai...' : 'Commission ID or receipt token...'}
             />
-            <button type="submit" className="btn primary" disabled={!traceInput.trim() || tracing || !isAuthenticated}>
+            <button type="submit" className="btn primary shrink-0" disabled={!traceInput.trim() || tracing || !isAuthenticated}>
               {tracing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               {isVie ? 'Tra cứu' : 'Trace'}
             </button>

@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { supportService, BugReportDto, BugReportStatus } from '@/services/support.service';
 import { useLanguage } from '@/context/language-context';
 import { formatUniformDateTime } from '@/lib/date-utils';
-import { Bug, CheckCircle2, Clock, ExternalLink, Loader2, Mail, MessageSquareReply, RefreshCw, Send } from 'lucide-react';
+import { Bug, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, Loader2, Mail, MessageSquareReply, RefreshCw, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
@@ -21,6 +21,8 @@ export default function AdminBugReportsPage() {
   const [reports, setReports] = useState<BugReportDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<string>('all');
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const [replyingId, setReplyingId] = useState<string | null>(null);
@@ -153,7 +155,15 @@ export default function AdminBugReportsPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <select value={filter} onChange={(e) => setFilter(e.target.value)} className="inp" style={{ width: 'auto' }}>
+          <select
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              setPage(1);
+            }}
+            className="inp"
+            style={{ width: 'auto' }}
+          >
             <option value="all">{isEng ? 'All statuses' : 'Tất cả trạng thái'}</option>
             <option value="open">{isEng ? 'Open' : 'Chờ xử lý'}</option>
             <option value="inprogress">{isEng ? 'In Progress' : 'Đang xử lý'}</option>
@@ -177,7 +187,9 @@ export default function AdminBugReportsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {reports.map((report) => {
+          {reports
+            .slice((page - 1) * pageSize, page * pageSize)
+            .map((report) => {
             const badge = STATUS_BADGE[report.status] ?? STATUS_BADGE[0];
             const hasEmail = Boolean(report.reporterEmail && report.reporterEmail.includes('@'));
             const isReplying = replyingId === report.id;
@@ -282,6 +294,49 @@ export default function AdminBugReportsPage() {
               </div>
             );
           })}
+
+          {(() => {
+            const totalCount = reports.length;
+            const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+            const currentPage = Math.min(page, totalPages);
+            const from = (currentPage - 1) * pageSize + 1;
+            const to = Math.min(currentPage * pageSize, totalCount);
+
+            return (
+              <div className="card">
+                <div className="tfoot" style={{ borderTop: 'none' }}>
+                  <span>
+                    {isEng
+                      ? `${from}–${to} of ${totalCount.toLocaleString('en-US')}`
+                      : `${from}–${to} trên ${totalCount.toLocaleString('vi-VN')}`}
+                  </span>
+                  <div className="pg">
+                    <button
+                      type="button"
+                      className="btn sm"
+                      disabled={currentPage <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      aria-label={isEng ? 'Previous' : 'Trang trước'}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <span>
+                      {isEng ? `Page ${currentPage} of ${totalPages}` : `Trang ${currentPage} / ${totalPages}`}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn sm"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      aria-label={isEng ? 'Next' : 'Trang sau'}
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>
