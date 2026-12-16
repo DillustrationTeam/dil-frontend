@@ -255,7 +255,7 @@ export function AdminDeliveryDashboard() {
     {
       key: 'seller',
       label: isVie ? 'Người bán' : 'Seller',
-      render: (item) => <span className="tag">{item.sellerName}</span>,
+      render: (item) => <span>{item.sellerName}</span>,
     },
     {
       key: 'buyer',

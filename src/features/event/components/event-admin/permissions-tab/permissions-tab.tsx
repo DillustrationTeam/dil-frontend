@@ -2,10 +2,11 @@
 
 import React, { useCallback, useEffect, useState, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, ChevronDown, Check, RefreshCw } from 'lucide-react';
+import { Search, ChevronDown, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useLanguage } from '@/context/language-context';
 import { useNotificationHub } from '@/features/notification/hooks/use-notification-hub';
+import { StatusBadge, type StatusTone } from '@/features/admin/components/shared';
 import { PermissionsStats } from './permissions-stats';
 import { PermissionsTable, JuryPermissionMember } from './permissions-table';
 import { InviteJuryCard } from './invite-jury-card';
@@ -58,21 +59,22 @@ export interface ContestSearchSelectProps {
   showAllOption?: boolean;
 }
 
-function getContestStatusBadgeClass(normStatus: string): string {
+function getContestStatusTone(normStatus: string): StatusTone {
   switch (normStatus) {
     case 'All':
-      return 'bg-brand-periwinkle/15 text-brand-periwinkle border border-brand-periwinkle/35';
-    case 'Upcoming':
-      return 'bg-[#2C6A86]/20 text-[#2C6A86] border border-[#2C6A86]/40';
+      return 'b';
     case 'Open':
-      return 'bg-[#2F6B63]/20 text-[#2F6B63] border border-[#2F6B63]/40';
+    case 'Voting':
+      return 'g';
     case 'Judging':
-      return 'bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40';
+      return 'o';
+    case 'Upcoming':
+      return 'b';
     case 'Ended':
-      return 'bg-[#746A5F]/20 text-[#746A5F] border border-[#746A5F]/40';
+      return 'n';
     case 'Draft':
     default:
-      return 'bg-[#5F3F86]/20 text-[#5F3F86] border border-[#5F3F86]/40';
+      return 'n';
   }
 }
 
@@ -107,8 +109,9 @@ export function ContestSearchSelect({
       : allEvents.find((e) => matchesEventId(e.id, selectedEventId));
 
   const updateCoords = () => {
-    if (inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
+    const el = containerRef.current ?? inputRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
       setCoords({
         top: rect.bottom + 6,
         left: rect.left,
@@ -157,10 +160,28 @@ export function ContestSearchSelect({
   const displayValue = isOpen ? query : (selectedEvent?.title || '');
 
   return (
-    <div ref={containerRef} className="relative min-w-[300px] sm:min-w-[420px]">
+    <div ref={containerRef} className="relative w-full sm:w-[460px]">
       {/* 1. Primary Searchbar Input */}
-      <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-periwinkle pointer-events-none" />
+      <div
+        onClick={() => {
+          inputRef.current?.focus();
+          if (!isOpen) {
+            setIsOpen(true);
+            setQuery('');
+          }
+          updateCoords();
+        }}
+        className="flex items-center gap-2 cursor-pointer"
+        style={{
+          height: 38,
+          border: isOpen ? '1px solid #C98F8E' : '1px solid var(--line)',
+          borderRadius: 10,
+          background: '#fff',
+          padding: '0 12px',
+          boxShadow: isOpen ? '0 0 0 4px rgba(136,34,33,.12)' : 'var(--shadow)',
+        }}
+      >
+        <Search size={14} style={{ color: 'var(--muted)', flexShrink: 0 }} />
         <input
           ref={inputRef}
           type="text"
@@ -175,31 +196,29 @@ export function ContestSearchSelect({
             if (!isOpen) setIsOpen(true);
             updateCoords();
           }}
-          placeholder={selectedEvent ? selectedEvent.title : (isVie ? 'Nhập để tìm cuộc thi...' : 'Type to search contest...')}
-          className="w-full h-10 pl-9 pr-24 bg-[#E5D8C2] border border-[#221E1A]/20 rounded-xl text-xs text-[#241F1A] font-medium placeholder:text-[#746A5F] focus:outline-none focus:border-brand-periwinkle focus:ring-1 focus:ring-brand-periwinkle/30 transition-all cursor-text"
+          placeholder={selectedEvent ? selectedEvent.title : (isVie ? 'Nhập để tìm cuộc thi…' : 'Type to search contest…')}
+          className="flex-1 min-w-0 bg-transparent border-0 outline-none text-sm cursor-text"
+          style={{ color: 'var(--ink)' }}
         />
 
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
+        <div className="flex items-center gap-2 shrink-0 pointer-events-none">
           {selectedEvent?.status !== undefined && selectedEvent?.status !== null && !isOpen && (() => {
             const normStatus = selectedEvent.id === 'all' ? 'All' : normalizeEventStatus(selectedEvent.status);
             const statusText = selectedEvent.id === 'all' ? (isVie ? 'Tất cả' : 'All') : getEventStatusLabel(selectedEvent.status, isVie);
-            return (
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${getContestStatusBadgeClass(normStatus)}`}
-              >
-                {statusText}
-              </span>
-            );
+            return <StatusBadge tone={getContestStatusTone(normStatus)} label={statusText} />;
           })()}
           <ChevronDown
-            className={`w-4 h-4 text-[#746A5F] transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-brand-periwinkle' : ''
-            }`}
+            size={14}
+            style={{
+              color: isOpen ? 'var(--accent)' : 'var(--muted)',
+              transform: isOpen ? 'rotate(180deg)' : undefined,
+              transition: 'transform 0.2s',
+            }}
           />
         </div>
       </div>
 
-      {/* 2. Portaled Dropdown Menu (Directly on document.body - 100% Solid Dark Color, Zero Transparency) */}
+      {/* 2. Portaled Dropdown Menu */}
       {mounted && isOpen && createPortal(
         <div
           style={{
@@ -207,20 +226,31 @@ export function ContestSearchSelect({
             top: `${coords.top}px`,
             left: `${coords.left}px`,
             width: `${coords.width}px`,
+            background: '#FFFFFF',
+            border: '1px solid #E7E9EE',
+            borderRadius: '10px',
+            boxShadow: '0 12px 32px rgba(16, 24, 40, 0.14)',
+            zIndex: 99999,
+            maxHeight: 260,
+            overflowY: 'auto',
+            padding: 6,
+            fontFamily: 'Inter, system-ui, sans-serif',
           }}
-          className="contest-dropdown-portal z-[99999] max-h-60 overflow-y-auto rounded-xl border border-[#221E1A]/20 bg-[#FFFCF6] shadow-[0_25px_60px_rgba(0,0,0,0.98)] p-1.5 space-y-1 text-left animate-in fade-in zoom-in-95 duration-150"
+          className="contest-dropdown-portal artora-admin space-y-1 text-left"
         >
           {filteredEvents.length === 0 ? (
-            <div className="p-3 text-center text-xs text-[#746A5F]">
+            <div className="p-3 text-center text-xs" style={{ color: '#667085' }}>
               {isVie ? (
-                <>Không tìm thấy cuộc thi phù hợp &ldquo;<span className="text-[#241F1A]">{query}</span>&rdquo;</>
+                <>Không tìm thấy cuộc thi phù hợp &ldquo;<strong style={{ color: '#0B0D12' }}>{query}</strong>&rdquo;</>
               ) : (
-                <>No contests found matching &ldquo;<span className="text-[#241F1A]">{query}</span>&rdquo;</>
+                <>No contests found matching &ldquo;<strong style={{ color: '#0B0D12' }}>{query}</strong>&rdquo;</>
               )}
             </div>
           ) : (
             filteredEvents.map((evt) => {
               const isSelected = evt.id === selectedEventId;
+              const normStatus = evt.id === 'all' ? 'All' : normalizeEventStatus(evt.status);
+              const statusText = evt.id === 'all' ? (isVie ? 'Tất cả' : 'All') : getEventStatusLabel(evt.status, isVie);
               return (
                 <button
                   key={evt.id}
@@ -233,26 +263,18 @@ export function ContestSearchSelect({
                     setIsOpen(false);
                     setQuery('');
                   }}
-                  className={`w-full text-left px-3 py-2.5 rounded-lg text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-brand-periwinkle/30 text-[#241F1A] font-bold border border-brand-periwinkle/50'
-                      : 'hover:bg-[#F0E7D8] text-[#6E6459]'
-                  }`}
+                  className="w-full text-left px-3 py-2 rounded-lg text-xs flex items-center justify-between transition-colors cursor-pointer hover:bg-[#F5F6F8]"
+                  style={{
+                    background: isSelected ? '#F7ECEC' : 'transparent',
+                    color: isSelected ? '#882221' : '#0B0D12',
+                    fontWeight: isSelected ? 600 : 500,
+                    border: 'none',
+                  }}
                 >
-                  <span className="truncate pr-2 font-semibold">{evt.title}</span>
+                  <span className="truncate pr-2">{evt.title}</span>
                   <div className="flex items-center gap-2 shrink-0">
-                    {(() => {
-                      const normStatus = evt.id === 'all' ? 'All' : normalizeEventStatus(evt.status);
-                      const statusText = evt.id === 'all' ? (isVie ? 'Tất cả' : 'All') : getEventStatusLabel(evt.status, isVie);
-                      return (
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${getContestStatusBadgeClass(normStatus)}`}
-                        >
-                          {statusText}
-                        </span>
-                      );
-                    })()}
-                    {isSelected && <Check className="w-3.5 h-3.5 text-brand-periwinkle" />}
+                    <StatusBadge tone={getContestStatusTone(normStatus)} label={statusText} />
+                    {isSelected && <Check size={13} style={{ color: '#882221' }} />}
                   </div>
                 </button>
               );
@@ -302,7 +324,7 @@ export function PermissionsTab() {
         }
       } catch (err: unknown) {
         console.error('Failed to load events in permissions tab:', err);
-        toast.error(err instanceof Error ? err.message : 'Không thể tải danh sách sự kiện.');
+        toast.error(err instanceof Error ? err.message : (isVie ? 'Không thể tải danh sách sự kiện.' : 'Failed to load events list.'));
       }
     }
     void fetchEvents();
@@ -431,11 +453,11 @@ export function PermissionsTab() {
   const assignedSubmissionsCount = selectedEvent?.submissionCount ?? 0;
 
   return (
-    <div>
-      {/* Event Selector & Status Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]/80 backdrop-blur-xl mb-6">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="text-xs font-semibold text-[#B24A26] uppercase tracking-wider shrink-0">
+    <div className="space-y-4">
+      {/* Event Selector */}
+      <div className="card panel">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label className="text-xs font-semibold shrink-0" style={{ color: 'var(--muted)' }}>
             {isVie ? 'Cuộc thi mục tiêu:' : 'Target Contest:'}
           </label>
           <ContestSearchSelect
@@ -443,32 +465,6 @@ export function PermissionsTab() {
             selectedEventId={selectedEventId}
             onSelectEvent={(id) => setSelectedEventId(id)}
           />
-        </div>
-
-        {/* Status Indicator + Refresh */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-xs text-outline">{isVie ? 'Trạng thái giai đoạn chấm:' : 'Judging Phase Status:'}</span>
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-bold ${
-              isJudgingPhaseActive
-                ? 'bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40'
-                : 'bg-[#2F6B63]/20 text-[#2F6B63] border border-[#2F6B63]/40'
-            }`}
-          >
-            {isJudgingPhaseActive
-              ? (isVie ? '🔒 Đã bắt đầu chấm (Đã khóa)' : '🔒 Judging Started (Locked)')
-              : (isVie ? '🔓 Mở phân công giám khảo' : '🔓 Open for Jury Assignments')}
-          </span>
-          <button
-            type="button"
-            onClick={() => void handleManualRefresh()}
-            disabled={loading || !selectedEventId}
-            title={isVie ? 'Làm mới danh sách giám khảo' : 'Refresh jury list'}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] px-3 py-1.5 text-xs font-semibold text-[#241F1A] hover:bg-[#E5D8C2] transition cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>{isVie ? 'Làm mới' : 'Refresh'}</span>
-          </button>
         </div>
       </div>
 
@@ -479,13 +475,14 @@ export function PermissionsTab() {
         assignedCount={assignedSubmissionsCount}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-8">
           <PermissionsTable
             members={members}
             onUpdateRole={handleUpdateRole}
             onRemoveMember={handleRemoveMember}
             isJudgingPhaseActive={isJudgingPhaseActive}
+            loading={loading}
           />
         </div>
         <div className="lg:col-span-4">
