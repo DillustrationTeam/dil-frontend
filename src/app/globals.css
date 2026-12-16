@@ -11,6 +11,15 @@
 @import "tailwindcss";
 @import "../styles/gallery-scoped.css";
 
+/* Ẩn thanh cuộn trên toàn hệ thống — vẫn cuộn được bình thường, chỉ không hiển thị thanh. */
+* {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE/Edge cũ */
+}
+*::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge (Chromium) */
+}
+
 :root {
   /* ---- legacy token names, remapped onto the paper palette ----
      Giữ nguyên tên cũ để hàng trăm component Tailwind đang dùng
