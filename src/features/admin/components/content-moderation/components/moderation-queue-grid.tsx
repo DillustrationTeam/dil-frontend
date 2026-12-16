@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { EyeOff } from 'lucide-react';
 import {
   ModerationQueueItemDto,
   ModerationQueueMeta,
@@ -9,10 +10,12 @@ import {
 import { useLanguage } from '@/context/language-context';
 import { ChevronLeftIcon, ChevronRightIcon, CheckIcon, CloseIcon, SearchIcon } from '@/features/admin/components/shared/admin-icons';
 import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
+import { formatScanError } from '@/features/artwork-ai/components/artwork-scan-panel';
 
 interface ModerationQueueGridProps {
   items: ModerationQueueItemDto[];
   meta: ModerationQueueMeta;
+  statusCounts?: Partial<Record<ModerationStatus, number>>;
   activeStatus: ModerationStatus;
   searchQuery: string;
   isLoading: boolean;
@@ -21,6 +24,7 @@ interface ModerationQueueGridProps {
   onPageChange: (page: number) => void;
   onInspect: (artworkId: string) => void;
   onApprove: (artworkId: string) => void;
+  onHide: (artworkId: string) => void;
   onReject: (artworkId: string) => void;
 }
 
@@ -72,6 +76,7 @@ function isSevereFlag(reason: string | null | undefined) {
 export function ModerationQueueGrid({
   items,
   meta,
+  statusCounts,
   activeStatus,
   searchQuery,
   isLoading,
@@ -80,6 +85,7 @@ export function ModerationQueueGrid({
   onPageChange,
   onInspect,
   onApprove,
+  onHide,
   onReject,
 }: ModerationQueueGridProps) {
   const { lang } = useLanguage();
@@ -101,7 +107,7 @@ export function ModerationQueueGrid({
           <h2>
             {isVie ? 'Hàng đợi kiểm duyệt' : 'Moderation queue'}
             <span>
-              {meta.totalCount.toLocaleString('vi-VN')} {isVie ? 'kết quả' : 'results'}
+              {meta.totalCount.toLocaleString(isVie ? 'vi-VN' : 'en-US')} {isVie ? 'kết quả' : 'results'}
             </span>
           </h2>
           <div className="tools">
@@ -120,18 +126,27 @@ export function ModerationQueueGrid({
           </div>
         </div>
         <div className="tabs" role="tablist">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              className={tab.key === activeStatus ? 'on' : undefined}
-              onClick={() => onStatusChange(tab.key)}
-            >
-              {isVie ? tab.label[0] : tab.label[1]}
-              {tab.key === 'Pending' ? <span>{meta.pendingCount.toLocaleString('vi-VN')}</span> : null}
-            </button>
-          ))}
+          {STATUS_TABS.map((tab) => {
+            const count =
+              statusCounts?.[tab.key] ??
+              (tab.key === activeStatus
+                ? meta.totalCount
+                : tab.key === 'Pending'
+                  ? meta.pendingCount
+                  : undefined);
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                className={tab.key === activeStatus ? 'on' : undefined}
+                onClick={() => onStatusChange(tab.key)}
+              >
+                {isVie ? tab.label[0] : tab.label[1]}
+                {count !== undefined ? <span>{count.toLocaleString(isVie ? 'vi-VN' : 'en-US')}</span> : null}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -160,12 +175,14 @@ export function ModerationQueueGrid({
                     {confidence !== null ? `AI ${confidence}%` : isVie ? 'Báo cáo' : 'Reported'}
                   </span>
                 </div>
-                <div className="gb">
+                <div className="gb" style={{ flex: 1 }}>
                   <b>{item.title}</b>
                   <small>{item.creatorName || item.creatorUsername}</small>
                   {item.flagReason ? (
                     <div>
-                      <span className={`flag${isSevereFlag(item.flagReason) ? ' r' : ''}`}>{item.flagReason}</span>
+                      <span className={`flag${isSevereFlag(item.flagReason) ? ' r' : ''}`}>
+                        {formatScanError(item.flagReason, isVie)}
+                      </span>
                     </div>
                   ) : null}
                 </div>
@@ -174,6 +191,10 @@ export function ModerationQueueGrid({
                     <button type="button" className="btn" onClick={() => onApprove(item.artworkId)}>
                       <CheckIcon />
                       {isVie ? 'Cho phép' : 'Approve'}
+                    </button>
+                    <button type="button" className="btn" onClick={() => onHide(item.artworkId)}>
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden />
+                      {isVie ? 'Ẩn' : 'Hide'}
                     </button>
                     <button type="button" className="btn danger" onClick={() => onReject(item.artworkId)}>
                       <CloseIcon />
@@ -192,7 +213,7 @@ export function ModerationQueueGrid({
       <div className="tfoot">
         <span>
           {meta.totalCount
-            ? `${page * meta.pageSize + 1}–${Math.min(meta.totalCount, page * meta.pageSize + items.length)} ${isVie ? 'trên' : 'of'} ${meta.totalCount.toLocaleString('vi-VN')}`
+            ? `${page * meta.pageSize + 1}–${Math.min(meta.totalCount, page * meta.pageSize + items.length)} ${isVie ? 'trên' : 'of'} ${meta.totalCount.toLocaleString(isVie ? 'vi-VN' : 'en-US')}`
             : isVie
               ? '0 kết quả'
               : '0 results'}

@@ -8,7 +8,6 @@ import { useLanguage } from '@/context/language-context';
 import { useAuthStore } from '@/store/use-auth-store';
 import { auctionRiskService } from '../services/auction-risk.service';
 import { auctionService } from '../services/auction.service';
-import { formatVnd } from './auction-card';
 import { RiskBadge, RiskScore } from './risk-badge';
 import { RiskDetailDrawer } from './risk-detail-drawer';
 import { RiskReviewDialog } from './risk-review-dialog';
@@ -18,59 +17,71 @@ import type {
   RiskAlertListItemDto,
   RiskAlertPage,
 } from '../types/auction-risk.types';
-import { riskStatusLabels } from '../types/auction-risk.types';
 import type { BidDto } from '../types/auction.types';
-import { AdminDataTable, AdminTableColumn } from '@/features/admin/components/shared/admin-data-table';
+import {
+  AdminDataTable,
+  AdminDataTableLabels,
+  AdminTableColumn,
+} from '@/features/admin/components/shared/admin-data-table';
 import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
 
-/**
- * Hàng chờ rủi ro của AI Bid Fraud Detection.
- *
- * 4 trạng thái: Chờ xem (hàng chờ làm việc, gồm cả phiếu đang có người nhận), Đã bỏ qua,
- * Đã xác nhận, Tất cả.
- *
- * "Nhận phiếu" là thao tác TƯỜNG MINH trong phiếu, không tự động khi mở: nếu tự động thì bấm
- * "Nhả phiếu" xong mở lại là nhận lại ngay, người dùng thấy banner y như chưa nhả.
- */
-const STATUS_TABS = [
-  { key: 'Open', label: 'Chờ xem' },
-  { key: 'Dismissed', label: 'Đã bỏ qua' },
-  { key: 'Confirmed', label: 'Đã xác nhận' },
-  { key: 'All', label: 'Tất cả' },
-] as const;
+const STATUS_TABS = ['Open', 'UnderReview', 'Dismissed', 'Confirmed', 'All'] as const;
+const LEVEL_TABS = ['All', 'Critical', 'High', 'Medium'] as const;
+type SortOption = 'score-desc' | 'score-asc' | 'date-desc' | 'date-asc';
 
-const LEVEL_TABS = [
-  { key: 'All', label: 'Tất cả mức' },
-  { key: 'Critical', label: 'Nghiêm trọng' },
-  { key: 'High', label: 'Cao' },
-  { key: 'Medium', label: 'Vừa' },
-] as const;
-
-function rowStatusTone(status: string): StatusTone {
-  if (status === 'Confirmed') return 'r';
-  if (status === 'Dismissed') return 'n';
-  if (status === 'UnderReview') return 'o';
-  return 'b';
+function formatCurrency(val: number, isVie: boolean): string {
+  return `${Math.round(val).toLocaleString(isVie ? 'vi-VN' : 'en-US')} ₫`;
 }
 
-function timeAgo(iso: string | null | undefined, t: (s: string) => string): string {
+function rowStatusTone(status: string): StatusTone {
+  if (status === 'Confirmed') return 'n';
+  if (status === 'Dismissed') return 'g';
+  if (status === 'UnderReview') return 'o';
+  return 'r';
+}
+
+function rowStatusLabel(status: string, isVie: boolean): string {
+  switch (status) {
+    case 'Open':
+      return isVie ? 'Chờ xử lý' : 'Open';
+    case 'UnderReview':
+      return isVie ? 'Đang xem xét' : 'Under Review';
+    case 'Dismissed':
+      return isVie ? 'An toàn' : 'Marked Safe';
+    case 'Confirmed':
+      return isVie ? 'Gian lận' : 'Fraud Confirmed';
+    default:
+      return status;
+  }
+}
+
+function timeAgo(iso: string | null | undefined, isVie: boolean): string {
   if (!iso) return '—';
   const diffMinutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (diffMinutes < 1) return t('vừa xong');
-  if (diffMinutes < 60) return `${diffMinutes} ${t('phút trước')}`;
+  if (diffMinutes < 1) return isVie ? 'vừa xong' : 'just now';
+  if (diffMinutes < 60) return `${diffMinutes} ${isVie ? 'phút trước' : 'min ago'}`;
   const hours = Math.round(diffMinutes / 60);
-  if (hours < 24) return `${hours} ${t('giờ trước')}`;
-  return `${Math.round(hours / 24)} ${t('ngày trước')}`;
+  if (hours < 24) return `${hours} ${isVie ? 'giờ trước' : 'hr ago'}`;
+  return `${Math.round(hours / 24)} ${isVie ? 'ngày trước' : 'd ago'}`;
 }
 
 export function AdminRiskQueue() {
-  const { t } = useLanguage();
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const currentUserId = useAuthStore((state) => state.user?.id ?? null);
 
-  const [status, setStatus] = useState<(typeof STATUS_TABS)[number]['key']>('Open');
-  const [level, setLevel] = useState<(typeof LEVEL_TABS)[number]['key']>('All');
-  const [sortDesc, setSortDesc] = useState(true);
+  const [status, setStatus] = useState<(typeof STATUS_TABS)[number]>('Open');
+  const [level, setLevel] = useState<(typeof LEVEL_TABS)[number]>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('score-desc');
   const [page, setPage] = useState<RiskAlertPage>({ items: [], nextCursor: null, hasMore: false });
+  const [tabCounts, setTabCounts] = useState<Record<(typeof STATUS_TABS)[number], number>>({
+    Open: 0,
+    UnderReview: 0,
+    Dismissed: 0,
+    Confirmed: 0,
+    All: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +115,27 @@ export function AdminRiskQueue() {
           cursor: append ? page.nextCursor : null,
           limit: 20,
         };
-        const result = await auctionRiskService.list(filters);
+        const [result, allResult] = await Promise.all([
+          auctionRiskService.list(filters),
+          append
+            ? Promise.resolve(null)
+            : status === 'All'
+              ? Promise.resolve(null)
+              : auctionRiskService.list({ status: 'All', level, limit: 100 }).catch(() => null),
+        ]);
+
+        if (!append) {
+          const sourceItems = status === 'All' ? result.items : allResult?.items;
+          if (sourceItems) {
+            setTabCounts({
+              Open: sourceItems.filter((i) => i.status === 'Open').length,
+              UnderReview: sourceItems.filter((i) => i.status === 'UnderReview').length,
+              Dismissed: sourceItems.filter((i) => i.status === 'Dismissed').length,
+              Confirmed: sourceItems.filter((i) => i.status === 'Confirmed').length,
+              All: sourceItems.length,
+            });
+          }
+        }
 
         setPage((previous) =>
           append
@@ -112,22 +143,26 @@ export function AdminRiskQueue() {
             : result,
         );
       } catch (err) {
-        setError(err instanceof Error ? err.message : t('Không tải được hàng chờ rủi ro.'));
+        setError(
+          err instanceof Error
+            ? err.message
+            : isVie
+              ? 'Không tải được hàng chờ rủi ro.'
+              : 'Failed to load fraud risk queue.',
+        );
       } finally {
         setLoading(false);
         setLoadingMore(false);
       }
     },
-    // page.nextCursor chỉ dùng cho nhánh append; bỏ khỏi dependency để tránh vòng tải lại.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [status, level, t],
+    [status, level, isVie],
   );
 
   useEffect(() => {
     void load(false);
   }, [load]);
 
-  // Bộ phát hiện ghi nền, nên hàng chờ tự làm mới thay vì bắt người dùng bấm refresh.
   useEffect(() => {
     const refreshIfVisible = () => {
       if (document.visibilityState === 'visible') void load(false);
@@ -142,12 +177,32 @@ export function AdminRiskQueue() {
     };
   }, [load]);
 
-  const rows = useMemo(
-    () => [...page.items].sort((a, b) => (sortDesc ? b.score - a.score : a.score - b.score)),
-    [page.items, sortDesc],
-  );
+  const rows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? page.items.filter(
+          (item) =>
+            item.auctionTitle.toLowerCase().includes(q) ||
+            item.auctionId.toLowerCase().includes(q) ||
+            item.summary.toLowerCase().includes(q) ||
+            item.riskLevelLabel.toLowerCase().includes(q),
+        )
+      : page.items;
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'score-asc':
+          return a.score - b.score;
+        case 'date-desc':
+          return new Date(b.detectedAt).getTime() - new Date(a.detectedAt).getTime();
+        case 'date-asc':
+          return new Date(a.detectedAt).getTime() - new Date(b.detectedAt).getTime();
+        case 'score-desc':
+        default:
+          return b.score - a.score;
+      }
+    });
+  }, [page.items, searchQuery, sortBy]);
 
-  /** Đọc lại phiếu + dấu vết bid tại chỗ (không đóng drawer). */
   const refreshSheet = useCallback(async (auctionId: string, assessmentId: string) => {
     const [sheet, detail] = await Promise.all([
       auctionRiskService.get(auctionId, assessmentId),
@@ -172,15 +227,20 @@ export function AdminRiskQueue() {
       try {
         await refreshSheet(auctionId, assessmentId);
       } catch (err) {
-        setDetailError(err instanceof Error ? err.message : t('Không tải được phiếu rủi ro.'));
+        setDetailError(
+          err instanceof Error
+            ? err.message
+            : isVie
+              ? 'Không tải được phiếu rủi ro.'
+              : 'Failed to load risk assessment.',
+        );
       } finally {
         setDetailLoading(false);
       }
     },
-    [refreshSheet, t],
+    [refreshSheet, isVie],
   );
 
-  /** Nhận phiếu: tường minh, chỉ khi chưa có ai giữ. */
   const claimSheet = useCallback(async () => {
     if (!activeAuctionId || !activeAssessmentId) return;
     setClaiming(true);
@@ -188,16 +248,25 @@ export function AdminRiskQueue() {
     try {
       await auctionRiskService.review(activeAuctionId, { status: 'UnderReview' });
       await refreshSheet(activeAuctionId, activeAssessmentId);
-      toast.success(t('Bạn đang xem phiếu này. Phiếu tự nhả sau 30 phút nếu chưa quyết định.'));
+      toast.success(
+        isVie
+          ? 'Bạn đang xem phiếu này. Phiếu tự nhả sau 30 phút nếu chưa quyết định.'
+          : 'Ticket claimed. It will auto-release after 30 minutes if undecided.',
+      );
       await load(false);
     } catch (err) {
-      setClaimWarning(err instanceof Error ? err.message : t('Không nhận được phiếu này.'));
+      setClaimWarning(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không nhận được phiếu này.'
+            : 'Unable to claim this ticket.',
+      );
     } finally {
       setClaiming(false);
     }
-  }, [activeAuctionId, activeAssessmentId, refreshSheet, load, t]);
+  }, [activeAuctionId, activeAssessmentId, refreshSheet, load, isVie]);
 
-  /** Nhả phiếu: cập nhật tại chỗ để thấy banner biến mất, không đóng drawer. */
   const releaseSheet = useCallback(async () => {
     if (!activeAuctionId || !activeAssessmentId) return;
     setClaiming(true);
@@ -205,29 +274,45 @@ export function AdminRiskQueue() {
     try {
       await auctionRiskService.review(activeAuctionId, { status: 'Open' });
       await refreshSheet(activeAuctionId, activeAssessmentId);
-      toast.success(t('Đã nhả phiếu về hàng chờ.'));
+      toast.success(isVie ? 'Đã nhả phiếu về hàng chờ.' : 'Ticket released back to queue.');
       await load(false);
     } catch (err) {
-      setClaimWarning(err instanceof Error ? err.message : t('Không nhả được phiếu.'));
+      setClaimWarning(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không nhả được phiếu.'
+            : 'Unable to release ticket.',
+      );
     } finally {
       setClaiming(false);
     }
-  }, [activeAuctionId, activeAssessmentId, refreshSheet, load, t]);
+  }, [activeAuctionId, activeAssessmentId, refreshSheet, load, isVie]);
 
   const rescan = useCallback(async () => {
     if (!activeAuctionId) return;
     setRescanning(true);
     try {
       const result = await auctionRiskService.rescan(activeAuctionId);
-      toast.success(t(`Đã quét lại: ${result.score.toFixed(1)}/100 · ${result.signalCount} dấu hiệu.`));
+      toast.success(
+        isVie
+          ? `Đã quét lại: ${result.score.toFixed(1)}/100 · ${result.signalCount} dấu hiệu.`
+          : `Rescanned: ${result.score.toFixed(1)}/100 · ${result.signalCount} signals.`,
+      );
       if (activeAssessmentId) await refreshSheet(activeAuctionId, activeAssessmentId);
       await load(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('Không quét lại được phiên này.'));
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không quét lại được phiên này.'
+            : 'Failed to rescan this auction.',
+      );
     } finally {
       setRescanning(false);
     }
-  }, [activeAuctionId, activeAssessmentId, refreshSheet, load, t]);
+  }, [activeAuctionId, activeAssessmentId, refreshSheet, load, isVie]);
 
   const submitReview = useCallback(async () => {
     if (!activeAuctionId || !reviewMode) return;
@@ -238,52 +323,61 @@ export function AdminRiskQueue() {
         note: note.trim().length > 0 ? note.trim() : undefined,
       });
       toast.success(
-        t(
-          reviewMode === 'Confirmed'
+        reviewMode === 'Confirmed'
+          ? isVie
             ? 'Đã xác nhận gian lận: phiên bị huỷ, tiền cọc đã hoàn về ví người tham gia và người bán đã được báo.'
-            : 'Đã bỏ qua cảnh báo: phiên tiếp tục nhận đặt giá và người bán đã được báo.',
-        ),
+            : 'Fraud confirmed: auction cancelled, deposits refunded, and seller notified.'
+          : isVie
+            ? 'Đã bỏ qua cảnh báo: phiên tiếp tục nhận đặt giá và người bán đã được báo.'
+            : 'Alert dismissed: auction continues accepting bids and seller notified.',
       );
       setReviewMode(null);
       setNote('');
 
-      // Giữ drawer mở và đọc lại phiếu: kiểm duyệt viên phải thấy NGAY hệ quả (phiên đã huỷ,
-      // cọc đã hoàn) thay vì chỉ một toast rồi drawer tự đóng — trước đây đóng luôn nên không ai
-      // đọc được dòng hệ quả của quyết định.
       if (activeAssessmentId) {
         await refreshSheet(activeAuctionId, activeAssessmentId);
       }
 
       await load(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('Không lưu được quyết định.'));
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không lưu được quyết định.'
+            : 'Failed to save decision.',
+      );
     } finally {
       setSubmitting(false);
     }
-  }, [activeAuctionId, activeAssessmentId, reviewMode, note, load, refreshSheet, t]);
+  }, [activeAuctionId, activeAssessmentId, reviewMode, note, load, refreshSheet, isVie]);
 
-  // Identity ổn định: drawer giữ các handler này trong effect; arrow inline sẽ làm effect chạy lại.
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const openReview = useCallback(
     (nextStatus: 'Dismissed' | 'Confirmed') => setReviewMode(nextStatus),
     [],
   );
 
+  const tableLabels: Partial<AdminDataTableLabels> | undefined = isVie
+    ? undefined
+    : {
+        results: 'results',
+        noResults: 'No risk alerts found',
+        selectedPrefix: 'Selected',
+        clearSelection: 'Clear',
+        loading: 'Loading...',
+        prevPage: 'Previous page',
+        nextPage: 'Next page',
+        selectAll: 'Select all',
+        selectRow: 'Select row',
+        range: (from, to, total) => `${from}–${to} of ${total}`,
+        page: (p, tp) => `Page ${p} / ${tp}`,
+      };
+
   const columns: AdminTableColumn<RiskAlertListItemDto>[] = [
     {
-      key: 'score',
-      label: t('Điểm'),
-      render: (row) => (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <RiskScore score={row.score} />
-          <RiskBadge level={row.riskLevel} label={row.riskLevelLabel} />
-          {row.status !== 'Open' && <StatusBadge label={t(riskStatusLabels[row.status] ?? row.status)} tone={rowStatusTone(row.status)} />}
-        </div>
-      ),
-    },
-    {
       key: 'auction',
-      label: t('Phiên'),
+      label: isVie ? 'Đối tượng' : 'Target',
       render: (row) => (
         <div className="who">
           {row.thumbnailUrl ? (
@@ -294,63 +388,136 @@ export function AdminRiskQueue() {
           )}
           <span>
             <b>{row.auctionTitle}</b>
-            <small className="mono">{formatVnd(row.currentPrice)}</small>
+            <small className="muted">#AUC-{row.auctionId.slice(0, 8).toUpperCase()}</small>
           </span>
         </div>
       ),
     },
-    { key: 'summary', label: t('Dấu hiệu'), render: (row) => <span className="muted">{row.summary}</span> },
-    { key: 'lastBid', label: t('Bid cuối'), render: (row) => <span className="muted">{timeAgo(row.lastBidAt, t)}</span> },
-    { key: 'detected', label: t('Phát hiện'), render: (row) => <span className="muted mono">{formatUniformDateTime(row.detectedAt)}</span> },
     {
-      key: 'actions',
-      label: t('Thao tác'),
-      numeric: true,
+      key: 'score',
+      label: isVie ? 'Điểm rủi ro' : 'Risk Score',
       render: (row) => (
-        <button type="button" className="btn sm" onClick={() => void openSheet(row.auctionId, row.assessmentId)}>
-          {t('Xem phiếu')}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <RiskScore score={row.score} />
+          <RiskBadge level={row.riskLevel} label={row.riskLevelLabel} />
+        </div>
+      ),
+    },
+    {
+      key: 'summary',
+      label: isVie ? 'Tín hiệu' : 'Signals',
+      render: (row) => (
+        <span style={{ whiteSpace: 'normal', display: 'block', maxWidth: 320 }}>
+          {row.summary}
+        </span>
+      ),
+    },
+    {
+      key: 'amount',
+      label: isVie ? 'Số tiền liên quan' : 'Amount',
+      numeric: true,
+      render: (row) => <b>{formatCurrency(row.currentPrice, isVie)}</b>,
+    },
+    {
+      key: 'detected',
+      label: isVie ? 'Phát hiện' : 'Detected',
+      render: (row) => (
+        <span>
+          <span className="muted">{formatUniformDateTime(row.detectedAt)}</span>
+          <br />
+          <small className="muted">{timeAgo(row.lastBidAt, isVie)}</small>
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      label: isVie ? 'Trạng thái' : 'Status',
+      render: (row) => (
+        <StatusBadge
+          label={rowStatusLabel(row.status, isVie)}
+          tone={rowStatusTone(row.status)}
+        />
       ),
     },
   ];
 
-  return (
-    <div className="space-y-4">
-      <div className="seg" role="group" style={{ flexWrap: 'wrap' }}>
-        {STATUS_TABS.map((tab) => (
-          <button key={tab.key} type="button" className={status === tab.key ? 'on' : undefined} onClick={() => setStatus(tab.key)}>
-            {t(tab.label)}
-          </button>
-        ))}
-      </div>
+  const levelLabel = (lvl: (typeof LEVEL_TABS)[number]) => {
+    if (isVie) {
+      if (lvl === 'All') return 'Tất cả mức';
+      if (lvl === 'Critical') return 'Nghiêm trọng';
+      if (lvl === 'High') return 'Cao';
+      return 'Vừa';
+    }
+    return lvl === 'All' ? 'All levels' : lvl;
+  };
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+  const statusTabLabel = (tab: (typeof STATUS_TABS)[number]) => {
+    if (isVie) {
+      if (tab === 'Open') return 'Chờ xử lý';
+      if (tab === 'UnderReview') return 'Đang xem xét';
+      if (tab === 'Dismissed') return 'An toàn';
+      if (tab === 'Confirmed') return 'Gian lận';
+      return 'Tất cả';
+    }
+    if (tab === 'Open') return 'Open';
+    if (tab === 'UnderReview') return 'Under Review';
+    if (tab === 'Dismissed') return 'Marked Safe';
+    if (tab === 'Confirmed') return 'Fraud Confirmed';
+    return 'All';
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <div className="seg" role="group" style={{ flexWrap: 'wrap' }}>
           {LEVEL_TABS.map((tab) => (
-            <button key={tab.key} type="button" className={level === tab.key ? 'on' : undefined} onClick={() => setLevel(tab.key)}>
-              {t(tab.label)}
+            <button
+              key={tab}
+              type="button"
+              className={level === tab ? 'on' : undefined}
+              onClick={() => setLevel(tab)}
+            >
+              {levelLabel(tab)}
             </button>
           ))}
         </div>
 
-        <button type="button" className="btn sm" onClick={() => setSortDesc((previous) => !previous)}>
-          {t(sortDesc ? 'Điểm cao → thấp' : 'Điểm thấp → cao')}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <select
+            className="inp"
+            aria-label={isVie ? 'Sắp xếp theo' : 'Sort by'}
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortOption)}
+            style={{ width: 'auto', minWidth: 175, height: 34, padding: '0 10px', fontSize: 12.5 }}
+          >
+            <option value="score-desc">
+              {isVie ? 'Điểm: Cao → Thấp' : 'Score: High → Low'}
+            </option>
+            <option value="score-asc">
+              {isVie ? 'Điểm: Thấp → Cao' : 'Score: Low → High'}
+            </option>
+            <option value="date-desc">
+              {isVie ? 'Ngày: Mới nhất' : 'Date: Latest'}
+            </option>
+            <option value="date-asc">
+              {isVie ? 'Ngày: Cũ nhất' : 'Date: Earliest'}
+            </option>
+          </select>
 
-        <button
-          type="button"
-          className="iconbtn"
-          onClick={async () => {
-            setRefreshing(true);
-            await load(false);
-            setRefreshing(false);
-          }}
-          disabled={loading || refreshing}
-          aria-label={t('Quét lại hàng chờ')}
-          title={t('Quét lại hàng chờ')}
-        >
-          <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-        </button>
+          <button
+            type="button"
+            className="btn sm"
+            onClick={async () => {
+              setRefreshing(true);
+              await load(false);
+              setRefreshing(false);
+            }}
+            disabled={loading || refreshing}
+          >
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+            {isVie ? 'Làm mới' : 'Refresh'}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -360,23 +527,49 @@ export function AdminRiskQueue() {
       )}
 
       <AdminDataTable<RiskAlertListItemDto>
-        title={t('Hàng chờ rủi ro')}
+        title={isVie ? 'Hàng chờ rủi ro gian lận' : 'Fraud risk queue'}
         rows={rows}
         rowKey={(row) => row.assessmentId}
         columns={columns}
         totalCount={rows.length}
+        tabs={STATUS_TABS.map((tab) => ({ key: tab, label: statusTabLabel(tab), count: tabCounts[tab] }))}
+        activeTab={status}
+        onTabChange={(key) => setStatus(key as (typeof STATUS_TABS)[number])}
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={
+          isVie ? 'Phiên, tài khoản, tín hiệu…' : 'Auction, account, signal…'
+        }
+        labels={tableLabels}
         page={0}
         pageSize={Math.max(rows.length, 1)}
         loading={loading}
         onRowClick={(row) => void openSheet(row.auctionId, row.assessmentId)}
-        emptyTitle={t('Không có phiên nào cần kiểm tra')}
-        emptyHint={t('Hàng chờ tự làm mới mỗi 5 phút. Bạn có thể quét lại ngay nếu vừa chốt phiên.')}
+        emptyTitle={
+          isVie ? 'Không có phiên nào cần kiểm tra' : 'No risk alerts to review'
+        }
+        emptyHint={
+          isVie
+            ? 'Hàng chờ tự làm mới mỗi 5 phút. Bạn có thể quét lại ngay nếu vừa chốt phiên.'
+            : 'The queue refreshes automatically. You can also rescan an auction directly.'
+        }
       />
 
       {!loading && page.hasMore && (
-        <div className="flex justify-center">
-          <button type="button" className="btn" disabled={loadingMore} onClick={() => void load(true)}>
-            {t(loadingMore ? 'Đang tải thêm…' : 'Tải thêm')}
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <button
+            type="button"
+            className="btn"
+            disabled={loadingMore}
+            onClick={() => void load(true)}
+          >
+            {loadingMore
+              ? isVie
+                ? 'Đang tải thêm…'
+                : 'Loading more…'
+              : isVie
+                ? 'Tải thêm'
+                : 'Load more'}
           </button>
         </div>
       )}
@@ -408,8 +601,8 @@ export function AdminRiskQueue() {
         signalCount={assessment?.signalCount ?? 0}
         note={note}
         submitting={submitting}
-        onCancel={() => setReviewMode(null)}
         onConfirm={() => void submitReview()}
+        onCancel={() => setReviewMode(null)}
       />
     </div>
   );

@@ -15,6 +15,7 @@ export interface AdminModalProps {
   confirmDisabled?: boolean;
   confirmLoading?: boolean;
   loadingLabel?: string;
+  wide?: boolean;
 }
 
 /**
@@ -35,6 +36,7 @@ export function AdminModal({
   confirmDisabled,
   confirmLoading,
   loadingLabel = 'Đang xử lý…',
+  wide,
 }: AdminModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -49,7 +51,13 @@ export function AdminModal({
 
   return (
     <div className="mbg open" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        style={wide ? { width: 'min(580px, 100%)' } : undefined}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mh">
           <h3>{title}</h3>
           {description ? <p>{description}</p> : null}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ChevronLeftIcon, ChevronRightIcon, DownloadIcon, SearchIcon, SortIcon } from './admin-icons';
+import { ChevronLeftIcon, ChevronRightIcon, SearchIcon, SortIcon } from './admin-icons';
 
 export interface AdminTableColumn<T> {
   key: string;
@@ -32,7 +32,6 @@ export interface AdminBulkAction<T> {
 export interface AdminDataTableLabels {
   results: string;
   noResults: string;
-  export: string;
   selectedPrefix: string;
   clearSelection: string;
   loading: string;
@@ -47,7 +46,6 @@ export interface AdminDataTableLabels {
 const DEFAULT_LABELS: AdminDataTableLabels = {
   results: 'kết quả',
   noResults: '0 kết quả',
-  export: 'Xuất',
   selectedPrefix: 'Đã chọn',
   clearSelection: 'Bỏ chọn',
   loading: 'Đang tải…',
@@ -72,7 +70,6 @@ export interface AdminDataTableProps<T> {
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
-  onExport?: () => void;
   onRowClick?: (row: T) => void;
   selectable?: boolean;
   bulkActions?: AdminBulkAction<T>[];
@@ -103,7 +100,6 @@ export function AdminDataTable<T>({
   searchValue,
   onSearchChange,
   searchPlaceholder = 'Tìm kiếm',
-  onExport,
   onRowClick,
   selectable,
   bulkActions,
@@ -168,12 +164,6 @@ export function AdminDataTable<T>({
                   onChange={(e) => onSearchChange(e.target.value)}
                 />
               </label>
-            ) : null}
-            {onExport ? (
-              <button type="button" className="btn" onClick={onExport}>
-                <DownloadIcon />
-                {L.export}
-              </button>
             ) : null}
           </div>
         </div>

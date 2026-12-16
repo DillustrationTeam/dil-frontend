@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
+import { NotificationBell } from '@/features/notification';
 
 function initialsOf(name?: string | null) {
   const parts = (name || '?')
@@ -26,7 +27,7 @@ export function ArtoraPublicHeader() {
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const lastScrollYRef = useRef(0);
 
-  const { lang, setLang } = useLanguage();
+  const { lang } = useLanguage();
   const language = lang === 'ENG' ? 'en' : 'vi';
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
@@ -113,26 +114,6 @@ export function ArtoraPublicHeader() {
           </div>
 
           <div className="nav-r">
-            <div className="lang" id="lang" data-l={language} aria-label="Ngôn ngữ / Language">
-              <i />
-              <button
-                type="button"
-                data-l="vi"
-                className={language === 'vi' ? 'on' : undefined}
-                onClick={() => setLang('VIE')}
-              >
-                VI
-              </button>
-              <button
-                type="button"
-                data-l="en"
-                className={language === 'en' ? 'on' : undefined}
-                onClick={() => setLang('ENG')}
-              >
-                EN
-              </button>
-            </div>
-
             {hasHydrated && isAuthenticated ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <Link className="dl-studio" href={studioHref}>
@@ -150,6 +131,13 @@ export function ArtoraPublicHeader() {
                   )}
                   {isAdmin ? 'Quản trị' : 'Xưởng vẽ'}
                 </Link>
+
+                <NotificationBell
+                  userId={user?.id ?? null}
+                  triggerClassName="dl-bell"
+                  badgeClassName="dl-bell-dot"
+                  iconSize={18}
+                />
 
                 <div className={`dl-user${userMenuOpen ? ' open' : ''}`} ref={userMenuRef}>
                   <button

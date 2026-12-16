@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/use-auth-store';
+import { NotificationBell } from '@/features/notification';
 
 function NavIcon({ name }: { name: string }) {
   switch (name) {
@@ -288,7 +289,10 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const roles = useAuthStore((s) => s.roles);
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const clearAuth = useAuthStore((s) => s.clearAuth);
+  const bellUserId = hasHydrated && isAuthenticated ? (user?.id ?? null) : null;
 
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -522,45 +526,53 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
 
         <main className="main">
           <div className="wrap">
-            {isCreator && (
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  gap: 10,
-                  marginBottom: -8,
-                }}
-              >
-                <span className="muted" style={{ fontSize: 12.5, fontWeight: 500 }}>
-                  {mode === 'creator' ? 'Xưởng vẽ họa sĩ' : 'Không gian khách hàng'}
-                </span>
-                <div className="modesw" role="tablist" aria-label="Chuyển chế độ">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'client'}
-                    className={mode === 'client' ? 'on' : ''}
-                    title="Không gian khách hàng"
-                    aria-label="Không gian khách hàng"
-                    onClick={() => switchMode('client')}
-                  >
-                    <NavIcon name="briefcase" />
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'creator'}
-                    className={mode === 'creator' ? 'on' : ''}
-                    title="Xưởng vẽ họa sĩ"
-                    aria-label="Xưởng vẽ họa sĩ"
-                    onClick={() => switchMode('creator')}
-                  >
-                    <NavIcon name="palette" />
-                  </button>
-                </div>
-              </div>
-            )}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                alignItems: 'center',
+                gap: 10,
+                marginBottom: -8,
+              }}
+            >
+              {isCreator && (
+                <>
+                  <span className="muted" style={{ fontSize: 12.5, fontWeight: 500 }}>
+                    {mode === 'creator' ? 'Xưởng vẽ họa sĩ' : 'Không gian khách hàng'}
+                  </span>
+                  <div className="modesw" role="tablist" aria-label="Chuyển chế độ">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === 'client'}
+                      className={mode === 'client' ? 'on' : ''}
+                      title="Không gian khách hàng"
+                      aria-label="Không gian khách hàng"
+                      onClick={() => switchMode('client')}
+                    >
+                      <NavIcon name="briefcase" />
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === 'creator'}
+                      className={mode === 'creator' ? 'on' : ''}
+                      title="Xưởng vẽ họa sĩ"
+                      aria-label="Xưởng vẽ họa sĩ"
+                      onClick={() => switchMode('creator')}
+                    >
+                      <NavIcon name="palette" />
+                    </button>
+                  </div>
+                </>
+              )}
+              <NotificationBell
+                userId={bellUserId}
+                triggerClassName="btn bell"
+                badgeClassName="dot"
+                iconSize={18}
+              />
+            </div>
             {children}
           </div>
         </main>

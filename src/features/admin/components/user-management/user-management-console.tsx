@@ -48,12 +48,17 @@ export function UserManagementConsole() {
 
   const handleInspect = (userId: string, targetMode?: 'sanction' | 'roles') => {
     void inspectUser(userId);
-    setDrawerOpen(true);
     if (targetMode === 'roles') {
+      setDrawerOpen(false);
       setRolesDialogOpen(true);
-    } else if (targetMode === 'sanction') {
-      setSanctionDialog({ open: true, actionType: 'Suspend' });
+      return;
     }
+    if (targetMode === 'sanction') {
+      setDrawerOpen(false);
+      setSanctionDialog({ open: true, actionType: 'Suspend' });
+      return;
+    }
+    setDrawerOpen(true);
   };
 
   const openSanction = (actionType: UserSanctionActionType) => setSanctionDialog({ open: true, actionType });
@@ -103,37 +108,23 @@ export function UserManagementConsole() {
         }
         actions={
           selectedUser
-            ? selectedUser.isLockedOut
-              ? [
-                  {
-                    label: isVie ? 'Phân quyền' : 'Edit roles',
-                    onClick: () => setRolesDialogOpen(true),
-                  },
-                  {
-                    label: isVie ? 'Mở khoá' : 'Unlock',
-                    tone: 'primary',
-                    onClick: () => openSanction('Unban'),
-                  },
-                ]
-              : [
-                  {
-                    label: isVie ? 'Gửi cảnh báo' : 'Send warning',
-                    onClick: () => openSanction('Warn'),
-                  },
-                  {
-                    label: isVie ? 'Phân quyền' : 'Edit roles',
-                    onClick: () => setRolesDialogOpen(true),
-                  },
-                  {
-                    label: isVie ? 'Hạn chế chức năng' : 'Restrict account',
-                    onClick: () => openSanction('Suspend'),
-                  },
-                  {
-                    label: isVie ? 'Khoá tài khoản' : 'Lock account',
-                    tone: 'dangerfill',
-                    onClick: () => openSanction('Ban'),
-                  },
-                ]
+            ? [
+                {
+                  label: isVie ? 'Phân quyền' : 'Permissions',
+                  onClick: () => setRolesDialogOpen(true),
+                },
+                {
+                  label: selectedUser.isLockedOut
+                    ? isVie
+                      ? 'Gỡ phạt'
+                      : 'Lift'
+                    : isVie
+                      ? 'Xử phạt'
+                      : 'Sanction',
+                  tone: selectedUser.isLockedOut ? 'primary' : 'dangerfill',
+                  onClick: () => openSanction(selectedUser.isLockedOut ? 'Unban' : 'Suspend'),
+                },
+              ]
             : undefined
         }
       >
