@@ -1,12 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useDisputes } from '@/features/admin/hooks/use-disputes';
+import { useLanguage } from '@/context/language-context';
+import { AdminDrawer, AdminDrawerAction } from '@/features/admin/components/shared/admin-drawer';
+import { StatusBadge } from '@/features/admin/components/shared/status-badge';
 import {
   DisputeHeader,
   DisputeQueueTable,
   DisputeArbitrationSection,
 } from './components';
+import { DisputeSettlementModal } from './components/dispute-settlement-form';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
 export function DisputeArbitrationConsole() {
@@ -22,72 +26,144 @@ export function DisputeArbitrationConsole() {
     queueError,
     loadQueue,
     inspectDispute,
+    clearSelectedDispute,
     setStatusFilter,
     setSearchFilter,
     setPage,
     resolveDispute,
   } = useDisputes();
 
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [arbitrationModalOpen, setArbitrationModalOpen] = useState(false);
+
   const handleInspectDispute = async (disputeId: string) => {
+    setDrawerOpen(true);
     await inspectDispute(disputeId);
-    // Smooth scroll down to arbitration section on mobile / smaller viewports
-    const element = document.getElementById('arbitration-dossier');
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   };
 
+  const isResolved = selectedDispute?.status === 'Resolved';
+
+  const drawerActions: AdminDrawerAction[] | undefined = selectedDispute
+    ? [
+        {
+          label: isResolved
+            ? isVie
+              ? 'Xem phân chia ký quỹ'
+              : 'View Escrow Split'
+            : isVie
+              ? 'Thực hiện phân xử'
+              : 'Execute Arbitration',
+          tone: isResolved ? undefined : 'primary',
+          onClick: () => setArbitrationModalOpen(true),
+        },
+      ]
+    : undefined;
+
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* 1. Statistics, Filters & Search Header */}
+    <div className="wrap">
       <DisputeHeader
-        pendingCount={meta.pendingCount}
-        underReviewCount={meta.underReviewCount}
-        resolvedCount={meta.resolvedCount}
-        totalLockedEscrow={meta.totalLockedEscrow}
-        activeStatus={filters.status}
-        searchQuery={filters.search}
         isLoading={isQueueLoading}
-        onStatusChange={setStatusFilter}
-        onSearchChange={setSearchFilter}
         onRefresh={() => loadQueue()}
       />
 
-      {/* Error alert banner if queue fetch fails */}
       {queueError && (
-        <div className="p-4 rounded-2xl bg-[#A8321C]/10 border border-[#A8321C]/40 flex items-center justify-between text-xs text-[#A8321C]">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-[#A8321C]" />
-            <span>{queueError}</span>
-          </div>
-          <button
-            onClick={() => loadQueue()}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#A8321C]/20 hover:bg-[#A8321C]/20 text-[#241F1A] font-bold transition-all cursor-pointer"
-          >
+        <div
+          className="box soft"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            color: 'var(--red)',
+            marginBottom: 14,
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <AlertCircle className="w-4 h-4" />
+            {queueError}
+          </span>
+          <button type="button" className="btn sm" onClick={() => loadQueue()}>
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Retry</span>
+            {isVie ? 'Thử lại' : 'Retry'}
           </button>
         </div>
       )}
 
-      {/* 2. Dispute Queue Table */}
       <DisputeQueueTable
         items={items}
         meta={meta}
         selectedDisputeId={selectedDisputeId}
         isLoading={isQueueLoading}
         error={queueError}
+        activeStatus={filters.status}
+        searchQuery={filters.search}
+        onStatusChange={setStatusFilter}
+        onSearchChange={setSearchFilter}
         onInspect={handleInspectDispute}
         onPageChange={setPage}
       />
 
-      {/* 3. Deep Arbitration Section (Evidence & Chat Snapshot + Settlement Form) */}
-      <DisputeArbitrationSection
+      <AdminDrawer
+        open={drawerOpen}
+        onClose={() => {
+          setDrawerOpen(false);
+          setArbitrationModalOpen(false);
+          clearSelectedDispute();
+        }}
+        wide
+        title={
+          selectedDispute
+            ? selectedDispute.commissionTitle
+            : isVie
+              ? 'Hồ sơ phân xử'
+              : 'Arbitration dossier'
+        }
+        subtitle={selectedDispute ? `#DSP-${selectedDispute.disputeId.substring(0, 8).toUpperCase()}` : undefined}
+        badge={
+          selectedDispute ? (
+            <StatusBadge
+              label={
+                selectedDispute.status === 'Pending'
+                  ? isVie
+                    ? 'Cần xử lý'
+                    : 'Pending Action'
+                  : selectedDispute.status === 'UnderReview'
+                    ? isVie
+                      ? 'Đang xem xét'
+                      : 'Under Review'
+                    : isVie
+                      ? 'Đã phân xử'
+                      : 'Resolved'
+              }
+              tone={
+                selectedDispute.status === 'Pending'
+                  ? 'o'
+                  : selectedDispute.status === 'UnderReview'
+                    ? 'b'
+                    : 'g'
+              }
+            />
+          ) : undefined
+        }
+        actions={drawerActions}
+        closeLabel={isVie ? 'Đóng' : 'Close'}
+      >
+        <DisputeArbitrationSection
+          dispute={selectedDispute}
+          isLoading={isInspectionLoading}
+        />
+      </AdminDrawer>
+
+      <DisputeSettlementModal
+        open={arbitrationModalOpen}
+        onClose={() => setArbitrationModalOpen(false)}
         dispute={selectedDispute}
-        isLoading={isInspectionLoading}
         isSubmitting={isArbitrationSubmitting}
         onResolve={resolveDispute}
       />
     </div>
   );
 }
+
+export default DisputeArbitrationConsole;

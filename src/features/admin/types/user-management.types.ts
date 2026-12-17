@@ -11,12 +11,16 @@ export interface UserAdminListItemDto {
   email: string;
   userName: string;
   fullName: string;
+  avatarUrl?: string | null;
   roles: string[];
   isVerified: boolean;
   isLockedOut: boolean;
   lockoutEnd: string | null;
   walletBalance: number;
   walletLockedBalance: number;
+  trustScore?: number;
+  trustTier?: string;
+  trustTierLabel?: string;
   createdAt: string;
 }
 
@@ -37,6 +41,18 @@ export interface UserSanctionHistoryDto {
   createdAt: string;
 }
 
+export interface UserTrustScoreLogDto {
+  id: string;
+  delta: number;
+  scoreBefore: number;
+  scoreAfter: number;
+  reasonCode: string;
+  reason: string;
+  sourceType?: string | null;
+  autoPenaltyAction?: string | null;
+  createdAt: string;
+}
+
 export interface UserAdminDetailDto {
   id: string;
   email: string;
@@ -50,7 +66,16 @@ export interface UserAdminDetailDto {
   createdAt: string;
   updatedAt?: string | null;
   wallet: UserAdminWalletDto | null;
+  trustScore?: number;
+  trustTier?: string;
+  trustTierLabel?: string;
   sanctionsHistory: UserSanctionHistoryDto[];
+  trustScoreLogs?: UserTrustScoreLogDto[];
+}
+
+export interface AdjustTrustScoreRequest {
+  delta: number;
+  reason: string;
 }
 
 export interface ApplyUserSanctionRequest {

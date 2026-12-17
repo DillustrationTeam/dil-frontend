@@ -454,26 +454,22 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
     }
   };
 
+  // Tiêu đề "Bản tranh vật lý & Giao vận an toàn" + mô tả tranh vật lý đã nằm ở card phía trên
+  // trong trang chi tiết phiên, nên card này chỉ giữ các khối hành động / theo dõi vận đơn.
+  // Không còn khối nào để hiện thì ẩn hẳn card để không sinh khung rỗng.
+  const hasBody = Boolean(
+    error ||
+      successMsg ||
+      delivery ||
+      receipts.length > 0 ||
+      (isWinner && auction.auctionStatus === 'AwaitingPhysical' && !auction.requiresPhysicalDelivery),
+  );
+  if (!hasBody) return null;
+
   return (
     <div className="rounded-3xl border border-[#8A6A1F]/35 bg-[#8A6A1F]/5 p-5 md:p-6 space-y-4">
-      {/* Header card */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#8A6A1F]/30 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8A6A1F]/15 text-[#8A6A1F]">
-            <Package size={20} />
-          </div>
-          <div>
-            <h3 className="font-h1 text-sm font-bold text-[#241F1A] flex items-center gap-2"> Bản tranh vật lý & Giao vận an toàn <span className="rounded-full bg-[#8A6A1F]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#8A6A1F]">
-                P2P Escrow
-              </span>
-            </h3>
-            <p className="text-xs text-outline">
-              Sàn trung gian bảo chứng ký quỹ 100% · Nhả tiền sau khi người mua xác nhận đã nhận tranh
-            </p>
-          </div>
-        </div>
-
-        {receipts.length > 0 && (
+      {receipts.length > 0 && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => setShowReceiptsModal(true)}
@@ -481,8 +477,8 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
           >
             <Receipt size={14} /> Xem biên lai minh bạch ({receipts.length})
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Thông báo kết quả */}
       {error && (
@@ -493,14 +489,6 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
       {successMsg && (
         <div className="rounded-xl border border-[#2F6B63]/40 bg-[#2F6B63]/10 p-3 text-xs text-[#2F6B63] flex items-center gap-2">
           <CheckCircle2 size={15} /> {successMsg}
-        </div>
-      )}
-
-      {/* Mô tả tranh vật lý từ Họa sĩ */}
-      {auction.physicalDescription && (
-        <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-4 text-xs text-on-surface-variant space-y-1">
-          <span className="font-semibold text-brand-periwinkle">Chi tiết tranh vật lý từ người bán:</span>
-          <p className="text-[#241F1A]/90 whitespace-pre-wrap">{auction.physicalDescription}</p>
         </div>
       )}
 
@@ -542,7 +530,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                   placeholder="Họ và tên người nhận *"
                   value={requestForm.recipientName}
                   onChange={(e) => setRequestForm((p) => ({ ...p, recipientName: e.target.value }))}
-                  className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#8A6A1F]/30 focus:outline-none"
+                  className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-[#8A6A1F]/30 focus:outline-none"
                 />
                 <input
                   type="tel"
@@ -550,7 +538,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                   placeholder="Số điện thoại nhận hàng *"
                   value={requestForm.recipientPhone}
                   onChange={(e) => setRequestForm((p) => ({ ...p, recipientPhone: e.target.value }))}
-                  className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#8A6A1F]/30 focus:outline-none"
+                  className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-[#8A6A1F]/30 focus:outline-none"
                 />
               </div>
               <input
@@ -559,14 +547,14 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                 placeholder="Địa chỉ giao hàng chi tiết (Số nhà, đường, phường/xã, quận/huyện, tỉnh/TP) *"
                 value={requestForm.shippingAddress}
                 onChange={(e) => setRequestForm((p) => ({ ...p, shippingAddress: e.target.value }))}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#8A6A1F]/30 focus:outline-none"
+                className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-[#8A6A1F]/30 focus:outline-none"
               />
               <textarea
                 rows={2}
                 placeholder="Ghi chú thêm cho người bán (nếu có)..."
                 value={requestForm.noteToSeller}
                 onChange={(e) => setRequestForm((p) => ({ ...p, noteToSeller: e.target.value }))}
-                className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#8A6A1F]/30 focus:outline-none"
+                className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-[#8A6A1F]/30 focus:outline-none"
               />
               <div className="flex gap-2">
                 <button
@@ -622,7 +610,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                 <button
                   type="button"
                   onClick={() => setSelectedReceiptImage(delivery.shippingReceiptUrl || null)}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#8A6A1F] hover:underline"
+                  className="inline-flex items-center gap-1 text-left text-[11px] text-[#8A6A1F] hover:underline"
                 >
                   <FileText size={12} className="shrink-0" /> Xem ảnh biên lai bưu cục <ExternalLink size={11} />
                 </button>
@@ -631,7 +619,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                 <button
                   type="button"
                   onClick={() => setSelectedReceiptImage(delivery.packageImageUrl || null)}
-                  className="inline-flex items-center gap-1 text-[11px] text-brand-periwinkle hover:underline"
+                  className="inline-flex items-center gap-1 text-left text-[11px] text-brand-periwinkle hover:underline"
                 >
                   <Package size={12} className="shrink-0" /> Xem ảnh kiện hàng đã đóng gói <ExternalLink size={11} />
                 </button>
@@ -641,7 +629,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                   href={delivery.trackingUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] text-[#2F6B63] hover:underline"
+                  className="inline-flex items-center gap-1 text-left text-[11px] text-[#2F6B63] hover:underline"
                 >
                   <Truck size={12} className="shrink-0" /> Tra cứu hành trình bưu phẩm <ExternalLink size={11} />
                 </a>
@@ -651,7 +639,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                 <button
                   type="button"
                   onClick={() => setSelectedReceiptImage(delivery.arrivalProofUrl || null)}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#8A6A1F] hover:underline"
+                  className="inline-flex items-center gap-1 text-left text-[11px] text-[#8A6A1F] hover:underline"
                 >
                   <ImagePlus size={12} className="shrink-0" /> Ảnh bưu kiện đã đến nơi (người bán gửi) <ExternalLink size={11} />
                 </button>
@@ -1115,7 +1103,7 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                     placeholder="Cảm nhận của bạn về người bán (đóng gói, đúng mô tả, thái độ...)"
                     value={ratingComment}
                     onChange={(e) => setRatingComment(e.target.value)}
-                    className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder-white/30 focus:border-[#8A6A1F]/30 focus:outline-none"
+                    className="w-full rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-[#8A6A1F]/30 focus:outline-none"
                   />
 
                   <button

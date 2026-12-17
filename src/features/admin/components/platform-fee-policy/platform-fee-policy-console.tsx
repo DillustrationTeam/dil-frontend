@@ -12,6 +12,12 @@ import {
   PolicyFormActionBar,
 } from './components';
 
+const SAMPLE_COMMISSION_VND = 5_000_000;
+
+function formatVnd(amount: number, isVie: boolean): string {
+  return `${Math.round(amount).toLocaleString(isVie ? 'vi-VN' : 'en-US')} ₫`;
+}
+
 export function PlatformFeePolicyConsole() {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
@@ -35,80 +41,132 @@ export function PlatformFeePolicyConsole() {
 
   if (loading && !policy) {
     return (
-      <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-12 flex flex-col items-center justify-center min-h-100 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full border-2 border-[#A8321C]/40 border-t-red-400 animate-spin flex items-center justify-center">
-          <SlidersHorizontal className="w-5 h-5 text-[#A8321C]" />
-        </div>
-        <div>
-          <h3 className="text-[#241F1A] font-h1 font-bold text-lg">
-            {isVie ? 'Đang tải Biểu phí & Chính sách Nền tảng' : 'Loading Platform Fee & Policy'}
-          </h3>
-          <p className="text-xs text-[#6E6459] mt-1 font-body">
-            {isVie ? 'Đang truy xuất thông số hệ thống từ máy chủ...' : 'Fetching live system parameters from server...'}
-          </p>
+      <div className="wrap">
+        <div className="empty">
+          <SlidersHorizontal
+            className="w-8 h-8 animate-spin"
+            style={{ margin: '0 auto 12px', color: 'var(--accent)' }}
+          />
+          <b>{isVie ? 'Đang tải Biểu phí & Chính sách' : 'Loading Fees & Policies'}</b>
+          <span className="muted">
+            {isVie
+              ? 'Đang truy xuất thông số hệ thống từ máy chủ…'
+              : 'Fetching live system parameters from server…'}
+          </span>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-6">
-      {/* 1. Header with Title, Actions & Live Status */}
-      <PolicyHeader
-        loading={loading}
-        updating={updating}
-        onRefresh={() => void loadPolicy()}
-      />
+  const feeAmount = Math.round((SAMPLE_COMMISSION_VND * formValues.platformFeePercent) / 100);
+  const creatorReceives = SAMPLE_COMMISSION_VND - feeAmount;
+  const discountedOrder = Math.round(
+    SAMPLE_COMMISSION_VND * (1 - formValues.aiReferenceSketchDiscountPercent / 100),
+  );
 
-      {/* 2. Error Banner (if any) */}
+  return (
+    <div className="wrap">
+      <PolicyHeader loading={loading} updating={updating} onRefresh={() => void loadPolicy()} />
+
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 text-[#A8321C] text-xs">
-          <AlertCircle className="w-5 h-5 shrink-0 text-[#A8321C]" />
-          <span className="flex-1">{error}</span>
-          <button
-            type="button"
-            onClick={() => void loadPolicy()}
-            className="px-3 py-1.5 rounded-lg bg-[#A8321C]/20 hover:bg-[#A8321C]/20 text-[#A8321C] font-bold underline cursor-pointer"
-          >
+        <div
+          className="box soft"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            color: 'var(--red)',
+            marginBottom: 14,
+          }}
+        >
+          <AlertCircle className="w-4 h-4" />
+          <span style={{ flex: 1 }}>{error}</span>
+          <button type="button" className="btn sm" onClick={() => void loadPolicy()}>
             {isVie ? 'Thử lại' : 'Retry'}
           </button>
         </div>
       )}
 
-      {/* 3. Main Form Container */}
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-6 lg:p-8 space-y-8">
-          {/* Section: Fee Slider */}
-          <FeeRateSliderCard
-            feePercent={formValues.platformFeePercent}
-            onChange={(val) => setFieldValue('platformFeePercent', val)}
-          />
+      <form onSubmit={handleSubmit}>
+        <div className="cols2" style={{ alignItems: 'start' }}>
+          {/* Left column: Fee sliders & Operational parameters */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <section className="card panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <h3>{isVie ? 'Phí nền tảng & ưu đãi' : 'Platform Fees & Discounts'}</h3>
+                <p className="muted">
+                  {isVie
+                    ? 'Tính trên giá trị đơn đặt vẽ, trừ vào phần người bán nhận'
+                    : 'Calculated on commission value and deducted from creator payout'}
+                </p>
+              </div>
 
-          {/* Section: AI Reference Sketch Discount Slider */}
-          <AiReferenceDiscountSliderCard
-            discountPercent={formValues.aiReferenceSketchDiscountPercent}
-            onChange={(val) => setFieldValue('aiReferenceSketchDiscountPercent', val)}
-          />
+              <FeeRateSliderCard
+                feePercent={formValues.platformFeePercent}
+                onChange={(val) => setFieldValue('platformFeePercent', val)}
+              />
 
-          {/* Section: Escrow Policy Parameters (4 Column Grid) */}
-          <PolicyParametersGrid
-            milestoneDays={formValues.milestoneAutoApprovalDays}
-            revisionLimit={formValues.defaultFreeRevisionLimit}
-            presignedUrlMinutes={formValues.presignedUrlExpirationMinutes}
-            aiSketchLimit={formValues.aiReferenceSketchMaxGenerationsPerWindow}
-            onMilestoneDaysChange={(val) => setFieldValue('milestoneAutoApprovalDays', val)}
-            onRevisionLimitChange={(val) => setFieldValue('defaultFreeRevisionLimit', val)}
-            onPresignedUrlMinutesChange={(val) => setFieldValue('presignedUrlExpirationMinutes', val)}
-            onAiSketchLimitChange={(val) => setFieldValue('aiReferenceSketchMaxGenerationsPerWindow', val)}
-          />
+              <AiReferenceDiscountSliderCard
+                discountPercent={formValues.aiReferenceSketchDiscountPercent}
+                onChange={(val) => setFieldValue('aiReferenceSketchDiscountPercent', val)}
+              />
+            </section>
 
-          {/* Section: Save Changes Action */}
-          <PolicyFormActionBar
-            lastUpdated={policy?.updatedAt}
-            isDirty={isDirty}
-            updating={updating}
-            policyExists={policy !== null}
-          />
+            <PolicyParametersGrid
+              milestoneDays={formValues.milestoneAutoApprovalDays}
+              revisionLimit={formValues.defaultFreeRevisionLimit}
+              presignedUrlMinutes={formValues.presignedUrlExpirationMinutes}
+              aiSketchLimit={formValues.aiReferenceSketchMaxGenerationsPerWindow}
+              onMilestoneDaysChange={(val) => setFieldValue('milestoneAutoApprovalDays', val)}
+              onRevisionLimitChange={(val) => setFieldValue('defaultFreeRevisionLimit', val)}
+              onPresignedUrlMinutesChange={(val) =>
+                setFieldValue('presignedUrlExpirationMinutes', val)
+              }
+              onAiSketchLimitChange={(val) =>
+                setFieldValue('aiReferenceSketchMaxGenerationsPerWindow', val)
+              }
+            />
+
+            <PolicyFormActionBar
+              lastUpdated={policy?.updatedAt}
+              isDirty={isDirty}
+              updating={updating}
+              policyExists={policy !== null}
+            />
+          </div>
+
+          {/* Right column: Impact Preview */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, position: 'sticky', top: 20 }}>
+            <section className="card panel">
+              <h3>{isVie ? 'Xem trước tác động' : 'Impact preview'}</h3>
+              <p className="muted" style={{ marginBottom: 12 }}>
+                {isVie
+                  ? `Một đơn đặt vẽ ${formatVnd(SAMPLE_COMMISSION_VND, true)}`
+                  : `Sample ${formatVnd(SAMPLE_COMMISSION_VND, false)} commission`}
+              </p>
+
+              <dl className="kv">
+                <dt>{isVie ? 'Khách trả' : 'Client pays'}</dt>
+                <dd>{formatVnd(SAMPLE_COMMISSION_VND, isVie)}</dd>
+                <dt>
+                  {isVie
+                    ? `Phí nền tảng (${formValues.platformFeePercent.toFixed(1)}%)`
+                    : `Platform fee (${formValues.platformFeePercent.toFixed(1)}%)`}
+                </dt>
+                <dd style={{ fontWeight: 600 }}>{formatVnd(feeAmount, isVie)}</dd>
+                <dt>{isVie ? 'Creator nhận' : 'Creator receives'}</dt>
+                <dd style={{ fontWeight: 700, color: 'var(--green)' }}>
+                  {formatVnd(creatorReceives, isVie)}
+                </dd>
+                <dt>
+                  {isVie
+                    ? `Khi dùng sketch AI (-${formValues.aiReferenceSketchDiscountPercent}%)`
+                    : `With AI sketch (-${formValues.aiReferenceSketchDiscountPercent}%)`}
+                </dt>
+                <dd>{formatVnd(discountedOrder, isVie)}</dd>
+              </dl>
+            </section>
+          </div>
         </div>
       </form>
     </div>

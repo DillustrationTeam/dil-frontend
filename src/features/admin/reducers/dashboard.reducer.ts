@@ -31,7 +31,7 @@ export const initialDashboardState: DashboardState = {
     error: null,
   },
   filters: {
-    days: 120,
+    days: 30,
   },
 };
 

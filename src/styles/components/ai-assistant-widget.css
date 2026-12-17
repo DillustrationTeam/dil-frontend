@@ -1,0 +1,215 @@
+/*
+ * Global floating "Trợ lý nghệ thuật" (Art Assistant) widget.
+ * Unscoped (not under .artora-public/.artora-admin) — this widget renders on every
+ * route via the root layout, so its styling must not depend on a page-scope wrapper.
+ * Colors are hard-coded here rather than reusing .artora-public's scoped --primary/--wine
+ * tokens, on purpose, so this file has zero dependency on other pages' styling.
+ */
+
+@keyframes dilw-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes dilw-ping {
+  from { transform: scale(1); opacity: .9; }
+  to { transform: scale(1.65); opacity: 0; }
+}
+@keyframes dilw-blob {
+  to { transform: translate(-30px, 18px) scale(1.2); }
+}
+@keyframes dilw-msg-in {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+}
+@keyframes dilw-dot {
+  50% { transform: translateY(-5px); opacity: .4; }
+}
+
+.dilw-fab {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 66px; height: 66px;
+  border-radius: 50%; background: #fff; color: #882221; display: grid; place-items: center;
+  box-shadow: 0 18px 40px rgba(46,2,6,.22), 0 2px 6px rgba(46,2,6,.08), inset 0 0 0 1px rgba(136,34,33,.08);
+  transition: transform .7s cubic-bezier(.34,1.18,.64,1), box-shadow .5s;
+  border: 0; cursor: pointer;
+}
+.dilw-fab:hover {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 26px 50px rgba(46,2,6,.28), inset 0 0 0 1px rgba(136,34,33,.12);
+}
+.dilw-fab::before {
+  content: ""; position: absolute; inset: -7px; border-radius: 50%;
+  background: conic-gradient(from 0deg, #882221, #d4793a, #e9b44c, #3f8f8a, #5d5aa6, #c2557a, #882221);
+  -webkit-mask: radial-gradient(circle, transparent 61%, #000 62%, #000 66%, transparent 67%);
+  mask: radial-gradient(circle, transparent 61%, #000 62%, #000 66%, transparent 67%);
+  animation: dilw-spin 7s linear infinite; opacity: .85;
+}
+.dilw-fab.open::before { animation-play-state: paused; opacity: .5; }
+.dilw-fab::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid rgba(136,34,33,.25); animation: dilw-ping 3s cubic-bezier(.16,1,.3,1) infinite;
+}
+.dilw-fab.open::after { display: none; }
+.dilw-fab svg {
+  width: 30px; height: 30px; position: relative;
+  transition: transform .7s cubic-bezier(.34,1.18,.64,1);
+}
+.dilw-fab:not(.open):hover svg {
+  transform: rotate(-18deg) scale(1.08);
+}
+.dilw-fab.open:hover svg {
+  transform: rotate(90deg);
+}
+.dilw-fab .badge {
+  position: absolute; right: -1px; top: -1px; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid #fffdf7; background: #2f6b63;
+}
+
+.dilw-box {
+  position: fixed; right: 16px; bottom: 100px; z-index: 40;
+  width: min(380px, calc(100vw - 32px)); height: min(560px, calc(100vh - 140px));
+  background: #fffdf7; border-radius: 26px;
+  box-shadow: 0 40px 90px rgba(46,2,6,.28), 0 0 0 1px rgba(136,34,33,.08);
+  display: flex; flex-direction: column; overflow: hidden;
+  clip-path: circle(0% at calc(100% - 33px) calc(100% + 40px));
+  visibility: hidden;
+  pointer-events: none;
+  transition: clip-path .8s cubic-bezier(.16,1,.3,1), visibility 0s .8s;
+}
+.dilw-box.open {
+  clip-path: circle(150% at calc(100% - 33px) calc(100% + 40px));
+  visibility: visible;
+  pointer-events: auto;
+  transition: clip-path .8s cubic-bezier(.16,1,.3,1);
+}
+@media (min-width: 640px) {
+  .dilw-box { right: 24px; }
+}
+
+.dilw-hd {
+  position: relative; display: flex; align-items: center; gap: 14px; padding: 18px 16px 24px;
+  color: #fff; background: #660b14; overflow: hidden; isolation: isolate; flex: none;
+}
+.dilw-hd::before, .dilw-hd::after {
+  content: ""; position: absolute; border-radius: 50%; filter: blur(26px); z-index: -1;
+  animation: dilw-blob 9s ease-in-out infinite alternate;
+}
+.dilw-hd::before { width: 180px; height: 140px; right: -40px; top: -60px; background: #d4793a; opacity: .7; }
+.dilw-hd::after { width: 160px; height: 120px; left: 30%; bottom: -80px; background: #c2557a; opacity: .6; animation-delay: -4s; }
+.dilw-hd .wave { position: absolute; left: 0; right: 0; bottom: -1px; height: 18px; color: #fffdf7; }
+.dilw-hd .av {
+  width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+  color: #882221; flex: none; box-shadow: 0 6px 16px rgba(0,0,0,.18); position: relative;
+}
+.dilw-hd .av svg { width: 26px; height: 26px; }
+.dilw-hd .meta { min-width: 0; flex: 1; }
+.dilw-hd b {
+  display: block; font: italic 400 21px "Playfair Display", Georgia, serif; letter-spacing: -.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dilw-hd span {
+  font-size: 12px; opacity: .88; display: flex; align-items: center; gap: 6px;
+}
+.dilw-hd span::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7ee2a0;
+  box-shadow: 0 0 0 3px rgba(126,226,160,.25); flex: none;
+}
+.dilw-hd span.offline::before { background: #e9b44c; box-shadow: 0 0 0 3px rgba(233,180,76,.25); }
+.dilw-hd-actions { position: relative; display: flex; align-items: center; gap: 2px; z-index: 1; }
+.dilw-hd-actions button, .dilw-hd-actions a {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px;
+  color: rgba(255,255,255,.85); background: transparent; border: 0; cursor: pointer;
+  transition: background .2s;
+}
+.dilw-hd-actions button:hover, .dilw-hd-actions a:hover { background: rgba(255,255,255,.16); color: #fff; }
+.dilw-hd-actions button:disabled { opacity: .5; cursor: default; }
+
+.dilw-error {
+  flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 8px 16px;
+  background: rgba(168,50,28,.1); border-bottom: 1px solid rgba(168,50,28,.3);
+  color: #A8321C; font-size: 11.5px;
+}
+
+.dilw-body {
+  flex: 1; overflow-y: auto; padding: 16px 16px 6px; display: flex; flex-direction: column; gap: 10px;
+  overscroll-behavior: contain;
+  background: radial-gradient(circle at 90% 10%, rgba(233,180,76,.10), transparent 40%),
+              radial-gradient(circle at 0% 90%, rgba(93,90,166,.08), transparent 45%);
+}
+.dilw-bub {
+  max-width: 86%; padding: 10px 14px; border-radius: 18px; font-size: 13.5px; line-height: 1.55;
+  animation: dilw-msg-in .5s cubic-bezier(.16,1,.3,1); position: relative;
+}
+.dilw-bub.bot {
+  background: #fff; box-shadow: 0 4px 14px rgba(46,2,6,.06), inset 0 0 0 1px #f0e5d8;
+  border-bottom-left-radius: 5px; align-self: flex-start; color: #2e0206;
+}
+.dilw-bub.me {
+  background: linear-gradient(135deg, #a53a2f, #882221 60%, #660b14); color: #fff;
+  border-bottom-right-radius: 5px; align-self: flex-end; box-shadow: 0 8px 18px rgba(136,34,33,.25);
+}
+.dilw-bub.bot a { color: #882221; text-decoration: underline; text-underline-offset: 2px; }
+.dilw-skeleton {
+  height: 44px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px #f0e5d8;
+  animation: dilw-pulse 1.4s ease-in-out infinite;
+}
+@keyframes dilw-pulse { 50% { opacity: .5; } }
+
+.dilw-typing { display: inline-flex; gap: 5px; }
+.dilw-typing i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; animation: dilw-dot 1s infinite; }
+.dilw-typing i:nth-child(1) { background: #d4793a; }
+.dilw-typing i:nth-child(2) { background: #3f8f8a; animation-delay: .15s; }
+.dilw-typing i:nth-child(3) { background: #5d5aa6; animation-delay: .3s; }
+
+.dilw-chips {
+  display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: none; flex: none;
+}
+.dilw-chips::-webkit-scrollbar { display: none; }
+.dilw-chips button {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; border: 1px solid #ecdccb;
+  background: #fff; border-radius: 999px; padding: 7px 12px; font-size: 12.5px; color: #2e0206;
+  transition: .3s cubic-bezier(.16,1,.3,1); cursor: pointer;
+}
+.dilw-chips button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, #d4793a); }
+.dilw-chips button:nth-child(2) { --c: #3f8f8a; }
+.dilw-chips button:nth-child(3) { --c: #5d5aa6; }
+.dilw-chips button:nth-child(4) { --c: #c2557a; }
+.dilw-chips button:hover { border-color: #882221; color: #882221; transform: translateY(-2px); }
+
+.dilw-ft { flex: none; padding: 2px 0 12px; }
+.dilw-in {
+  display: flex; gap: 8px; align-items: center; margin: 0 14px; padding: 6px 6px 6px 16px;
+  border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #ecdccb; transition: box-shadow .3s;
+}
+.dilw-in:focus-within { box-shadow: inset 0 0 0 1.5px #882221, 0 0 0 4px rgba(136,34,33,.08); }
+.dilw-in input {
+  flex: 1; min-width: 0; border: 0; outline: 0; font: 14px "Inter", system-ui, -apple-system, sans-serif;
+  color: #2e0206; background: transparent;
+}
+.dilw-in input::placeholder { color: #826664; }
+.dilw-in input:disabled { opacity: .6; }
+.dilw-in button {
+  width: 38px; height: 38px; border-radius: 50%; background: #882221; color: #fff; display: grid;
+  place-items: center; transition: transform .4s cubic-bezier(.34,1.18,.64,1), background .3s; flex: none;
+  border: 0; cursor: pointer;
+}
+.dilw-in button:hover:not(:disabled) { transform: rotate(-14deg) scale(1.08); background: #660b14; }
+.dilw-in button:disabled { opacity: .5; cursor: default; }
+.dilw-in button svg { width: 16px; height: 16px; }
+
+.dilw-note {
+  font-size: 11px; color: #826664; text-align: center; padding: 8px 12px 0;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.dilw-note a { color: #882221; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; }
+.dilw-note a:hover { text-decoration: underline; }
+
+.dilw-empty {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 10px; color: #826664; padding: 0 20px;
+}
+.dilw-empty a {
+  border-radius: 999px; background: #882221; color: #fff; font-size: 12.5px; font-weight: 700;
+  padding: 9px 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dilw-fab::before, .dilw-hd::before, .dilw-hd::after { animation: none; }
+}

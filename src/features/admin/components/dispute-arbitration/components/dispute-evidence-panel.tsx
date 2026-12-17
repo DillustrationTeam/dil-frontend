@@ -15,17 +15,14 @@ import { DisputeArbitrationDetailDto } from '@/features/admin/types/dispute-arbi
 import { aiService } from '@/features/ai-assistant/services/ai.service';
 import { useLanguage } from '@/context/language-context';
 import { formatUniformTime } from '@/lib/date-utils';
+import { StatusBadge } from '@/features/admin/components/shared/status-badge';
 
 export interface DisputeEvidencePanelProps {
   dispute: DisputeArbitrationDetailDto;
 }
 
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(amount);
+function formatCurrency(amount: number, isVie: boolean): string {
+  return `${Math.round(amount).toLocaleString(isVie ? 'vi-VN' : 'en-US')} ₫`;
 }
 
 export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
@@ -67,46 +64,57 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
     dispute.creator.email || (creatorUserDisplay ? `${creatorUserDisplay}@dillustration.vn` : 'N/A');
 
   return (
-    <div className="glass-container bg-[#FFFCF6]/85 backdrop-blur-[32px] border border-[#221E1A]/10 rounded-[28px] p-6 space-y-6">
-      <div className="flex items-center justify-between border-b border-[#221E1A]/10 pb-4">
-        <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-[#B24A26]" />
-          <h3 className="font-h1 font-bold text-[#241F1A] text-base">
-            Dispute Investigation & Evidence Snapshot
-          </h3>
+    <div className="box" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          borderBottom: '1px solid var(--line)',
+          paddingBottom: 12,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <FileText className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+          <b style={{ fontSize: 14 }}>
+            {isVie ? 'Điều tra tranh chấp & Bằng chứng' : 'Dispute Investigation & Evidence'}
+          </b>
         </div>
-        <span className="text-[11px] text-[#6E6459] font-mono">
-          Case ID: #{dispute.disputeId.substring(0, 8).toUpperCase()}
+        <span className="tag">
+          #{dispute.disputeId.substring(0, 8).toUpperCase()}
         </span>
       </div>
 
-      {/* AI Dispute Summarizer (AI-UC56) */}
-      <div className="rounded-2xl border border-brand-periwinkle/25 bg-[#FFFCF6]/80 backdrop-blur-md p-5 space-y-3.5 shadow-lg shadow-black/20">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-brand-periwinkle/15 border border-brand-periwinkle/30 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4 text-brand-periwinkle" />
-            </div>
+      {/* AI Dispute Summarizer */}
+      <div className="box soft" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Sparkles className="w-4 h-4" style={{ color: 'var(--accent)' }} />
             <div>
-              <h4 className="text-xs font-bold text-[#241F1A] uppercase tracking-wider">
-                {isVie ? 'Trợ lý phân tích tranh chấp AI (Arbitration Assistant)' : 'AI Dispute Arbitration Assistant'}
-              </h4>
-              <p className="text-[11px] text-outline font-body">
+              <b style={{ fontSize: 12.5 }}>
+                {isVie ? 'Trợ lý phân tích tranh chấp AI' : 'AI Dispute Arbitration Assistant'}
+              </b>
+              <div className="muted" style={{ fontSize: 11.5 }}>
                 {isVie
-                  ? 'Tự động tổng hợp hồ sơ, trích dẫn mốc tiến độ và lịch sử trao đổi giữa hai bên'
-                  : 'Automatically summarizes the dossier, milestone progress, and workroom chat history between both parties'}
-              </p>
+                  ? 'Tự động tổng hợp hồ sơ, mốc tiến độ và lịch sử trao đổi giữa hai bên'
+                  : 'Automatically summarizes the dossier, milestones, and workroom chat history'}
+              </div>
             </div>
           </div>
+
           <button
             type="button"
+            className={aiSummary ? 'btn sm' : 'btn sm primary'}
             disabled={loadingAi}
             onClick={handleFetchAiSummary}
-            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer ${
-              aiSummary
-                ? 'border border-brand-periwinkle/30 bg-brand-periwinkle/10 text-brand-periwinkle hover:bg-brand-periwinkle/20'
-                : 'bg-brand-periwinkle text-[#FFFCF6] shadow-md hover:brightness-110'
-            }`}
           >
             {loadingAi ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -116,153 +124,171 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
             <span>
               {loadingAi
                 ? isVie
-                  ? 'Đang phân tích hồ sơ…'
-                  : 'Analyzing dossier…'
+                  ? 'Đang phân tích…'
+                  : 'Analyzing…'
                 : aiSummary
                   ? isVie
                     ? 'Phân tích lại'
                     : 'Re-analyze'
                   : isVie
-                    ? 'Tóm tắt tranh chấp bằng AI'
-                    : 'Summarize Dispute with AI'}
+                    ? 'Tóm tắt bằng AI'
+                    : 'Summarize with AI'}
             </span>
           </button>
         </div>
 
         {aiError && (
-          <div className="text-xs text-[#A8321C] bg-[#A8321C]/10 p-3 rounded-xl border border-[#A8321C]/30 font-body">
+          <div
+            style={{
+              fontSize: 12,
+              color: 'var(--red)',
+              background: 'rgba(168, 50, 28, 0.08)',
+              padding: '8px 12px',
+              borderRadius: 10,
+              border: '1px solid rgba(168, 50, 28, 0.25)',
+            }}
+          >
             {aiError}
           </div>
         )}
 
         {aiSummary ? (
-          <div className="rounded-xl border border-[#221E1A]/10 bg-[#E5D8C2] p-4 font-body text-xs leading-relaxed text-[#241F1A] whitespace-pre-line selection:bg-brand-periwinkle/30">
+          <div
+            className="box"
+            style={{
+              fontSize: 12.5,
+              lineHeight: 1.55,
+              whiteSpace: 'pre-line',
+              padding: 12,
+            }}
+          >
             {aiSummary}
           </div>
         ) : !loadingAi ? (
-          <div className="flex items-center gap-2 rounded-xl bg-[#FFFCF6] border border-[#221E1A]/10 p-3 text-xs text-[#6E6459] font-body">
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-periwinkle shrink-0" />
-            <span>
-              {isVie
-                ? 'Bấm nút phía trên để AI tiến hành trích xuất bằng chứng khách quan, hỗ trợ kiểm duyệt viên ra phán quyết nhanh chóng.'
-                : 'Click the button above to let AI extract objective evidence and help moderators issue a faster ruling.'}
-            </span>
+          <div className="muted" style={{ fontSize: 12 }}>
+            {isVie
+              ? 'Bấm nút phía trên để AI trích xuất bằng chứng khách quan, hỗ trợ ra phán quyết nhanh chóng.'
+              : 'Click the button above to extract objective evidence and assist with a faster ruling.'}
           </div>
         ) : null}
       </div>
 
-      {/* 1. Client Claim & Creator Claim Statement Boxes */}
-      <div className="space-y-3.5">
-        {/* Client Claim */}
-        <div className="p-4 rounded-2xl bg-[#2F6B63]/10 border border-[#2F6B63]/40 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-[#2F6B63]/20 text-[#2F6B63] flex items-center justify-center font-bold text-[10px]">
-                CL
+      {/* 1. Party Statements */}
+      <div className="sec">
+        <h4>{isVie ? 'Trình bày của các bên' : 'Party Statements'}</h4>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {/* Client Claim */}
+          <div
+            className="box soft"
+            style={{
+              borderColor: 'rgba(47, 107, 99, 0.35)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <b style={{ fontSize: 12.5, color: 'var(--green)' }}>
+                  {isVie ? `Khách hàng (@${dispute.client.userName})` : `Client (@${dispute.client.userName})`}
+                </b>
+                {isClientRaiser && (
+                  <StatusBadge label={isVie ? 'Người nộp' : 'Filer'} tone="g" />
+                )}
               </div>
-              <span className="font-bold text-[#2F6B63] text-xs">
-                {isVie ? `Khiếu nại của Khách (@${dispute.client.userName}):` : `Client Claim (@${dispute.client.userName}):`}
+              <span className="muted" style={{ fontSize: 11.5 }}>
+                {dispute.client.email}
               </span>
-              {isClientRaiser && (
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#2F6B63]/20 text-[#2F6B63] font-bold uppercase">
-                  {isVie ? 'Người nộp' : 'Filer'}
-                </span>
-              )}
             </div>
-            <span className="text-[10px] text-[#2F6B63] font-mono">
-              {dispute.client.email}
-            </span>
+            <p style={{ fontSize: 12.5, lineHeight: 1.5, margin: 0 }}>
+              &ldquo;{dispute.reason}&rdquo;
+            </p>
           </div>
-          <p className="text-xs text-[#2F6B63] leading-relaxed font-body">
-            &ldquo;{dispute.reason}&rdquo;
-          </p>
-        </div>
 
-        {/* Creator Claim */}
-        <div className="p-4 rounded-2xl bg-[#8A6A1F]/10 border border-[#8A6A1F]/40 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] flex items-center justify-center font-bold text-[10px]">
-                CR
+          {/* Creator Claim */}
+          <div
+            className="box soft"
+            style={{
+              borderColor: 'rgba(138, 106, 31, 0.35)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <b style={{ fontSize: 12.5, color: '#8A6A1F' }}>
+                  {isVie ? `Họa sĩ (@${creatorUserDisplay})` : `Creator (@${creatorUserDisplay})`}
+                </b>
+                {!isClientRaiser && (
+                  <StatusBadge label={isVie ? 'Người nộp' : 'Filer'} tone="o" />
+                )}
               </div>
-              <span className="font-bold text-[#8A6A1F] text-xs">
-                {isVie ? `Phản hồi của Họa sĩ (@${creatorUserDisplay}):` : `Creator Claim (@${creatorUserDisplay}):`}
+              <span className="muted" style={{ fontSize: 11.5 }}>
+                {creatorEmailDisplay}
               </span>
-              {!isClientRaiser && (
-                <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#8A6A1F]/20 text-[#8A6A1F] font-bold uppercase">
-                  {isVie ? 'Người nộp' : 'Filer'}
-                </span>
-              )}
             </div>
-            <span className="text-[10px] text-[#8A6A1F] font-mono">
-              {creatorEmailDisplay}
-            </span>
+            <p style={{ fontSize: 12.5, lineHeight: 1.5, margin: 0 }}>
+              {!isClientRaiser
+                ? `\u201C${dispute.reason}\u201D`
+                : isVie
+                  ? 'Chưa có văn bản khiếu nại riêng từ họa sĩ. Xem trao đổi công việc trong lịch sử trò chuyện phòng làm việc bên dưới.'
+                  : 'No separate written claim submitted by the creator. Review workroom chat history below.'}
+            </p>
           </div>
-          <p className="text-xs text-[#8A6A1F] leading-relaxed font-body">
-            {!isClientRaiser
-              ? `\u201C${dispute.reason}\u201D`
-              : 'Chưa có văn bản khiếu nại riêng từ họa sĩ. Xem trao đổi công việc trong lịch sử trò chuyện phòng làm việc bên dưới.'}
-          </p>
         </div>
       </div>
 
-      {/* 2. Workroom Chat History Transcript Snapshot */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-bold text-[#241F1A] flex items-center gap-1.5">
-            <MessageSquare className="w-3.5 h-3.5 text-[#B24A26]" />
-            {isVie ? 'Bản lưu lịch sử trao đổi phòng làm việc' : 'Workroom Chat History Snapshot'}
-          </label>
-          <span className="text-[10px] text-[#6E6459]">
-            {isVie ? `${dispute.chatSnapshot.length} tin nhắn đã lưu` : `${dispute.chatSnapshot.length} captured messages`}
+      {/* 2. Workroom Chat History Snapshot */}
+      <div className="sec">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <h4 style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <MessageSquare className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            {isVie ? 'Lịch sử trao đổi phòng làm việc' : 'Workroom Chat History'}
+          </h4>
+          <span className="muted" style={{ fontSize: 11.5 }}>
+            {isVie ? `${dispute.chatSnapshot.length} tin nhắn` : `${dispute.chatSnapshot.length} messages`}
           </span>
         </div>
 
-        <div className="p-4 bg-[#F0E7D8] rounded-2xl border border-[#221E1A]/10 h-48 overflow-y-auto space-y-2.5 scrollbar-thin">
+        <div
+          className="box soft"
+          style={{
+            maxHeight: 220,
+            overflowY: 'auto',
+            padding: 12,
+          }}
+        >
           {dispute.chatSnapshot.length > 0 ? (
-            dispute.chatSnapshot.map((msg) => {
-              const isClient = msg.senderRole === 'Client';
-              const isSystem = msg.senderRole === 'System';
+            <div className="chat">
+              {dispute.chatSnapshot.map((msg) => {
+                const isCreator = msg.senderRole === 'Creator';
+                const isSystem = msg.senderRole === 'System';
 
-              return (
-                <div
-                  key={msg.messageId}
-                  className={`p-2.5 rounded-xl text-xs space-y-1 ${
-                    isSystem
-                      ? 'bg-[#FFFCF6] border border-[#221E1A]/10 text-[#6E6459]'
-                      : isClient
-                      ? 'bg-[#2F6B63]/5 border border-[#2F6B63]/30'
-                      : 'bg-[#8A6A1F]/5 border border-[#8A6A1F]/30'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span
-                      className={`font-bold ${
-                        isSystem
-                          ? 'text-[#241F1A]/70'
-                          : isClient
-                          ? 'text-[#2F6B63]'
-                          : 'text-[#8A6A1F]'
-                      }`}
-                    >
-                      @{msg.senderName}{' '}
-                      <span className="text-[9px] font-normal text-[#6E6459]">
-                        ({msg.senderRole})
-                      </span>
-                    </span>
-                    <span className="text-[10px] text-[#6E6459] font-mono">
-                      {formatUniformTime(msg.sentAt)}
-                    </span>
+                return (
+                  <div
+                    key={msg.messageId}
+                    className={`msg ${isSystem ? 'note' : isCreator ? 'mine' : ''}`}
+                  >
+                    <div className="who" style={{ fontSize: 11.5, marginBottom: 3, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <b>
+                        @{msg.senderName}{' '}
+                        <span className="muted" style={{ fontWeight: 400 }}>
+                          ({msg.senderRole})
+                        </span>
+                      </b>
+                      <span className="muted">{formatUniformTime(msg.sentAt)}</span>
+                    </div>
+                    <div style={{ fontSize: 12.5, lineHeight: 1.45 }}>{msg.body}</div>
                   </div>
-                  <p className="text-[#241F1A]/90 text-[11px] leading-relaxed font-body">
-                    {msg.body}
-                  </p>
-                </div>
-              );
-            })
+                );
+              })}
+            </div>
           ) : (
-            <div className="h-full flex items-center justify-center text-xs text-[#6E6459] italic">
-              No chat history snapshot attached to this dispute.
+            <div className="muted" style={{ textAlign: 'center', padding: '20px 0', fontSize: 12 }}>
+              {isVie
+                ? 'Không có bản lưu lịch sử trò chuyện cho tranh chấp này.'
+                : 'No chat history snapshot attached to this dispute.'}
             </div>
           )}
         </div>
@@ -270,65 +296,60 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
 
       {/* 3. Commission Milestones Breakdown */}
       {dispute.milestones.length > 0 && (
-        <div className="space-y-2.5">
-          <label className="text-xs font-bold text-[#241F1A] flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-[#B24A26]" />
-            Commission Milestones & Deliverables
-          </label>
+        <div className="sec">
+          <h4 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Layers className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            {isVie ? 'Các giai đoạn & Sản phẩm bàn giao' : 'Commission Milestones & Deliverables'}
+          </h4>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {dispute.milestones.map((ms) => (
-              <div
-                key={ms.id}
-                className={`p-3 rounded-xl border text-xs space-y-1.5 ${
-                  ms.status === 'InDispute'
-                    ? 'bg-[#A8321C]/10 border-[#A8321C]/40'
-                    : ms.status === 'Approved'
-                    ? 'bg-[#2F6B63]/5 border-[#2F6B63]/30'
-                    : 'bg-[#F0E7D8] border-[#221E1A]/10'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#241F1A] text-[11px]">
-                    Stage {ms.sequence}
-                  </span>
-                  <span className="font-mono text-[11px] text-[#241F1A]">
-                    {formatCurrency(ms.price)}
-                  </span>
+          <div className="tl">
+            {dispute.milestones.map((ms) => {
+              const dotTone =
+                ms.status === 'InDispute' ? 'bad' : ms.status === 'Approved' ? 'ok' : 'cur';
+              const statusText =
+                ms.status === 'InDispute'
+                  ? isVie
+                    ? 'Đang tranh chấp'
+                    : 'In Dispute'
+                  : ms.status === 'Approved'
+                    ? isVie
+                      ? 'Đã duyệt'
+                      : 'Approved'
+                    : ms.status;
+
+              return (
+                <div key={ms.id} className="it">
+                  <span className={`dot ${dotTone}`} />
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <b style={{ fontSize: 12.5 }}>
+                      {isVie ? `Giai đoạn ${ms.sequence}:` : `Stage ${ms.sequence}:`} {ms.title}
+                    </b>
+                    <b style={{ fontSize: 12.5 }}>{formatCurrency(ms.price, isVie)}</b>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                    <StatusBadge
+                      label={statusText}
+                      tone={ms.status === 'InDispute' ? 'r' : ms.status === 'Approved' ? 'g' : 'n'}
+                    />
+                    <span className="muted" style={{ fontSize: 11.5 }}>
+                      {ms.revisionCount} {isVie ? 'lần chỉnh sửa' : 'revisions'}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-[10px] text-[#6E6459] line-clamp-1">
-                  {ms.title}
-                </div>
-                <div className="flex items-center justify-between pt-1">
-                  <span
-                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                      ms.status === 'InDispute'
-                        ? 'bg-[#A8321C]/20 text-[#A8321C]'
-                        : ms.status === 'Approved'
-                        ? 'bg-[#2F6B63]/20 text-[#2F6B63]'
-                        : 'bg-[#F0E7D8] text-[#241F1A]/70'
-                    }`}
-                  >
-                    {ms.status === 'InDispute' ? 'Disputed Stage' : ms.status}
-                  </span>
-                  <span className="text-[9px] text-[#6E6459]">
-                    {ms.revisionCount} revisions
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
 
       {/* 4. Evidence Attachments Gallery */}
       {dispute.evidenceUrls.length > 0 && (
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-[#241F1A] flex items-center gap-1.5">
-            <ImageIcon className="w-3.5 h-3.5 text-[#B24A26]" />
-            Submitted Evidence Screenshots & Deliverables
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="sec">
+          <h4 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <ImageIcon className="w-3.5 h-3.5" style={{ color: 'var(--accent)' }} />
+            {isVie ? 'Ảnh minh chứng & Tệp đính kèm' : 'Submitted Evidence & Attachments'}
+          </h4>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {dispute.evidenceUrls.map((url, index) => (
               <a
                 key={index}
@@ -339,12 +360,12 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
               >
                 <Image
                   src={url}
-                  alt={`Evidence item ${index + 1}`}
+                  alt={isVie ? `Minh chứng ${index + 1}` : `Evidence item ${index + 1}`}
                   fill
                   sizes="(max-width: 768px) 50vw, 25vw"
                   className="object-cover group-hover:scale-105 transition-transform"
                 />
-                <div className="absolute inset-0 bg-[#F0E7D8] opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                <div className="absolute inset-0 bg-[#F0E7D8]/75 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                   <ExternalLink className="w-4 h-4 text-[#241F1A]" />
                 </div>
               </a>

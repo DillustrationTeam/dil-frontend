@@ -59,24 +59,186 @@ export default function CreatorRateCardPage() {
     finally { setSaving(false); }
   };
 
-  return <main className="mx-auto w-full max-w-4xl space-y-7 px-2 py-6 sm:px-6">
-    <header className="space-y-2 text-center"><p className="text-xs font-bold uppercase tracking-widest text-[#B24A26]">CREATOR STUDIO</p><h1 className="font-h1 text-3xl font-extrabold text-[#241F1A]">Rate Card & Milestones</h1><p className="text-xs text-[#6E6459]">Bạn định giá và chia tiền theo cột mốc. khách hàng chỉ chọn gói, không sửa các mốc này.</p></header>
-    {loading ? (
-      <div aria-busy="true" aria-live="polite">
-        <span className="sr-only">Đang tải bảng giá…</span>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="skeleton h-40 w-full" style={{ borderRadius: 16 }} />
-          <div className="skeleton h-40 w-full" style={{ borderRadius: 16 }} />
+  return (
+    <>
+      <div className="pagehead">
+        <h1>Bảng giá &amp; Cột mốc thanh toán</h1>
+        <div className="actions">
+          <Link href="/creator/commissions" className="btn">
+            Về xưởng vẽ
+          </Link>
+          <button
+            type="button"
+            disabled={!hasProfile || saving}
+            onClick={save}
+            className="btn primary"
+          >
+            {saving ? 'Đang lưu…' : 'Lưu bảng giá'}
+          </button>
         </div>
       </div>
-    ) : <div className="space-y-5">{!hasProfile && <Link href="/creator-setup" className="inline-block text-xs text-[#8C3718] underline">Tạo hồ sơ họa sĩ</Link>}{packages.map((item, packageIndex) => <section key={item.id} className="space-y-5 rounded-[28px] border border-[#221E1A]/10 bg-[#FFFCF6]/85 p-5 sm:p-8">
-      <div className="flex items-center justify-between gap-3"><h2 className="font-h1 text-lg font-bold text-[#241F1A]">Gói {packageIndex + 1}</h2><button type="button" onClick={() => setPackages(current => current.filter(entry => entry.id !== item.id))} className="text-xs text-[#A8321C]">Xóa gói</button></div>
-      <div className="space-y-2"><label className={label} htmlFor={`package-name-${item.id}`}>PACKAGE NAME</label><input id={`package-name-${item.id}`} className={field} value={item.name} onChange={event => updatePackage(item.id, { name: event.target.value })} placeholder="Ví dụ: Minh họa nhân vật" /></div>
-      <div className="space-y-2"><label className={label} htmlFor={`package-description-${item.id}`}>DESCRIPTION</label><textarea id={`package-description-${item.id}`} className={field} rows={2} value={item.description ?? ''} onChange={event => updatePackage(item.id, { description: event.target.value })} placeholder="Phạm vi và quyền sử dụng" /></div>
-      <div className="space-y-3 border-t border-[#221E1A]/10 pt-5"><h3 className="text-xs font-bold text-[#241F1A]">MILESTONE PLAN</h3>{item.milestones.map((stage, index) => <div key={index} className="grid gap-2 sm:grid-cols-[1fr_160px_auto]"><input aria-label={`Tên cột mốc ${index + 1} gói ${packageIndex + 1}`} className={field} value={stage.title} onChange={event => updateMilestone(item.id, index, { title: event.target.value })} /><input aria-label={`Giá cột mốc ${index + 1} gói ${packageIndex + 1}`} type="number" min={1} step={1} className={field} value={stage.price} onChange={event => updateMilestone(item.id, index, { price: Number(event.target.value) })} /><button type="button" disabled={item.milestones.length === 1} onClick={() => removeMilestone(item.id, index)} className="rounded-xl border border-[#221E1A]/10 px-3 py-2 text-xs text-[#746A5F] disabled:opacity-40">Xóa</button></div>)}<button type="button" disabled={item.milestones.length >= 10} onClick={() => addMilestone(item.id)} className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2 text-xs font-bold text-[#241F1A] disabled:opacity-40">Thêm cột mốc</button></div>
-      <p className="text-right text-sm text-[#8C3718]">Giá gói: <strong>{money(item.milestones.reduce((sum, stage) => sum + stage.price, 0))}</strong></p>
-    </section>)}<button type="button" disabled={!hasProfile || packages.length >= 10} onClick={addPackage} className="rounded-xl border border-[#B24A26]/40 bg-[#B24A26]/10 px-5 py-3 text-xs font-bold text-[#241F1A] disabled:opacity-40">Thêm gói giá</button><div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#221E1A]/10 pt-5"><Link href="/creator/commissions" className="text-xs text-[#8C3718] underline">Về xưởng vẽ</Link><button type="button" disabled={!hasProfile || saving} onClick={save} className="rounded-xl bg-[#F0E7D8] px-8 py-3.5 text-xs font-extrabold text-[#FFFCF6] disabled:opacity-50">{saving ? 'Đang lưu…' : 'Lưu bảng giá'}</button></div></div>}
-    {hasProfile && <CreatorAddonManager packages={packages} />}
-    {error && <p role="alert" className="rounded-xl border border-[#A8321C]/40 bg-[#A8321C]/10 px-4 py-3 text-xs text-[#A8321C]">{error}</p>}{message && <p role="status" className="text-xs text-[#2F6B63]">{message}</p>}
-  </main>;
+
+      <p className="muted" style={{ margin: '-6px 0 0' }}>
+        Bạn định giá và chia tiền theo cột mốc. Khách hàng chỉ chọn gói, không sửa các mốc này.
+      </p>
+
+      {loading ? (
+        <section className="card panel">
+          <div aria-busy="true" aria-live="polite">
+            <span className="sr-only">Đang tải bảng giá…</span>
+            <div className="cols2">
+              <div className="skeleton h-40 w-full" style={{ borderRadius: 16 }} />
+              <div className="skeleton h-40 w-full" style={{ borderRadius: 16 }} />
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="card panel">
+          {!hasProfile && (
+            <div className="box warn" style={{ marginBottom: '14px', fontSize: '13px' }}>
+              Chưa có hồ sơ họa sĩ.{' '}
+              <Link href="/creator-setup" className="lnk" style={{ fontWeight: 700 }}>
+                Tạo hồ sơ họa sĩ
+              </Link>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {packages.map((item, packageIndex) => {
+              const pkgTotal = item.milestones.reduce((sum, stage) => sum + stage.price, 0);
+              return (
+                <div key={item.id} className="pkg open">
+                  <div className="pkgh" style={{ cursor: 'default' }}>
+                    <span className="no">#{packageIndex + 1}</span>
+                    <b>{item.name || `Gói ${packageIndex + 1}`}</b>
+                    <span className="price">{money(pkgTotal)}</span>
+                    <span style={{ flex: 1 }} />
+                    <button
+                      type="button"
+                      onClick={() => setPackages((current) => current.filter((entry) => entry.id !== item.id))}
+                      className="btn ghost danger sm"
+                    >
+                      Xóa gói
+                    </button>
+                  </div>
+
+                  <div className="pkgb">
+                    <div className="field">
+                      <label htmlFor={`package-name-${item.id}`}>Tên gói</label>
+                      <input
+                        id={`package-name-${item.id}`}
+                        className="inp"
+                        value={item.name}
+                        onChange={(event) => updatePackage(item.id, { name: event.target.value })}
+                        placeholder="Ví dụ: Minh họa nhân vật"
+                      />
+                    </div>
+
+                    <div className="field">
+                      <label htmlFor={`package-description-${item.id}`}>Mô tả phạm vi</label>
+                      <textarea
+                        id={`package-description-${item.id}`}
+                        className="inp"
+                        rows={2}
+                        value={item.description ?? ''}
+                        onChange={(event) => updatePackage(item.id, { description: event.target.value })}
+                        placeholder="Phạm vi và quyền sử dụng"
+                      />
+                    </div>
+
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                        <b style={{ fontSize: '13.5px' }}>Cột mốc thanh toán</b>
+                        <span className="muted" style={{ fontSize: '12.5px' }}>
+                          Giá gói: <strong>{money(pkgTotal)}</strong>
+                        </span>
+                      </div>
+
+                      {item.milestones.map((stage, index) => (
+                        <div key={index} className="msrow">
+                          <span>Mốc {index + 1}</span>
+                          <input
+                            aria-label={`Tên cột mốc ${index + 1} gói ${packageIndex + 1}`}
+                            className="inp"
+                            value={stage.title}
+                            onChange={(event) =>
+                              updateMilestone(item.id, index, { title: event.target.value })
+                            }
+                          />
+                          <div className="unit" style={{ width: '170px', flex: 'none' }}>
+                            <input
+                              aria-label={`Giá cột mốc ${index + 1} gói ${packageIndex + 1}`}
+                              type="number"
+                              min={1}
+                              step={1}
+                              className="inp"
+                              value={stage.price}
+                              onChange={(event) =>
+                                updateMilestone(item.id, index, { price: Number(event.target.value) })
+                              }
+                            />
+                            <span>₫</span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={item.milestones.length === 1}
+                            onClick={() => removeMilestone(item.id, index)}
+                            className="btn sm"
+                          >
+                            Xóa
+                          </button>
+                        </div>
+                      ))}
+
+                      <button
+                        type="button"
+                        disabled={item.milestones.length >= 10}
+                        onClick={() => addMilestone(item.id)}
+                        className="lnk"
+                        style={{ border: 0, background: 'none', padding: '6px 0', cursor: 'pointer' }}
+                      >
+                        + Thêm cột mốc
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', flexWrap: 'wrap', gap: '10px' }}>
+            <button
+              type="button"
+              disabled={!hasProfile || packages.length >= 10}
+              onClick={addPackage}
+              className="btn"
+            >
+              + Thêm gói giá
+            </button>
+            <button
+              type="button"
+              disabled={!hasProfile || saving}
+              onClick={save}
+              className="btn primary"
+            >
+              {saving ? 'Đang lưu…' : 'Lưu bảng giá'}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {hasProfile && <CreatorAddonManager packages={packages} />}
+
+      {error && (
+        <div role="alert" className="box warn" style={{ fontSize: '13px', color: 'var(--err)' }}>
+          {error}
+        </div>
+      )}
+      {message && (
+        <div role="status" className="box soft" style={{ fontSize: '13px', color: 'var(--ok)', fontWeight: 600 }}>
+          {message}
+        </div>
+      )}
+    </>
+  );
 }

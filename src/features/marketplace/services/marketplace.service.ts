@@ -106,8 +106,25 @@ const getData = <T>(response: { data: ApiResponse<T> }) => {
 
 export const marketplaceService = {
   async getArtworks(): Promise<MarketplaceArtwork[]> {
-    const response = await apiClient.get<ApiResponse<MarketplaceArtwork[]>>('/artworks');
-    return getData(response);
+    const first = await this.getArtworksPage({ page: 1, pageSize: 60 });
+    const all = [...first.items];
+    const maxPages = Math.min(first.totalPages, 10);
+    if (maxPages > 1) {
+      const rest = await Promise.all(
+        Array.from({ length: maxPages - 1 }, (_, i) =>
+          this.getArtworksPage({ page: i + 2, pageSize: 60 }).catch(() => ({ items: [] as MarketplaceArtwork[] })),
+        ),
+      );
+      for (const pageRes of rest) {
+        all.push(...pageRes.items);
+      }
+    }
+    const seen = new Set<string>();
+    return all.filter((item) => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
   },
 
   /**

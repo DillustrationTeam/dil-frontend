@@ -1,244 +1,171 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  X,
-  Check,
-  ShoppingBag,
-  Palette,
-  ShieldCheck,
-  Shield,
-} from 'lucide-react';
+import { Check, Palette, Shield, ShieldCheck, ShoppingBag } from 'lucide-react';
+import { AdminModal } from '@/features/admin/components/shared/admin-modal';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
+import { UserAdminDetailDto } from '@/features/admin/types/user-management.types';
 import { useLanguage } from '@/context/language-context';
-import {
-  UserAdminListItemDto,
-  UserAdminDetailDto,
-} from '@/features/admin/types/user-management.types';
+
+interface RoleOptionDef {
+  id: 'Client' | 'Creator' | 'Moderator' | 'Administrator';
+  tone: StatusTone;
+  labelVi: string;
+  labelEn: string;
+  descVi: string;
+  descEn: string;
+}
+
+const ROLE_OPTIONS: RoleOptionDef[] = [
+  {
+    id: 'Client',
+    tone: 'g',
+    labelVi: 'Khách hàng',
+    labelEn: 'Client',
+    descVi: 'Xem tác phẩm, đặt vẽ tranh, nạp tiền ký quỹ.',
+    descEn: 'Browse artworks, request commissions, deposit escrow funds.',
+  },
+  {
+    id: 'Creator',
+    tone: 'b',
+    labelVi: 'Họa sĩ',
+    labelEn: 'Creator',
+    descVi: 'Đăng tác phẩm, nhận đơn đặt vẽ, quản lý rút tiền.',
+    descEn: 'Publish illustrations, accept commission orders, manage payouts.',
+  },
+  {
+    id: 'Moderator',
+    tone: 'o',
+    labelVi: 'Kiểm duyệt viên',
+    labelEn: 'Moderator',
+    descVi: 'Kiểm duyệt nội dung, đánh giá chỉ số AI, phân xử tranh chấp.',
+    descEn: 'Review flagged content, evaluate AI moderation scores, arbitrate disputes.',
+  },
+  {
+    id: 'Administrator',
+    tone: 'r',
+    labelVi: 'Quản trị viên',
+    labelEn: 'Administrator',
+    descVi: 'Toàn quyền quản trị: chính sách phí, xử phạt tài khoản, thống kê hệ thống.',
+    descEn: 'Full governance: fee policies, user sanctions, system overview KPIs.',
+  },
+];
+
+function RoleIcon({ id }: { id: RoleOptionDef['id'] }) {
+  if (id === 'Client') return <ShoppingBag className="w-4 h-4" style={{ color: 'var(--green)' }} />;
+  if (id === 'Creator') return <Palette className="w-4 h-4" style={{ color: '#0BA5EC' }} />;
+  if (id === 'Moderator') return <Shield className="w-4 h-4" style={{ color: 'var(--orange)' }} />;
+  return <ShieldCheck className="w-4 h-4" style={{ color: 'var(--red)' }} />;
+}
 
 export interface UserRolesModalProps {
-  isOpen: boolean;
-  user: UserAdminListItemDto | UserAdminDetailDto | null;
+  user: UserAdminDetailDto | null;
+  open: boolean;
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: (userId: string, roles: string[]) => Promise<boolean>;
 }
 
-const AVAILABLE_ROLES = [
-  {
-    id: 'Client',
-    name: 'Client',
-    badge: 'bg-[#2F6B63]/20 text-[#2F6B63] border-[#2F6B63]/40',
-    icon: <ShoppingBag className="w-4 h-4 text-[#2F6B63]" />,
-    description: 'Browse artworks, request commissions, deposit escrow funds.',
-  },
-  {
-    id: 'Creator',
-    name: 'Creator',
-    badge: 'bg-[#2C6A86]/20 text-[#2C6A86] border-[#2C6A86]/40',
-    icon: <Palette className="w-4 h-4 text-[#2C6A86]" />,
-    description: 'Publish illustrations, accept commission orders, manage payouts.',
-  },
-  {
-    id: 'Moderator',
-    name: 'Moderator',
-    badge: 'bg-[#5F3F86]/20 text-[#5F3F86] border-[#5F3F86]/40',
-    icon: <ShieldCheck className="w-4 h-4 text-[#5F3F86]" />,
-    description: 'Review flagged content, evaluate AI moderation scores, arbitrate disputes.',
-  },
-  {
-    id: 'Administrator',
-    name: 'Administrator',
-    badge: 'bg-[#A8321C]/20 text-[#A8321C] border-[#A8321C]/40',
-    icon: <Shield className="w-4 h-4 text-[#A8321C]" />,
-    description: 'Full governance: platform fee policies, user sanctioning, financial KPI analytics.',
-  },
-];
-
-export function UserRolesModal({
-  isOpen,
-  user,
-  isSubmitting,
-  onClose,
-  onSubmit,
-}: UserRolesModalProps) {
+/** Footer-button-triggered confirm dialog — opened from `UserManagementConsole`'s `AdminDrawer` actions. */
+export function UserRolesModal({ user, open, isSubmitting, onClose, onSubmit }: UserRolesModalProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
 
-  const availableRoles = [
-    {
-      id: 'Client',
-      name: isVie ? 'Khách hàng' : 'Client',
-      badge: 'bg-[#2F6B63]/20 text-[#2F6B63] border-[#2F6B63]/40',
-      icon: <ShoppingBag className="w-4 h-4 text-[#2F6B63]" />,
-      description: isVie
-        ? 'Khám phá tác phẩm, đặt vẽ hoa hồng, nạp tiền ký quỹ.'
-        : 'Browse artworks, request commissions, deposit escrow funds.',
-    },
-    {
-      id: 'Creator',
-      name: isVie ? 'Tác giả' : 'Creator',
-      badge: 'bg-[#2C6A86]/20 text-[#2C6A86] border-[#2C6A86]/40',
-      icon: <Palette className="w-4 h-4 text-[#2C6A86]" />,
-      description: isVie
-        ? 'Đăng tải tranh, nhận đơn hoa hồng, quản lý rút tiền.'
-        : 'Publish illustrations, accept commission orders, manage payouts.',
-    },
-    {
-      id: 'Moderator',
-      name: isVie ? 'Kiểm duyệt viên' : 'Moderator',
-      badge: 'bg-[#5F3F86]/20 text-[#5F3F86] border-[#5F3F86]/40',
-      icon: <ShieldCheck className="w-4 h-4 text-[#5F3F86]" />,
-      description: isVie
-        ? 'Kiểm duyệt nội dung bị gắn cờ, đánh giá điểm AI, xử lý khiếu nại/tranh chấp.'
-        : 'Review flagged content, evaluate AI moderation scores, arbitrate disputes.',
-    },
-    {
-      id: 'Administrator',
-      name: isVie ? 'Quản trị viên' : 'Administrator',
-      badge: 'bg-[#A8321C]/20 text-[#A8321C] border-[#A8321C]/40',
-      icon: <Shield className="w-4 h-4 text-[#A8321C]" />,
-      description: isVie
-        ? 'Toàn quyền quản trị: chính sách biểu phí, xử phạt người dùng, phân tích tài chính.'
-        : 'Full governance: platform fee policies, user sanctioning, financial KPI analytics.',
-    },
-  ];
+  const [selected, setSelected] = useState<string[]>([]);
+  const [wasOpen, setWasOpen] = useState(false);
 
-  const [prevUserId, setPrevUserId] = useState(user?.id);
-  const [prevRolesKey, setPrevRolesKey] = useState(() => user?.roles?.join(',') ?? '');
-  const [selectedRoles, setSelectedRoles] = useState<string[]>(() => (user ? [...user.roles] : []));
-
-  const currentUserId = user?.id;
-  const currentRolesKey = user?.roles?.join(',') ?? '';
-  if (currentUserId !== prevUserId || currentRolesKey !== prevRolesKey) {
-    setPrevUserId(currentUserId);
-    setPrevRolesKey(currentRolesKey);
-    setSelectedRoles(user ? [...user.roles] : []);
+  if (open && !wasOpen) {
+    setWasOpen(true);
+    setSelected(user ? [...user.roles] : []);
+  } else if (!open && wasOpen) {
+    setWasOpen(false);
   }
 
-  if (!isOpen || !user) return null;
+  if (!user) return null;
 
-  const toggleRole = (roleId: string) => {
-    if (selectedRoles.includes(roleId)) {
-      // Prevent unselecting all roles
-      if (selectedRoles.length === 1) return;
-      setSelectedRoles(selectedRoles.filter((r) => r !== roleId));
-    } else {
-      setSelectedRoles([...selectedRoles, roleId]);
-    }
+  const toggle = (role: string) => {
+    setSelected((prev) => {
+      if (prev.includes(role)) {
+        return prev.length === 1 ? prev : prev.filter((r) => r !== role);
+      }
+      return [...prev, role];
+    });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedRoles.length === 0) return;
-    await onSubmit(user.id, selectedRoles);
+  const handleConfirm = async () => {
+    if (selected.length === 0) return;
+    const ok = await onSubmit(user.id, selected);
+    if (ok) onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#F0E7D8]/75 backdrop-blur-md animate-fadeIn">
-      <div className="bg-[#FFFCF6] border border-[#221E1A]/10 rounded-[28px] max-w-md w-full p-6 space-y-5 shadow-2xl relative">
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isSubmitting}
-          className="absolute top-5 right-5 p-1.5 rounded-full bg-[#FFFCF6] hover:bg-[#F0E7D8] text-[#6E6459] hover:text-[#241F1A] transition-colors cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#F0E7D8] flex items-center justify-center text-[#241F1A] border border-[#221E1A]/10 shrink-0">
-            <Shield className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-[#241F1A] font-h1">
-              {isVie ? 'Chỉnh sửa vai trò người dùng' : 'Edit User Roles'}
-            </h3>
-            <p className="text-xs text-[#6E6459]">
-              {isVie ? 'Phân quyền hệ thống cho' : 'Assign system permissions for'}{' '}
-              <span className="text-[#241F1A] font-bold">@{user.userName}</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Role Toggles */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2.5">
-            {availableRoles.map((role) => {
-              const isChecked = selectedRoles.includes(role.id);
-
-              return (
-                <div
-                  key={role.id}
-                  onClick={() => toggleRole(role.id)}
-                  className={`p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer flex items-start gap-3 select-none ${
-                    isChecked
-                      ? 'admin-role-card-selected bg-[#FFFCF6] border-[#A8321C]/40 shadow-sm'
-                      : 'bg-[#F0E7D8] border-[#221E1A]/10 hover:border-[#221E1A]/10'
-                  }`}
-                >
-                  <div
-                    className={`w-5 h-5 rounded-lg border mt-0.5 flex items-center justify-center transition-colors shrink-0 ${
-                      isChecked
-                        ? 'admin-role-check-selected bg-[#A8321C]/12 border-[#A8321C]/30 text-[#241F1A]'
-                        : 'border-[#221E1A]/20 bg-[#F0E7D8]'
-                    }`}
-                  >
-                    {isChecked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                  </div>
-
-                  <div className="space-y-1 flex-1">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        {role.icon}
-                        <span className="font-bold text-[#241F1A] text-xs">{role.name}</span>
-                      </div>
-                      <span
-                        className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${role.badge}`}
-                      >
-                        {role.id}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[#6E6459] leading-relaxed">
-                      {role.description}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <p className="text-[11px] text-[#6E6459]/70 italic">
-            {isVie
-              ? '* Lưu ý: Mỗi tài khoản phải giữ ít nhất một vai trò được phân công.'
-              : '* Note: Every account must hold at least one assigned role.'}
-          </p>
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-2">
+    <AdminModal
+      open={open}
+      onClose={onClose}
+      title={isVie ? 'Chỉnh sửa phân quyền' : 'Edit Role'}
+      description={`@${user.userName}`}
+      confirmLabel={isVie ? 'Lưu phân quyền' : 'Save Role Assignment'}
+      confirmDisabled={selected.length === 0}
+      confirmLoading={isSubmitting}
+      loadingLabel={isVie ? 'Đang lưu…' : 'Saving…'}
+      onConfirm={handleConfirm}
+    >
+      <div className="form" style={{ gap: 10 }}>
+        {ROLE_OPTIONS.map((opt) => {
+          const isChecked = selected.includes(opt.id);
+          return (
             <button
+              key={opt.id}
               type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-[#6E6459] hover:text-[#241F1A] hover:bg-[#FFFCF6] transition-colors cursor-pointer"
+              role="checkbox"
+              aria-checked={isChecked}
+              onClick={() => toggle(opt.id)}
+              style={{
+                width: '100%',
+                textAlign: 'left',
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: isChecked ? '1.5px solid var(--accent)' : '1px solid var(--line)',
+                background: isChecked ? 'var(--accent-soft)' : '#fff',
+                cursor: 'pointer',
+                transition: 'border-color .15s, background .15s',
+              }}
             >
-              {isVie ? 'Hủy' : 'Cancel'}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span
+                    style={{
+                      width: 18,
+                      height: 18,
+                      borderRadius: '50%',
+                      display: 'grid',
+                      placeItems: 'center',
+                      border: isChecked ? '1.5px solid var(--accent)' : '1.5px solid #D0D5DD',
+                      background: isChecked ? 'var(--accent)' : '#fff',
+                      color: '#fff',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {isChecked ? <Check className="w-3 h-3" strokeWidth={2.5} /> : null}
+                  </span>
+                  <RoleIcon id={opt.id} />
+                  <b style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--ink)' }}>
+                    {isVie ? opt.labelVi : opt.labelEn}
+                  </b>
+                </div>
+                <StatusBadge label={opt.id} tone={opt.tone} />
+              </div>
+              <div className="muted" style={{ fontSize: 12.5, marginTop: 4, paddingLeft: 28 }}>
+                {isVie ? opt.descVi : opt.descEn}
+              </div>
             </button>
-
-            <button
-              type="submit"
-              disabled={isSubmitting || selectedRoles.length === 0}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold admin-save-roles-btn transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isSubmitting
-                ? (isVie ? 'Đang lưu...' : 'Saving Changes...')
-                : (isVie ? 'Lưu phân quyền' : 'Save Role Assignment')}
-            </button>
-          </div>
-        </form>
+          );
+        })}
+        <p className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+          {isVie ? '* Mỗi tài khoản phải giữ ít nhất một vai trò.' : '* Every account must hold at least one role.'}
+        </p>
       </div>
-    </div>
+    </AdminModal>
   );
 }
 

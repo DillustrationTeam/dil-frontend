@@ -3,6 +3,7 @@
 import React from 'react';
 import { Crown, Users, MailCheck, FileSpreadsheet } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { StatCards, type StatCardItem } from '@/features/admin/components/shared';
 
 interface PermissionsStatsProps {
   headJuryCount?: number;
@@ -20,55 +21,32 @@ export function PermissionsStats({
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
 
-  const stats = [
+  const items: StatCardItem[] = [
     {
       label: isVie ? 'Trưởng ban' : 'Head Jury',
       value: headJuryCount,
-      icon: Crown,
-      color: 'text-[#8A6A1F]',
+      icon: <Crown size={14} />,
+      tone: 'orange',
     },
     {
       label: isVie ? 'Thành viên BGK' : 'Jury Members',
       value: juryCount,
-      icon: Users,
-      color: 'text-brand-periwinkle',
+      icon: <Users size={14} />,
+      tone: 'gray',
     },
     {
       label: isVie ? 'Lời mời đang chờ' : 'Pending Invites',
       value: pendingInvitesCount,
-      icon: MailCheck,
-      color: 'text-[#2C6A86]',
+      icon: <MailCheck size={14} />,
+      tone: 'gray',
     },
     {
       label: isVie ? 'Bài thi đã giao' : 'Assigned Submissions',
       value: assignedCount,
-      icon: FileSpreadsheet,
-      color: 'text-[#2F6B63]',
+      icon: <FileSpreadsheet size={14} />,
+      tone: 'green',
     },
   ];
 
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      {stats.map((stat, idx) => {
-        const Icon = stat.icon;
-        return (
-          <div
-            key={idx}
-            className="glass-container rounded-2xl p-5 relative overflow-hidden flex flex-col justify-between"
-          >
-            <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-brand-periwinkle via-[#2C6A86] to-transparent opacity-75" />
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-outline uppercase tracking-wider">
-                {stat.label}
-              </span>
-              <Icon className={`w-4 h-4 ${stat.color}`} />
-            </div>
-            <strong className="text-2xl font-bold font-h1 text-on-surface mt-2">
-              {stat.value}
-            </strong>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <StatCards items={items} />;
 }

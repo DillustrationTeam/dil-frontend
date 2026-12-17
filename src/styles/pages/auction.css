@@ -1,0 +1,199 @@
+/* Auto-extracted & scoped from index.html (#p-auction) */
+
+@keyframes msgIn {
+from{opacity:0;transform:translateY(-8px)}
+}
+
+@layer components {
+.artora-public .pg-auction .top {
+  padding:36px 0 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap
+}
+.artora-public .pg-auction .top a.back {
+  display:inline-flex;gap:8px;align-items:center;color:var(--muted);font-size:15px;transition:color .3s
+}
+.artora-public .pg-auction .top a.back:hover {
+  color:var(--primary)
+}
+.artora-public .pg-auction .top a.back svg {
+  width:18px
+}
+.artora-public .pg-auction .lay {
+  display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:48px;align-items:start
+}
+.artora-public .pg-auction .pic {
+  position:static
+}
+.artora-public .pg-auction .pic .fr {
+  border-radius:14px;overflow:hidden;background:#1d1112;cursor:zoom-in;aspect-ratio:4/5
+}
+.artora-public .pg-auction .pic img {
+  width:100%;height:100%;object-fit:cover;transition:transform 1.6s var(--spring)
+}
+.artora-public .pg-auction .pic .fr:hover img {
+  transform:scale(1.04)
+}
+.artora-public .pg-auction .seller {
+  display:flex;align-items:center;gap:12px;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px
+}
+.artora-public .pg-auction .seller b {
+  display:block;font-weight:500
+}
+.artora-public .pg-auction .seller small {
+  color:var(--muted);font-size:13px
+}
+.artora-public .pg-auction .seller .btn {
+  margin-left:auto
+}
+.artora-public .pg-auction .title-center {
+  text-align:center;font-size:clamp(34px,3.6vw,52px);margin:8px 0 32px
+}
+.artora-public .pg-auction .bidbox {
+  border-radius:16px;background:var(--wine);color:#fff;padding:22px
+}
+.artora-public .pg-auction .bidbox .lbl {
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)
+}
+.artora-public .pg-auction .bidbox .cd {
+  display:flex;gap:10px;margin:12px 0 18px
+}
+.artora-public .pg-auction .bidbox .cd div {
+  flex:1;min-width:0;padding:12px 8px 10px
+}
+.artora-public .pg-auction .bidbox .cd b {
+  font-size:clamp(26px,2.8vw,40px);animation:cdTick .4s var(--ease)
+}
+@keyframes cdTick {
+  from { transform:translateY(-8px); opacity:0 }
+  to { transform:translateY(0); opacity:1 }
+}
+.artora-public .pg-auction .bidbox .cur {
+  padding-top:16px;border-top:1px solid rgba(255,255,255,.14)
+}
+/* Có số dư ví: giá và ví nằm 2 cột, ngăn bằng đường kẻ dọc ở giữa */
+.artora-public .pg-auction .bidbox .cur.has-wallet {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)
+}
+.artora-public .pg-auction .bidbox .cur.has-wallet .cur-main {
+  padding-right:20px
+}
+.artora-public .pg-auction .bidbox .cur b {
+  font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.2vw,44px);line-height:1;white-space:nowrap;display:block;margin-top:6px
+}
+.artora-public .pg-auction .bidbox .cur.has-wallet b {
+  font-size:clamp(22px,2.2vw,30px)
+}
+.artora-public .pg-auction .bidbox .cur .buynow {
+  font-family:var(--serif);font-size:clamp(15px,1.6vw,18px);color:rgba(255,255,255,.75);white-space:nowrap
+}
+.artora-public .pg-auction .bidbox .cur small {
+  display:block;margin-top:10px;color:rgba(255,255,255,.65);font-size:12.5px
+}
+.artora-public .pg-auction .bidbox .wbox {
+  padding-left:20px;border-left:1px solid rgba(255,255,255,.14)
+}
+.artora-public .pg-auction .bidbox .wbox .wlbl {
+  display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:rgba(255,255,255,.7)
+}
+.artora-public .pg-auction .bidbox .wbox .lock {
+  display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:13px;color:rgba(255,255,255,.72)
+}
+/* Màn hẹp: về lại 1 cột, đường ngăn chuyển thành ngang để số dư không tràn */
+@media(max-width:560px) {
+  .artora-public .pg-auction .bidbox .cur.has-wallet {
+    grid-template-columns:minmax(0,1fr)
+  }
+  .artora-public .pg-auction .bidbox .cur.has-wallet .cur-main {
+    padding-right:0
+  }
+  .artora-public .pg-auction .bidbox .wbox {
+    margin-top:14px;padding-top:14px;padding-left:0;border-left:0;border-top:1px solid rgba(255,255,255,.14)
+  }
+}
+.artora-public .pg-auction .esc {
+  display:flex;gap:14px;margin-top:18px;padding:16px;border-radius:12px;background:#fffaf0;border:1.5px solid rgba(233,180,76,.5);box-shadow:0 10px 26px -20px rgba(136,34,33,.45)
+}
+.artora-public .pg-auction .esc svg {
+  width:26px;color:var(--primary);flex:none
+}
+.artora-public .pg-auction .esc b {
+  display:block;font-weight:500
+}
+.artora-public .pg-auction .esc p {
+  color:var(--muted);font-size:14px
+}
+.artora-public .pg-auction .form {
+  margin-top:22px;padding:24px;border:1px solid var(--line);border-radius:16px
+}
+.artora-public .pg-auction .amt {
+  position:relative
+}
+.artora-public .pg-auction .amt .input {
+  height:58px;font-family:var(--serif);font-size:26px;padding-right:44px
+}
+.artora-public .pg-auction .amt span {
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--muted)
+}
+.artora-public .pg-auction .steps {
+  display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px
+}
+.artora-public .pg-auction .steps button {
+  height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-size:13.5px;transition:.4s var(--spring)
+}
+.artora-public .pg-auction .steps button:hover {
+  border-color:var(--primary);color:var(--primary);transform:translateY(-2px)
+}
+.artora-public .pg-auction .auto {
+  padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:18px
+}
+.artora-public .pg-auction .auto p {
+  font-size:13.5px;color:var(--muted);margin-top:8px;display:none
+}
+.artora-public .pg-auction .auto.on p {
+  display:block
+}
+.artora-public .pg-auction .auto .cap {
+  margin-top:12px;display:none
+}
+.artora-public .pg-auction .auto.on .cap {
+  display:block
+}
+.artora-public .pg-auction .fine {
+  font-size:12.5px;color:var(--muted);margin-top:12px;text-align:center
+}
+.artora-public .pg-auction .hist {
+  margin-top:28px
+}
+.artora-public .pg-auction .hist .hd {
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:12px
+}
+.artora-public .pg-auction .hist h3 {
+  font-size:24px
+}
+.artora-public .pg-auction .hist ul {
+  list-style:none
+}
+.artora-public .pg-auction .hist li {
+  display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);animation:msgIn .6s var(--spring)
+}
+.artora-public .pg-auction .hist li b {
+  font-weight:500
+}
+.artora-public .pg-auction .hist li .p {
+  margin-left:auto;font-family:var(--serif);font-size:20px;color:var(--primary)
+}
+.artora-public .pg-auction .ended-note {
+  padding:22px;border-radius:12px;background:#f3ebe1;text-align:center;color:var(--muted);margin-top:22px
+}
+@media(max-width:960px) {
+.artora-public .pg-auction .lay {
+  grid-template-columns:minmax(0,1fr)
+}
+.artora-public .pg-auction .pic {
+  position:static
+}
+.artora-public .pg-auction .pic .fr {
+  aspect-ratio:4/3
+}
+}
+
+}

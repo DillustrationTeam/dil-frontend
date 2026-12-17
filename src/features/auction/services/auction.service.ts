@@ -178,7 +178,8 @@ export const auctionService = {
     };
   },
 
-  bids: (id: string, cursor?: string, signal?: AbortSignal) => list<BidDto>(`/auctions/${id}/bids`, { cursor, limit: 10 }, signal),
+  bids: (id: string, cursor?: string, signal?: AbortSignal, limit = 10) =>
+    list<BidDto>(`/auctions/${id}/bids`, { cursor, limit }, signal),
 
   bid: (id: string, amount: number, isAuto: boolean, maxAutoBid?: number) =>
     call<{ bid: BidDto; wallet: { balance: number; lockedBalance: number } }>('post', `/auctions/${id}/bids`, { amount, isAuto, maxAutoBid }).then(
@@ -366,6 +367,24 @@ export const auctionService = {
   ): Promise<AuctionDeliveryDto> =>
     call<AuctionDeliveryDto>('post', `/auctions/${auctionId}/delivery/dispute`, payload).then((r) => r.data),
 
+  /** Người bán kháng cáo quyết định phân xử, kèm bằng chứng (URL đã tải qua `uploadDisputeMedia`). */
+  submitDeliveryAppeal: (
+    auctionId: string,
+    payload: { reason: string; imageUrls?: string[]; videoUrl?: string | null },
+  ): Promise<AuctionDeliveryDto> =>
+    call<AuctionDeliveryDto>('post', `/auctions/${auctionId}/delivery/appeal`, payload).then((r) => r.data),
+
+  /** Ban quản trị chấp nhận (accept) hoặc bác (reject) kháng cáo của người bán. */
+  resolveDeliveryAppeal: (
+    auctionId: string,
+    decision: 'accept' | 'reject',
+    note: string,
+  ): Promise<AuctionDeliveryDto> =>
+    call<AuctionDeliveryDto>('post', `/auctions/${auctionId}/delivery/appeal/resolve`, {
+      decision,
+      note,
+    }).then((r) => r.data),
+
   /**
    * Tải NHIỀU bằng chứng khiếu nại trong một lần: tối đa 5 ảnh (8MB/ảnh) + 1 video (80MB).
    * Trả URL để truyền vào `disputeDelivery`.
@@ -452,5 +471,18 @@ export const auctionService = {
 
   getPhysicalDeliveries: (params?: { role?: string; status?: string }, signal?: AbortSignal): Promise<PhysicalDeliveryListItemDto[]> =>
     call<PhysicalDeliveryListItemDto[]>('get', '/auctions/deliveries', undefined, params, signal).then((r) => r.data),
+
+  /** Admin: nhờ AI tóm tắt & nhận xét bảng số liệu đấu giá (client gọi tối đa 1 lần/ngày). */
+  summarizeAdminAuctionStats: (
+    statsText: string,
+    signal?: AbortSignal,
+  ): Promise<{ summary: string; modelVersion?: string | null; generatedAt: string }> =>
+    call<{ summary: string; modelVersion?: string | null; generatedAt: string }>(
+      'post',
+      '/admin/dashboard/auction-ai-summary',
+      { statsText },
+      undefined,
+      signal,
+    ).then((r) => r.data),
 };
 

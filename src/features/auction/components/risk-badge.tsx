@@ -1,39 +1,67 @@
 'use client';
 
-import { riskLevelBadgeClass, riskLevelLabels } from '../types/auction-risk.types';
+import { useLanguage } from '@/context/language-context';
+import { StatusBadge, StatusTone } from '@/features/admin/components/shared/status-badge';
+import { riskLevelLabels } from '../types/auction-risk.types';
 
-/**
- * Severity badge. Uses the `.badge` modifiers the design system already ships, so it sits next to
- * live/soon/done badges without introducing a fifth accent colour.
- *
- * The text is always rendered: colour alone must never be the only carrier of severity.
- */
+const LEVEL_TONE: Record<string, StatusTone> = {
+  Critical: 'r',
+  High: 'o',
+  Medium: 'b',
+  Low: 'n',
+};
+
+function levelLabel(level: string, label: string | undefined, isVie: boolean): string {
+  if (isVie) return label ?? riskLevelLabels[level] ?? level;
+  switch (level) {
+    case 'Critical':
+      return 'Critical';
+    case 'High':
+      return 'High';
+    case 'Medium':
+      return 'Medium';
+    case 'Low':
+      return 'Low';
+    default:
+      return label ?? level;
+  }
+}
+
 export function RiskBadge({
   level,
   label,
-  className = '',
 }: {
   level: string;
   label?: string;
   className?: string;
 }) {
-  const modifier = riskLevelBadgeClass[level] ?? 'badge--done';
-  const text = label ?? riskLevelLabels[level] ?? level;
-
-  return <span className={`badge ${modifier} ${className}`.trim()}>{text}</span>;
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+  return (
+    <StatusBadge
+      label={levelLabel(level, label, isVie)}
+      tone={LEVEL_TONE[level] ?? 'n'}
+    />
+  );
 }
 
 /**
- * Score block: big number for scanning, "/100" muted, both tabular so rows align.
- * Colours are tokens so the sheet stays legible on paper and on ink.
+ * Score block matching `.artora-admin .score` + `.bar` from `admin.html`.
  */
 export function RiskScore({ score }: { score: number }) {
   const display = score % 1 === 0 ? score.toFixed(0) : score.toFixed(1);
+  const clamped = Math.max(0, Math.min(100, Math.round(score)));
+  const textColor =
+    clamped >= 80 ? 'var(--red)' : clamped >= 65 ? '#DC6803' : 'var(--ink)';
+  const barColor =
+    clamped >= 80 ? 'var(--red)' : clamped >= 65 ? 'var(--orange, #DC6803)' : 'var(--accent)';
 
   return (
-    <span className="inline-flex items-baseline gap-1">
-      <span className="font-h1 text-2xl font-extrabold tabular-nums text-[var(--ivory)]">{display}</span>
-      <span className="text-[11px] text-[var(--ash-dim)]">/100</span>
+    <span className="score" style={{ color: textColor }}>
+      {display}
+      <span className="bar">
+        <i style={{ width: `${clamped}%`, background: barColor }} />
+      </span>
     </span>
   );
 }

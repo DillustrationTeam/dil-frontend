@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { TrendingUp, ShieldCheck, DollarSign, Users } from 'lucide-react';
 import { useLanguage } from '@/context/language-context';
+import { adminPlatformFeeService } from '@/features/admin/services/platform-fee.service';
 
 interface FinancialKpiCardsProps {
   totalGmv: number;
@@ -15,6 +16,7 @@ interface FinancialKpiCardsProps {
   totalCreators: number;
   loading: boolean;
   hasOverviewData: boolean;
+  platformFeePercent?: number;
 }
 
 export function FinancialKpiCards({
@@ -28,9 +30,30 @@ export function FinancialKpiCards({
   totalCreators,
   loading,
   hasOverviewData,
+  platformFeePercent,
 }: FinancialKpiCardsProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
+  const [fetchedFeePercent, setFetchedFeePercent] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (typeof platformFeePercent === 'number') return;
+    let active = true;
+    adminPlatformFeeService
+      .getPlatformFeePolicy()
+      .then((policy) => {
+        if (active && typeof policy?.platformFeePercent === 'number') {
+          setFetchedFeePercent(policy.platformFeePercent);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [platformFeePercent]);
+
+  const effectiveFeePercent =
+    typeof platformFeePercent === 'number' ? platformFeePercent : fetchedFeePercent;
 
   const formatCurrency = (amount?: number) => {
     return new Intl.NumberFormat('vi-VN', {
@@ -84,7 +107,13 @@ export function FinancialKpiCards({
       <div className="glass-container rounded-[24px] p-5 space-y-2 shadow-lg">
         <div className="flex items-center justify-between">
           <span className="text-[10px] text-[#6E6459] font-bold uppercase tracking-wider">
-            {isVie ? 'DOANH THU RÒNG (10% PHÍ SÀN)' : 'NET REVENUE (10% FEE)'}
+            {isVie
+              ? effectiveFeePercent !== null
+                ? `DOANH THU RÒNG (${effectiveFeePercent}% PHÍ SÀN)`
+                : 'DOANH THU RÒNG (PHÍ SÀN)'
+              : effectiveFeePercent !== null
+                ? `NET REVENUE (${effectiveFeePercent}% FEE)`
+                : 'NET REVENUE (PLATFORM FEE)'}
           </span>
           <div className="p-1.5 rounded-lg bg-[#2F6B63]/10 text-[#2F6B63]">
             <DollarSign className="w-4 h-4" />
@@ -94,7 +123,13 @@ export function FinancialKpiCards({
           {loading && !hasOverviewData ? '...' : formatCurrency(netRevenue)}
         </h3>
         <p className="text-[11px] text-[#2F6B63] font-medium">
-          {isVie ? 'Phí hoa hồng nền tảng 10%' : 'Platform 10% Commission Fee'}
+          {isVie
+            ? effectiveFeePercent !== null
+              ? `Phí hoa hồng nền tảng ${effectiveFeePercent}%`
+              : 'Phí hoa hồng nền tảng'
+            : effectiveFeePercent !== null
+              ? `Platform ${effectiveFeePercent}% Commission Fee`
+              : 'Platform Commission Fee'}
         </p>
       </div>
 

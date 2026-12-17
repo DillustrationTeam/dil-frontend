@@ -11,10 +11,25 @@ export interface BankAccountDto {
 export interface BankAccountRequest {
   bankName: string; accountNumber: string; accountHolder: string; isDefault: boolean;
 }
+export interface PayoutWalletTransactionDto {
+  walletTransactionId: string;
+  type: string;
+  direction: string;
+  amount: number;
+  note?: string | null;
+  refType?: string | null;
+  refId?: string | null;
+  createdAt: string;
+}
 export interface PayoutDto {
   payoutRequestId: string; amount: number; payoutStatus: string; payoutNote: string | null;
   processedBy: string | null; transactionRef: string | null;
   createdAt: string; processedAt: string | null; rejectReason?: string | null; bankAccount?: BankAccountDto | null;
+  requesterName?: string | null;
+  requesterAvatarUrl?: string | null;
+  walletBalance?: number | null;
+  walletLockedBalance?: number | null;
+  recentWalletTransactions?: PayoutWalletTransactionDto[] | null;
 }
 export interface UpdatePayoutStatusRequest {
   payoutStatus: 'Processed' | 'Rejected';

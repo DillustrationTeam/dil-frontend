@@ -4,10 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/context/language-context';
-import { ArrowUpRight, Bot, CircleAlert, Maximize2, RefreshCw, Send, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, CircleAlert, Maximize2, RefreshCw, Send, X } from 'lucide-react';
 import { AiMarkdown } from '@/features/ai-assistant/components/ai-markdown';
 import { aiService } from '@/features/ai-assistant/services/ai.service';
 import type { AiConversationDto, AiMessageDto } from '@/features/ai-assistant/types/ai.types';
+import '@/styles/components/ai-assistant-widget.css';
 
 const quickQuestionsByLang = {
   VIE: [
@@ -23,6 +24,22 @@ const quickQuestionsByLang = {
     'What must I do in the 48 hours after winning?',
   ],
 };
+
+/** Palette icon — matches the Artora mockup's art-assistant avatar/FAB glyph. */
+function PaletteIcon({ size = 28 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+      <path
+        d="M16 3.5C9 3.5 3.5 8.7 3.5 15.2c0 5.9 4.6 10.3 10 10.3 1.7 0 2.6-1 2.6-2.3 0-1.5-1.1-1.9-1.1-3.3 0-1.4 1.1-2.4 2.6-2.4h2.9c4.7 0 8.3-3.2 8.3-7.8C28.8 7 22.9 3.5 16 3.5Z"
+        fill="currentColor"
+      />
+      <circle cx="9.6" cy="14.6" r="2.3" fill="#e9b44c" />
+      <circle cx="12.6" cy="9.3" r="2.3" fill="#3f8f8a" />
+      <circle cx="18.9" cy="8.4" r="2.3" fill="#7d7ad0" />
+      <circle cx="23.4" cy="12.8" r="2.3" fill="#f08a6a" />
+    </svg>
+  );
+}
 
 /**
  * Nút nổi góc phải dưới: mở cửa sổ chat với trợ lý AI ngay tại trang đang xem,
@@ -136,160 +153,126 @@ export function AiFloatingWidget({ userId }: { userId: string | null }) {
 
   return (
     <>
-      {open && (
-        <div
-          ref={panelRef}
-          role="dialog"
-          aria-label="Cửa sổ trợ lý AI"
-          className="fixed bottom-24 right-4 z-50 flex h-[30rem] w-[24rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] shadow-2xl sm:right-6"
-        >
-          {/* Đầu cửa sổ */}
-          <div className="flex items-center justify-between border-b border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-brand-periwinkle/15 text-brand-periwinkle">
-                <Bot size={16} aria-hidden />
-              </span>
-              <div>
-                <p className="font-h1 text-xs font-bold text-on-surface">{isEng ? 'Dillustration AI Assistant' : 'Trợ lý AI Dillustration'}</p>
-                <p className="text-[10px] text-outline">
-                  {userId ? (isEng ? 'Ready to help' : 'Sẵn sàng giải đáp') : (isEng ? 'Sign in required' : 'Cần đăng nhập')}
-                </p>
-              </div>
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-hidden={!open}
+        aria-label={isEng ? 'Art Assistant window' : 'Cửa sổ trợ lý nghệ thuật'}
+        className={`dilw-box${open ? ' open' : ''}`}
+      >
+          <div className="dilw-hd">
+            <div className="av">
+              <PaletteIcon size={24} />
             </div>
-
-            <div className="flex items-center gap-1">
-              <Link
-                href="/ai"
-                onClick={() => setOpen(false)}
-                title="Mở trang trợ lý đầy đủ"
-                className="rounded-full p-1.5 text-outline transition hover:bg-[#F0E7D8] hover:text-brand-periwinkle"
-              >
+            <div className="meta">
+              <b>{isEng ? 'Art Assistant' : 'Trợ lý nghệ thuật'}</b>
+              <span className={userId ? undefined : 'offline'}>
+                {userId ? (isEng ? 'Here whenever you are' : 'Luôn sẵn sàng cùng bạn') : isEng ? 'Sign in required' : 'Cần đăng nhập'}
+              </span>
+            </div>
+            <div className="dilw-hd-actions">
+              <Link href="/ai" onClick={() => setOpen(false)} title={isEng ? 'Open full assistant page' : 'Mở trang trợ lý đầy đủ'}>
                 <Maximize2 size={14} aria-hidden />
               </Link>
-              <button
-                type="button"
-                onClick={loadConversation}
-                disabled={loading}
-                title="Tải lại hội thoại"
-                className="rounded-full p-1.5 text-outline transition hover:bg-[#F0E7D8] hover:text-[#241F1A] disabled:opacity-50"
-              >
+              <button type="button" onClick={loadConversation} disabled={loading} title={isEng ? 'Reload conversation' : 'Tải lại hội thoại'}>
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden />
               </button>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                title="Đóng"
-                className="rounded-full p-1.5 text-outline transition hover:bg-[#F0E7D8] hover:text-[#241F1A]"
-              >
+              <button type="button" onClick={() => setOpen(false)} title={isEng ? 'Close' : 'Đóng'}>
                 <X size={14} aria-hidden />
               </button>
             </div>
+            <svg className="wave" viewBox="0 0 400 18" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 18V9c40-9 80 6 130 3S220 0 270 4s90 10 130 2v12z" fill="currentColor" />
+            </svg>
           </div>
 
           {error && (
-            <div role="alert" className="flex items-start gap-2 border-b border-[#A8321C]/30 bg-[#A8321C]/10 px-4 py-2 text-[11px] text-[#A8321C]">
+            <div role="alert" className="dilw-error">
               <CircleAlert size={13} className="mt-0.5 shrink-0" aria-hidden />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Thân: lịch sử tin nhắn hoặc gợi ý */}
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
-            {!userId ? (
-              <div className="flex h-full flex-col items-center justify-center text-center">
-                <Bot size={26} className="mb-2 text-outline" aria-hidden />
-                <p className="text-xs text-on-surface-variant">{isEng ? 'Please sign in to chat with the AI assistant.' : 'Vui lòng đăng nhập để trò chuyện với trợ lý.'}</p>
-                <Link
-                  href="/login"
-                  onClick={() => setOpen(false)}
-                  className="mt-4 rounded-full bg-brand-periwinkle px-5 py-2 text-xs font-bold text-[#FFFCF6]"
-                >
-                  {isEng ? 'Sign In' : 'Đăng nhập'}
-                </Link>
+          {!userId ? (
+            <div className="dilw-empty">
+              <PaletteIcon size={30} />
+              <p>{isEng ? 'Please sign in to chat with the AI assistant.' : 'Vui lòng đăng nhập để trò chuyện với trợ lý.'}</p>
+              <Link href="/login" onClick={() => setOpen(false)}>
+                {isEng ? 'Sign In' : 'Đăng nhập'}
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="dilw-body">
+                {loading && messages.length === 0 ? (
+                  [1, 2, 3].map((i) => <div key={i} className="dilw-skeleton" />)
+                ) : messages.length === 0 ? (
+                  <p className="dilw-bub bot">
+                    {isEng
+                      ? 'Hi! I am the Dillustration art assistant. Looking for a painting, an artist, or want to commission something of your own?'
+                      : 'Xin chào! Mình là trợ lý nghệ thuật của dillustration. Bạn đang tìm một bức tranh, một họa sĩ, hay muốn đặt vẽ riêng?'}
+                  </p>
+                ) : (
+                  messages.map((message) => {
+                    const isUser = message.role === 'user';
+                    return (
+                      <div key={message.aiMessageId} className={`dilw-bub ${isUser ? 'me' : 'bot'}`}>
+                        {isUser ? <p className="whitespace-pre-wrap">{message.content}</p> : <AiMarkdown content={message.content} />}
+                      </div>
+                    );
+                  })
+                )}
+                {sending && (
+                  <p className="dilw-bub bot">
+                    <span className="dilw-typing">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  </p>
+                )}
+                <div ref={bottomRef} />
               </div>
-            ) : loading && messages.length === 0 ? (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-12 animate-pulse rounded-2xl bg-[#FFFCF6]" />
-                ))}
-              </div>
-            ) : messages.length === 0 ? (
-              <div className="space-y-2">
-                <p className="text-[11px] text-outline">{isEng ? 'What would you like to ask first?' : 'Bạn muốn hỏi gì trước?'}</p>
-                {quickQuestions.map((question) => (
-                  <button
-                    key={question}
-                    type="button"
-                    onClick={() => handleSend(question)}
-                    className="w-full rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-2.5 text-left text-[11px] text-on-surface-variant transition hover:border-brand-periwinkle/30 hover:text-brand-periwinkle"
-                  >
-                    {question}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              messages.map((message) => {
-                const isUser = message.role === 'user';
-                return (
-                  <div key={message.aiMessageId} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-                    <div
-                      className={`max-w-[88%] rounded-2xl px-3 py-2 text-[11px] leading-relaxed ${
-                        isUser
-                          ? 'rounded-tr-none bg-brand-periwinkle text-[#FFFCF6]'
-                          : 'rounded-tl-none border border-[#221E1A]/10 bg-[#FFFCF6] text-on-surface'
-                      }`}
-                    >
-                      {isUser ? <p className="whitespace-pre-wrap">{message.content}</p> : <AiMarkdown content={message.content} />}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-            {sending && (
-              <p className="flex items-center gap-1.5 text-[11px] text-brand-periwinkle">
-                <RefreshCw size={11} className="animate-spin" aria-hidden /> {isEng ? 'Assistant is replying...' : 'Trợ lý đang trả lời...'}
-              </p>
-            )}
-            <div ref={bottomRef} />
-          </div>
 
-          {/* Chân: nhập câu hỏi + lối vào trang đầy đủ */}
-          <div className="border-t border-[#221E1A]/10 p-3">
+              {messages.length === 0 && !loading && (
+                <div className="dilw-chips">
+                  {quickQuestions.map((question) => (
+                    <button key={question} type="button" onClick={() => handleSend(question)}>
+                      {question}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="dilw-ft">
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 handleSend();
               }}
-              className="flex items-center gap-2"
+              className="dilw-in"
             >
               <input
                 type="text"
                 value={input}
                 disabled={!userId}
                 onChange={(event) => setInput(event.target.value)}
-                placeholder={userId ? (isEng ? 'Ask a question...' : 'Nhập câu hỏi...') : (isEng ? 'Sign in required' : 'Cần đăng nhập')}
-                className="min-w-0 flex-1 rounded-2xl border border-[#221E1A]/10 bg-brand-navy/80 px-3 py-2 text-[11px] text-on-surface placeholder:text-outline focus:border-brand-periwinkle focus:outline-none disabled:opacity-50"
+                placeholder={userId ? (isEng ? 'Ask about art, artists, commissions...' : 'Hỏi về tranh, họa sĩ, đặt vẽ...') : isEng ? 'Sign in required' : 'Cần đăng nhập'}
               />
-              <button
-                type="submit"
-                disabled={!input.trim() || sending || !userId}
-                title="Gửi câu hỏi"
-                className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-brand-periwinkle text-[#FFFCF6] transition hover:brightness-110 disabled:opacity-50"
-              >
-                <Send size={13} aria-hidden />
+              <button type="submit" disabled={!input.trim() || sending || !userId} title={isEng ? 'Send' : 'Gửi câu hỏi'}>
+                <Send aria-hidden />
               </button>
             </form>
 
-            <Link
-              href="/ai"
-              onClick={() => setOpen(false)}
-              className="mt-2 flex items-center justify-center gap-1 text-[11px] font-semibold text-brand-periwinkle hover:underline"
-            >
-              {isEng ? 'Open full assistant page' : 'Mở trang trợ lý đầy đủ'} <ArrowUpRight size={12} aria-hidden />
-            </Link>
+            <p className="dilw-note">
+              <Link href="/ai" onClick={() => setOpen(false)}>
+                {isEng ? 'Open full assistant page' : 'Mở trang trợ lý đầy đủ'} <ArrowUpRight size={12} aria-hidden />
+              </Link>
+            </p>
           </div>
         </div>
-      )}
 
       {/* Nút nổi */}
       <button
@@ -297,12 +280,10 @@ export function AiFloatingWidget({ userId }: { userId: string | null }) {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={open ? (isEng ? 'Close AI assistant' : 'Đóng trợ lý AI') : (isEng ? 'Open AI assistant' : 'Mở trợ lý AI')}
-        className="fixed bottom-6 right-4 z-50 flex size-14 items-center justify-center rounded-full bg-brand-periwinkle text-[#FFFCF6] shadow-[0_8px_30px_rgba(167,172,217,0.45)] transition hover:brightness-110 active:scale-95 sm:right-6"
+        className={`dilw-fab${open ? ' open' : ''}`}
       >
-        {open ? <X size={22} aria-hidden /> : <Sparkles size={22} aria-hidden />}
-        {!open && (
-          <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-[#F7F2E9] bg-[#2F6B63]/10" />
-        )}
+        {open ? <X size={26} aria-hidden /> : <PaletteIcon />}
+        {!open && <span className="badge" aria-hidden="true" />}
       </button>
     </>
   );

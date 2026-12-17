@@ -1,496 +1,385 @@
 'use client';
-import { normalizeEventStatus, getEventStatusLabel } from '@/features/event/types/event.types';
 
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import '@/styles/pages/events.css';
 import {
-  Trophy,
-  Sparkles,
-  RefreshCw,
-  Award,
-  ShieldCheck,
-  Flame,
-  HelpCircle,
-  ChevronLeft,
-  ArrowRight,
-  ChevronRight,
-} from 'lucide-react';
-import type {  EventListItemDto, EventFilters, EventSortOption, EventStatsDto } from '../../types/event.types';
-import { eventService, isFeaturedCarouselEvent, sortEventItems } from '../../services/event.service';
-import { EventCard } from './event-card';
-import { EventSpotlightHero } from './event-spotlight-hero';
-import { EventSearchFilterBar } from './event-search-filter-bar';
-import { useLanguage } from '@/context/language-context';
-import { formatUniformDate } from '@/lib/date-utils';
+  getEventStatusLabel,
+  normalizeEventStatus,
+  type EventListItemDto,
+} from '../../types/event.types';
+import { eventService } from '../../services/event.service';
 
-interface EventListScreenProps {
-  userId?: string | null;
+function ArrowIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <path d="M3 8h10M9 4l4 4-4 4" />
+    </svg>
+  );
 }
 
-export function EventListScreen({}: EventListScreenProps) {
-  const { lang } = useLanguage();
-  const isVie = lang === 'VIE';
+function WaveText({ text }: { text: string }) {
+  return (
+    <em className="wave">
+      {[...text].map((ch, i) =>
+        ch === ' ' ? (
+          ' '
+        ) : (
+          <span key={i} className="ch" style={{ ['--i' as string]: i }}>
+            {ch}
+          </span>
+        ),
+      )}
+    </em>
+  );
+}
 
+function getCountdownParts(targetIso?: string | null, nowMs = Date.now()) {
+  if (!targetIso) return null;
+  const diff = new Date(targetIso).getTime() - nowMs;
+  if (diff <= 0) return null;
+  const totalSec = Math.floor(diff / 1000);
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    d: pad(d),
+    h: pad(h),
+    m: pad(m),
+    s: pad(s),
+    leftText: d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`,
+  };
+}
+
+function eventGroup(e: EventListItemDto): 'soon' | 'open' | 'judging' | 'ended' {
+  const s = normalizeEventStatus(e.status);
+  if (s === 'Upcoming' || s === 'Draft') return 'soon';
+  if (s === 'Open') return 'open';
+  if (s === 'Judging' || e.status === 'Voting') return 'judging';
+  return 'ended';
+}
+
+function eventTargetDate(e: EventListItemDto): string | null {
+  const g = eventGroup(e);
+  if (g === 'soon') return e.submissionStartAt;
+  if (g === 'open') return e.submissionEndAt;
+  if (g === 'judging') return e.votingEndAt || e.judgingEndAt || e.resultAnnouncementAt;
+  return null;
+}
+
+export function EventListScreen({}: { userId?: string | null }) {
   const [events, setEvents] = useState<EventListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Filters & Pagination (Default status: All, Default page: 1, Default pageSize: 9)
-  const [status, setStatus] = useState<string>('');
-  const [sortBy, setSortBy] = useState<EventSortOption>('latest');
-  const [keyword, setKeyword] = useState<string>('');
-  const [page, setPage] = useState<number>(1);
-  const [pageSize] = useState<number>(9);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [totalCount, setTotalCount] = useState<number>(0);
-
-  const contestGridRef = useRef<HTMLDivElement>(null);
-
-  async function loadEvents() {
-    setLoading(true);
-    setError(null);
-    try {
-      const filters: EventFilters = {
-        status: status || undefined,
-        sortBy,
-        search: keyword.trim() || undefined,
-        page,
-        pageSize,
-      };
-      const res = await eventService.list(filters);
-      setEvents(res.items);
-      setTotalPages(res.totalPages || 1);
-      setTotalCount(res.totalCount || res.items.length);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load events list.');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const [featuredEvents, setFeaturedEvents] = useState<EventListItemDto[]>([]);
-
-  // Overall event statistics for top ticker cards (independent of page/filters)
-  const [stats, setStats] = useState<EventStatsDto>({
-    totalPrizePool: 0,
-    formattedTotalPrizePool: '0 đ',
-    openEventsCount: 0,
-    totalSubmissionsCount: 0,
-    totalEventsCount: 0,
-  });
-
-  async function loadStats() {
-    try {
-      const data = await eventService.getStats();
-      setStats(data);
-    } catch {
-      // Keep existing stats
-    }
-  }
-
-  async function loadFeaturedEvents() {
-    try {
-      // Only fetch the top 5 latest featured contests that have not ended
-      const res = await eventService.list({
-        isFeatured: true,
-        excludeEnded: true,
-        sortBy: 'latest',
-        pageSize: 5,
-      });
-      const activeFeatured = sortEventItems(res.items.filter(isFeaturedCarouselEvent), 'latest').slice(0, 5);
-      setFeaturedEvents(activeFeatured);
-    } catch {
-      // Keep existing featured events on transient failure
-    }
-  }
-
-  const loadEventsRef = useRef(loadEvents);
-  const loadFeaturedEventsRef = useRef(loadFeaturedEvents);
-  const loadStatsRef = useRef(loadStats);
+  const [filter, setFilter] = useState<'all' | 'soon' | 'open' | 'judging' | 'ended'>('all');
+  const [sort, setSort] = useState<'new' | 'az' | 'end' | 'subs'>('new');
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
-    loadEventsRef.current = loadEvents;
-    loadFeaturedEventsRef.current = loadFeaturedEvents;
-    loadStatsRef.current = loadStats;
-  });
-
-  useEffect(() => {
-    void (async () => {
-      await Promise.resolve();
-      await loadFeaturedEventsRef.current();
-      await loadStatsRef.current();
-    })();
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
   }, []);
 
-  // Reload events when status, sortBy, or page changes
   useEffect(() => {
-    void (async () => {
-      await Promise.resolve();
-      await loadEventsRef.current();
-    })();
-  }, [status, sortBy, page]);
+    let active = true;
+    setLoading(true);
+    eventService
+      .list({ page: 1, pageSize: 48 })
+      .then((res) => {
+        if (!active) return;
+        setEvents(res.items);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  // Debounced search trigger (resets to page 1)
-  const isSearchFirstMount = useRef(true);
-  useEffect(() => {
-    if (isSearchFirstMount.current) {
-      isSearchFirstMount.current = false;
-      return;
-    }
-    const timer = setTimeout(() => {
-      setPage(1);
-      void loadEventsRef.current();
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [keyword]);
+  const openCount = useMemo(
+    () => events.filter((e) => eventGroup(e) === 'open').length,
+    [events],
+  );
+  const totalSubs = useMemo(
+    () => events.reduce((sum, e) => sum + (e.submissionCount ?? 0), 0),
+    [events],
+  );
+  const featured = useMemo(
+    () => events.find((e) => eventGroup(e) === 'open') ?? events[0] ?? null,
+    [events],
+  );
 
-  // Display at most the top 5 latest featured events that have not ended
-  const displayFeaturedEvents = useMemo(() => {
-    return sortEventItems(featuredEvents.filter(isFeaturedCarouselEvent), 'latest').slice(0, 5);
-  }, [featuredEvents]);
+  const filtered = useMemo(() => {
+    return events
+      .filter((e) => filter === 'all' || eventGroup(e) === filter)
+      .sort((a, b) => {
+        if (sort === 'az') return a.title.localeCompare(b.title, 'vi');
+        if (sort === 'subs') return (b.submissionCount ?? 0) - (a.submissionCount ?? 0);
+        if (sort === 'end') {
+          const ta = eventTargetDate(a) ? new Date(eventTargetDate(a)!).getTime() : 9e15;
+          const tb = eventTargetDate(b) ? new Date(eventTargetDate(b)!).getTime() : 9e15;
+          return ta - tb;
+        }
+        return new Date(b.submissionStartAt || 0).getTime() - new Date(a.submissionStartAt || 0).getTime();
+      });
+  }, [events, filter, sort]);
 
-  const handlePageChange = (newPage: number) => {
-    setPage(newPage);
-    if (contestGridRef.current) {
-      contestGridRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
+  const featCd = featured ? getCountdownParts(eventTargetDate(featured), nowMs) : null;
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:pt-12 text-[#241F1A]">
-      {/* 1. Header */}
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">{isVie ? 'Cuộc thi & sự kiện' : 'Competitions & events'}</p>
-          <h1>{isVie ? 'Sân chơi minh hoạ' : 'Illustration contests'}</h1>
-          <p className="page-head__sub">
-            {isVie
-              ? 'Nộp tác phẩm nguyên bản, nhận đánh giá từ hội đồng và tranh giải. Mỗi sự kiện là một căn phòng mở.'
-              : 'Submit original work, get jury feedback, compete for prizes. Every event is an open room.'}
+    <div className="pg-events">
+      <header className="phero">
+        <div className="container">
+          <span className="tag plain intro" style={{ ['--d' as string]: 80 }}>
+            Cuộc thi &amp; sự kiện
+          </span>
+          <h1 className="intro" style={{ ['--d' as string]: 200 }}>
+            Sân chơi <WaveText text="minh hoạ" />
+          </h1>
+          <p className="sub intro" style={{ ['--d' as string]: 340 }}>
+            Nộp tác phẩm nguyên bản, nhận đánh giá từ hội đồng và tranh giải. Mỗi sự kiện là một căn phòng mở.
           </p>
-        </div>
-        <div className="page-head__actions">
-          <button
-            type="button"
-            onClick={() => { void loadEvents(); void loadFeaturedEvents(); void loadStats(); }}
-            disabled={loading}
-            className="btn btn--outline btn--sm"
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} aria-hidden />
-            {isVie ? 'Làm mới' : 'Refresh'}
-          </button>
         </div>
       </header>
 
-      {/* 2. Quick Highlight Ticker */}
-      <div className="mb-12 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
-        <div className="rounded-[var(--r-md)] border border-[var(--hair)] bg-[var(--ink-2)] p-4 shadow-[var(--shadow-card)]">
-          <div className="flex items-center gap-1.5 text-[var(--lumen)]">
-            <Award size={14} aria-hidden />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em]">
-              {isVie ? 'Tổng giải thưởng' : 'Total prize pool'}
-            </span>
+      <main className="container">
+        <div className="kpi" id="kpi">
+          <div className="reveal">
+            <span>Giải thưởng công bố</span>
+            <b>{featured?.prize?.trim() || `${events.filter((e) => Boolean(e.prize?.trim())).length} sự kiện`}</b>
+            <small>
+              {events.filter((e) => Boolean(e.prize?.trim())).length > 0
+                ? `${events.filter((e) => Boolean(e.prize?.trim())).length} cuộc thi có giải thưởng`
+                : 'Theo thông báo từng cuộc thi'}
+            </small>
           </div>
-          <p className="font-h1 mt-2 text-xl text-[var(--ivory)] sm:text-2xl">{stats.formattedTotalPrizePool}</p>
-          <span className="mt-1 block text-[11px] leading-snug text-[var(--ash-dim)]">
-            {isVie ? 'Tiền mặt & hợp đồng độc quyền' : 'Cash prizes & exclusive contracts'}
-          </span>
-        </div>
-
-        <div className="rounded-[var(--r-md)] border border-[var(--hair)] bg-[var(--ink-2)] p-4 shadow-[var(--shadow-card)]">
-          <div className="flex items-center gap-1.5 text-[var(--lumen)]">
-            <Flame size={14} aria-hidden />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em]">
-              {isVie ? 'Đang mở nộp bài' : 'Open for submissions'}
-            </span>
+          <div className="reveal">
+            <span>Đang mở nộp bài</span>
+            <b>{openCount} cuộc thi</b>
+            <small>Trong thời hạn nhận bài</small>
           </div>
-          <p className="font-h1 mt-2 text-xl text-[var(--ivory)] sm:text-2xl">
-            {stats.openEventsCount} <span className="text-[var(--ash)]">{isVie ? 'cuộc thi' : 'contests'}</span>
-          </p>
-          <span className="mt-1 block text-[11px] leading-snug text-[var(--ash-dim)]">
-            {isVie ? 'Trong thời hạn nhận bài' : 'Active submission windows'}
-          </span>
-        </div>
-
-        <div className="rounded-[var(--r-md)] border border-[var(--hair)] bg-[var(--ink-2)] p-4 shadow-[var(--shadow-card)]">
-          <div className="flex items-center gap-1.5 text-[var(--petrol)]">
-            <Sparkles size={14} aria-hidden />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em]">
-              {isVie ? 'Bài dự thi' : 'Submitted artworks'}
-            </span>
+          <div className="reveal">
+            <span>Bài dự thi</span>
+            <b>{totalSubs} tác phẩm</b>
+            <small>Đã quét kiểm bản quyền AI</small>
           </div>
-          <p className="font-h1 mt-2 text-xl text-[var(--ivory)] sm:text-2xl">
-            {stats.totalSubmissionsCount.toLocaleString('en-US')}{' '}
-            <span className="text-[var(--ash)]">{isVie ? 'tác phẩm' : 'artworks'}</span>
-          </p>
-          <span className="mt-1 block text-[11px] leading-snug text-[var(--ash-dim)]">
-            {isVie ? 'Đã quét kiểm bản quyền AI' : 'AI copyright screened'}
-          </span>
-        </div>
-
-        <div className="rounded-[var(--r-md)] border border-[var(--hair)] bg-[var(--ink-2)] p-4 shadow-[var(--shadow-card)]">
-          <div className="flex items-center gap-1.5 text-[var(--petrol)]">
-            <ShieldCheck size={14} aria-hidden />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em]">
-              {isVie ? 'Minh bạch & công bằng' : 'Fair & transparent'}
-            </span>
+          <div className="reveal">
+            <span>Minh bạch &amp; công bằng</span>
+            <b>100% nguyên bản</b>
+            <small>Giám khảo chấm + cộng đồng bình chọn</small>
           </div>
-          <p className="font-h1 mt-2 text-xl text-[var(--ivory)] sm:text-2xl">
-            {isVie ? '100% nguyên bản' : '100% original'}
-          </p>
-          <span className="mt-1 block text-[11px] leading-snug text-[var(--ash-dim)]">
-            {isVie ? 'Giám khảo chấm + cộng đồng bình chọn' : 'Jury scoring + public voting'}
-          </span>
         </div>
-      </div>
 
-      {/* 3. Featured Art Contests Carousel Showcase (Up to 5) */}
-      {displayFeaturedEvents.length > 0 && (
-        <EventSpotlightHero events={displayFeaturedEvents} maxItems={5} />
-      )}
-
-      {/* 4. Filter & Search Controls Bar */}
-      <EventSearchFilterBar
-        containerRef={contestGridRef}
-        searchQuery={keyword}
-        onSearchChange={setKeyword}
-        searchPlaceholder={isVie ? 'Tìm kiếm cuộc thi...' : 'Search contests'}
-        statusValue={status}
-        onStatusChange={(val) => {
-          setStatus(val);
-          setPage(1);
-        }}
-        sortValue={sortBy}
-        onSortChange={(val) => {
-          setSortBy(val as EventSortOption);
-          setPage(1);
-        }}
-      />
-
-      {/* 5. Error Alert if any */}
-      {error && (
-        <div role="alert" className="mb-8 rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-4 text-sm text-[#A8321C]">
-          {error}
-        </div>
-      )}
-
-      {/* 6. Event Cards Grid */}
-      {loading ? (
-        <ul className="ev-index">
-          {(events.length ? events : []).map((item) => (
-            <li key={item.id}>
-              <Link href={`/events/${item.id}`}>
-                <span className="ev-index__thumb">
-                  {item.bannerUrl ? (
-                    <Image src={item.bannerUrl} alt={item.title} fill unoptimized sizes="90px" className="object-cover" />
-                  ) : null}
-                </span>
-                <span className="min-w-0">
-                  <span className="ev-index__title block">{item.title}</span>
-                  <span className="ev-index__meta">
-                    <span>{item.submissionCount} {isVie ? 'bài dự thi' : 'entries'}</span>
-                    <span>{isVie ? 'Hạn nộp' : 'Closes'} {formatUniformDate(item.submissionEndAt)}</span>
-                    {item.prize ? <span>{item.prize}</span> : null}
+        {featured && (
+          <Link className="big hov reveal" id="big" href={`/events/${featured.id}`}>
+            <img
+              src={
+                featured.bannerUrl ||
+                'https://i.pinimg.com/736x/3e/f9/f9/3ef9f958ab2a6734663f1df5944d682b.jpg'
+              }
+              alt={featured.title}
+            />
+            <div className="in">
+              <div>
+                <span className="tag">Cuộc thi nổi bật</span>
+                <h2>{featured.title}</h2>
+                <p>
+                  {featured.description?.slice(0, 180) ||
+                    'Tham gia gửi bài dự thi và nhận đánh giá từ hội đồng giám khảo.'}
+                </p>
+              </div>
+              <div>
+                <div className="meta">
+                  <span className="badge live">{getEventStatusLabel(featured.status)}</span>
+                  <span className="badge dark">{featured.submissionCount ?? 0} bài dự thi</span>
+                  <span className="badge dark">
+                    Tổ chức bởi {featured.createdByAdminName || 'Ban tổ chức'}
                   </span>
-                </span>
-                <span className={`badge ${normalizeEventStatus(item.status) === 'Open' ? 'badge--live' : normalizeEventStatus(item.status) === 'Judging' ? 'badge--soon' : 'badge--done'}`}>
-                  {getEventStatusLabel(item.status, isVie)}
-                </span>
-                <span className="ev-index__arrow" aria-hidden="true"><ArrowRight size={16} /></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : error && events.length === 0 ? (
-        <div className="my-12 rounded-3xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-10 text-center">
-          <Trophy size={42} className="mx-auto text-[#A8321C] mb-3" />
-          <h3 className="font-h1 text-xl font-bold text-[#241F1A]">
-            {isVie ? 'Không thể tải danh sách cuộc thi' : 'Unable to Load Contests'}
-          </h3>
-          <p className="mt-1 text-sm text-[#A8321C] max-w-lg mx-auto">{error}</p>
-          <button
-            type="button"
-            onClick={() => void loadEvents()}
-            className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-[#A8321C]/20 border border-[#A8321C]/40 px-6 py-2.5 text-xs font-bold text-[#241F1A] cursor-pointer transition hover:bg-[#A8321C]/20"
-          >
-            <RefreshCw size={14} />
-            <span>{isVie ? 'Thử tải lại' : 'Retry Loading'}</span>
-          </button>
-        </div>
-      ) : events.length === 0 ? (
-        <div className="my-16 rounded-3xl border border-dashed border-[#221E1A]/10 p-12 text-center">
-          <Trophy size={42} className="mx-auto text-outline/50 mb-3" />
-          <h3 className="font-h1 text-xl font-bold text-[#241F1A]">
-            {isVie ? 'Không tìm thấy cuộc thi phù hợp' : 'No matching contests found'}
-          </h3>
-          <p className="mt-1 text-sm text-[#6E6459] max-w-md mx-auto">
-            {isVie
-              ? 'Hiện không có sự kiện nào khớp với tiêu chí tìm kiếm. Hãy thử chuyển sang "Tất cả" hoặc xóa từ khóa tìm kiếm.'
-              : 'There are currently no events matching your criteria. Try switching to "All (Default)" or clearing your search query.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setStatus('');
-              setKeyword('');
-              setPage(1);
-            }}
-            className="mt-5 rounded-2xl bg-brand-periwinkle px-6 py-2.5 text-xs font-bold text-[#FFFCF6] cursor-pointer transition hover:opacity-90"
-          >
-            {isVie ? 'Xem tất cả cuộc thi' : 'View All Contests'}
-          </button>
-        </div>
-      ) : (
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {events.map((item) => (
-            <EventCard key={item.id} event={item} />
-          ))}
-        </div>
-      )}
-
-      {/* 7. Pagination Controls (9 items per page default) */}
-      {!loading && totalPages > 1 && (
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-[#221E1A]/10 pt-6">
-          <p className="text-xs text-[#6E6459]">
-            {isVie ? (
-              <> Hiển thị <span className="font-semibold text-[#241F1A]">{Math.min((page - 1) * pageSize + 1, totalCount)}</span> -{' '}
-                <span className="font-semibold text-[#241F1A]">{Math.min(page * pageSize, totalCount)}</span> trên{' '}
-                <span className="font-semibold text-[#241F1A]">{totalCount}</span> cuộc thi </>
-            ) : (
-              <>
-                Showing <span className="font-semibold text-[#241F1A]">{Math.min((page - 1) * pageSize + 1, totalCount)}</span> -{' '}
-                <span className="font-semibold text-[#241F1A]">{Math.min(page * pageSize, totalCount)}</span> of{' '}
-                <span className="font-semibold text-[#241F1A]">{totalCount}</span> contests
-              </>
-            )}
-          </p>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handlePageChange(Math.max(1, page - 1))}
-              disabled={page <= 1}
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 text-xs font-semibold text-[#6E6459] transition hover:border-[#221E1A]/20 hover:bg-[#F0E7D8] hover:text-[#241F1A] disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
-            >
-              <ChevronLeft size={15} />
-              <span>{isVie ? 'Trước' : 'Previous'}</span>
-            </button>
-
-            <div className="flex items-center gap-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-                .reduce<(number | string)[]>((acc, p, idx, arr) => {
-                  if (idx > 0 && p - (arr[idx - 1] as number) > 1) {
-                    acc.push('...');
-                  }
-                  acc.push(p);
-                  return acc;
-                }, [])
-                .map((item, idx) =>
-                  item === '...' ? (
-                    <span key={`ellipsis-${idx}`} className="px-2 text-xs text-[#6E6459]">
-                      ...
-                    </span>
-                  ) : (
-                    <button
-                      key={`page-${item}`}
-                      type="button"
-                      onClick={() => handlePageChange(Number(item))}
-                      className={`h-9 min-w-9 rounded-xl px-3 text-xs font-bold transition cursor-pointer ${
-                        page === item
-                          ? 'bg-brand-periwinkle text-[#FFFCF6] shadow-[0_4px_15px_rgba(167,172,217,0.3)]'
-                          : 'border border-[#221E1A]/10 bg-[#FFFCF6] text-[#6E6459] hover:border-[#221E1A]/20 hover:bg-[#F0E7D8] hover:text-[#241F1A]'
-                      }`}
-                    >
-                      {item}
-                    </button>
-                  )
+                </div>
+                <div className="prz">
+                  <div>
+                    <span>Giải thưởng</span>
+                    <b>{featured.prize?.trim() || 'Chưa công bố giải thưởng'}</b>
+                  </div>
+                </div>
+                {featCd && (
+                  <div className="cd dark" style={{ marginBottom: 22 }}>
+                    <div>
+                      <b>{featCd.d}</b>
+                      <span>Ngày</span>
+                    </div>
+                    <div>
+                      <b>{featCd.h}</b>
+                      <span>Giờ</span>
+                    </div>
+                    <div>
+                      <b>{featCd.m}</b>
+                      <span>Phút</span>
+                    </div>
+                    <div>
+                      <b>{featCd.s}</b>
+                      <span>Giây</span>
+                    </div>
+                  </div>
                 )}
+                <span className="btn light">
+                  Xem chi tiết sự kiện <ArrowIcon />
+                </span>
+              </div>
             </div>
+          </Link>
+        )}
 
-            <button
-              type="button"
-              onClick={() => handlePageChange(Math.min(totalPages, page + 1))}
-              disabled={page >= totalPages}
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 text-xs font-semibold text-[#6E6459] transition hover:border-[#221E1A]/20 hover:bg-[#F0E7D8] hover:text-[#241F1A] disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
-            >
-              <span>{isVie ? 'Tiếp' : 'Next'}</span>
-              <ChevronRight size={15} />
-            </button>
+        <div className="bar reveal">
+          <div>
+            <span className="tag">Tất cả cuộc thi</span>
+            <h2 style={{ marginTop: 14 }}>Chọn chủ đề, bắt đầu vẽ</h2>
           </div>
+          <select
+            className="select"
+            id="sort"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as 'new' | 'az' | 'end' | 'subs')}
+          >
+            <option value="new">Mới nhất (Mặc định)</option>
+            <option value="az">Tên (A-Z)</option>
+            <option value="end">Sắp kết thúc</option>
+            <option value="subs">Nhiều bài nộp nhất</option>
+          </select>
         </div>
-      )}
 
-      {/* 8. Information & Rules Guide Section */}
-      <section className="mt-20 rounded-[2.5rem] border border-[#221E1A]/10 bg-gradient-to-r from-[#FFFCF6]/90 via-[#F7F2E9]/90 to-[#FFFCF6]/90 p-8 sm:p-12 backdrop-blur-2xl">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-5 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand-periwinkle flex items-center gap-1.5">
-              <HelpCircle size={15} /> {isVie ? 'Hướng dẫn tham gia cho Họa sĩ' : 'Artist Participation Guide'}
-            </span>
-            <h2 className="font-h1 text-2xl sm:text-3xl font-extrabold text-[#241F1A]">
-              {isVie ? 'Quy chế, Thể lệ & Hệ thống Đánh giá' : 'Rules, Guidelines & Evaluation System'}
-            </h2>
-            <p className="text-xs text-[#6E6459] leading-relaxed">
-              {isVie
-                ? 'Các cuộc thi Dillustration được tổ chức thường xuyên nhằm tôn vinh sự sáng tạo, trao quyền cho họa sĩ và kết nối các nhà sáng tạo với nhà sưu tập và các dự án thương mại lớn.'
-                : 'Dillustration competitions are hosted regularly to celebrate creativity, empower artists, and connect creators with collectors and major commercial projects.'}
+        <div className="chip-row reveal" id="flt" style={{ marginBottom: 28 }}>
+          {(
+            [
+              ['all', 'Tất cả'],
+              ['soon', 'Chờ mở nộp bài'],
+              ['open', 'Đang mở nộp bài'],
+              ['judging', 'Đang chấm điểm & Bình chọn'],
+              ['ended', 'Đã kết thúc'],
+            ] as const
+          ).map(([k, label]) => {
+            const cnt = k === 'all' ? events.length : events.filter((e) => eventGroup(e) === k).length;
+            return (
+              <button
+                key={k}
+                type="button"
+                className={`chip${filter === k ? ' on' : ''}`}
+                onClick={() => setFilter(k)}
+              >
+                {label} <b>{cnt}</b>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="ev-grid" id="grid">
+          {filtered.length > 0 ? (
+            filtered.map((e) => {
+              const g = eventGroup(e);
+              const cd = getCountdownParts(eventTargetDate(e), nowMs);
+              return (
+                <Link
+                  className={`card hov ev reveal${g === 'ended' ? ' ended' : ''}`}
+                  href={`/events/${e.id}`}
+                  key={e.id}
+                >
+                  <div className="im">
+                    <img
+                      src={
+                        e.bannerUrl ||
+                        'https://i.pinimg.com/736x/3e/f9/f9/3ef9f958ab2a6734663f1df5944d682b.jpg'
+                      }
+                      alt={e.title}
+                      loading="lazy"
+                    />
+                    <div className="badges">
+                      <span className={`badge${g === 'open' ? ' live' : ''}`}>
+                        {getEventStatusLabel(e.status)}
+                      </span>
+                      {cd ? (
+                        <span className="badge dark">{cd.leftText}</span>
+                      ) : g === 'ended' ? (
+                        <span className="badge dark">Đã hết hạn</span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="bd">
+                    <span className="org">{e.createdByAdminName || 'Ban tổ chức'}</span>
+                    <h3>{e.title}</h3>
+                    <p>{e.description || 'Cuộc thi sáng tác nghệ thuật chính thức trên dillustration.'}</p>
+                    <div className="pz">
+                      <span>{e.prize?.trim() || getEventStatusLabel(e.status)}</span>
+                    </div>
+                    <div className="ft">
+                      <span>
+                        <b>{e.submissionCount ?? 0}</b> bài dự thi
+                      </span>
+                      <span style={{ color: 'var(--primary)' }}>Chi tiết →</span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })
+          ) : (
+            !loading && (
+              <div className="empty" style={{ gridColumn: '1/-1' }}>
+                <h3>Chưa có cuộc thi nào</h3>
+                <p>Cuộc thi mới sẽ sớm được công bố.</p>
+              </div>
+            )
+          )}
+        </div>
+
+        <section className="rules">
+          <div>
+            <span className="tag reveal">Hướng dẫn tham gia cho họa sĩ</span>
+            <h2 className="reveal">Quy chế, Thể lệ &amp; Hệ thống Đánh giá</h2>
+            <p className="lead reveal">
+              Các cuộc thi Dillustration được tổ chức thường xuyên nhằm tôn vinh sự sáng tạo, trao quyền cho họa sĩ và kết nối các nhà sáng tạo với nhà sưu tập và các dự án thương mại lớn.
             </p>
           </div>
-
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 space-y-2">
-              <div className="flex items-center gap-2 font-bold text-[#241F1A] text-sm">
-                <span className="flex size-6 items-center justify-center rounded-lg bg-brand-periwinkle/20 text-brand-periwinkle font-mono text-xs">1</span>
-                {isVie ? 'Chỉ chấp nhận tác phẩm nguyên bản' : 'Original Artworks Only'}
+          <ol className="rl">
+            <li className="reveal">
+              <div>
+                <h4>Chỉ chấp nhận tác phẩm nguyên bản</h4>
+                <p>
+                  Bài dự thi phải là 100% tác phẩm do chính bạn sáng tác. Các tác phẩm được tự động xác minh tính xác thực bản quyền và ngưỡng can thiệp của AI.
+                </p>
               </div>
-              <p className="text-[#6E6459] leading-relaxed">
-                {isVie
-                  ? 'Bài dự thi phải là 100% tác phẩm do chính bạn sáng tác. Các tác phẩm được tự động xác minh tính xác thực bản quyền và ngưỡng can thiệp của AI.'
-                  : 'Your submission must be 100% your own creation. Works are automatically verified for copyright authenticity and AI intervention thresholds.'}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 space-y-2">
-              <div className="flex items-center gap-2 font-bold text-[#241F1A] text-sm">
-                <span className="flex size-6 items-center justify-center rounded-lg bg-[#8A6A1F]/20 text-[#8A6A1F] font-mono text-xs">2</span>
-                {isVie ? 'Đánh giá chuyên môn BGK' : 'Jury Technical Review'}
+            </li>
+            <li className="reveal">
+              <div>
+                <h4>Đánh giá chuyên môn BGK</h4>
+                <p>
+                  Hội đồng giám khảo chuyên môn chấm điểm bài thi dựa trên tính sáng tạo, kỹ thuật thực hiện, bố cục màu sắc và tính độc bản.
+                </p>
               </div>
-              <p className="text-[#6E6459] leading-relaxed">
-                {isVie
-                  ? 'Hội đồng giám khảo chuyên môn chấm điểm bài thi dựa trên tính sáng tạo, kỹ thuật thực hiện, bố cục màu sắc và tính độc bản.'
-                  : 'Our professional jury panel evaluates submissions across creativity, technical execution, color composition, and originality.'}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 space-y-2">
-              <div className="flex items-center gap-2 font-bold text-[#241F1A] text-sm">
-                <span className="flex size-6 items-center justify-center rounded-lg bg-[#2F6B63]/20 text-[#2F6B63] font-mono text-xs">3</span>
-                {isVie ? 'Bình chọn cộng đồng' : 'Community Voting'}
+            </li>
+            <li className="reveal">
+              <div>
+                <h4>Bình chọn cộng đồng</h4>
+                <p>
+                  Mỗi thành viên cộng đồng đã xác minh nhận được lượt bình chọn cố định để ủng hộ nghệ sĩ yêu thích cho giải thưởng Bình chọn Cộng đồng.
+                </p>
               </div>
-              <p className="text-[#6E6459] leading-relaxed">
-                {isVie
-                  ? 'Mỗi thành viên cộng đồng đã xác minh nhận được lượt bình chọn cố định để ủng hộ nghệ sĩ yêu thích cho giải thưởng Bình chọn Cộng đồng.'
-                  : 'Every verified community member receives fixed votes to support their favorite artists for the Community Choice Award.'}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 space-y-2">
-              <div className="flex items-center gap-2 font-bold text-[#241F1A] text-sm">
-                <span className="flex size-6 items-center justify-center rounded-lg bg-brand-periwinkle/20 text-brand-periwinkle font-mono text-xs">4</span>
-                {isVie ? 'Giải thưởng & Hợp đồng' : 'Awards & Contracts'}
+            </li>
+            <li className="reveal">
+              <div>
+                <h4>Giải thưởng &amp; Hợp đồng</h4>
+                <p>
+                  Giải thưởng được giải ngân trực tiếp vào ví Dillustration hoặc tài khoản ngân hàng liên kết của bạn, kèm chứng nhận bản quyền có thể xác thực.
+                </p>
               </div>
-              <p className="text-[#6E6459] leading-relaxed">
-                {isVie
-                  ? 'Giải thưởng được giải ngân trực tiếp vào ví Dillustration hoặc tài khoản ngân hàng liên kết của bạn, kèm chứng nhận bản quyền có thể xác thực.'
-                  : 'Prizes are disbursed directly into your Dillustration wallet or linked bank account, accompanied by verifiable copyright certificates.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+            </li>
+          </ol>
+        </section>
+      </main>
+
+      <div style={{ height: 120 }} />
     </div>
   );
 }

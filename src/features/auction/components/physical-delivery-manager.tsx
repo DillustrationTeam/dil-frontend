@@ -229,7 +229,7 @@ export function PhysicalDeliveryManager() {  const currentUserId = useAuthStore(
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm theo tác phẩm, mã vận đơn..."
-            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-1.5 pl-8 pr-3 text-xs text-[#241F1A] placeholder-white/30 focus:border-brand-periwinkle focus:outline-none"
+            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-1.5 pl-8 pr-3 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-brand-periwinkle focus:outline-none"
           />
         </div>
       </div>

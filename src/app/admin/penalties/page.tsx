@@ -1,10 +1,7 @@
-import { redirect } from 'next/navigation';
+'use client';
 
-/**
- * "Seller Penalties" đã gộp thành tab trong "Giao nhận & Ký quỹ" — cùng một nghiệp vụ:
- * đơn giao nhận có vấn đề → khiếu nại được xác nhận → án phạt người bán.
- * Giữ redirect để link cũ và bookmark không chết.
- */
+import { AuctionPenaltyConsole } from '@/features/auction';
+
 export default function AdminPenaltiesPage() {
-  redirect('/admin/deliveries?tab=penalties');
+  return <AuctionPenaltyConsole />;
 }
