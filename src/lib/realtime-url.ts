@@ -21,6 +21,12 @@ export function realtimeBaseUrl(): string {
     return apiBase.replace(/\/+$/, '').replace(/\/api\/v1\/?$/, '');
   }
 
+  // Bản deploy có thể trỏ API bằng path tương đối (`/api/v1`) qua proxy cùng origin:
+  // khi đó hub nằm cùng origin với trang, suy ra từ window.location.origin.
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+
   return '';
 }
 
