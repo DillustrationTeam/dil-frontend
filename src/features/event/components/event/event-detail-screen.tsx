@@ -5,6 +5,8 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import '@/styles/pages/event.css';
 import { formatUniformDate } from '@/lib/date-utils';
+import { parsePrizeTiers } from '../../utils/prize';
+import { useLanguage } from '@/context/language-context';
 import {
   getEventStatusLabel,
   normalizeEventStatus,
@@ -53,6 +55,9 @@ export function EventDetailScreen({
   userId?: string | null;
   isAdmin?: boolean;
 }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+
   const currentUser = useAuthStore((s) => s.user);
   const roles = useAuthStore((s) => s.roles);
   const effectiveUserId = userId || currentUser?.id || null;
@@ -127,7 +132,7 @@ export function EventDetailScreen({
 
   const handleVote = async (subId: string, hasVoted?: boolean) => {
     if (!effectiveUserId) {
-      toast.error('Vui lòng đăng nhập để bình chọn bài dự thi.');
+      toast.error(isVie ? 'Vui lòng đăng nhập để bình chọn bài dự thi.' : 'Please log in to vote on submissions.');
       return;
     }
     setVotingId(subId);
@@ -141,7 +146,7 @@ export function EventDetailScreen({
               : s,
           ),
         );
-        toast.success('Đã bỏ bình chọn');
+        toast.success(isVie ? 'Đã bỏ bình chọn' : 'Vote removed');
       } else {
         await eventVoteService.voteSubmission(subId);
         setSubmissions((prev) =>
@@ -149,10 +154,10 @@ export function EventDetailScreen({
             s.id === subId ? { ...s, voteCount: s.voteCount + 1, hasVoted: true } : s,
           ),
         );
-        toast.success('Đã bình chọn thành công!');
+        toast.success(isVie ? 'Đã bình chọn thành công!' : 'Voted successfully!');
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể bình chọn lúc này.');
+      toast.error(err instanceof Error ? err.message : (isVie ? 'Không thể bình chọn lúc này.' : 'Unable to vote right now.'));
     } finally {
       setVotingId(null);
     }
@@ -184,11 +189,11 @@ export function EventDetailScreen({
     setWithdrawing(true);
     try {
       await eventSubmissionService.withdrawSubmission(mySubmission.id);
-      toast.success('Đã rút bài dự thi thành công.');
+      toast.success(isVie ? 'Đã rút bài dự thi thành công.' : 'Submission withdrawn successfully.');
       setIsWithdrawOpen(false);
       await loadData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể rút bài dự thi lúc này.');
+      toast.error(err instanceof Error ? err.message : (isVie ? 'Không thể rút bài dự thi lúc này.' : 'Unable to withdraw submission right now.'));
     } finally {
       setWithdrawing(false);
     }
@@ -198,7 +203,7 @@ export function EventDetailScreen({
     return (
       <div className="pg-event">
         <div className="container" style={{ padding: '80px 24px' }}>
-          <p className="muted">Đang tải thông tin sự kiện…</p>
+          <p className="muted">{isVie ? 'Đang tải thông tin sự kiện…' : 'Loading event details…'}</p>
         </div>
       </div>
     );
@@ -208,12 +213,12 @@ export function EventDetailScreen({
     return (
       <div className="pg-event">
         <div className="container" style={{ padding: '80px 24px', textAlign: 'center' }}>
-          <h2>Không tìm thấy cuộc thi</h2>
+          <h2>{isVie ? 'Không tìm thấy cuộc thi' : 'Contest not found'}</h2>
           <p className="muted" style={{ margin: '12px 0 24px' }}>
-            Sự kiện không tồn tại hoặc đã bị gỡ.
+            {isVie ? 'Sự kiện không tồn tại hoặc đã bị gỡ.' : 'This event does not exist or has been removed.'}
           </p>
           <Link className="btn" href="/events">
-            Tất cả cuộc thi <ArrowIcon />
+            {isVie ? 'Tất cả cuộc thi' : 'All contests'} <ArrowIcon />
           </Link>
         </div>
       </div>
@@ -231,10 +236,10 @@ export function EventDetailScreen({
   const cd = getCountdownParts(targetDate, nowMs);
 
   const phases = [
-    { name: 'Nộp bài', a: event.submissionStartAt, b: event.submissionEndAt },
-    { name: 'Chấm điểm', a: event.submissionEndAt, b: event.judgingEndAt },
-    { name: 'Bình chọn', a: event.judgingEndAt, b: event.votingEndAt },
-    { name: 'Công bố', a: event.resultAnnouncementAt, b: null },
+    { name: isVie ? 'Nộp bài' : 'Submissions', a: event.submissionStartAt, b: event.submissionEndAt },
+    { name: isVie ? 'Chấm điểm' : 'Judging', a: event.submissionEndAt, b: event.judgingEndAt },
+    { name: isVie ? 'Bình chọn' : 'Voting', a: event.judgingEndAt, b: event.votingEndAt },
+    { name: isVie ? 'Công bố' : 'Results', a: event.resultAnnouncementAt, b: null },
   ];
   const currentPhaseIdx =
     normStatus === 'Upcoming'
@@ -251,16 +256,17 @@ export function EventDetailScreen({
     ? event.rules.split('\n').map((s) => s.trim()).filter(Boolean)
     : [];
 
-  const prizeItems = event.prize
-    ? event.prize
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map((reward, idx, arr) => ({
-          title: arr.length === 1 ? 'Giải thưởng chính' : `Giải thưởng #${idx + 1}`,
-          reward,
-        }))
-    : [];
+  const prizeItems = parsePrizeTiers(event.prize).map((tier, idx, arr) => ({
+    title: tier.amount
+      ? tier.label.replace(/[:–-]\s*$/, '').trim() ||
+        (arr.length === 1
+          ? isVie ? 'Giải thưởng chính' : 'Main Prize'
+          : isVie ? `Giải thưởng #${idx + 1}` : `Prize #${idx + 1}`)
+      : arr.length === 1
+        ? isVie ? 'Giải thưởng chính' : 'Main Prize'
+        : isVie ? `Giải thưởng #${idx + 1}` : `Prize #${idx + 1}`,
+    reward: tier.amount || tier.label,
+  }));
 
   return (
     <div className="pg-event">
@@ -277,18 +283,18 @@ export function EventDetailScreen({
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="m15 6-6 6 6 6" />
             </svg>
-            Tất cả cuộc thi
+            {isVie ? 'Tất cả cuộc thi' : 'All contests'}
           </Link>
           <div style={{ display: 'flex', gap: 8 }}>
-            <a href="#rules">Thể lệ &amp; quy chế</a>
+            <a href="#rules">{isVie ? 'Thể lệ & quy chế' : 'Rules & guidelines'}</a>
             <button
               type="button"
               onClick={() => {
                 navigator.clipboard?.writeText(window.location.href);
-                toast.success('Đã sao chép liên kết');
+                toast.success(isVie ? 'Đã sao chép liên kết' : 'Link copied');
               }}
             >
-              Chia sẻ
+              {isVie ? 'Chia sẻ' : 'Share'}
             </button>
           </div>
         </div>
@@ -296,11 +302,13 @@ export function EventDetailScreen({
         <div className="container">
           <div className="meta intro" style={{ ['--d' as string]: 150 }}>
             <span className={`badge${canSubmit ? ' live' : ''}`}>
-              {getEventStatusLabel(event.status)}
+              {getEventStatusLabel(event.status, isVie)}
             </span>
-            <span className="badge dark">{event.createdByAdminName || 'Ban tổ chức'}</span>
             <span className="badge dark">
-              Bắt đầu {formatUniformDate(event.submissionStartAt)}
+              {event.createdByAdminName || (isVie ? 'Ban tổ chức' : 'Organizers')}
+            </span>
+            <span className="badge dark">
+              {isVie ? 'Bắt đầu' : 'Starts'} {formatUniformDate(event.submissionStartAt)}
             </span>
           </div>
           <h1 className="intro" style={{ ['--d' as string]: 260 }}>
@@ -313,39 +321,41 @@ export function EventDetailScreen({
             <div className="nums">
               <div>
                 <b>{submissions.length || event.submissionCount || 0}</b>
-                <span>bài dự thi</span>
+                <span>{isVie ? 'bài dự thi' : 'entries'}</span>
               </div>
               <div>
                 <b>{totalVotes}</b>
-                <span>lượt bình chọn</span>
+                <span>{isVie ? 'lượt bình chọn' : 'votes'}</span>
               </div>
               <div>
                 <b>{prizeItems.length}</b>
-                <span>giải thưởng</span>
+                <span>{isVie ? 'giải thưởng' : 'prizes'}</span>
               </div>
             </div>
 
             {cd && (
               <div>
                 <span className="lbl">
-                  {canSubmit ? 'Hạn nộp bài còn' : 'Thời gian còn lại'}
+                  {canSubmit
+                    ? isVie ? 'Hạn nộp bài còn' : 'Submissions close in'
+                    : isVie ? 'Thời gian còn lại' : 'Time remaining'}
                 </span>
                 <div className="cd dark">
                   <div>
                     <b>{cd.d}</b>
-                    <span>Ngày</span>
+                    <span>{isVie ? 'Ngày' : 'Days'}</span>
                   </div>
                   <div>
                     <b>{cd.h}</b>
-                    <span>Giờ</span>
+                    <span>{isVie ? 'Giờ' : 'Hours'}</span>
                   </div>
                   <div>
                     <b>{cd.m}</b>
-                    <span>Phút</span>
+                    <span>{isVie ? 'Phút' : 'Mins'}</span>
                   </div>
                   <div>
                     <b>{cd.s}</b>
-                    <span>Giây</span>
+                    <span>{isVie ? 'Giây' : 'Secs'}</span>
                   </div>
                 </div>
               </div>
@@ -357,7 +367,9 @@ export function EventDetailScreen({
       <div className="container">
         <div className="wrap">
           <div>
-            <span className="tag reveal">Cơ cấu giải thưởng &amp; danh hiệu</span>
+            <span className="tag reveal">
+              {isVie ? 'Cơ cấu giải thưởng & danh hiệu' : 'Prize structure & honors'}
+            </span>
             {prizeItems.length > 0 ? (
               <div className="prizes">
                 {prizeItems.map((p, i) => (
@@ -365,105 +377,118 @@ export function EventDetailScreen({
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                       <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z" />
                     </svg>
-                    <span>{p.title}</span>
-                    <b>{p.reward}</b>
+                    <div className="p-row">
+                      <span>{p.title}</span>
+                      <b>{p.reward}</b>
+                    </div>
                   </div>
                 ))}
               </div>
             ) : (
               <p className="muted" style={{ marginTop: 12 }}>
-                Chưa công bố cơ cấu giải thưởng cho cuộc thi này.
+                {isVie ? 'Chưa công bố cơ cấu giải thưởng cho cuộc thi này.' : 'Prize details have not been announced yet.'}
               </p>
             )}
 
-            <div style={{ marginTop: 72 }}>
-              <span className="tag reveal">Lộ trình &amp; giai đoạn cuộc thi</span>
-              <ol className="tl">
-                {phases.map((ph, i) => {
-                  const state =
-                    normStatus === 'Ended' || i < currentPhaseIdx
-                      ? 'done'
-                      : i === currentPhaseIdx
-                        ? 'now'
-                        : '';
-                  return (
-                    <li className={`reveal ${state}`} key={ph.name}>
-                      <h4>
-                        {ph.name}
-                        <em>
-                          {state === 'done'
-                            ? 'ĐÃ HOÀN THÀNH'
-                            : state === 'now'
-                              ? 'ĐANG DIỄN RA'
-                              : 'SẮP DIỄN RA'}
-                        </em>
-                      </h4>
-                      <small>
-                        {formatUniformDate(ph.a)}
-                        {ph.b ? ` – ${formatUniformDate(ph.b)}` : ''}
-                      </small>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-
-            <div id="rules" style={{ marginTop: 40 }}>
-              <span className="tag reveal">Thể lệ</span>
-              {rulesList.length > 0 ? (
-                <ol className="rules">
-                  {rulesList.map((r, i) => (
-                    <li className="reveal" key={i}>
-                      {r}
-                    </li>
-                  ))}
+            <div
+              className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start"
+              style={{ marginTop: 56, paddingBottom: 40, borderBottom: '1px solid var(--line)' }}
+            >
+              <div>
+                <span className="tag reveal">
+                  {isVie ? 'Lộ trình & giai đoạn cuộc thi' : 'Contest timeline & stages'}
+                </span>
+                <ol className="tl">
+                  {phases.map((ph, i) => {
+                    const state =
+                      normStatus === 'Ended' || i < currentPhaseIdx
+                        ? 'done'
+                        : i === currentPhaseIdx
+                          ? 'now'
+                          : '';
+                    return (
+                      <li className={`reveal ${state}`} key={ph.name}>
+                        <h4>
+                          {ph.name}
+                          <em>
+                            {state === 'done'
+                              ? isVie ? 'ĐÃ HOÀN THÀNH' : 'COMPLETED'
+                              : state === 'now'
+                                ? isVie ? 'ĐANG DIỄN RA' : 'IN PROGRESS'
+                                : isVie ? 'SẮP DIỄN RA' : 'UPCOMING'}
+                          </em>
+                        </h4>
+                        <small>
+                          {formatUniformDate(ph.a)}
+                          {ph.b ? ` – ${formatUniformDate(ph.b)}` : ''}
+                        </small>
+                      </li>
+                    );
+                  })}
                 </ol>
-              ) : (
-                <p className="muted" style={{ marginTop: 12 }}>
-                  Chưa có thể lệ chi tiết cho cuộc thi này.
-                </p>
-              )}
+              </div>
+
+              <div id="rules">
+                <span className="tag reveal">{isVie ? 'Thể lệ' : 'Rules'}</span>
+                {rulesList.length > 0 ? (
+                  <ol className="rules">
+                    {rulesList.map((r, i) => (
+                      <li className="reveal" key={i}>
+                        {r}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="muted" style={{ marginTop: 12 }}>
+                    {isVie ? 'Chưa có thể lệ chi tiết cho cuộc thi này.' : 'Detailed contest rules have not been published yet.'}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
           <aside className="aside reveal">
             <div className="panel">
-              <h3>{canSubmit ? 'Tham gia cuộc thi' : 'Trạng thái hiện tại'}</h3>
+              <h3>
+                {canSubmit
+                  ? isVie ? 'Tham gia cuộc thi' : 'Enter contest'
+                  : isVie ? 'Trạng thái hiện tại' : 'Current status'}
+              </h3>
               <p className="muted" style={{ fontSize: 14 }}>
-                {getEventStatusLabel(event.status)}
+                {getEventStatusLabel(event.status, isVie)}
               </p>
               {cd ? (
                 <div className="cd">
                   <div>
                     <b>{cd.d}</b>
-                    <span>Ngày</span>
+                    <span>{isVie ? 'Ngày' : 'Days'}</span>
                   </div>
                   <div>
                     <b>{cd.h}</b>
-                    <span>Giờ</span>
+                    <span>{isVie ? 'Giờ' : 'Hours'}</span>
                   </div>
                   <div>
                     <b>{cd.m}</b>
-                    <span>Phút</span>
+                    <span>{isVie ? 'Phút' : 'Mins'}</span>
                   </div>
                   <div>
                     <b>{cd.s}</b>
-                    <span>Giây</span>
+                    <span>{isVie ? 'Giây' : 'Secs'}</span>
                   </div>
                 </div>
               ) : (
                 <div style={{ height: 18 }} />
               )}
               <dl>
-                <dt>Mở nộp bài</dt>
+                <dt>{isVie ? 'Mở nộp bài' : 'Opens'}</dt>
                 <dd>{formatUniformDate(event.submissionStartAt)}</dd>
-                <dt>Hạn nộp</dt>
+                <dt>{isVie ? 'Hạn nộp' : 'Deadline'}</dt>
                 <dd>{formatUniformDate(event.submissionEndAt)}</dd>
-                <dt>Bình chọn</dt>
+                <dt>{isVie ? 'Bình chọn' : 'Voting'}</dt>
                 <dd>
                   {formatUniformDate(event.judgingEndAt)} – {formatUniformDate(event.votingEndAt)}
                 </dd>
-                <dt>Công bố</dt>
+                <dt>{isVie ? 'Công bố' : 'Results'}</dt>
                 <dd>{formatUniformDate(event.resultAnnouncementAt)}</dd>
               </dl>
 
@@ -476,7 +501,7 @@ export function EventDetailScreen({
                         className="btn block"
                         onClick={() => setIsSubmitOpen(true)}
                       >
-                        Cập nhật bài nộp <ArrowIcon />
+                        {isVie ? 'Cập nhật bài nộp' : 'Update submission'} <ArrowIcon />
                       </button>
                       <button
                         type="button"
@@ -484,7 +509,7 @@ export function EventDetailScreen({
                         style={{ color: '#D92D20', borderColor: '#FDA29B' }}
                         onClick={() => setIsWithdrawOpen(true)}
                       >
-                        Rút bài dự thi
+                        {isVie ? 'Rút bài dự thi' : 'Withdraw submission'}
                       </button>
                     </div>
                   ) : (
@@ -493,23 +518,23 @@ export function EventDetailScreen({
                       className="btn block"
                       onClick={() => {
                         if (!isCreator) {
-                          toast.error('Chỉ có họa sĩ mới có thể nộp bài dự thi.');
+                          toast.error(isVie ? 'Chỉ có họa sĩ mới có thể nộp bài dự thi.' : 'Only registered creators can submit entries.');
                           return;
                         }
                         setIsSubmitOpen(true);
                       }}
                     >
-                      Nộp bài dự thi <ArrowIcon />
+                      {isVie ? 'Nộp bài dự thi' : 'Submit entry'} <ArrowIcon />
                     </button>
                   )
                 ) : (
                   <Link className="btn block" href="/login">
-                    Đăng nhập để nộp bài <ArrowIcon />
+                    {isVie ? 'Đăng nhập để nộp bài' : 'Log in to submit'} <ArrowIcon />
                   </Link>
                 )
               ) : (
                 <a className="btn outline block" href="#entries">
-                  Xem tác phẩm dự thi <ArrowIcon />
+                  {isVie ? 'Xem tác phẩm dự thi' : 'View submissions'} <ArrowIcon />
                 </a>
               )}
             </div>
@@ -519,15 +544,21 @@ export function EventDetailScreen({
         <section className="entries" id="entries">
           <div className="sec-head">
             <div>
-              <span className="tag reveal">Tác phẩm dự thi · {submissions.length}</span>
+              <span className="tag reveal">
+                {isVie ? 'Tác phẩm dự thi' : 'Contest entries'} · {submissions.length}
+              </span>
               <h2 className="reveal">
-                Những câu chuyện <em className="acc">được kể bằng màu</em>
+                {isVie ? (
+                  <>Những câu chuyện <em className="acc">được kể bằng màu</em></>
+                ) : (
+                  <>Stories <em className="acc">told in color</em></>
+                )}
               </h2>
             </div>
             <p className="reveal">
               {normStatus === 'Ended'
-                ? 'Kết quả đã được công bố.'
-                : 'Bảng vinh danh sẽ hiển thị sau ngày công bố.'}
+                ? isVie ? 'Kết quả đã được công bố.' : 'Official results have been announced.'
+                : isVie ? 'Bảng vinh danh sẽ hiển thị sau ngày công bố.' : 'The Wall of Fame will appear after results are announced.'}
             </p>
           </div>
 
@@ -555,7 +586,7 @@ export function EventDetailScreen({
                       <div className="bd">
                         <span className="by">@{x.submitterName || x.submitterUsername || 'Artist'}</span>
                         <h3>{x.title}</h3>
-                        <p>{x.description || 'Tác phẩm dự thi chính thức.'}</p>
+                        <p>{x.description || (isVie ? 'Tác phẩm dự thi chính thức.' : 'Official contest entry.')}</p>
                         <div className="ft" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
@@ -566,7 +597,7 @@ export function EventDetailScreen({
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                               <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z" />
                             </svg>
-                            <span>{x.voteCount}</span> bình chọn
+                            <span>{x.voteCount}</span> {isVie ? 'bình chọn' : 'votes'}
                           </button>
 
                           {!isMine && (
@@ -574,16 +605,16 @@ export function EventDetailScreen({
                               type="button"
                               onClick={() => {
                                 if (!effectiveUserId) {
-                                  toast.error('Vui lòng đăng nhập để gửi khiếu nại.');
+                                  toast.error(isVie ? 'Vui lòng đăng nhập để gửi khiếu nại.' : 'Please log in to raise a dispute.');
                                   return;
                                 }
                                 setDisputeTarget(x);
                               }}
-                              title="Gửi khiếu nại cho bài dự thi này"
+                              title={isVie ? 'Gửi khiếu nại cho bài dự thi này' : 'Raise a dispute for this submission'}
                               className="inline-flex items-center gap-1 rounded-full border border-[#FDA29B] bg-[#FEF3F2] px-2.5 h-[30px] text-[12px] font-medium text-[#D92D20] hover:bg-[#FEE4E2] transition cursor-pointer"
                             >
                               <ShieldAlert size={12} />
-                              <span>Khiếu nại</span>
+                              <span>{isVie ? 'Khiếu nại' : 'Dispute'}</span>
                             </button>
                           )}
                         </div>
@@ -594,11 +625,11 @@ export function EventDetailScreen({
               </div>
             ) : (
               <div className="empty">
-                <h3>Chưa có bài dự thi</h3>
+                <h3>{isVie ? 'Chưa có bài dự thi' : 'No submissions yet'}</h3>
                 <p>
                   {canSubmit
-                    ? 'Hãy là người đầu tiên nộp bài cho chủ đề này.'
-                    : 'Bài dự thi sẽ hiển thị khi hoàn tất kiểm duyệt.'}
+                    ? isVie ? 'Hãy là người đầu tiên nộp bài cho chủ đề này.' : 'Be the first artist to submit an entry for this theme.'
+                    : isVie ? 'Bài dự thi sẽ hiển thị khi hoàn tất kiểm duyệt.' : 'Submissions will appear once moderation is complete.'}
                 </p>
               </div>
             )}
@@ -609,9 +640,15 @@ export function EventDetailScreen({
         <section className="entries" id="wall-of-fame" style={{ marginTop: 72 }}>
           <div className="sec-head">
             <div>
-              <span className="tag reveal">Bảng vinh danh · Wall of Fame</span>
+              <span className="tag reveal">
+                {isVie ? 'Bảng vinh danh · Wall of Fame' : 'Wall of Fame'}
+              </span>
               <h2 className="reveal">
-                Tôn vinh <em className="acc">những tác phẩm xuất sắc</em>
+                {isVie ? (
+                  <>Tôn vinh <em className="acc">những tác phẩm xuất sắc</em></>
+                ) : (
+                  <>Honoring <em className="acc">outstanding works</em></>
+                )}
               </h2>
             </div>
             {normStatus === 'Ended' && (
@@ -621,14 +658,14 @@ export function EventDetailScreen({
                   onClick={() => setWallSort('score')}
                   className={`btn sm${wallSort === 'score' ? '' : ' outline'}`}
                 >
-                  Điểm giám khảo
+                  {isVie ? 'Điểm giám khảo' : 'Jury Score'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setWallSort('votes')}
                   className={`btn sm${wallSort === 'votes' ? '' : ' outline'}`}
                 >
-                  Bình chọn cộng đồng
+                  {isVie ? 'Bình chọn cộng đồng' : 'Community Votes'}
                 </button>
               </div>
             )}
@@ -652,9 +689,11 @@ export function EventDetailScreen({
                 <Lock size={20} />
               </div>
               <div style={{ flex: 1, minWidth: 220 }}>
-                <h3 style={{ margin: 0, fontSize: 18 }}>Bảng vinh danh đang được niêm phong</h3>
+                <h3 style={{ margin: 0, fontSize: 18 }}>
+                  {isVie ? 'Bảng vinh danh đang được niêm phong' : 'Wall of Fame is sealed'}
+                </h3>
                 <p className="muted" style={{ margin: '4px 0 0', fontSize: 14 }}>
-                  Kết quả chính thức và thứ hạng giải thưởng sẽ được công bố vào{' '}
+                  {isVie ? 'Kết quả chính thức và thứ hạng giải thưởng sẽ được công bố vào ' : 'Official results and award rankings will be announced on '}
                   <strong>{formatUniformDate(event.resultAnnouncementAt)}</strong>.
                 </p>
               </div>
@@ -662,8 +701,12 @@ export function EventDetailScreen({
           ) : leaderboard.length === 0 ? (
             <div className="empty">
               <Trophy size={32} style={{ margin: '0 auto 10px', color: '#882221' }} />
-              <h3>Chưa có dữ liệu bảng vinh danh</h3>
-              <p>Các tác phẩm đạt giải sẽ hiển thị tại đây ngay khi kết quả được tổng hợp.</p>
+              <h3>{isVie ? 'Chưa có dữ liệu bảng vinh danh' : 'No Wall of Fame entries yet'}</h3>
+              <p>
+                {isVie
+                  ? 'Các tác phẩm đạt giải sẽ hiển thị tại đây ngay khi kết quả được tổng hợp.'
+                  : 'Winning artworks will be featured here once results are finalized.'}
+              </p>
             </div>
           ) : (
             <div className="space-y-5">
@@ -673,10 +716,10 @@ export function EventDetailScreen({
                   const rank = item.rank || idx + 1;
                   const rankColors =
                     rank === 1
-                      ? { bg: '#FEF3C7', border: '#F59E0B', text: '#B45309', label: 'Hạng 1' }
+                      ? { bg: '#FEF3C7', border: '#F59E0B', text: '#B45309', label: isVie ? 'Hạng 1' : '1st Place' }
                       : rank === 2
-                        ? { bg: '#F3F4F6', border: '#9CA3AF', text: '#374151', label: 'Hạng 2' }
-                        : { bg: '#FFEDD5', border: '#FB923C', text: '#C2410C', label: 'Hạng 3' };
+                        ? { bg: '#F3F4F6', border: '#9CA3AF', text: '#374151', label: isVie ? 'Hạng 2' : '2nd Place' }
+                        : { bg: '#FFEDD5', border: '#FB923C', text: '#C2410C', label: isVie ? 'Hạng 3' : '3rd Place' };
                   const img = item.artworkThumbnailUrl || item.artworkImageUrl || '';
                   const scoreVal = item.score ?? item.judgeScore;
 
@@ -724,7 +767,9 @@ export function EventDetailScreen({
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12.5, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
                           <span style={{ fontWeight: 600, color: '#0B0D12' }}>
-                            {scoreVal != null ? `${Number(scoreVal).toFixed(1)} điểm` : 'Đã chấm'}
+                            {scoreVal != null
+                              ? `${Number(scoreVal).toFixed(1)} ${isVie ? 'điểm' : 'pts'}`
+                              : isVie ? 'Đã chấm' : 'Scored'}
                           </span>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#882221', fontWeight: 600 }}>
                             <Heart size={13} className="fill-[#882221]" />
@@ -781,7 +826,8 @@ export function EventDetailScreen({
                             {item.title}
                           </div>
                           <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                            @{item.submitterName} · {scoreVal != null ? `${Number(scoreVal).toFixed(1)}đ` : ''} · ♥ {item.voteCount}
+                            @{item.submitterName}
+                            {scoreVal != null ? ` · ${Number(scoreVal).toFixed(1)}${isVie ? 'đ' : ' pts'}` : ''} · ♥ {item.voteCount}
                           </div>
                         </div>
                       </Link>

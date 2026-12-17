@@ -22,10 +22,10 @@ from{transform:scale(1.15)}to{transform:scale(1)}
   position:relative;z-index:2;width:100%;padding-bottom:56px
 }
 .artora-public .pg-event .hero .bar {
-  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:auto;position:absolute;top:28px;left:24px;right:24px
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:auto;position:absolute;top:28px;left:24px;right:24px;z-index:3
 }
 .artora-public .pg-event .hero .bar a, .artora-public .pg-event .hero .bar button {
-  display:inline-flex;gap:8px;align-items:center;height:40px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(8px);color:#fff;font-size:14px;transition:.4s
+  display:inline-flex;gap:8px;align-items:center;height:40px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.12);backdrop-filter:blur(8px);color:#fff;font-size:14px;transition:.4s;cursor:pointer
 }
 .artora-public .pg-event .hero .bar a:hover, .artora-public .pg-event .hero .bar button:hover {
   background:rgba(255,255,255,.25)
@@ -63,8 +63,11 @@ from{transform:scale(1.15)}to{transform:scale(1)}
 .artora-public .pg-event .prizes {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px
 }
+.artora-public .pg-event .prizes {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:20px
+}
 .artora-public .pg-event .prizes .p {
-  padding:22px;border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden;transition:.6s var(--spring)
+  padding:18px 44px 18px 20px;border:1px solid var(--line);border-radius:12px;position:relative;overflow:hidden;transition:.6s var(--spring)
 }
 .artora-public .pg-event .prizes .p:hover {
   transform:translateY(-4px);border-color:var(--gold)
@@ -72,11 +75,14 @@ from{transform:scale(1.15)}to{transform:scale(1)}
 .artora-public .pg-event .prizes .p:first-child {
   background:linear-gradient(140deg,#fbf0d9,#fffaf0);border-color:#ecd7ac
 }
+.artora-public .pg-event .prizes .p-row {
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap
+}
 .artora-public .pg-event .prizes .p span {
-  font-size:13px;color:var(--muted)
+  font-size:13.5px;color:var(--muted);font-weight:500
 }
 .artora-public .pg-event .prizes .p b {
-  display:block;font-family:var(--serif);font-weight:400;font-size:26px;margin-top:6px;color:var(--primary)
+  display:inline;font-family:var(--serif);font-weight:400;font-size:21px;color:var(--primary);white-space:nowrap
 }
 .artora-public .pg-event .prizes .p svg {
   position:absolute;right:14px;top:14px;width:22px;color:var(--gold)
@@ -121,7 +127,7 @@ from{transform:scale(1.15)}to{transform:scale(1)}
   counter-increment:r;content:counter(r);flex:none;width:28px;height:28px;border-radius:50%;background:#f8ece0;color:var(--primary);display:grid;place-items:center;font-size:13px;font-weight:600
 }
 .artora-public .pg-event .aside {
-  position:sticky;top:112px
+  position:static
 }
 .artora-public .pg-event .aside .panel h3 {
   font-size:26px;margin-bottom:6px
