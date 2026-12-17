@@ -195,7 +195,8 @@ export function PayoutScreen({ userId }: { userId: string | null }) {
                       <span>₫</span>
                     </div>
                     <span className="hint">
-                      Khả dụng {wallet ? fmtVnd(wallet.wallet.balance) : '—'} · tối thiểu 50.000 ₫
+                      Khả dụng {wallet ? fmtVnd(wallet.wallet.balance) : '—'} · tối thiểu{' '}
+                      {fmtVnd(MIN_PAYOUT)}
                     </span>
                   </div>
                 </div>
@@ -261,7 +262,7 @@ export function PayoutScreen({ userId }: { userId: string | null }) {
                       return (
                         <tr key={p.payoutRequestId} style={{ cursor: 'default' }}>
                           <td className="mono">{p.payoutRequestId.slice(0, 8).toUpperCase()}</td>
-                          <td>
+                          <td style={{ whiteSpace: 'normal', lineHeight: 1.35, minWidth: 170 }}>
                             {p.bankAccount
                               ? `${p.bankAccount.bankName} · ${p.bankAccount.accountNumberMasked}`
                               : '—'}
@@ -337,7 +338,7 @@ export function PayoutScreen({ userId }: { userId: string | null }) {
           }}
         >
           <div className="modal" role="dialog" aria-modal="true">
-            <div className="mhd">
+            <div className="mh" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
               <div>
                 <h3>Thêm tài khoản ngân hàng</h3>
                 <p className="muted" style={{ fontSize: 13 }}>
@@ -349,7 +350,7 @@ export function PayoutScreen({ userId }: { userId: string | null }) {
               </button>
             </div>
             <form onSubmit={handleSaveBank}>
-              <div className="mbd">
+              <div className="mb">
                 <div className="form">
                   <div className="field">
                     <label>Ngân hàng</label>
@@ -387,7 +388,7 @@ export function PayoutScreen({ userId }: { userId: string | null }) {
                   </div>
                 </div>
               </div>
-              <div className="mft">
+              <div className="mf">
                 <button type="button" className="btn" onClick={() => setShowAddBank(false)}>
                   Huỷ
                 </button>
