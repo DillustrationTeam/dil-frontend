@@ -289,7 +289,10 @@ export function LiveHomeGallery() {
   const coverItems = useMemo(() => {
     if (categories.length > 0) {
       return categories.slice(0, 7).map((cat, idx) => {
-        const matchArt = artworks.find((a) => a.categoryName === cat.name);
+        // Nếu dòng tranh này chưa có tác phẩm nào khớp tên, lấy tạm 1 ảnh thật
+        // bất kỳ từ hệ thống làm ảnh đại diện thay vì ảnh ngoài gắn cứng trong code.
+        const matchArt =
+          artworks.find((a) => a.categoryName === cat.name) || artworks[idx % artworks.length];
         return {
           id: cat.id,
           title: cat.name,

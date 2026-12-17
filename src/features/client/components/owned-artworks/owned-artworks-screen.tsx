@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { formatUniformDate } from '@/lib/date-utils';
@@ -30,6 +30,8 @@ export function OwnedArtworksScreen() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<OwnedArtworkSortType>('NEWEST');
   const [selected, setSelected] = useState<OwnedArtworkDto | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [floorHeight, setFloorHeight] = useState<number>();
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -77,6 +79,12 @@ export function OwnedArtworksScreen() {
     [items],
   );
 
+  useLayoutEffect(() => {
+    if (loading || filtered.length === 0 || !contentRef.current) return;
+    const h = contentRef.current.offsetHeight;
+    setFloorHeight((prev) => (prev === undefined || h > prev ? h : prev));
+  }, [loading, filtered]);
+
   return (
     <>
       <div className="pagehead">
@@ -98,7 +106,7 @@ export function OwnedArtworksScreen() {
 
       <div
         className="card"
-        style={{ display: 'flex', gap: 40, padding: '18px 22px', flexWrap: 'wrap' }}
+        style={{ display: 'flex', gap: 40, padding: '18px 22px', flexWrap: 'wrap', marginBottom: 12 }}
       >
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <b style={{ fontSize: 26, fontWeight: 600 }}>{items.length}</b>
@@ -171,7 +179,7 @@ export function OwnedArtworksScreen() {
             <b>Đang tải tác phẩm…</b>
           </div>
         ) : filtered.length > 0 ? (
-          <div className="grid">
+          <div className="grid" ref={contentRef} style={{ minHeight: floorHeight }}>
             {filtered.map((o) => (
               <div
                 className="gcard"
@@ -219,7 +227,7 @@ export function OwnedArtworksScreen() {
             ))}
           </div>
         ) : (
-          <div className="empty">
+          <div className="empty" ref={contentRef} style={{ minHeight: floorHeight }}>
             <b>Chưa có tác phẩm nào</b>
             <span>
               Thắng một phiên đấu giá, hoàn tất một đặt vẽ hoặc một đợt trao đổi — tác phẩm sẽ xuất hiện ở đây.
@@ -244,7 +252,7 @@ export function OwnedArtworksScreen() {
           }}
         >
           <div className="modal" role="dialog" aria-modal="true">
-            <div className="mhd">
+            <div className="mh" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <h3>{selected.title}</h3>
                 <p className="muted" style={{ fontSize: 13 }}>
@@ -256,45 +264,39 @@ export function OwnedArtworksScreen() {
                 ✕
               </button>
             </div>
-            <div className="mbd">
+            <div className="mb">
               <img
                 src={selected.imageUrl || selected.thumbnailUrl || '/weblogo.png'}
                 alt={selected.title}
                 style={{
                   width: '100%',
                   maxHeight: 320,
-                  objectFit: 'contain',
+                  objectFit: 'cover',
                   borderRadius: 10,
-                  background: '#1d1112',
-                  marginBottom: 14,
                 }}
               />
-              <div className="kv">
-                <div>
-                  <span>Giá</span>
-                  <b>{fmtVnd(selected.price)}</b>
-                </div>
-                <div>
-                  <span>Nguồn</span>
-                  <b>{SRC_LABEL[selected.sourceType]}</b>
-                </div>
-                <div>
-                  <span>Quyền sử dụng</span>
-                  <b>
-                    {selected.sourceType === 'Auction'
-                      ? 'Bản quyền thương mại kỹ thuật số'
-                      : 'Giấy phép cá nhân'}
-                  </b>
-                </div>
+              <dl className="kv">
+                <dt>Giá</dt>
+                <dd>{fmtVnd(selected.price)}</dd>
+                <dt>Nguồn</dt>
+                <dd>{SRC_LABEL[selected.sourceType]}</dd>
+                <dt>Quyền sử dụng</dt>
+                <dd>
+                  {selected.sourceType === 'Auction'
+                    ? 'Bản quyền thương mại kỹ thuật số'
+                    : 'Giấy phép cá nhân'}
+                </dd>
                 {selected.certificateNumber && (
-                  <div>
-                    <span>Mã chứng nhận</span>
-                    <b className="mono">{selected.certificateNumber}</b>
-                  </div>
+                  <>
+                    <dt>Thuỷ vân</dt>
+                    <dd className="mono">{selected.certificateNumber}</dd>
+                  </>
                 )}
-              </div>
+                <dt>Độc bản</dt>
+                <dd>{selected.exclusiveBadge || selected.sourceType === 'Auction' ? 'Có' : 'Không'}</dd>
+              </dl>
             </div>
-            <div className="mft">
+            <div className="mf">
               <button type="button" className="btn" onClick={() => setSelected(null)}>
                 Đóng
               </button>

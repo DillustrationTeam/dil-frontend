@@ -424,7 +424,7 @@ from{transform:translateY(8px);opacity:0}
   color:var(--red)
 }
 .artora-account .tcard {
-  overflow:hidden
+  overflow:hidden;width:100%;box-sizing:border-box
 }
 .artora-account .thead {
   padding:18px 20px 14px;display:flex;flex-direction:column;gap:14px
@@ -1159,6 +1159,12 @@ from{transform:translateY(8px);opacity:0}
 }
 .artora-account .tcard>.grid {
   align-content:start
+}
+.artora-account .tcard>.empty:not(.sm) {
+  min-height:420px;width:100%;box-sizing:border-box
+}
+.artora-account .tcard>.grid {
+  width:100%;box-sizing:border-box
 }
 .artora-account .pagehead {
   min-height:44px
