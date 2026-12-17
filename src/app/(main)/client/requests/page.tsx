@@ -286,7 +286,7 @@ export default function ClientRequestsPage() {
           }}
         >
           <div className="modal" role="dialog" aria-modal="true">
-            <div className="mhd">
+            <div className="mh" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
               <div>
                 <h3>Hủy yêu cầu {cancelTarget.title}?</h3>
                 <p className="muted" style={{ fontSize: 13 }}>
@@ -297,7 +297,7 @@ export default function ClientRequestsPage() {
                 ✕
               </button>
             </div>
-            <div className="mft">
+            <div className="mf">
               <button type="button" className="btn" onClick={() => setCancelTarget(null)}>
                 Giữ lại
               </button>
