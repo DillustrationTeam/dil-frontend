@@ -35,11 +35,27 @@ export function ArtoraPublicHeader() {
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const clearAuth = useAuthStore((s) => s.clearAuth);
 
-  const isAdmin = roles.some((r) => ['admin', 'administrator', 'moderator', 'staff'].includes(r.toLowerCase()));
+  const isAdminOnly = roles.some((r) => ['admin', 'administrator'].includes(r.toLowerCase()));
+  const isModerator = roles.some((r) => ['moderator', 'staff'].includes(r.toLowerCase()));
+  const isAdmin = isAdminOnly || isModerator;
   const isCreator = roles.some((r) => r.toLowerCase() === 'creator');
   const studioHref = isAdmin ? '/admin' : isCreator ? '/creator/commissions' : '/client/commissions';
-  const roleLabel = isAdmin ? 'Quản trị viên' : isCreator ? 'Họa sĩ' : 'Khách hàng';
-  const displayName = user?.fullName || user?.email || 'Thành viên';
+  const roleLabel = isAdminOnly
+    ? language === 'en'
+      ? 'Administrator'
+      : 'Quản trị viên'
+    : isModerator
+      ? language === 'en'
+        ? 'Moderator'
+        : 'Kiểm duyệt viên'
+      : isCreator
+        ? language === 'en'
+          ? 'Creator'
+          : 'Họa sĩ'
+        : language === 'en'
+          ? 'Client'
+          : 'Khách hàng';
+  const displayName = user?.fullName || user?.email || (language === 'en' ? 'Member' : 'Thành viên');
 
   useEffect(() => {
     setMenuOpen(false);

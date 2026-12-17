@@ -153,27 +153,15 @@ export function EventListScreen({}: { userId?: string | null }) {
       <main className="container">
         <div className="kpi" id="kpi">
           <div className="reveal">
-            <span>{isVie ? 'Giải thưởng công bố' : 'Announced Prizes'}</span>
+            <span>{isVie ? 'Cuộc thi' : 'Contests'}</span>
             <b>
-              {featured?.prize?.trim() ||
-                `${events.filter((e) => Boolean(e.prize?.trim())).length} ${isVie ? 'sự kiện' : 'events'}`}
+              {events.length} {isVie ? 'cuộc thi' : 'contests'}
             </b>
             <small>
-              {events.filter((e) => Boolean(e.prize?.trim())).length > 0
-                ? isVie
-                  ? `${events.filter((e) => Boolean(e.prize?.trim())).length} cuộc thi có giải thưởng`
-                  : `${events.filter((e) => Boolean(e.prize?.trim())).length} contests with prizes`
-                : isVie
-                  ? 'Theo thông báo từng cuộc thi'
-                  : 'Per contest announcement'}
+              {isVie
+                ? `${openCount} cuộc thi đang trong thời gian nhận bài`
+                : `${openCount} contests currently accepting entries`}
             </small>
-          </div>
-          <div className="reveal">
-            <span>{isVie ? 'Đang mở nộp bài' : 'Open for Submissions'}</span>
-            <b>
-              {openCount} {isVie ? 'cuộc thi' : 'contests'}
-            </b>
-            <small>{isVie ? 'Trong thời hạn nhận bài' : 'Currently accepting entries'}</small>
           </div>
           <div className="reveal">
             <span>{isVie ? 'Bài dự thi' : 'Submissions'}</span>
