@@ -7,6 +7,7 @@ import { Package, Trophy, Users, Wallet } from 'lucide-react';
 import '@/styles/pages/auction.css';
 import { formatUniformDate, formatUniformDateTime, formatUniformTime } from '@/lib/date-utils';
 import {
+  AuctionConflictError,
   auctionError,
   auctionService,
   auctionStatusLabels,
@@ -24,9 +25,9 @@ import {
 import { PhysicalDeliveryCard } from './physical-delivery-card';
 import { AuctionCertificateCard } from './auction-certificate-card';
 import { DeliverablesDownloadModal } from './deliverables-download-modal';
-import { PhysicalDeliveryAgreementModal } from './physical-delivery-agreement-modal';
 import { AuctionSessionStats } from './auction-session-stats';
 import { SellerDisputeAppealPanel } from './seller-appeal-panel';
+import { SellerHoverCard } from './seller-hover-card';
 
 function ArrowIcon() {
   return (
@@ -95,12 +96,12 @@ export function AuctionDetailScreen({
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [deliverable, setDeliverable] = useState<DeliverableDownloadDto | null>(null);
   const [certificate, setCertificate] = useState<AuctionCertificateDto | null>(null);
-  const [showPhysicalAgreement, setShowPhysicalAgreement] = useState(false);
   const [confirmBuyNow, setConfirmBuyNow] = useState(false);
   const [bidsCursor, setBidsCursor] = useState<string | null | undefined>(undefined);
   const [loadingMoreBids, setLoadingMoreBids] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const prevMinRef = useRef('');
+  const refreshTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -129,7 +130,13 @@ export function AuctionDetailScreen({
         if (walletRes) setWallet(walletRes);
         const minNext =
           detail.bidCount === 0 ? detail.startPrice : detail.currentPrice + detail.bidStep;
-        setBidAmount((cur) => (cur.trim() === '' ? String(minNext) : cur));
+        // Sau khi tự đặt giá (hoặc bị đè giá), mức tối thiểu tăng lên: ô nhập đang giữ
+        // mức giá cũ thấp hơn tối thiểu nên lần đặt kế tiếp (kể cả auto-bid) bị từ chối
+        // cho tới khi F5. Đẩy ô nhập lên mức hợp lệ mới mỗi khi tải lại chi tiết.
+        setBidAmount((cur) => {
+          const curNum = Number(cur.replace(/\D/g, '')) || 0;
+          return cur.trim() === '' || curNum < minNext ? String(minNext) : cur;
+        });
         prevMinRef.current = String(minNext);
       } catch (err) {
         if (!silent) toast.error(auctionError(err) || 'Không tải được phiên đấu giá.');
@@ -143,6 +150,28 @@ export function AuctionDetailScreen({
   useEffect(() => {
     void loadDetail();
   }, [loadDetail]);
+
+  // Gộp nhiều sự kiện realtime dồn dập (1 lượt auto-bid có thể bắn 2 event) thành 1 lần
+  // tải lại chi tiết duy nhất, để các số liệu dẫn xuất (người tham gia, bidCount, ví,
+  // người thắng, trạng thái giao hàng) luôn khớp server mà không cần F5.
+  const scheduleRefresh = useCallback(
+    (delay = 300) => {
+      if (typeof window === 'undefined') return;
+      if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = window.setTimeout(() => {
+        refreshTimerRef.current = null;
+        void loadDetail(true);
+      }, delay);
+    },
+    [loadDetail],
+  );
+
+  useEffect(
+    () => () => {
+      if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!auction?.artwork?.artworkTitle || typeof document === 'undefined') return;
@@ -178,6 +207,7 @@ export function AuctionDetailScreen({
       setBids((prev) =>
         prev.some((b) => b.bidId === payload.bid.bidId) ? prev : sortBids([payload.bid, ...prev]),
       );
+      scheduleRefresh();
     },
     onAuctionExtended: (payload) => {
       setAuction((prev) => (prev ? { ...prev, endAt: payload.endAt } : prev));
@@ -194,10 +224,48 @@ export function AuctionDetailScreen({
             }
           : prev,
       );
+      scheduleRefresh(400);
     },
-    onAuctionSettled: () => void loadDetail(true),
+    onAuctionStarted: () => scheduleRefresh(100),
+    onAuctionEnded: () => scheduleRefresh(100),
+    onAuctionSettled: () => scheduleRefresh(100),
     onReconnectedRefetch: () => void loadDetail(true),
   });
+
+  // Background job đổi trạng thái phiên (Active → Ended → Settled) còn người xem có thể
+  // mất event realtime khi đang mất mạng / hub chưa kịp join. Hễ đồng hồ đã qua mốc mở
+  // phiên hoặc kết thúc phiên mà server vẫn trả trạng thái cũ, tự hỏi lại mỗi 5 giây cho
+  // tới khi nhận trạng thái mới — không cần người dùng tải lại trang.
+  const awaitingStatusChange = Boolean(
+    auction &&
+      ((auction.auctionStatus === 'Active' &&
+        new Date(auction.endAt).getTime() <= nowMs) ||
+        (auction.auctionStatus === 'Scheduled' &&
+          new Date(auction.startAt).getTime() <= nowMs)),
+  );
+
+  useEffect(() => {
+    if (!awaitingStatusChange) return;
+    void loadDetail(true);
+    const id = window.setInterval(() => void loadDetail(true), 5000);
+    return () => window.clearInterval(id);
+  }, [awaitingStatusChange, loadDetail]);
+
+  // Giao nhận vật lý không có event realtime: lượt xác nhận gửi hàng / nhận hàng /
+  // kháng cáo của đối phương chỉ thấy khi tải lại chi tiết → làm mới im lặng mỗi 15 giây
+  // trong lúc đơn còn đang chạy (dừng ngay khi về đích/hoàn tất).
+  const deliveryPending = Boolean(
+    (auction?.delivery &&
+      (['AwaitingShipment', 'InTransit', 'Disputed'].includes(auction.delivery.status) ||
+        auction.delivery.sellerAppealStatus === 'Pending')) ||
+      auction?.auctionStatus === 'AwaitingPhysical',
+  );
+
+  useEffect(() => {
+    if (!deliveryPending) return;
+    const id = window.setInterval(() => void loadDetail(true), 15000);
+    return () => window.clearInterval(id);
+  }, [deliveryPending, loadDetail]);
 
   const handleToggleWatch = async () => {
     if (!userId) {
@@ -278,40 +346,24 @@ export function AuctionDetailScreen({
   const winnerName = winnerParticipant?.fullName || 'Người thắng cuộc';
   const isWinnerUser = Boolean(userId && auction.winnerId && auction.winnerId === userId);
   const finalPrice = auction.finalPrice ?? auction.currentPrice;
+  // Chỉ được tải file gốc / xem chứng nhận khi phiên đã chốt quyền sở hữu và tiền đã giải ngân:
+  // phiên không có tranh vật lý xong ngay khi "Settled"; phiên có tranh vật lý phải chờ người
+  // thắng chọn nhận bản số hoặc xác nhận đã nhận hàng ("Completed"). Lúc còn AwaitingPhysical /
+  // InTransit / Disputed, backend trả 409 nên ẩn 2 nút để khỏi bấm vào rồi báo lỗi.
+  const canDownloadDeliverable =
+    auction.auctionStatus === 'Settled' || auction.auctionStatus === 'Completed';
+  // Watermark chìm cho tranh hiển thị trong phiên đấu giá (vẽ trong canvas của
+  // ProtectedArtworkViewer nên nằm chìm vào ảnh, không phải lớp DOM che nổi).
+  // Ghi tên tác giả + người đang sở hữu: trước khi chốt phiên chính là người bán,
+  // sau khi chốt (có winnerId) là người thắng cuộc.
+  const authorName = auction.seller?.fullName || 'Họa sĩ';
+  const currentOwnerName = auction.winnerId
+    ? winnerName
+    : (auction.seller?.fullName || 'Người sở hữu');
+  const auctionWatermarkText = `Dillustration • Đấu giá • Tác giả: ${authorName} • Chủ sở hữu: ${currentOwnerName} • ${auction.auctionId.slice(0, 8).toUpperCase()}`;
 
   // Card người tạo phiên: khi phiên đã chốt thì đưa lên đầu cột phải.
-  const sellerCard = (
-    <div className="seller">
-      <span
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: '50%',
-          background: 'var(--primary)',
-          color: '#fff',
-          display: 'grid',
-          placeItems: 'center',
-          fontFamily: 'var(--serif)',
-          fontSize: 16,
-          flexShrink: 0,
-        }}
-      >
-        {initialsOf(auction.seller?.fullName)}
-      </span>
-      <div>
-        <b>{auction.seller?.fullName || 'Họa sĩ dillustration'}</b>
-        <small>Người tạo phiên đấu giá</small>
-      </div>
-      {auction.seller?.creatorProfileId && (
-        <Link
-          className="btn outline sm"
-          href={`/creators/${auction.seller.creatorProfileId}`}
-        >
-          Xem profile
-        </Link>
-      )}
-    </div>
-  );
+  const sellerCard = <SellerHoverCard seller={auction.seller} />;
 
   const handleSubmitBid = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -347,7 +399,19 @@ export function AuctionDetailScreen({
       toast.success('Đặt giá thành công!');
       await loadDetail(true);
     } catch (err) {
-      toast.error(auctionError(err) || 'Đặt giá thất bại.');
+      if (err instanceof AuctionConflictError) {
+        // Giá vừa bị người khác đè (409): đồng bộ ngay mức giá mới, không bắt F5.
+        const conflict = err.conflictData;
+        setAuction((prev) =>
+          prev ? { ...prev, currentPrice: conflict.currentPrice, endAt: conflict.endAt } : prev,
+        );
+        setBidAmount(String(conflict.minimumNextBid));
+        prevMinRef.current = String(conflict.minimumNextBid);
+        toast.error(auctionError(err) || 'Phiên vừa được cập nhật, vui lòng đặt lại.');
+        scheduleRefresh(0);
+      } else {
+        toast.error(auctionError(err) || 'Đặt giá thất bại.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -422,6 +486,8 @@ export function AuctionDetailScreen({
                 alt={art?.artworkTitle || 'Artwork'}
                 fitMode="cover"
                 onOpenLightbox={() => setLightboxOpen(true)}
+                overlayWatermark={auctionWatermarkText}
+                showWatermarkBadge={false}
               />
             </div>
 
@@ -687,7 +753,7 @@ export function AuctionDetailScreen({
                         {formatVnd(finalPrice)}
                       </b>
                     </div>
-                    {isWinnerUser && (
+                    {isWinnerUser && canDownloadDeliverable && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         <button
                           type="button"
@@ -780,28 +846,19 @@ export function AuctionDetailScreen({
                     </p>
                   </div>
                 ) : null}
-
-                <button
-                  type="button"
-                  onClick={() => setShowPhysicalAgreement(true)}
-                  className="text-xs font-semibold text-[#B24A26] underline underline-offset-2 transition hover:opacity-80"
-                >
-                  Chi tiết
-                </button>
               </div>
             )}
 
-            {showPhysicalAgreement && (
-              <PhysicalDeliveryAgreementModal
-                auctionId={auction.auctionId}
-                artworkTitle={art?.artworkTitle}
-                sellerName={auction.seller?.fullName}
-                physicalDescription={auction.physicalDescription}
-                onClose={() => setShowPhysicalAgreement(false)}
-              />
-            )}
-
-            {live ? (
+            {live && isSeller ? (
+              <div
+                className="reveal mt-[22px] rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5"
+                id="bidForm"
+              >
+                <p className="text-sm font-semibold text-[#241F1A]">
+                  Bạn không thể đặt giá cho phiên đấu giá do chính bạn tạo.
+                </p>
+              </div>
+            ) : live ? (
               <form className="form reveal" id="bidForm" onSubmit={handleSubmitBid} noValidate>
                 <label className="field">
                   <span style={{ fontSize: 14, fontWeight: 500 }}>Mức giá bạn muốn đặt (₫)</span>
@@ -862,20 +919,18 @@ export function AuctionDetailScreen({
                 <button
                   className="btn block"
                   type="submit"
-                  disabled={submitting || isSeller}
+                  disabled={submitting}
                   style={{ ['--base' as string]: '#9a2b22', ['--hov' as string]: '#6b1a16' }}
                 >
                   {submitting
                     ? 'Đang gửi…'
-                    : isSeller
-                      ? 'Bạn là chủ phiên đấu giá'
-                      : isAuto
-                        ? `Auto-bid · Trần ${formatVnd(parsedMaxAutoBid)}`
-                        : `Đặt giá ${formatVnd(parsedBid)}`}
+                    : isAuto
+                      ? `Auto-bid · Trần ${formatVnd(parsedMaxAutoBid)}`
+                      : `Đặt giá ${formatVnd(parsedBid)}`}
                   <ArrowIcon />
                 </button>
 
-                {auction.buyNowPrice && auction.currentPrice < auction.buyNowPrice && !isSeller ? (
+                {auction.buyNowPrice && auction.currentPrice < auction.buyNowPrice ? (
                   <button
                     className="btn block"
                     type="button"
@@ -932,6 +987,8 @@ export function AuctionDetailScreen({
           imageUrl={imgUrl}
           alt={art?.artworkTitle || 'Artwork'}
           onClose={() => setLightboxOpen(false)}
+          overlayWatermark={auctionWatermarkText}
+          showWatermarkBadge={false}
         />
       )}
 
