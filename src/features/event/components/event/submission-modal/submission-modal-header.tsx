@@ -15,27 +15,28 @@ export function SubmissionModalHeader({ isEditing, eventTitle, onClose }: Submis
   const isVie = lang === 'VIE';
 
   return (
-    <div className="flex items-center justify-between border-b border-[#221E1A]/10 px-6 py-5">
-      <div className="flex items-center gap-2.5">
-        <div className="flex size-9 items-center justify-center rounded-xl bg-brand-periwinkle/20 text-brand-periwinkle">
+    <div className="flex items-center justify-between border-b border-[#E7E9EE] px-6 py-4 bg-white">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#F7ECEC] text-[#882221]">
           <Sparkles size={18} />
         </div>
-        <div>
-          <h3 className="font-h1 text-lg font-bold text-[#241F1A]">
+        <div className="min-w-0">
+          <h3 className="m-0 text-base font-semibold text-[#0B0D12]">
             {isEditing
               ? (isVie ? 'Chỉnh sửa bài dự thi' : 'Edit Contest Entry')
               : (isVie ? 'Nộp tác phẩm dự thi' : 'Submit Contest Artwork')}
           </h3>
-          <p className="text-xs text-[#6E6459] line-clamp-1">{eventTitle}</p>
+          <p className="m-0 mt-0.5 text-xs text-[#667085] line-clamp-1">{eventTitle}</p>
         </div>
       </div>
 
       <button
         type="button"
         onClick={onClose}
-        className="flex size-8 items-center justify-center rounded-xl bg-[#FFFCF6] text-[#B24A26] hover:bg-[#F0E7D8] hover:text-[#241F1A] transition cursor-pointer"
+        aria-label={isVie ? 'Đóng' : 'Close'}
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[#E7E9EE] bg-white text-[#667085] hover:bg-[#F9FAFB] hover:text-[#0B0D12] transition cursor-pointer"
       >
-        <X size={18} />
+        <X size={16} />
       </button>
     </div>
   );

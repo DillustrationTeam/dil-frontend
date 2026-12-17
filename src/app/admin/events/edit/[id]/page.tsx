@@ -60,71 +60,75 @@ export default function AdminEditEventPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-7xl items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-brand-periwinkle border-t-transparent" />
+      <div className="mx-auto flex min-h-[60vh] max-w-4xl items-center justify-center">
+        <div
+          className="h-9 w-9 animate-spin rounded-full border-3 border-t-transparent"
+          style={{ borderColor: 'var(--accent)', borderTopColor: 'transparent' }}
+        />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-6 sm:px-6 text-[#241F1A]">
+    <div className="mx-auto w-full max-w-4xl pb-16 space-y-5">
       {/* Header & Back Button */}
-      <div className="mb-6 border-b border-[#221E1A]/10 pb-6">
-        <Link
-          href="/admin/events"
-          className="mb-4 inline-flex items-center gap-2 text-xs font-semibold text-brand-periwinkle hover:text-[#241F1A] transition-colors"
-        >
-          <ArrowLeft size={14} />
-          <span>{isVie ? 'Quay lại Quản lý sự kiện' : 'Back to Event Operations'}</span>
-        </Link>
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-brand-periwinkle/30 bg-brand-periwinkle/10 px-3.5 py-1 text-xs font-semibold text-brand-periwinkle">
-              <Trophy size={13} className="text-[#8A6A1F]" />
-              <span>{isVie ? 'Trung tâm Quản trị · Vận hành Sự kiện' : 'Admin Center · Event Operations'}</span>
-            </div>
-            <h1 className="font-h1 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#241F1A] leading-tight">
-              {isVie ? 'Cập nhật cuộc thi: ' : 'Update Contest: '}{event?.title || params?.id}
-            </h1>
-            <p className="mt-2 text-sm text-[#B24A26] leading-relaxed max-w-3xl">
-              {isVie
-                ? 'Điều chỉnh thông tin cuộc thi, cơ cấu giải thưởng, thời hạn nộp bài và cấu hình ban giám khảo.'
-                : 'Modify contest overview, prize structure, submission deadlines, and jury configuration.'}
-            </p>
+      <div className="pagehead" style={{ marginBottom: 4 }}>
+        <div>
+          <div className="crumb flex items-center gap-1.5">
+            <Trophy size={12} style={{ color: 'var(--accent)' }} />
+            <span>{isVie ? 'Sự kiện · Chỉnh sửa' : 'Events · Edit'}</span>
           </div>
+          <h1>
+            {isVie ? 'Cập nhật cuộc thi: ' : 'Update Contest: '}
+            {event?.title || params?.id}
+          </h1>
+          <p className="mt-1.5 mb-0 text-[13px] max-w-2xl" style={{ color: 'var(--muted)' }}>
+            {isVie
+              ? 'Điều chỉnh thông tin cuộc thi, cơ cấu giải thưởng, thời hạn nộp bài và cấu hình ban giám khảo.'
+              : 'Modify contest overview, prize structure, submission deadlines, and jury configuration.'}
+          </p>
+        </div>
+
+        <div className="tools">
+          <Link href="/admin/events" className="btn sm">
+            <ArrowLeft size={14} />
+            <span>{isVie ? 'Quay lại Quản lý sự kiện' : 'Back to Event Operations'}</span>
+          </Link>
         </div>
       </div>
 
       {loadError || !event ? (
         <div
           role="alert"
-          className="rounded-2xl border border-[#A8321C]/40 bg-[#A8321C]/10 p-6 sm:p-8 text-[#A8321C]"
+          className="card panel"
+          style={{
+            borderColor: 'rgba(240, 68, 56, 0.35)',
+            background: 'var(--red-soft)',
+          }}
         >
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-[#A8321C]" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" style={{ color: 'var(--red)' }} />
             <div className="space-y-3">
               <div>
-                <h2 className="text-lg font-bold text-[#241F1A]">Không thể tải dữ liệu sự kiện để chỉnh sửa</h2>
-                <p className="mt-1 text-sm text-[#A8321C]">
-                  {loadError || 'Dữ liệu sự kiện không tồn tại hoặc máy chủ không phản hồi.'}
+                <h2 className="m-0 text-base font-semibold" style={{ color: 'var(--ink)' }}>
+                  {isVie ? 'Không thể tải dữ liệu sự kiện để chỉnh sửa' : 'Unable to load event data for editing'}
+                </h2>
+                <p className="mt-1 mb-0 text-sm" style={{ color: 'var(--red)' }}>
+                  {loadError || (isVie ? 'Dữ liệu sự kiện không tồn tại hoặc máy chủ không phản hồi.' : 'Event data does not exist or server did not respond.')}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => void loadEvent()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#A8321C]/20 border border-[#A8321C]/40 px-4 py-2 text-xs font-bold text-[#241F1A] hover:bg-[#A8321C]/20 transition cursor-pointer"
+                  className="btn sm"
                 >
                   <RefreshCw size={14} />
-                  <span>Thử lại</span>
+                  <span>{isVie ? 'Thử lại' : 'Retry'}</span>
                 </button>
-                <Link
-                  href="/admin/events"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2 text-xs font-semibold text-[#241F1A] hover:bg-[#F0E7D8] transition"
-                >
+                <Link href="/admin/events" className="btn sm">
                   <ArrowLeft size={14} />
-                  <span>Quay lại danh sách sự kiện</span>
+                  <span>{isVie ? 'Quay lại danh sách sự kiện' : 'Back to Events List'}</span>
                 </Link>
               </div>
             </div>

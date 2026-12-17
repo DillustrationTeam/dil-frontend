@@ -221,7 +221,10 @@ function EventSubmissionModalInner({
         finalArtworkId = selectedArtwork.id;
         finalImageUrl = selectedArtwork.imageUrl;
       } else if (localFile) {
-        finalImageUrl = await creatorProfileService.uploadArtworkImage(localFile, 'Đang tải bài dự thi lên');
+        finalImageUrl = await creatorProfileService.uploadArtworkImage(
+          localFile,
+          isVie ? 'Đang tải bài dự thi lên' : 'Uploading contest entry'
+        );
       } else if (isEditing && existingSubmission) {
         finalArtworkId = existingSubmission.artworkId;
         finalImageUrl = existingSubmission.artworkImageUrl || '';
@@ -280,8 +283,8 @@ function EventSubmissionModalInner({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#E5D8C2] backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
+      <div className="relative w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-2xl border border-[#E7E9EE] bg-white text-[#0B0D12] shadow-2xl">
         {/* Header */}
         <SubmissionModalHeader isEditing={isEditing} eventTitle={eventTitle} onClose={onClose} />
 
@@ -291,20 +294,20 @@ function EventSubmissionModalInner({
         {/* Scrollable Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
           {!isCreator && (
-            <div className="rounded-2xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 p-4 flex items-start gap-3">
-              <AlertCircle size={18} className="text-[#8A6A1F] shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-[#F79009]/35 bg-[#FEF3C7]/45 p-4 flex items-start gap-3">
+              <AlertCircle size={18} className="text-[#B54708] shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="text-xs font-bold text-[#8A6A1F]">
+                <p className="m-0 text-xs font-semibold text-[#B54708]">
                   {isVie ? 'Yêu cầu có hồ sơ Họa sĩ' : 'Creator Profile Required'}
                 </p>
-                <p className="text-xs text-[#8A6A1F] leading-relaxed">
+                <p className="m-0 text-xs text-[#7A2E0E] leading-relaxed">
                   {isVie
                     ? 'Bài dự thi cuộc thi chỉ dành riêng cho các Họa sĩ. Vui lòng hoàn tất hồ sơ họa sĩ để nộp tranh.'
                     : 'Contest submissions are exclusively reserved for verified Creators. Please complete your creator profile to submit artwork.'}
                 </p>
                 <Link
                   href="/creator-setup"
-                  className="inline-block text-xs font-bold text-brand-periwinkle underline mt-1 hover:text-[#241F1A]"
+                  className="inline-block text-xs font-semibold text-[#882221] underline mt-1 hover:text-[#701B1A]"
                 >
                   {isVie ? 'Thiết lập hồ sơ Họa sĩ →' : 'Set up Creator Profile →'}
                 </Link>
@@ -348,8 +351,8 @@ function EventSubmissionModalInner({
 
           {/* Submission Details */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26] mb-1.5">
-              {isVie ? 'Tiêu đề tác phẩm' : 'Artwork Title'} <span className="text-[#A8321C]">*</span>
+            <label className="block text-xs font-medium text-[#344054] mb-1.5">
+              {isVie ? 'Tiêu đề tác phẩm' : 'Artwork Title'} <span className="text-[#F04438]">*</span>
             </label>
             <input
               type="text"
@@ -357,42 +360,43 @@ function EventSubmissionModalInner({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={isVie ? 'Ví dụ: Hộ Thần Tinh Tú xứ Sài Gòn' : 'e.g. Celestial Guardian of Neo-Saigon'}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none"
+              className="w-full rounded-xl border border-[#E7E9EE] bg-white px-3.5 py-2.5 text-sm text-[#0B0D12] placeholder-[#667085] focus:border-[#882221] focus:outline-none focus:ring-2 focus:ring-[#882221]/15"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26] mb-1.5">
+            <label className="block text-xs font-medium text-[#344054] mb-1.5">
               {isVie ? 'Tuyên ngôn nghệ thuật / Câu chuyện tác phẩm' : 'Artist Statement / Lore'}
             </label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder={isVie ? 'Mô tả quá trình sáng tác, kỹ thuật, thông điệp hoặc công cụ sử dụng...' : 'Describe your creative process, technique, storytelling, or tools used...'}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none"
+              placeholder={isVie ? 'Mô tả quá trình sáng tác, kỹ thuật, thông điệp hoặc công cụ sử dụng…' : 'Describe your creative process, technique, storytelling, or tools used…'}
+              className="w-full rounded-xl border border-[#E7E9EE] bg-white px-3.5 py-2.5 text-sm text-[#0B0D12] placeholder-[#667085] focus:border-[#882221] focus:outline-none focus:ring-2 focus:ring-[#882221]/15"
             />
           </div>
 
           {/* Originality Confirmation */}
-          <div className="rounded-2xl border border-[#8A6A1F]/30 bg-[#8A6A1F]/5 p-4 space-y-2">
+          <div className="rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-4 space-y-2.5">
             <div className="flex items-start gap-2.5">
-              <ShieldAlert size={18} className="text-[#8A6A1F] shrink-0 mt-0.5" />
-              <div className="text-xs text-[#8A6A1F] leading-relaxed">
+              <ShieldAlert size={16} className="text-[#882221] shrink-0 mt-0.5" />
+              <div className="text-xs text-[#667085] leading-relaxed">
                 {isVie
                   ? 'Khi tham gia cuộc thi này, bạn xác nhận rằng tác phẩm này là tác phẩm nguyên bản 100% do chính bạn tạo ra, tuân thủ nghiêm ngặt thể lệ cuộc thi và các quy định về bản quyền.'
                   : 'By entering this contest, you certify that this artwork is 100% original work created by you, adhering strictly to contest rules and copyright regulations.'}
               </div>
             </div>
 
-            <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+            <label className="flex items-center gap-2.5 pt-0.5 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
-                className="size-4 rounded border-[#221E1A]/20 bg-[#FFFCF6] text-brand-periwinkle focus:ring-0 cursor-pointer"
+                style={{ accentColor: '#882221' }}
+                className="size-4 rounded border-[#D0D5DD] cursor-pointer"
               />
-              <span className="text-xs font-medium text-[#241F1A]">
+              <span className="text-xs font-medium text-[#0B0D12]">
                 {isVie
                   ? 'Tôi xác nhận đây là tác phẩm nguyên bản của tôi và chấp nhận thể lệ chính thức của cuộc thi.'
                   : 'I verify this is my original work and accept the official competition rules.'}
@@ -401,11 +405,11 @@ function EventSubmissionModalInner({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#F0F1F4]">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[#221E1A]/10 px-5 py-2.5 text-xs font-semibold text-[#B24A26] hover:bg-[#FFFCF6] hover:text-[#241F1A] transition cursor-pointer"
+              className="rounded-xl border border-[#E7E9EE] bg-white px-4 py-2.5 text-xs font-semibold text-[#0B0D12] hover:bg-[#F9FAFB] transition cursor-pointer"
             >
               {isVie ? 'Hủy bỏ' : 'Cancel'}
             </button>
@@ -413,20 +417,20 @@ function EventSubmissionModalInner({
             <button
               type="submit"
               disabled={submitting || !isCreator}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-6 py-2.5 text-xs font-bold text-[#FFFCF6] shadow-lg transition hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#882221] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#701B1A] active:scale-[0.99] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
               {submitting ? (
                 <>
-                  <div className="size-3.5 animate-spin rounded-full border-2 border-brand-navy border-t-transparent" />
+                  <div className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                   <span>
                     {isEditing
-                      ? (isVie ? 'Đang cập nhật...' : 'Updating...')
-                      : (isVie ? 'Đang gửi...' : 'Submitting...')}
+                      ? (isVie ? 'Đang cập nhật…' : 'Updating…')
+                      : (isVie ? 'Đang gửi…' : 'Submitting…')}
                   </span>
                 </>
               ) : (
                 <>
-                  <UploadCloud size={16} />
+                  <UploadCloud size={15} />
                   <span>
                     {isEditing
                       ? (isVie ? 'Cập nhật bài thi' : 'Update Entry')

@@ -21,13 +21,13 @@ export function SubmissionModalFileUploader({
   const isVie = lang === 'VIE';
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26] mb-2">
+        <label className="block text-xs font-medium text-[#344054] mb-2">
           {isVie
             ? 'Chọn tệp hình ảnh từ máy tính của bạn'
             : 'Select Artwork File from Your PC (Local Storage)'}{' '}
-          <span className="text-[#A8321C]">*</span>
+          <span className="text-[#F04438]">*</span>
         </label>
 
         <input
@@ -39,21 +39,21 @@ export function SubmissionModalFileUploader({
         />
 
         {localPreviewUrl ? (
-          <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-[#221E1A]/10 bg-[#F0E7D8] group">
+          <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-[#E7E9EE] bg-[#F9FAFB] group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={localPreviewUrl} alt="Preview" className="size-full object-contain" />
-            <div className="absolute inset-0 bg-[#F0E7D8] opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-3">
+            <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="rounded-xl bg-brand-periwinkle px-4 py-2 text-xs font-bold text-[#FFFCF6] shadow-md cursor-pointer hover:brightness-110 transition"
+                className="rounded-lg bg-[#882221] px-3.5 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer hover:bg-[#701B1A] transition"
               >
                 {isVie ? 'Đổi hình ảnh' : 'Change Image'}
               </button>
               <button
                 type="button"
                 onClick={onRemoveFile}
-                className="rounded-xl bg-[#A8321C]/20 px-4 py-2 text-xs font-bold text-[#241F1A] shadow-md cursor-pointer hover:bg-[#A8321C]/12 transition"
+                className="rounded-lg bg-[#D92D20] px-3.5 py-2 text-xs font-semibold text-white shadow-sm cursor-pointer hover:bg-[#B42318] transition"
               >
                 {isVie ? 'Gỡ bỏ' : 'Remove'}
               </button>
@@ -62,17 +62,17 @@ export function SubmissionModalFileUploader({
         ) : (
           <div
             onClick={() => fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-[#221E1A]/20 bg-[#FFFCF6] hover:border-brand-periwinkle/60 hover:bg-[#FFFCF6] transition cursor-pointer"
+            className="flex flex-col items-center justify-center py-9 px-6 rounded-xl border-2 border-dashed border-[#E7E9EE] bg-[#F9FAFB] hover:border-[#882221]/60 transition cursor-pointer"
           >
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-periwinkle/15 text-brand-periwinkle mb-3">
-              <MonitorUp size={28} />
+            <div className="flex size-12 items-center justify-center rounded-full bg-[#F7ECEC] text-[#882221] mb-3">
+              <MonitorUp size={22} />
             </div>
-            <p className="font-h1 text-sm font-bold text-[#241F1A]">
+            <p className="m-0 text-sm font-semibold text-[#0B0D12]">
               {isVie
                 ? 'Nhấp hoặc kéo thả tác phẩm từ máy tính của bạn'
                 : 'Click or drag & drop artwork from your PC'}
             </p>
-            <p className="text-xs text-[#6E6459] mt-1">
+            <p className="m-0 text-xs text-[#667085] mt-1">
               {isVie
                 ? 'Hỗ trợ PNG, JPG, JPEG, WEBP (Tối đa 25MB)'
                 : 'Supports PNG, JPG, JPEG, WEBP (Max 25MB)'}

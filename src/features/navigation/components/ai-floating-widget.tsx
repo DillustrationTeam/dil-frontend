@@ -98,6 +98,13 @@ export function AiFloatingWidget({ userId }: { userId: string | null }) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, open]);
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('dillustration:ai-chat-toggle', { detail: { open } }));
+    return () => {
+      window.dispatchEvent(new CustomEvent('dillustration:ai-chat-toggle', { detail: { open: false } }));
+    };
+  }, [open]);
+
   // Đóng bằng Escape; đóng khi bấm ra ngoài panel.
   useEffect(() => {
     if (!open) return;

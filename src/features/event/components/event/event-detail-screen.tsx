@@ -9,12 +9,17 @@ import {
   getEventStatusLabel,
   normalizeEventStatus,
   type EventDetailDto,
+  type EventLeaderboardItemDto,
   type EventSubmissionDto,
 } from '../../types/event.types';
 import { eventService } from '../../services/event.service';
 import { eventSubmissionService } from '../../services/event-submission.service';
 import { eventVoteService } from '../../services/event-vote.service';
+import { ShieldAlert, Trophy, Lock, Heart, Award } from 'lucide-react';
 import { EventSubmissionModal } from './event-submission-modal';
+import { SubmissionWithdrawModal } from './detail/submission-withdraw-modal';
+import { SubmissionDetailModal } from './detail/submission-detail-modal';
+import { SubmissionDisputeModal } from './detail/submission-dispute-modal';
 import { useAuthStore } from '@/store/use-auth-store';
 import { ProtectedArtworkLightbox } from '@/features/marketplace/components/protected-artwork-viewer';
 
@@ -55,9 +60,15 @@ export function EventDetailScreen({
 
   const [event, setEvent] = useState<EventDetailDto | null>(null);
   const [submissions, setSubmissions] = useState<EventSubmissionDto[]>([]);
+  const [leaderboard, setLeaderboard] = useState<EventLeaderboardItemDto[]>([]);
+  const [wallSort, setWallSort] = useState<'score' | 'votes'>('score');
   const [loading, setLoading] = useState(true);
   const [votingId, setVotingId] = useState<string | null>(null);
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
+  const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [selectedSubmissionId, setSelectedSubmissionId] = useState<string | null>(null);
+  const [disputeTarget, setDisputeTarget] = useState<EventSubmissionDto | null>(null);
   const [lightboxImg, setLightboxImg] = useState<{ url: string; title: string } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -85,6 +96,25 @@ export function EventDetailScreen({
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    let ignore = false;
+    if (!event || normalizeEventStatus(event.status) !== 'Ended') {
+      setLeaderboard([]);
+      return;
+    }
+    eventSubmissionService
+      .getLeaderboard(id, wallSort)
+      .then((items) => {
+        if (!ignore) setLeaderboard(items || []);
+      })
+      .catch(() => {
+        if (!ignore) setLeaderboard([]);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [event, id, wallSort]);
 
   useEffect(() => {
     if (!event?.title || typeof document === 'undefined') return;
@@ -132,6 +162,37 @@ export function EventDetailScreen({
     () => submissions.reduce((sum, s) => sum + (s.voteCount ?? 0), 0),
     [submissions],
   );
+
+  const mySubmission = useMemo(
+    () =>
+      effectiveUserId
+        ? submissions.find((s) => s.submitterId?.toLowerCase() === effectiveUserId.toLowerCase()) ?? null
+        : null,
+    [submissions, effectiveUserId],
+  );
+
+  const selectedSubmission = useMemo(
+    () =>
+      selectedSubmissionId
+        ? submissions.find((s) => s.id === selectedSubmissionId) ?? null
+        : null,
+    [submissions, selectedSubmissionId],
+  );
+
+  const handleConfirmWithdraw = async () => {
+    if (!mySubmission) return;
+    setWithdrawing(true);
+    try {
+      await eventSubmissionService.withdrawSubmission(mySubmission.id);
+      toast.success('Đã rút bài dự thi thành công.');
+      setIsWithdrawOpen(false);
+      await loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể rút bài dự thi lúc này.');
+    } finally {
+      setWithdrawing(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -408,19 +469,39 @@ export function EventDetailScreen({
 
               {canSubmit ? (
                 effectiveUserId ? (
-                  <button
-                    type="button"
-                    className="btn block"
-                    onClick={() => {
-                      if (!isCreator) {
-                        toast.error('Chỉ có họa sĩ mới có thể nộp bài dự thi.');
-                        return;
-                      }
-                      setIsSubmitOpen(true);
-                    }}
-                  >
-                    Nộp bài dự thi <ArrowIcon />
-                  </button>
+                  mySubmission ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <button
+                        type="button"
+                        className="btn block"
+                        onClick={() => setIsSubmitOpen(true)}
+                      >
+                        Cập nhật bài nộp <ArrowIcon />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn outline block"
+                        style={{ color: '#D92D20', borderColor: '#FDA29B' }}
+                        onClick={() => setIsWithdrawOpen(true)}
+                      >
+                        Rút bài dự thi
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn block"
+                      onClick={() => {
+                        if (!isCreator) {
+                          toast.error('Chỉ có họa sĩ mới có thể nộp bài dự thi.');
+                          return;
+                        }
+                        setIsSubmitOpen(true);
+                      }}
+                    >
+                      Nộp bài dự thi <ArrowIcon />
+                    </button>
+                  )
                 ) : (
                   <Link className="btn block" href="/login">
                     Đăng nhập để nộp bài <ArrowIcon />
@@ -453,43 +534,63 @@ export function EventDetailScreen({
           <div id="en">
             {submissions.length > 0 ? (
               <div className="en-grid">
-                {submissions.map((x) => (
-                  <div className="card hov en reveal" key={x.id}>
+                {submissions.map((x) => {
+                  const isMine = Boolean(
+                    effectiveUserId &&
+                      x.submitterId?.toLowerCase() === effectiveUserId.toLowerCase(),
+                  );
+                  return (
                     <div
-                      className="im"
-                      onClick={() =>
-                        setLightboxImg({
-                          url: x.artworkImageUrl || x.artworkThumbnailUrl || '',
-                          title: x.title,
-                        })
-                      }
+                      className="card hov en reveal cursor-pointer"
+                      key={x.id}
+                      onClick={() => setSelectedSubmissionId(x.id)}
                     >
-                      <img
-                        src={x.artworkThumbnailUrl || x.artworkImageUrl || ''}
-                        alt={x.title}
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="bd">
-                      <span className="by">@{x.submitterName || x.submitterUsername || 'Artist'}</span>
-                      <h3>{x.title}</h3>
-                      <p>{x.description || 'Tác phẩm dự thi chính thức.'}</p>
-                      <div className="ft">
-                        <button
-                          type="button"
-                          className={`vote${x.hasVoted ? ' on' : ''}`}
-                          disabled={votingId === x.id}
-                          onClick={() => void handleVote(x.id, x.hasVoted)}
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                            <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z" />
-                          </svg>
-                          <span>{x.voteCount}</span> bình chọn
-                        </button>
+                      <div className="im">
+                        <img
+                          src={x.artworkThumbnailUrl || x.artworkImageUrl || ''}
+                          alt={x.title}
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="bd">
+                        <span className="by">@{x.submitterName || x.submitterUsername || 'Artist'}</span>
+                        <h3>{x.title}</h3>
+                        <p>{x.description || 'Tác phẩm dự thi chính thức.'}</p>
+                        <div className="ft" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            className={`vote${x.hasVoted ? ' on' : ''}`}
+                            disabled={votingId === x.id}
+                            onClick={() => void handleVote(x.id, x.hasVoted)}
+                          >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                              <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z" />
+                            </svg>
+                            <span>{x.voteCount}</span> bình chọn
+                          </button>
+
+                          {!isMine && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!effectiveUserId) {
+                                  toast.error('Vui lòng đăng nhập để gửi khiếu nại.');
+                                  return;
+                                }
+                                setDisputeTarget(x);
+                              }}
+                              title="Gửi khiếu nại cho bài dự thi này"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#FDA29B] bg-[#FEF3F2] px-2.5 h-[30px] text-[12px] font-medium text-[#D92D20] hover:bg-[#FEE4E2] transition cursor-pointer"
+                            >
+                              <ShieldAlert size={12} />
+                              <span>Khiếu nại</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="empty">
@@ -503,9 +604,215 @@ export function EventDetailScreen({
             )}
           </div>
         </section>
+
+        {/* Bảng vinh danh (Wall of Fame) */}
+        <section className="entries" id="wall-of-fame" style={{ marginTop: 72 }}>
+          <div className="sec-head">
+            <div>
+              <span className="tag reveal">Bảng vinh danh · Wall of Fame</span>
+              <h2 className="reveal">
+                Tôn vinh <em className="acc">những tác phẩm xuất sắc</em>
+              </h2>
+            </div>
+            {normStatus === 'Ended' && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setWallSort('score')}
+                  className={`btn sm${wallSort === 'score' ? '' : ' outline'}`}
+                >
+                  Điểm giám khảo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWallSort('votes')}
+                  className={`btn sm${wallSort === 'votes' ? '' : ' outline'}`}
+                >
+                  Bình chọn cộng đồng
+                </button>
+              </div>
+            )}
+          </div>
+
+          {normStatus !== 'Ended' ? (
+            <div className="card" style={{ padding: '28px 24px', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 12,
+                  background: '#F7ECEC',
+                  color: '#882221',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Lock size={20} />
+              </div>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <h3 style={{ margin: 0, fontSize: 18 }}>Bảng vinh danh đang được niêm phong</h3>
+                <p className="muted" style={{ margin: '4px 0 0', fontSize: 14 }}>
+                  Kết quả chính thức và thứ hạng giải thưởng sẽ được công bố vào{' '}
+                  <strong>{formatUniformDate(event.resultAnnouncementAt)}</strong>.
+                </p>
+              </div>
+            </div>
+          ) : leaderboard.length === 0 ? (
+            <div className="empty">
+              <Trophy size={32} style={{ margin: '0 auto 10px', color: '#882221' }} />
+              <h3>Chưa có dữ liệu bảng vinh danh</h3>
+              <p>Các tác phẩm đạt giải sẽ hiển thị tại đây ngay khi kết quả được tổng hợp.</p>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {/* Top 3 Podium */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {leaderboard.slice(0, 3).map((item, idx) => {
+                  const rank = item.rank || idx + 1;
+                  const rankColors =
+                    rank === 1
+                      ? { bg: '#FEF3C7', border: '#F59E0B', text: '#B45309', label: 'Hạng 1' }
+                      : rank === 2
+                        ? { bg: '#F3F4F6', border: '#9CA3AF', text: '#374151', label: 'Hạng 2' }
+                        : { bg: '#FFEDD5', border: '#FB923C', text: '#C2410C', label: 'Hạng 3' };
+                  const img = item.artworkThumbnailUrl || item.artworkImageUrl || '';
+                  const scoreVal = item.score ?? item.judgeScore;
+
+                  return (
+                    <Link
+                      key={item.submissionId || idx}
+                      href={item.artworkId ? `/artworks/${item.artworkId}` : '#'}
+                      className="card hov overflow-hidden flex flex-col"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <div style={{ position: 'relative', aspectRatio: '4/3', background: '#efe4d4', overflow: 'hidden' }}>
+                        {img && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={img}
+                            alt={item.title}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        )}
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: 10,
+                            left: 10,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            padding: '3px 10px',
+                            borderRadius: 999,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            background: rankColors.bg,
+                            color: rankColors.text,
+                            border: `1px solid ${rankColors.border}`,
+                          }}
+                        >
+                          <Award size={12} />
+                          {rankColors.label}
+                        </span>
+                      </div>
+                      <div style={{ padding: '14px 16px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
+                        <div>
+                          <span style={{ fontSize: 12, color: 'var(--primary)' }}>@{item.submitterName}</span>
+                          <h3 style={{ margin: '3px 0 0', fontSize: 17 }}>{item.title}</h3>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12.5, paddingTop: 10, borderTop: '1px solid var(--line)' }}>
+                          <span style={{ fontWeight: 600, color: '#0B0D12' }}>
+                            {scoreVal != null ? `${Number(scoreVal).toFixed(1)} điểm` : 'Đã chấm'}
+                          </span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#882221', fontWeight: 600 }}>
+                            <Heart size={13} className="fill-[#882221]" />
+                            {item.voteCount}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Honor Roll (#4+) */}
+              {leaderboard.length > 3 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {leaderboard.slice(3).map((item, idx) => {
+                    const rank = item.rank || idx + 4;
+                    const img = item.artworkThumbnailUrl || item.artworkImageUrl || '';
+                    const scoreVal = item.score ?? item.judgeScore;
+                    return (
+                      <Link
+                        key={item.submissionId || rank}
+                        href={item.artworkId ? `/artworks/${item.artworkId}` : '#'}
+                        className="card hov flex items-center gap-3 p-3"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        <span
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 999,
+                            background: '#F7ECEC',
+                            color: '#882221',
+                            fontSize: 12,
+                            fontWeight: 700,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          #{rank}
+                        </span>
+                        {img && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={img}
+                            alt={item.title}
+                            style={{ width: 48, height: 48, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                          />
+                        )}
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: '#0B0D12', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {item.title}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--muted)' }}>
+                            @{item.submitterName} · {scoreVal != null ? `${Number(scoreVal).toFixed(1)}đ` : ''} · ♥ {item.voteCount}
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       </div>
 
       <div style={{ height: 120 }} />
+
+      {selectedSubmission && (
+        <SubmissionDetailModal
+          submission={selectedSubmission}
+          isOpen={Boolean(selectedSubmission)}
+          onClose={() => setSelectedSubmissionId(null)}
+          voting={votingId === selectedSubmission.id}
+          onVote={(subId, hasVoted) => void handleVote(subId, hasVoted)}
+          onZoomImage={(url, title) => setLightboxImg({ url, title })}
+        />
+      )}
+
+      {disputeTarget && (
+        <SubmissionDisputeModal
+          submission={disputeTarget}
+          onClose={() => setDisputeTarget(null)}
+        />
+      )}
 
       {lightboxImg && (
         <ProtectedArtworkLightbox
@@ -521,11 +828,24 @@ export function EventDetailScreen({
           eventId={id}
           eventTitle={event.title}
           isOpen={isSubmitOpen}
+          isCreator={isCreator}
+          userId={effectiveUserId ?? undefined}
+          existingSubmission={mySubmission}
           onClose={() => setIsSubmitOpen(false)}
           onSuccess={() => {
             setIsSubmitOpen(false);
             void loadData();
           }}
+        />
+      )}
+
+      {isWithdrawOpen && mySubmission && (
+        <SubmissionWithdrawModal
+          isOpen={isWithdrawOpen}
+          onClose={() => setIsWithdrawOpen(false)}
+          onConfirm={() => void handleConfirmWithdraw()}
+          isSubmitting={withdrawing}
+          artworkTitle={mySubmission.title}
         />
       )}
     </div>
