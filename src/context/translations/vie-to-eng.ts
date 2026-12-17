@@ -2420,6 +2420,28 @@ export const extraVieToEngMap: Record<string, string> = {
   // Create Auction form
   'để quyết định đấu giá. Nếu người thắng yêu cầu nhận tranh thật, tiền sẽ được sàn tạm giữ ký quỹ cho đến khi người mua ký nhận PoD từ bưu cục.':
     'to decide whether to bid. If the winner requests the physical artwork, funds will be held in escrow until the buyer signs the PoD courier receipt.',
+  // Milestone-based escrow quote & guide copy
+  'Ký quỹ theo từng cột mốc — chỉ giải ngân khi bạn duyệt':
+    'Milestone-based escrow — funds release only when you approve',
+  'Ký quỹ theo bảng giá': 'Escrow by Rate Card',
+  'Nạp ký quỹ an toàn theo lộ trình mốc của họa sĩ.':
+    'Fund escrow safely according to the artist’s milestone plan.',
+  'Duyệt WIP từng mốc': 'Approve WIP per Milestone',
+  'Kiểm tra tiến độ, yêu cầu chỉnh sửa nếu cần.':
+    'Review progress and request revisions if needed.',
+  'Nghiệm thu tệp gốc': 'Accept Final Deliverables',
+  'Xác nhận hoàn tất và nhận tệp gốc độ phân giải cao.':
+    'Confirm completion and receive high-resolution source files.',
+  'Gửi đề bài chi tiết, chốt bảng giá và đặt cọc qua cổng payOS trung gian. Theo dõi tiến độ trực tiếp trong phòng làm việc theo từng cột mốc của họa sĩ; tiền chỉ được giải ngân sau khi bạn bấm xác nhận nghiệm thu từng mốc.':
+    'Submit a detailed brief, agree on the rate card, and fund escrow via payOS. Track live progress in the workroom along the artist’s milestones; funds are only released when you approve each milestone.',
+  'Duyệt từng mốc': 'Approve per Milestone',
+  'Xem WIP theo từng cột mốc trong phòng làm việc; số lần sửa miễn phí áp dụng theo bảng giá của họa sĩ.':
+    'Review WIP at each milestone in the workroom; free revisions follow the artist’s rate card.',
+  'Ký quỹ theo mốc': 'Milestone Escrow',
+  'Duyệt theo từng mốc': 'Approve per Milestone',
+  'Theo mốc': 'Per Milestone',
+  'Thanh toán & Ký quỹ: payOS (VietQR 24/7) • Giải ngân theo từng mốc':
+    'Payment & Escrow: payOS (VietQR 24/7) • Milestone-based release',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [

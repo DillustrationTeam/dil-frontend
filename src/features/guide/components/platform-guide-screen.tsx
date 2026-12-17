@@ -50,9 +50,9 @@ const STEPS = [
   },
   {
     n: 3,
-    t: 'Duyệt từng chặng',
-    d: 'Xem phác thảo, nét viền, lên màu trong phòng làm việc. Mỗi chặng được sửa miễn phí tối đa 3 lần.',
-    stages: true,
+    t: 'Duyệt từng mốc',
+    d: 'Xem WIP theo từng cột mốc trong phòng làm việc; số lần sửa miễn phí áp dụng theo bảng giá của họa sĩ.',
+    stages: false,
   },
   {
     n: 4,
@@ -79,9 +79,9 @@ const OPS = [
     img: 'https://i.pinimg.com/736x/7f/84/aa/7f84aa4a1be06d45315d937cf75eb927.jpg',
     href: '/creators',
     cta: 'Tìm họa sĩ',
-    p: 'Gửi đề bài chi tiết, chốt bảng giá và đặt cọc qua cổng payOS trung gian. Theo dõi tiến độ trực tiếp trong phòng làm việc theo 3 chặng minh bạch; tiền chỉ được giải ngân sau khi bạn bấm xác nhận nghiệm thu từng chặng:',
-    chips: ['Hoàn tiền nếu trễ hạn chót', 'Ký quỹ 30-30-40'],
-    stages: true,
+    p: 'Gửi đề bài chi tiết, chốt bảng giá và đặt cọc qua cổng payOS trung gian. Theo dõi tiến độ trực tiếp trong phòng làm việc theo từng cột mốc của họa sĩ; tiền chỉ được giải ngân sau khi bạn bấm xác nhận nghiệm thu từng mốc.',
+    chips: ['Hoàn tiền nếu trễ hạn chót', 'Ký quỹ theo mốc'],
+    stages: false,
   },
   {
     k: 'Đấu giá',
@@ -289,7 +289,7 @@ export function PlatformGuideScreen() {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
                   <path d="M4 7h16M4 12h10M4 17h7" />
                 </svg>
-                <span>Duyệt theo 3 chặng</span>
+                <span>Duyệt theo từng mốc</span>
               </div>
               <div>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -326,7 +326,7 @@ export function PlatformGuideScreen() {
             <span className="k">Ký quỹ qua payOS (VietQR)</span>
           </div>
           <div>
-            <b>30·30·40</b>
+            <b>Theo mốc</b>
             <span className="k">Giải ngân theo từng chặng được duyệt</span>
           </div>
           <div>
@@ -487,7 +487,7 @@ export function PlatformGuideScreen() {
               DILLUSTRATION là nền tảng kết nối họa sĩ và khách hàng vẽ tranh kỹ thuật số tại Việt Nam, chuẩn hóa quy trình đặt vẽ, đấu giá và bàn giao bản quyền.
             </p>
             <ul>
-              <li>Thanh toán &amp; Ký quỹ: payOS (VietQR 24/7) • Giải ngân 30–30–40</li>
+              <li>Thanh toán &amp; Ký quỹ: payOS (VietQR 24/7) • Giải ngân theo từng mốc</li>
               <li>Kênh liên lạc: Gửi hỗ trợ / báo lỗi qua trợ lý ở góc phải màn hình</li>
               <li>Dữ liệu cá nhân: Chính sách bảo mật</li>
               <li>Đơn vị vận hành: DILLUSTRATION Team</li>

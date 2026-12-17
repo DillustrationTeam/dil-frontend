@@ -301,7 +301,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
       <section className="flow">
         <div className="container">
           <span className="tag reveal">Quy trình đặt vẽ</span>
-          <h2 className="reveal">Ký quỹ ba chặng, chỉ giải ngân khi bạn duyệt</h2>
+          <h2 className="reveal">Ký quỹ theo từng cột mốc — chỉ giải ngân khi bạn duyệt</h2>
           <div className="steps">
             <div className="reveal">
               <b>01</b>
@@ -309,19 +309,19 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
               <p>So sánh phong cách, bảng giá và đánh giá.</p>
             </div>
             <div className="reveal">
-              <b>30%</b>
-              <h4>Phác thảo</h4>
-              <p>Duyệt bố cục, yêu cầu chỉnh sửa nếu cần.</p>
+              <b>02</b>
+              <h4>Ký quỹ theo bảng giá</h4>
+              <p>Nạp ký quỹ an toàn theo lộ trình mốc của họa sĩ.</p>
             </div>
             <div className="reveal">
-              <b>30%</b>
-              <h4>Nét viền</h4>
-              <p>Kiểm tra nét viền sạch trước khi lên màu.</p>
+              <b>03</b>
+              <h4>Duyệt WIP từng mốc</h4>
+              <p>Kiểm tra tiến độ, yêu cầu chỉnh sửa nếu cần.</p>
             </div>
             <div className="reveal">
-              <b>40%</b>
-              <h4>Lên màu</h4>
-              <p>Nghiệm thu và nhận tệp gốc độ phân giải cao.</p>
+              <b>04</b>
+              <h4>Nghiệm thu tệp gốc</h4>
+              <p>Xác nhận hoàn tất và nhận tệp gốc độ phân giải cao.</p>
             </div>
           </div>
         </div>
