@@ -942,7 +942,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
         </div>
 
         {/* Workspace Navigation Tabs */}
-        <nav className="flex gap-1.5 overflow-x-auto p-1.5 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]/90 backdrop-blur-xl sticky top-20 z-20">
+        <nav className="flex gap-1.5 overflow-x-auto p-1.5 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]/90">
           <button
             type="button"
             onClick={() => setActiveTab('score')}
