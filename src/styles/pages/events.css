@@ -2,7 +2,7 @@
 
 @layer components {
 .artora-public .pg-events .kpi {
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:72px
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:72px
 }
 .artora-public .pg-events .kpi div {
   padding:28px 0 26px 24px;border-left:1px solid var(--line)
