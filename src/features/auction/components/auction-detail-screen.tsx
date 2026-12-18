@@ -229,6 +229,7 @@ export function AuctionDetailScreen({
     onAuctionStarted: () => scheduleRefresh(100),
     onAuctionEnded: () => scheduleRefresh(100),
     onAuctionSettled: () => scheduleRefresh(100),
+    onDeliveryUpdated: () => scheduleRefresh(100),
     onReconnectedRefetch: () => void loadDetail(true),
   });
 

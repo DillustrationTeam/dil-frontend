@@ -10,6 +10,7 @@ import type {
   AuctionExtendedPayload,
   AuctionStatusChangedPayload,
   BidPlacedPayload,
+  DeliveryUpdatedPayload,
 } from '../types/auction.types';
 
 export type AuctionHubStatus = 'connecting' | 'connected' | 'disconnected';
@@ -21,6 +22,8 @@ export interface AuctionHubCallbacks {
   onAuctionStarted?: (payload: AuctionStatusChangedPayload) => void;
   onAuctionEnded?: (payload: AuctionStatusChangedPayload) => void;
   onAuctionSettled?: (payload: AuctionStatusChangedPayload) => void;
+  /** Giao nhận tranh vật lý vừa đổi (địa chỉ nhận, vận đơn, xác nhận, khiếu nại...). */
+  onDeliveryUpdated?: (payload: DeliveryUpdatedPayload) => void;
   /** Gọi đúng 1 lần sau khi reconnect thành công để refetch dữ liệu mới nhất */
   onReconnectedRefetch?: () => void;
 }
@@ -134,6 +137,11 @@ export function useAuctionHub(
           } else if (payload?.status === 'Settled') {
             callbacksRef.current.onAuctionSettled?.(payload);
           }
+        });
+
+        // 4. Lắng nghe DeliveryUpdated (giao nhận vật lý đổi từ phía đối phương)
+        hubConnection.on('DeliveryUpdated', (payload: DeliveryUpdatedPayload) => {
+          callbacksRef.current.onDeliveryUpdated?.(payload);
         });
 
         // Handle reconnect logic

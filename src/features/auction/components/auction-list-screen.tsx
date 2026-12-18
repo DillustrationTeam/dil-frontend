@@ -81,10 +81,8 @@ const HISTORY_FILTERS: AuctionFilters = {
 
 export function AuctionListScreen({
   userId,
-  isCreator,
 }: {
   userId?: string | null;
-  isCreator?: boolean;
 }) {
   const [auctions, setAuctions] = useState<AuctionListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -306,20 +304,12 @@ export function AuctionListScreen({
             </p>
           </div>
           <div className="reveal" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            {isCreator ? (
+            {/* Khách chưa đăng nhập không thấy nút; mọi tài khoản đã đăng nhập đều mở được phiên
+                (backend kiểm tra quyền sở hữu tranh + kiểm duyệt). */}
+            {userId && (
               <Link className="btn" href="/auctions/create">
                 Tạo phiên đấu giá <ArrowIcon />
               </Link>
-            ) : (
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  toast.error('Bạn cần là họa sĩ (Creator) để tạo phiên đấu giá.')
-                }
-              >
-                Tạo phiên đấu giá <ArrowIcon />
-              </button>
             )}
             <select
               className="select"

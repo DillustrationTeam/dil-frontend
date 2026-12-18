@@ -68,6 +68,13 @@ export interface AuctionDetailDto extends AuctionListItemDto {
   myAutoBidMax?: number | null;
 }
 
+/** Payload của SignalR event `DeliveryUpdated` (BE phát khi thông tin giao nhận thay đổi). */
+export interface DeliveryUpdatedPayload {
+  auctionId: string;
+  auctionStatus?: string | null;
+  delivery?: AuctionDeliveryDto | null;
+}
+
 export interface AuctionDeliveryDto {
   id: string;
   auctionId: string;
@@ -126,7 +133,7 @@ export interface SellerRatingResult {
   reviewId: string;
   auctionId: string;
   sellerId: string;
-  creatorProfileId: string;
+  creatorProfileId: string | null;
   rating: number;
   comment?: string | null;
   createdAt: string;
@@ -280,6 +287,13 @@ export interface MyActiveBidsMeta {
 export interface SellerStatisticsDto {
   commissionCompletionRate: number;
   successfulAuctionCount: number;
+  averageRating: number;
+  reviewCount: number;
+}
+
+/** Điểm đánh giá công khai của người bán (kể cả người bán không có hồ sơ nghệ sĩ). */
+export interface SellerRatingDto {
+  sellerId: string;
   averageRating: number;
   reviewCount: number;
 }
