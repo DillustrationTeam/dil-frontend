@@ -52,7 +52,11 @@ export function StateScreen({
   return (
     <div
       className={`flex w-full flex-col items-center justify-center px-4 py-16 ${
-        fullPage ? 'min-h-[calc(100vh-var(--nav-h,4.5rem))] bg-[#FFFCF1]' : ''
+        fullPage
+          ? showBrand
+            ? 'min-h-[100dvh] bg-[#FFFCF1]'
+            : 'min-h-[calc(100vh-var(--nav-h,4.5rem))] bg-[#FFFCF1]'
+          : ''
       }`}
     >
       {showBrand ? (
