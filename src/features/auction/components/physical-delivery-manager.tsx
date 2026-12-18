@@ -14,6 +14,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useNotificationHub } from '@/features/notification/hooks/use-notification-hub';
 import { auctionService, auctionError } from '../services/auction.service';
 import type { PhysicalDeliveryListItemDto } from '../types/auction.types';
 
@@ -135,8 +136,8 @@ export function PhysicalDeliveryManager() {  const currentUserId = useAuthStore(
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const fetchDeliveries = useCallback(async () => {
-    setLoading(true);
+  const fetchDeliveries = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const data = await auctionService.getPhysicalDeliveries({
@@ -147,7 +148,7 @@ export function PhysicalDeliveryManager() {  const currentUserId = useAuthStore(
     } catch (err) {
       setError(auctionError(err) || 'Không thể tải danh sách đơn giao nhận.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [roleFilter, statusFilter]);
 
@@ -157,6 +158,14 @@ export function PhysicalDeliveryManager() {  const currentUserId = useAuthStore(
   useEffect(() => {
     void fetchDeliveries();
   }, [fetchDeliveries]);
+
+  // Realtime: bên kia vừa gửi địa chỉ nhận / cập nhật vận đơn / báo đến nơi / xác nhận →
+  // tải lại danh sách im lặng, không cần bấm "Làm mới" và không nháy spinner.
+  const refreshDeliveriesSilently = useCallback(() => {
+    void fetchDeliveries(true);
+  }, [fetchDeliveries]);
+
+  useNotificationHub(() => {}, undefined, undefined, refreshDeliveriesSilently);
 
   const filteredItems = items.filter((item) => {
     if (!searchQuery.trim()) return true;
@@ -182,7 +191,7 @@ export function PhysicalDeliveryManager() {  const currentUserId = useAuthStore(
 
         <button
           type="button"
-          onClick={fetchDeliveries}
+          onClick={() => void fetchDeliveries()}
           disabled={loading}
           className="inline-flex items-center gap-2 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 py-2 text-xs font-semibold text-[#241F1A] hover:bg-[#F0E7D8] transition disabled:opacity-50 self-start sm:self-auto"
         >

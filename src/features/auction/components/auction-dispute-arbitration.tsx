@@ -16,6 +16,7 @@ import {
 import { formatUniformDateTime } from '@/lib/date-utils';
 import { auctionError, auctionService } from '../services/auction.service';
 import type { AuctionDetailDto, PhysicalDeliveryListItemDto } from '../types/auction.types';
+import { auctionStatusLabels } from '../types/auction.types';
 
 type Decision = 'release' | 'refund' | 'close';
 
@@ -247,7 +248,7 @@ export function AuctionDisputeArbitration({ auctionId }: { auctionId: string }) 
         ['Người bán', item.sellerName || '—'],
         ['Người thắng', item.winnerName || '—'],
         ['Giá chốt', item.finalPrice ? formatVnd(item.finalPrice) : formatVnd(item.currentPrice)],
-        ['Trạng thái phiên', item.auctionStatus],
+        ['Trạng thái phiên', auctionStatusLabels[item.auctionStatus] ?? item.auctionStatus],
         [
           'Trạng thái đơn giao',
           delivery?.status
