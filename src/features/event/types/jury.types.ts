@@ -134,6 +134,7 @@ export interface ArbitrationCase {
   title: string;
   code: string;
   category?: string;
+  priority?: 'Low' | 'Medium' | 'High' | string;
   /** Nguồn gốc hồ sơ: 'User' (người dùng gửi) hoặc 'System' (hệ thống tự phát hiện chênh lệch điểm). */
   source?: string;
   artworkImageUrl: string;

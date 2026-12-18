@@ -85,7 +85,7 @@ from{transform:scale(1.15)}to{transform:scale(1)}
   display:inline;font-family:var(--serif);font-weight:400;font-size:21px;color:var(--primary);white-space:nowrap
 }
 .artora-public .pg-event .prizes .p svg {
-  position:absolute;right:14px;top:14px;width:22px;color:var(--gold)
+  position:absolute;right:16px;top:50%;transform:translateY(-50%);width:22px;color:var(--gold)
 }
 .artora-public .pg-event .tl {
   list-style:none;margin-top:28px;position:relative

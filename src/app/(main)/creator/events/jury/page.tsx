@@ -211,8 +211,11 @@ export default function CreatorJuryEventsListPage() {
 
       <section className="card panel">
         {!loading && events.length > 0 && (
-          <div className="tools" style={{ flexWrap: 'wrap', gap: '10px' }}>
-            <label className="search" style={{ flex: 1, minWidth: '220px' }}>
+          <div
+            className="tools"
+            style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}
+          >
+            <label className="search" style={{ flex: '1 1 240px', minWidth: '200px' }}>
               <Search size={15} />
               <input
                 type="search"
@@ -224,6 +227,7 @@ export default function CreatorJuryEventsListPage() {
 
             <select
               className="inp"
+              style={{ width: 'auto', minWidth: '165px', height: '36px', fontSize: '13px' }}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               aria-label={isVie ? 'Trạng thái sự kiện' : 'Event status'}
@@ -236,6 +240,7 @@ export default function CreatorJuryEventsListPage() {
 
             <select
               className="inp"
+              style={{ width: 'auto', minWidth: '150px', height: '36px', fontSize: '13px' }}
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label={isVie ? 'Sắp xếp' : 'Sort'}
@@ -380,10 +385,16 @@ export default function CreatorJuryEventsListPage() {
 
                     <Link
                       href={targetUrl}
-                      className="btn primary"
-                      style={{ width: '100%', justifyContent: 'center', marginTop: 'auto' }}
+                      className="btn primary sm"
+                      style={{
+                        width: '100%',
+                        justifyContent: 'center',
+                        marginTop: 'auto',
+                        fontSize: '12.5px',
+                        whiteSpace: 'nowrap',
+                      }}
                     >
-                      {isHeadJury ? <Crown size={15} /> : <Gavel size={15} />}
+                      {isHeadJury ? <Crown size={14} /> : <Gavel size={14} />}
                       {isHeadJury
                         ? isVie
                           ? 'Vào phòng điều hành Trưởng BGK'
