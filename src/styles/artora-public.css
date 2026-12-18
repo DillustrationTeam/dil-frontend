@@ -43,10 +43,7 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
   box-sizing:border-box;margin:0;padding:0;min-width:0
 }
 .artora-public {
-  overflow-x:clip
-}
-.artora-public {
-  background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:hidden;-webkit-font-smoothing:antialiased
+  background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased
 }
 .artora-public img, .artora-public video {
   display:block;max-width:100%
@@ -335,6 +332,9 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
 }
 .artora-public .tabs button.on {
   color:var(--ink)
+}
+.artora-public .tabs:not(:has(> i)) button.on::after {
+  content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--primary)
 }
 .artora-public .tabs button span {
   font-size:12px;color:var(--muted);margin-left:6px

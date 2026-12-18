@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import '@/styles/pages/creator.css';
@@ -36,6 +36,33 @@ function ArrowIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path d="M3 8h10M9 4l4 4-4 4" />
+    </svg>
+  );
+}
+
+function TabWorksIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="m3 16 5-5 4 4 3-3 6 6" />
+      <circle cx="15.5" cy="8.5" r="1.5" />
+    </svg>
+  );
+}
+
+function TabCommissionIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" />
+    </svg>
+  );
+}
+
+function TabReviewsIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+      <path d="m12 3 2.75 5.58 6.16.9-4.46 4.34 1.05 6.13L12 17.05l-5.5 2.9 1.05-6.13-4.46-4.34 6.16-.9L12 3Z" />
     </svg>
   );
 }
@@ -84,6 +111,8 @@ export function CreatorProfileScreen({ id }: { id: string }) {
   const [selectedPackageId, setSelectedPackageId] = useState<string | undefined>(undefined);
   const [avatarBroken, setAvatarBroken] = useState(false);
   const [pkgSampleIdx, setPkgSampleIdx] = useState<Record<string, number>>({});
+  const tabsSentinelRef = useRef<HTMLDivElement | null>(null);
+  const [tabsStuck, setTabsStuck] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -141,6 +170,30 @@ export function CreatorProfileScreen({ id }: { id: string }) {
       document.title = prev;
     };
   }, [profile]);
+
+  useEffect(() => {
+    const sentinel = tabsSentinelRef.current;
+    if (!sentinel || loading || !profile) {
+      setTabsStuck(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setTabsStuck(!entry.isIntersecting && entry.boundingClientRect.top < 89);
+      },
+      { threshold: 0, rootMargin: '-89px 0px 0px 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [loading, profile?.id]);
+
+  const handleSelectTab = (nextTab: 'works' | 'order' | 'rv') => {
+    setTab(nextTab);
+    if (tabsStuck && tabsSentinelRef.current) {
+      const top = tabsSentinelRef.current.getBoundingClientRect().top + window.scrollY - 88;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+  };
 
   const toggleFollow = async () => {
     if (!authenticated) {
@@ -234,6 +287,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
   }
 
   const isOwn = Boolean(currentUserId && currentUserId === profile.userId);
+  const isOpenForOrder = Boolean(profile.isAcceptingOrders && profile.availableSlots > 0);
   const specialties = (profile.specialties || 'Digital Illustration')
     .split(/[,·]/)
     .map((s) => s.trim())
@@ -323,7 +377,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                 id="order"
                 onClick={() => {
                   setTab('order');
-                  document.getElementById('tb')?.scrollIntoView({ behavior: 'smooth' });
+                  document.getElementById('tb')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
               >
                 {isEng ? 'Commission' : 'Đặt vẽ'} <ArrowIcon />
@@ -384,32 +438,81 @@ export function CreatorProfileScreen({ id }: { id: string }) {
             )}
           </div>
         </div>
+      </div>
 
-        <div className="tabs reveal" id="tb">
-          <button
-            type="button"
-            className={tab === 'works' ? 'on' : undefined}
-            onClick={() => setTab('works')}
+      <div ref={tabsSentinelRef} className="tabs-sentinel" aria-hidden="true" />
+
+      <div className={`tabs-bar${tabsStuck ? ' stuck' : ''}`} id="tb">
+        <div className="container tabs-bar-inner">
+          <div
+            className="tabs"
+            role="tablist"
+            aria-label={isEng ? 'Artist profile sections' : 'Các mục hồ sơ họa sĩ'}
           >
-            {isEng ? 'Artworks' : 'Tác phẩm'} <span>{artworks.length}</span>
-          </button>
-          <button
-            type="button"
-            className={tab === 'order' ? 'on' : undefined}
-            onClick={() => setTab('order')}
-          >
-            {isEng ? 'Commissions' : 'Đặt vẽ'} <span>{rates.length}</span>
-          </button>
-          <button
-            type="button"
-            className={tab === 'rv' ? 'on' : undefined}
-            onClick={() => setTab('rv')}
-          >
-            {isEng ? 'Reviews' : 'Đánh giá'} <span>{reviews.length}</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'works'}
+              aria-controls="pane"
+              className={tab === 'works' ? 'on' : undefined}
+              onClick={() => handleSelectTab('works')}
+            >
+              <TabWorksIcon />
+              {isEng ? 'Artworks' : 'Tác phẩm'}
+              <span className="tab-count">{artworks.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'order'}
+              aria-controls="pane"
+              className={tab === 'order' ? 'on' : undefined}
+              onClick={() => handleSelectTab('order')}
+            >
+              <TabCommissionIcon />
+              {isEng ? 'Commissions' : 'Đặt vẽ'}
+              <span className="tab-count">{rates.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'rv'}
+              aria-controls="pane"
+              className={tab === 'rv' ? 'on' : undefined}
+              onClick={() => handleSelectTab('rv')}
+            >
+              <TabReviewsIcon />
+              {isEng ? 'Reviews' : 'Đánh giá'}
+              <span className="tab-count">{reviews.length}</span>
+            </button>
+          </div>
+
+          <div className="tabs-aside">
+            <span className={`slot-status${isOpenForOrder ? ' open' : ' closed'}`}>
+              <i aria-hidden="true" />
+              {isOpenForOrder
+                ? isEng
+                  ? `Open · ${profile.availableSlots} ${profile.availableSlots === 1 ? 'slot' : 'slots'} left`
+                  : `Đang nhận vẽ · Còn ${profile.availableSlots} slot`
+                : isEng
+                  ? 'Currently booked'
+                  : 'Đang kín lịch'}
+            </span>
+            {!isOwn && tab !== 'order' && rates.length > 0 && (
+              <button
+                type="button"
+                className="btn sm tabs-cta"
+                onClick={() => handleSelectTab('order')}
+              >
+                {isEng ? 'View rate card' : 'Xem bảng giá'} <ArrowIcon />
+              </button>
+            )}
+          </div>
         </div>
+      </div>
 
-        <div className="pane" id="pane">
+      <div className="container">
+        <div className="pane" id="pane" role="tabpanel">
           {tab === 'works' && (
             <>
               {portfolioSamples.length > 0 && (
