@@ -2448,6 +2448,21 @@ export const extraVieToEngMap: Record<string, string> = {
   'Theo mốc': 'Per Milestone',
   'Thanh toán & Ký quỹ: payOS (VietQR 24/7) • Giải ngân theo từng mốc':
     'Payment & Escrow: payOS (VietQR 24/7) • Milestone-based release',
+  'Đang tải…': 'Loading…',
+  'Đang tải trang…': 'Loading page…',
+  'Đang tải trang...': 'Loading page...',
+  'Đang tải không gian làm việc…': 'Loading workspace…',
+  'Đang tải không gian làm việc...': 'Loading workspace...',
+  'Đang tải danh sách…': 'Loading list…',
+  'Đang tải danh sách...': 'Loading list...',
+  'Đang tải nội dung…': 'Loading content…',
+  'Đang tải nội dung...': 'Loading content...',
+  'Đang tải dữ liệu quản trị…': 'Loading admin data…',
+  'Đang tải dữ liệu quản trị...': 'Loading admin data...',
+  'Đang tải dữ liệu…': 'Loading data…',
+  'Đang tải dữ liệu...': 'Loading data...',
+  'Đang khôi phục phiên đăng nhập…': 'Restoring session…',
+  'Đang khôi phục phiên đăng nhập...': 'Restoring session...',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [

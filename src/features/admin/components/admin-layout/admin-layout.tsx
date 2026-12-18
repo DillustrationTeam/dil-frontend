@@ -333,7 +333,11 @@ export function AdminLayout({
         <aside className="side">
           <div className="brand">
             <div>
-              <Link href="/admin" className="wordmark" aria-label="dillustration — Admin">
+              <Link
+                href="/"
+                className="wordmark"
+                aria-label={isVie ? 'dillustration — về trang chủ' : 'dillustration — home'}
+              >
                 <span className="wordmark__text">dillustration</span>
                 <span className="wordmark-dot" aria-hidden="true" />
               </Link>

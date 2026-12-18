@@ -718,6 +718,9 @@ from{transform:translateY(8px);opacity:0}
 .artora-account .kv {
   display:grid;grid-template-columns:150px minmax(0,1fr);gap:9px 14px;font-size:13.5px
 }
+.artora-account .kv>div {
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
 .artora-account .kv dt {
   color:var(--muted);font-weight:500
 }
