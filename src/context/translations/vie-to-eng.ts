@@ -1310,7 +1310,7 @@ export const extraVieToEngMap: Record<string, string> = {
   'Gợi ý đề bài chuẩn họa sĩ từ ý tưởng thô': 'Suggest artist-ready brief from rough idea',
   'Phụ phí được ký quỹ cùng đơn hàng và thực hiện tại mốc đã ghi.': 'Add-ons are escrowed with the order and delivered at the specified milestone.',
   'ngày': 'days',
-  'Đơn từ 2.000.000đ chỉ cần ký quỹ trước Mốc #1 (': 'Orders from 2,000,000đ only require initial ký quỹ for Milestone #1 (',
+  'Đơn từ 2.000.000đ chỉ cần ký quỹ trước Mốc #1 (': 'Orders from 2,000,000đ only require initial escrow for Milestone #1 (',
   ') khi bắt đầu.': ') to start.',
   'Hệ thống kiểm tra mã khi tạo yêu cầu và chỉ sử dụng lượt khi ký quỹ.': 'Code is validated on request and redeemed only upon Escrow deposit.',
   'Kết thúc phiên và chốt giá ngay lập tức': 'End Auction & Settle Immediately',

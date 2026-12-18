@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, CircleDollarSign, CreditCard, ListChecks, LoaderCircle, Send, Wallet } from 'lucide-react';
+import { useLanguage } from '@/context/language-context';
 import { commissionService } from '@/services/commission.service';
 import { RevenueChart, paymentService, walletService } from '@/features/payment';
 import { creatorProfileService } from '@/features/creator-studio/services/creator-profile.service';
 import { Commission, CommissionStatus } from '@/types/commission.types';
 import { formatUniformDate } from '@/lib/date-utils';
 
-const money = (value?: number) =>
-  `${Math.round(value ?? 0).toLocaleString('vi-VN')} ₫`;
+const money = (value?: number, isEng = false) =>
+  `${Math.round(value ?? 0).toLocaleString('vi-VN')} ${isEng ? 'VND' : '₫'}`;
 
 function useDashboardResource<T>(load: () => Promise<T>, failure: string) {
   const [data, setData] = useState<T | null>(null);
@@ -41,18 +42,18 @@ function useDashboardResource<T>(load: () => Promise<T>, failure: string) {
   return { data, loading, error, retry: () => setAttempt((value) => value + 1) };
 }
 
-function LoadError({ message, retry }: { message: string; retry: () => void }) {
+function LoadError({ message, retry, isEng }: { message: string; retry: () => void; isEng: boolean }) {
   return (
     <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#D92D20' }}>
       <span>{message} </span>
       <button type="button" onClick={retry} className="lnk" style={{ border: 0, background: 'none', padding: 0 }}>
-        Thử lại
+        {isEng ? 'Retry' : 'Thử lại'}
       </button>
     </div>
   );
 }
 
-const STATUS_BADGE: Record<string, [string, string]> = {
+const STATUS_BADGE_VI: Record<string, [string, string]> = {
   PendingAcceptance: ['Chờ chấp nhận', 'o'],
   Negotiating: ['Đang thương lượng', 'o'],
   InProgress: ['Đang thực hiện', 'b'],
@@ -63,6 +64,17 @@ const STATUS_BADGE: Record<string, [string, string]> = {
   Cancelled: ['Đã hủy', 'n'],
 };
 
+const STATUS_BADGE_EN: Record<string, [string, string]> = {
+  PendingAcceptance: ['Pending Acceptance', 'o'],
+  Negotiating: ['Negotiating', 'o'],
+  InProgress: ['In Progress', 'b'],
+  SubmittedFinal: ['Final Submitted', 'o'],
+  Delivered: ['Delivered', 'g'],
+  Completed: ['Completed', 'g'],
+  Disputed: ['Disputed', 'r'],
+  Cancelled: ['Cancelled', 'n'],
+};
+
 const emptyCommissions: Commission[] = [];
 const loadBalance = () => walletService.getOverview().then((value) => value.wallet.balance);
 const loadProfile = () => creatorProfileService.getMyProfile();
@@ -70,6 +82,9 @@ const loadCommissions = () => commissionService.getByCreator();
 const loadRequests = () => commissionService.getCreatorRequests();
 
 export function CreatorDashboardScreen() {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
+  const STATUS_BADGE = isEng ? STATUS_BADGE_EN : STATUS_BADGE_VI;
   const [range, setRange] = useState(30);
   const [showAll, setShowAll] = useState(false);
 
@@ -84,11 +99,26 @@ export function CreatorDashboardScreen() {
     return { net: summary.netAmount, points, sources };
   }, [range]);
 
-  const revenueState = useDashboardResource(loadRevenue, 'Không tải được doanh thu.');
-  const balanceState = useDashboardResource(loadBalance, 'Không tải được số dư ví.');
-  const profileState = useDashboardResource(loadProfile, 'Không tải được số lượt.');
-  const ordersState = useDashboardResource(loadCommissions, 'Không tải được danh sách đơn hàng.');
-  const requestsState = useDashboardResource(loadRequests, 'Không tải được yêu cầu đặt vẽ.');
+  const revenueState = useDashboardResource(
+    loadRevenue,
+    isEng ? 'Unable to load revenue.' : 'Không tải được doanh thu.',
+  );
+  const balanceState = useDashboardResource(
+    loadBalance,
+    isEng ? 'Unable to load wallet balance.' : 'Không tải được số dư ví.',
+  );
+  const profileState = useDashboardResource(
+    loadProfile,
+    isEng ? 'Unable to load slot count.' : 'Không tải được số lượt.',
+  );
+  const ordersState = useDashboardResource(
+    loadCommissions,
+    isEng ? 'Unable to load orders.' : 'Không tải được danh sách đơn hàng.',
+  );
+  const requestsState = useDashboardResource(
+    loadRequests,
+    isEng ? 'Unable to load commission requests.' : 'Không tải được yêu cầu đặt vẽ.',
+  );
 
   const revenue = revenueState.data;
   const balance = balanceState.data;
@@ -130,20 +160,20 @@ export function CreatorDashboardScreen() {
   const slotsAvailable = profile?.availableSlots ?? 0;
 
   return (
-    <>
+    <div data-no-translate="true" style={{ display: 'contents' }}>
       <div className="pagehead">
         <div>
-          <h1>Tổng quan xưởng vẽ</h1>
+          <h1>{isEng ? 'Studio Overview' : 'Tổng quan xưởng vẽ'}</h1>
         </div>
         <div className="tools">
           <Link href="/creator/profile/edit" className="btn">
-            Hồ sơ họa sĩ
+            {isEng ? 'Creator Profile' : 'Hồ sơ họa sĩ'}
           </Link>
           <Link href="/creator/services" className="btn">
-            Bảng giá &amp; Dịch vụ
+            {isEng ? 'Rate Card & Services' : 'Bảng giá & Dịch vụ'}
           </Link>
           <Link href="/creator/requests" className="btn primary">
-            Xem yêu cầu mới
+            {isEng ? 'View New Requests' : 'Xem yêu cầu mới'}
           </Link>
         </div>
       </div>
@@ -152,45 +182,45 @@ export function CreatorDashboardScreen() {
       <div className="stats" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Thu nhập ròng · {range} ngày</span>
+            <span>{isEng ? `Net income · ${range} days` : `Thu nhập ròng · ${range} ngày`}</span>
             <span style={{ color: 'var(--accent)' }}>
               <CircleDollarSign className="ico" />
             </span>
           </div>
-          <div className="v">{revenue ? money(revenue.net) : '—'}</div>
-          {revenueState.error && <LoadError message={revenueState.error} retry={revenueState.retry} />}
+          <div className="v">{revenue ? money(revenue.net, isEng) : '—'}</div>
+          {revenueState.error && <LoadError message={revenueState.error} retry={revenueState.retry} isEng={isEng} />}
         </div>
 
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Đang giữ trong ký quỹ</span>
+            <span>{isEng ? 'Held in escrow' : 'Đang giữ trong ký quỹ'}</span>
             <span style={{ color: 'var(--accent)' }}>
               <Wallet className="ico" />
             </span>
           </div>
-          <div className="v">{loading || error ? '—' : money(metrics.escrow)}</div>
-          {error && <LoadError message={error} retry={ordersState.retry} />}
+          <div className="v">{loading || error ? '—' : money(metrics.escrow, isEng)}</div>
+          {error && <LoadError message={error} retry={ordersState.retry} isEng={isEng} />}
         </div>
 
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Số dư ví khả dụng</span>
+            <span>{isEng ? 'Available wallet balance' : 'Số dư ví khả dụng'}</span>
             <span style={{ color: 'var(--accent)' }}>
               <CreditCard className="ico" />
             </span>
           </div>
-          <div className="v">{balance === null ? '—' : money(balance)}</div>
-          {balanceState.error && <LoadError message={balanceState.error} retry={balanceState.retry} />}
+          <div className="v">{balance === null ? '—' : money(balance, isEng)}</div>
+          {balanceState.error && <LoadError message={balanceState.error} retry={balanceState.retry} isEng={isEng} />}
           <div className="s">
             <Link href="/payout" className="lnk">
-              Rút tiền →
+              {isEng ? 'Withdraw →' : 'Rút tiền →'}
             </Link>
           </div>
         </div>
 
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Lượt nhận đơn còn trống</span>
+            <span>{isEng ? 'Available commission slots' : 'Lượt nhận đơn còn trống'}</span>
             <span style={{ color: 'var(--accent)' }}>
               <ListChecks className="ico" />
             </span>
@@ -200,17 +230,17 @@ export function CreatorDashboardScreen() {
               <>
                 {slotsAvailable}{' '}
                 <small style={{ fontSize: 14, fontWeight: 500, color: 'var(--muted)' }}>
-                  / {slotsTotal} lượt nhận đơn
+                  / {slotsTotal} {isEng ? 'open slots' : 'lượt nhận đơn'}
                 </small>
               </>
             ) : (
               '—'
             )}
           </div>
-          {profileState.error && <LoadError message={profileState.error} retry={profileState.retry} />}
+          {profileState.error && <LoadError message={profileState.error} retry={profileState.retry} isEng={isEng} />}
           <div className="s">
             <Link href="/creator/services" className="lnk">
-              Điều chỉnh số lượt →
+              {isEng ? 'Adjust slot limits →' : 'Điều chỉnh số lượt →'}
             </Link>
           </div>
         </div>
@@ -219,9 +249,11 @@ export function CreatorDashboardScreen() {
       {/* Revenue chart + Source breakdown */}
       <div className="cols2">
         <section className="card panel">
-          <h3>Biến động doanh thu theo thời gian</h3>
+          <h3>{isEng ? 'Revenue Trend Over Time' : 'Biến động doanh thu theo thời gian'}</h3>
           <p className="muted" style={{ margin: '4px 0 12px', fontSize: 13 }}>
-            Thu nhập ròng · rê chuột lên điểm để xem chi tiết
+            {isEng
+              ? 'Net income · hover data points for details'
+              : 'Thu nhập ròng · rê chuột lên điểm để xem chi tiết'}
           </p>
           <div className="cpills">
             {[7, 30, 90].map((days) => (
@@ -232,43 +264,49 @@ export function CreatorDashboardScreen() {
                 aria-pressed={range === days}
                 className={range === days ? 'on' : ''}
               >
-                {days} ngày
+                {days} {isEng ? 'days' : 'ngày'}
               </button>
             ))}
           </div>
           <div style={{ marginTop: 14 }}>
             {revenueState.error ? (
-              <LoadError message={revenueState.error} retry={revenueState.retry} />
+              <LoadError message={revenueState.error} retry={revenueState.retry} isEng={isEng} />
             ) : revenue ? (
               <RevenueChart points={revenue.points} />
             ) : (
               <p className="muted" style={{ padding: '40px 0', textAlign: 'center' }}>
-                Đang tải doanh thu…
+                {isEng ? 'Loading revenue…' : 'Đang tải doanh thu…'}
               </p>
             )}
           </div>
         </section>
 
         <section className="card panel">
-          <h3>Cơ cấu nguồn thu</h3>
+          <h3>{isEng ? 'Revenue Structure' : 'Cơ cấu nguồn thu'}</h3>
           <div className="rsrc">
             {revenue?.sources.map((source) => {
               const label =
                 source.label === 'Commission'
-                  ? 'Đơn đặt vẽ'
+                  ? isEng
+                    ? 'Commission Orders'
+                    : 'Đơn đặt vẽ'
                   : source.label === 'Auction'
-                    ? 'Đấu giá'
+                    ? isEng
+                      ? 'Auctions'
+                      : 'Đấu giá'
                     : source.label;
               const pct = Math.min(100, Math.round((Math.max(0, source.netAmount) / totalSourceNet) * 100));
               return (
                 <div key={source.key} className="box">
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                     <b>{label}</b>
-                    <span className="muted">{source.orderCount} đơn</span>
+                    <span className="muted">
+                      {source.orderCount} {isEng ? 'orders' : 'đơn'}
+                    </span>
                   </div>
-                  <div className="rv">{money(source.netAmount)}</div>
+                  <div className="rv">{money(source.netAmount, isEng)}</div>
                   <div className="muted" style={{ fontSize: 12.5 }}>
-                    Doanh thu gộp: {money(source.grossAmount)}
+                    {isEng ? 'Gross Revenue:' : 'Doanh thu gộp:'} {money(source.grossAmount, isEng)}
                   </div>
                   <div className="bar">
                     <i style={{ width: `${pct}%` }} />
@@ -278,7 +316,7 @@ export function CreatorDashboardScreen() {
             })}
             {revenue && revenue.sources.length === 0 && (
               <div className="muted" style={{ fontSize: 13, padding: '20px 0' }}>
-                Chưa có nguồn thu trong kỳ.
+                {isEng ? 'No revenue in this period.' : 'Chưa có nguồn thu trong kỳ.'}
               </div>
             )}
           </div>
@@ -288,23 +326,28 @@ export function CreatorDashboardScreen() {
       {/* Latest incoming requests */}
       <section className="card panel">
         <div className="sechd">
-          <h3>Yêu cầu đặt vẽ mới nhất</h3>
+          <h3>{isEng ? 'Latest Commission Requests' : 'Yêu cầu đặt vẽ mới nhất'}</h3>
           <Link href="/creator/requests" className="lnk">
-            Xem tất cả{!requestsState.loading && !requestsState.error ? ` (${requests.length})` : ''} →
+            {isEng ? 'View all' : 'Xem tất cả'}
+            {!requestsState.loading && !requestsState.error ? ` (${requests.length})` : ''} →
           </Link>
         </div>
 
         {requestsState.loading && (
           <p className="muted" style={{ padding: '24px 0', textAlign: 'center' }}>
-            Đang tải yêu cầu…
+            {isEng ? 'Loading requests…' : 'Đang tải yêu cầu…'}
           </p>
         )}
-        {requestsState.error && <LoadError message={requestsState.error} retry={requestsState.retry} />}
+        {requestsState.error && <LoadError message={requestsState.error} retry={requestsState.retry} isEng={isEng} />}
         {!requestsState.loading && !requestsState.error && requests.length === 0 && (
           <div className="empty sm">
             <Send className="ico" style={{ width: 28, height: 28, color: 'var(--accent)' }} />
-            <b>Chưa có yêu cầu mới</b>
-            <span>Yêu cầu đặt vẽ của khách sẽ hiện ở đây.</span>
+            <b>{isEng ? 'No new requests' : 'Chưa có yêu cầu mới'}</b>
+            <span>
+              {isEng
+                ? 'Incoming client commission requests will appear here.'
+                : 'Yêu cầu đặt vẽ của khách sẽ hiện ở đây.'}
+            </span>
           </div>
         )}
         {requests.length > 0 && (
@@ -314,8 +357,12 @@ export function CreatorDashboardScreen() {
                 <div style={{ minWidth: 0 }}>
                   <b>{item.title}</b>
                   <small>
-                    {item.clientName || item.clientId.slice(0, 8)} · {money(item.finalPrice ?? item.totalPrice)} ·{' '}
-                    {item.deadlineAt ? `hạn ${formatUniformDate(item.deadlineAt)}` : 'chưa đặt hạn'}
+                    {item.clientName || item.clientId.slice(0, 8)} · {money(item.finalPrice ?? item.totalPrice, isEng)} ·{' '}
+                    {item.deadlineAt
+                      ? `${isEng ? 'due' : 'hạn'} ${formatUniformDate(item.deadlineAt)}`
+                      : isEng
+                        ? 'no deadline'
+                        : 'chưa đặt hạn'}
                   </small>
                 </div>
                 <ChevronRight className="ico" style={{ color: '#98A2B3' }} />
@@ -329,7 +376,11 @@ export function CreatorDashboardScreen() {
       {counteroffers.length > 0 && (
         <section className="card panel" style={{ borderColor: '#FEC84B', background: '#FFFAEB' }}>
           <div className="sechd">
-            <h3>Đề xuất giá đang chờ khách hàng phản hồi ({counteroffers.length})</h3>
+            <h3>
+              {isEng
+                ? `Price offers awaiting client response (${counteroffers.length})`
+                : `Đề xuất giá đang chờ khách hàng phản hồi (${counteroffers.length})`}
+            </h3>
           </div>
           <div className="rlist">
             {counteroffers.map((item) => (
@@ -337,10 +388,11 @@ export function CreatorDashboardScreen() {
                 <div style={{ minWidth: 0 }}>
                   <b>{item.title}</b>
                   <small>
-                    @{item.clientName || item.clientId} · {money(item.finalPrice ?? item.totalPrice)} · Chờ khách hàng xác nhận
+                    @{item.clientName || item.clientId} · {money(item.finalPrice ?? item.totalPrice, isEng)} ·{' '}
+                    {isEng ? 'Awaiting client confirmation' : 'Chờ khách hàng xác nhận'}
                   </small>
                 </div>
-                <span className="st o">Thương lượng</span>
+                <span className="st o">{isEng ? 'Negotiating' : 'Thương lượng'}</span>
               </div>
             ))}
           </div>
@@ -351,16 +403,16 @@ export function CreatorDashboardScreen() {
       <section className="card tcard" id="workrooms">
         <div className="thead">
           <div className="r">
-            <h2>Đơn đang vẽ gần nhất</h2>
+            <h2>{isEng ? 'Recent Commissions' : 'Đơn đang vẽ gần nhất'}</h2>
             <div className="tools">
               <select
-                aria-label="Lọc theo trạng thái"
+                aria-label={isEng ? 'Filter by status' : 'Lọc theo trạng thái'}
                 className="inp"
                 style={{ width: 'auto', height: 34, fontSize: 13 }}
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value as CommissionStatus | 'All')}
               >
-                <option value="All">Tất cả trạng thái</option>
+                <option value="All">{isEng ? 'All statuses' : 'Tất cả trạng thái'}</option>
                 {(
                   ['InProgress', 'SubmittedFinal', 'Delivered', 'Completed', 'Disputed', 'Cancelled'] as CommissionStatus[]
                 ).map((status) => (
@@ -370,7 +422,7 @@ export function CreatorDashboardScreen() {
                 ))}
               </select>
               <span className="muted" style={{ fontSize: 13 }}>
-                {loading || error ? '—' : `${visibleWorkrooms.length} đơn`}
+                {loading || error ? '—' : `${visibleWorkrooms.length} ${isEng ? 'orders' : 'đơn'}`}
               </span>
             </div>
           </div>
@@ -379,17 +431,21 @@ export function CreatorDashboardScreen() {
         {loading ? (
           <div className="empty sm">
             <LoaderCircle className="ico animate-spin" style={{ width: 24, height: 24, color: 'var(--accent)' }} />
-            <span>Đang tải đơn hàng…</span>
+            <span>{isEng ? 'Loading orders…' : 'Đang tải đơn hàng…'}</span>
           </div>
         ) : error ? (
           <div className="panel">
-            <LoadError message={error} retry={ordersState.retry} />
+            <LoadError message={error} retry={ordersState.retry} isEng={isEng} />
           </div>
         ) : visibleWorkrooms.length === 0 ? (
           <div className="empty sm">
             <CircleDollarSign className="ico" style={{ width: 28, height: 28, color: 'var(--accent)' }} />
-            <b>Chưa có đơn hàng nào</b>
-            <span>Các đơn đặt vẽ đã chấp nhận sẽ hiển thị tại đây.</span>
+            <b>{isEng ? 'No orders yet' : 'Chưa có đơn hàng nào'}</b>
+            <span>
+              {isEng
+                ? 'Accepted commissions will appear here.'
+                : 'Các đơn đặt vẽ đã chấp nhận sẽ hiển thị tại đây.'}
+            </span>
           </div>
         ) : (
           <div className="rows">
@@ -404,9 +460,14 @@ export function CreatorDashboardScreen() {
                 commission.escrowStatus === 'Pending' &&
                 (commission.disbursedAmount ?? 0) > 0;
               const badge = awaitingInitialEscrow
-                ? ['Chờ khách hàng nạp ký quỹ', 'o']
+                ? [isEng ? 'Awaiting client escrow deposit' : 'Chờ khách hàng nạp ký quỹ', 'o']
                 : awaitingNextStageEscrow
-                  ? [`Chờ ký quỹ mốc #${commission.currentStage ?? 1}`, 'o']
+                  ? [
+                      isEng
+                        ? `Awaiting milestone #${commission.currentStage ?? 1} escrow`
+                        : `Chờ ký quỹ mốc #${commission.currentStage ?? 1}`,
+                      'o',
+                    ]
                   : STATUS_BADGE[commission.status] ?? [commission.status, 'n'];
               return (
                 <div key={commission.id} className="tg" style={{ padding: '14px 20px' }}>
@@ -419,8 +480,9 @@ export function CreatorDashboardScreen() {
                     </div>
                     <b style={{ marginTop: 3 }}>{commission.title}</b>
                     <small>
-                      @{commission.clientName || commission.clientId} · Ký quỹ {money(commission.escrowHeldAmount)} · Tổng{' '}
-                      {money(value)}
+                      @{commission.clientName || commission.clientId} · {isEng ? 'Escrow' : 'Ký quỹ'}{' '}
+                      {money(commission.escrowHeldAmount, isEng)} · {isEng ? 'Total' : 'Tổng'}{' '}
+                      {money(value, isEng)}
                     </small>
                   </div>
                   {!awaitingInitialEscrow ? (
@@ -429,13 +491,17 @@ export function CreatorDashboardScreen() {
                       className={`btn sm ${commission.status === 'Disputed' ? '' : 'primary'}`}
                     >
                       {commission.status === 'Cancelled' || commission.status === 'Disputed'
-                        ? 'Tranh chấp & phòng làm việc'
-                        : 'Mở phòng làm việc'}{' '}
+                        ? isEng
+                          ? 'Dispute & workroom'
+                          : 'Tranh chấp & phòng làm việc'
+                        : isEng
+                          ? 'Open workroom'
+                          : 'Mở phòng làm việc'}{' '}
                       <ChevronRight className="ico" />
                     </Link>
                   ) : (
                     <span className="muted" style={{ fontSize: 12.5 }}>
-                      Chờ khách ký quỹ
+                      {isEng ? 'Awaiting client escrow' : 'Chờ khách ký quỹ'}
                     </span>
                   )}
                 </div>
@@ -456,7 +522,7 @@ export function CreatorDashboardScreen() {
           }}
         >
           <Link href="/creator/waitlist" className="lnk">
-            Xem tất cả đơn hàng →
+            {isEng ? 'View all orders →' : 'Xem tất cả đơn hàng →'}
           </Link>
           {visibleWorkrooms.length > 5 && (
             <button
@@ -465,11 +531,17 @@ export function CreatorDashboardScreen() {
               className="lnk"
               style={{ border: 0, background: 'none', padding: 0 }}
             >
-              {showAll ? 'Thu gọn' : `Hiện thêm (${visibleWorkrooms.length - 5})`}
+              {showAll
+                ? isEng
+                  ? 'Collapse'
+                  : 'Thu gọn'
+                : isEng
+                  ? `Show more (${visibleWorkrooms.length - 5})`
+                  : `Hiện thêm (${visibleWorkrooms.length - 5})`}
             </button>
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 }

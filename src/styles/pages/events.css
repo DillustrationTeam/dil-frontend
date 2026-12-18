@@ -46,10 +46,10 @@
   color:#f6c9bd
 }
 .artora-public .pg-events .big h2 {
-  font-size:clamp(34px,4vw,60px);margin:14px 0 12px
+  font-size:clamp(34px,4vw,60px);margin:14px 0 12px;overflow-wrap:break-word
 }
 .artora-public .pg-events .big p {
-  color:rgba(255,255,255,.78);max-width:560px
+  color:rgba(255,255,255,.78);max-width:560px;overflow-wrap:break-word
 }
 .artora-public .pg-events .big .meta {
   display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px
@@ -58,10 +58,13 @@
   display:grid;gap:8px;margin-bottom:22px
 }
 .artora-public .pg-events .prz div {
-  display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.16)
+  display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.16)
+}
+.artora-public .pg-events .prz span {
+  flex-shrink:0;white-space:nowrap;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.72)
 }
 .artora-public .pg-events .prz b {
-  font-family:var(--serif);font-weight:400;font-size:20px;color:#f6c9bd
+  font-family:var(--serif);font-weight:400;font-size:20px;line-height:1.35;color:#f6c9bd;flex:1 1 220px;text-align:right;overflow-wrap:anywhere
 }
 @media(max-width:860px) {
 .artora-public .pg-events .big .in {

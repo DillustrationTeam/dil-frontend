@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import '@/styles/pages/events.css';
+import { useLanguage } from '@/context/language-context';
 import {
   getEventStatusLabel,
   normalizeEventStatus,
@@ -20,7 +21,7 @@ function ArrowIcon() {
 
 function WaveText({ text }: { text: string }) {
   return (
-    <em className="wave">
+    <em className="wave" data-no-translate="true">
       {[...text].map((ch, i) =>
         ch === ' ' ? (
           ' '
@@ -70,6 +71,8 @@ function eventTargetDate(e: EventListItemDto): string | null {
 }
 
 export function EventListScreen({}: { userId?: string | null }) {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
   const [events, setEvents] = useState<EventListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'soon' | 'open' | 'judging' | 'ended'>('all');
@@ -134,13 +137,23 @@ export function EventListScreen({}: { userId?: string | null }) {
       <header className="phero">
         <div className="container">
           <span className="tag plain intro" style={{ ['--d' as string]: 80 }}>
-            Cuộc thi &amp; sự kiện
+            {isEng ? 'Contests & Events' : 'Cuộc thi & sự kiện'}
           </span>
           <h1 className="intro" style={{ ['--d' as string]: 200 }}>
-            Sân chơi <WaveText text="minh hoạ" />
+            {isEng ? (
+              <>
+                An arena for <WaveText text="illustration" />
+              </>
+            ) : (
+              <>
+                Sân chơi <WaveText text="minh hoạ" />
+              </>
+            )}
           </h1>
           <p className="sub intro" style={{ ['--d' as string]: 340 }}>
-            Nộp tác phẩm nguyên bản, nhận đánh giá từ hội đồng và tranh giải. Mỗi sự kiện là một căn phòng mở.
+            {isEng
+              ? 'Submit original artworks, receive jury feedback, and compete for awards. Every event is an open gallery.'
+              : 'Nộp tác phẩm nguyên bản, nhận đánh giá từ hội đồng và tranh giải. Mỗi sự kiện là một căn phòng mở.'}
           </p>
         </div>
       </header>
@@ -148,24 +161,32 @@ export function EventListScreen({}: { userId?: string | null }) {
       <main className="container">
         <div className="kpi" id="kpi">
           <div className="reveal">
-            <span>Tổng giải thưởng</span>
-            <b>388.000.000+ đ</b>
-            <small>Tiền mặt &amp; hợp đồng độc quyền</small>
+            <span>{isEng ? 'Total prize pool' : 'Tổng giải thưởng'}</span>
+            <b>{isEng ? '388,000,000+ VND' : '388.000.000+ đ'}</b>
+            <small>{isEng ? 'Cash & exclusive contracts' : 'Tiền mặt & hợp đồng độc quyền'}</small>
           </div>
           <div className="reveal">
-            <span>Đang mở nộp bài</span>
-            <b>{openCount} cuộc thi</b>
-            <small>Trong thời hạn nhận bài</small>
+            <span>{isEng ? 'Open for submissions' : 'Đang mở nộp bài'}</span>
+            <b>
+              {isEng
+                ? `${openCount} ${openCount === 1 ? 'contest' : 'contests'}`
+                : `${openCount} cuộc thi`}
+            </b>
+            <small>{isEng ? 'Currently accepting entries' : 'Trong thời hạn nhận bài'}</small>
           </div>
           <div className="reveal">
-            <span>Bài dự thi</span>
-            <b>{totalSubs} tác phẩm</b>
-            <small>Đã quét kiểm bản quyền AI</small>
+            <span>{isEng ? 'Entries' : 'Bài dự thi'}</span>
+            <b>
+              {isEng
+                ? `${totalSubs} ${totalSubs === 1 ? 'artwork' : 'artworks'}`
+                : `${totalSubs} tác phẩm`}
+            </b>
+            <small>{isEng ? 'AI & copyright screened' : 'Đã quét kiểm bản quyền AI'}</small>
           </div>
           <div className="reveal">
-            <span>Minh bạch &amp; công bằng</span>
-            <b>100% nguyên bản</b>
-            <small>Giám khảo chấm + cộng đồng bình chọn</small>
+            <span>{isEng ? 'Transparent & fair' : 'Minh bạch & công bằng'}</span>
+            <b>{isEng ? '100% original' : '100% nguyên bản'}</b>
+            <small>{isEng ? 'Expert jury + community voting' : 'Giám khảo chấm + cộng đồng bình chọn'}</small>
           </div>
         </div>
 
@@ -180,47 +201,55 @@ export function EventListScreen({}: { userId?: string | null }) {
             />
             <div className="in">
               <div>
-                <span className="tag">Cuộc thi nổi bật</span>
+                <span className="tag">{isEng ? 'Featured contest' : 'Cuộc thi nổi bật'}</span>
                 <h2>{featured.title}</h2>
                 <p>
                   {featured.description?.slice(0, 180) ||
-                    'Tham gia gửi bài dự thi và nhận đánh giá từ hội đồng giám khảo.'}
+                    (isEng
+                      ? 'Submit your artwork and receive evaluation from the jury panel.'
+                      : 'Tham gia gửi bài dự thi và nhận đánh giá từ hội đồng giám khảo.')}
                 </p>
               </div>
               <div>
                 <div className="meta">
-                  <span className="badge live">{getEventStatusLabel(featured.status)}</span>
-                  <span className="badge dark">{featured.submissionCount ?? 0} bài dự thi</span>
-                  <span className="badge dark">Tổ chức bởi Hệ Thống Quản Trị</span>
+                  <span className="badge live">{getEventStatusLabel(featured.status, !isEng)}</span>
+                  <span className="badge dark">
+                    {isEng
+                      ? `${featured.submissionCount ?? 0} ${(featured.submissionCount ?? 0) === 1 ? 'entry' : 'entries'}`
+                      : `${featured.submissionCount ?? 0} bài dự thi`}
+                  </span>
+                  <span className="badge dark">
+                    {isEng ? 'Organized by Platform Admin' : 'Tổ chức bởi Hệ Thống Quản Trị'}
+                  </span>
                 </div>
                 <div className="prz">
                   <div>
-                    <span>Giải thưởng</span>
-                    <b>Tiền mặt &amp; Chứng nhận</b>
+                    <span>{isEng ? 'Prizes' : 'Giải thưởng'}</span>
+                    <b>{isEng ? 'Cash & Certificates' : 'Tiền mặt & Chứng nhận'}</b>
                   </div>
                 </div>
                 {featCd && (
                   <div className="cd dark" style={{ marginBottom: 22 }}>
                     <div>
                       <b>{featCd.d}</b>
-                      <span>Ngày</span>
+                      <span>{isEng ? 'Days' : 'Ngày'}</span>
                     </div>
                     <div>
                       <b>{featCd.h}</b>
-                      <span>Giờ</span>
+                      <span>{isEng ? 'Hrs' : 'Giờ'}</span>
                     </div>
                     <div>
                       <b>{featCd.m}</b>
-                      <span>Phút</span>
+                      <span>{isEng ? 'Min' : 'Phút'}</span>
                     </div>
                     <div>
                       <b>{featCd.s}</b>
-                      <span>Giây</span>
+                      <span>{isEng ? 'Sec' : 'Giây'}</span>
                     </div>
                   </div>
                 )}
                 <span className="btn light">
-                  Xem chi tiết sự kiện <ArrowIcon />
+                  {isEng ? 'View event details' : 'Xem chi tiết sự kiện'} <ArrowIcon />
                 </span>
               </div>
             </div>
@@ -229,8 +258,10 @@ export function EventListScreen({}: { userId?: string | null }) {
 
         <div className="bar reveal">
           <div>
-            <span className="tag">Tất cả cuộc thi</span>
-            <h2 style={{ marginTop: 14 }}>Chọn chủ đề, bắt đầu vẽ</h2>
+            <span className="tag">{isEng ? 'All contests' : 'Tất cả cuộc thi'}</span>
+            <h2 style={{ marginTop: 14 }}>
+              {isEng ? 'Pick a theme, start drawing' : 'Chọn chủ đề, bắt đầu vẽ'}
+            </h2>
           </div>
           <select
             className="select"
@@ -238,21 +269,21 @@ export function EventListScreen({}: { userId?: string | null }) {
             value={sort}
             onChange={(e) => setSort(e.target.value as 'new' | 'az' | 'end' | 'subs')}
           >
-            <option value="new">Mới nhất (Mặc định)</option>
-            <option value="az">Tên (A-Z)</option>
-            <option value="end">Sắp kết thúc</option>
-            <option value="subs">Nhiều bài nộp nhất</option>
+            <option value="new">{isEng ? 'Newest (Default)' : 'Mới nhất (Mặc định)'}</option>
+            <option value="az">{isEng ? 'Title (A–Z)' : 'Tên (A-Z)'}</option>
+            <option value="end">{isEng ? 'Ending soon' : 'Sắp kết thúc'}</option>
+            <option value="subs">{isEng ? 'Most entries' : 'Nhiều bài nộp nhất'}</option>
           </select>
         </div>
 
         <div className="chip-row reveal" id="flt" style={{ marginBottom: 28 }}>
           {(
             [
-              ['all', 'Tất cả'],
-              ['soon', 'Chờ mở nộp bài'],
-              ['open', 'Đang mở nộp bài'],
-              ['judging', 'Đang chấm điểm & Bình chọn'],
-              ['ended', 'Đã kết thúc'],
+              ['all', isEng ? 'All' : 'Tất cả'],
+              ['soon', isEng ? 'Opening soon' : 'Chờ mở nộp bài'],
+              ['open', isEng ? 'Open for submission' : 'Đang mở nộp bài'],
+              ['judging', isEng ? 'Judging & Voting' : 'Đang chấm điểm & Bình chọn'],
+              ['ended', isEng ? 'Ended' : 'Đã kết thúc'],
             ] as const
           ).map(([k, label]) => {
             const cnt = k === 'all' ? events.length : events.filter((e) => eventGroup(e) === k).length;
@@ -291,28 +322,38 @@ export function EventListScreen({}: { userId?: string | null }) {
                     />
                     <div className="badges">
                       <span className={`badge${g === 'open' ? ' live' : ''}`}>
-                        {getEventStatusLabel(e.status)}
+                        {getEventStatusLabel(e.status, !isEng)}
                       </span>
                       {cd ? (
                         <span className="badge dark">{cd.leftText}</span>
                       ) : g === 'ended' ? (
-                        <span className="badge dark">Đã hết hạn</span>
+                        <span className="badge dark">{isEng ? 'Expired' : 'Đã hết hạn'}</span>
                       ) : null}
                     </div>
                   </div>
 
                   <div className="bd">
-                    <span className="org">Hệ Thống Quản Trị</span>
+                    <span className="org">{isEng ? 'Platform Admin' : 'Hệ Thống Quản Trị'}</span>
                     <h3>{e.title}</h3>
-                    <p>{e.description || 'Cuộc thi sáng tác nghệ thuật chính thức trên dillustration.'}</p>
+                    <p>
+                      {e.description ||
+                        (isEng
+                          ? 'Official creative art contest on dillustration.'
+                          : 'Cuộc thi sáng tác nghệ thuật chính thức trên dillustration.')}
+                    </p>
                     <div className="pz">
-                      <span>{getEventStatusLabel(e.status)}</span>
+                      <span>{getEventStatusLabel(e.status, !isEng)}</span>
                     </div>
                     <div className="ft">
                       <span>
-                        <b>{e.submissionCount ?? 0}</b> bài dự thi
+                        <b>{e.submissionCount ?? 0}</b>{' '}
+                        {isEng
+                          ? (e.submissionCount ?? 0) === 1
+                            ? 'entry'
+                            : 'entries'
+                          : 'bài dự thi'}
                       </span>
-                      <span style={{ color: 'var(--primary)' }}>Chi tiết →</span>
+                      <span style={{ color: 'var(--primary)' }}>{isEng ? 'Details →' : 'Chi tiết →'}</span>
                     </div>
                   </div>
                 </Link>
@@ -321,8 +362,8 @@ export function EventListScreen({}: { userId?: string | null }) {
           ) : (
             !loading && (
               <div className="empty" style={{ gridColumn: '1/-1' }}>
-                <h3>Chưa có cuộc thi nào</h3>
-                <p>Cuộc thi mới sẽ sớm được công bố.</p>
+                <h3>{isEng ? 'No contests yet' : 'Chưa có cuộc thi nào'}</h3>
+                <p>{isEng ? 'New contests will be announced soon.' : 'Cuộc thi mới sẽ sớm được công bố.'}</p>
               </div>
             )
           )}
@@ -330,42 +371,54 @@ export function EventListScreen({}: { userId?: string | null }) {
 
         <section className="rules">
           <div>
-            <span className="tag reveal">Hướng dẫn tham gia cho họa sĩ</span>
-            <h2 className="reveal">Quy chế, Thể lệ &amp; Hệ thống Đánh giá</h2>
+            <span className="tag reveal">{isEng ? 'Artist participation guide' : 'Hướng dẫn tham gia cho họa sĩ'}</span>
+            <h2 className="reveal">
+              {isEng ? 'Rules, Guidelines & Judging System' : 'Quy chế, Thể lệ & Hệ thống Đánh giá'}
+            </h2>
             <p className="lead reveal">
-              Các cuộc thi Dillustration được tổ chức thường xuyên nhằm tôn vinh sự sáng tạo, trao quyền cho họa sĩ và kết nối các nhà sáng tạo với nhà sưu tập và các dự án thương mại lớn.
+              {isEng
+                ? 'dillustration contests are held regularly to celebrate creativity, empower artists, and connect creators with collectors and major commercial projects.'
+                : 'Các cuộc thi Dillustration được tổ chức thường xuyên nhằm tôn vinh sự sáng tạo, trao quyền cho họa sĩ và kết nối các nhà sáng tạo với nhà sưu tập và các dự án thương mại lớn.'}
             </p>
           </div>
           <ol className="rl">
             <li className="reveal">
               <div>
-                <h4>Chỉ chấp nhận tác phẩm nguyên bản</h4>
+                <h4>{isEng ? 'Original artworks only' : 'Chỉ chấp nhận tác phẩm nguyên bản'}</h4>
                 <p>
-                  Bài dự thi phải là 100% tác phẩm do chính bạn sáng tác. Các tác phẩm được tự động xác minh tính xác thực bản quyền và ngưỡng can thiệp của AI.
+                  {isEng
+                    ? 'Entries must be 100% created by you. Submissions are automatically screened for copyright authenticity and AI generation thresholds.'
+                    : 'Bài dự thi phải là 100% tác phẩm do chính bạn sáng tác. Các tác phẩm được tự động xác minh tính xác thực bản quyền và ngưỡng can thiệp của AI.'}
                 </p>
               </div>
             </li>
             <li className="reveal">
               <div>
-                <h4>Đánh giá chuyên môn BGK</h4>
+                <h4>{isEng ? 'Expert jury evaluation' : 'Đánh giá chuyên môn BGK'}</h4>
                 <p>
-                  Hội đồng giám khảo chuyên môn chấm điểm bài thi dựa trên tính sáng tạo, kỹ thuật thực hiện, bố cục màu sắc và tính độc bản.
+                  {isEng
+                    ? 'Our panel of expert judges scores entries based on creativity, technical execution, color composition, and originality.'
+                    : 'Hội đồng giám khảo chuyên môn chấm điểm bài thi dựa trên tính sáng tạo, kỹ thuật thực hiện, bố cục màu sắc và tính độc bản.'}
                 </p>
               </div>
             </li>
             <li className="reveal">
               <div>
-                <h4>Bình chọn cộng đồng</h4>
+                <h4>{isEng ? 'Community voting' : 'Bình chọn cộng đồng'}</h4>
                 <p>
-                  Mỗi thành viên cộng đồng đã xác minh nhận được lượt bình chọn cố định để ủng hộ nghệ sĩ yêu thích cho giải thưởng Bình chọn Cộng đồng.
+                  {isEng
+                    ? 'Each verified community member receives fixed votes to support their favorite artists for the Community Choice award.'
+                    : 'Mỗi thành viên cộng đồng đã xác minh nhận được lượt bình chọn cố định để ủng hộ nghệ sĩ yêu thích cho giải thưởng Bình chọn Cộng đồng.'}
                 </p>
               </div>
             </li>
             <li className="reveal">
               <div>
-                <h4>Giải thưởng &amp; Hợp đồng</h4>
+                <h4>{isEng ? 'Prizes & Contracts' : 'Giải thưởng & Hợp đồng'}</h4>
                 <p>
-                  Giải thưởng được giải ngân trực tiếp vào ví Dillustration hoặc tài khoản ngân hàng liên kết của bạn, kèm chứng nhận bản quyền có thể xác thực.
+                  {isEng
+                    ? 'Prizes are paid out directly to your dillustration wallet or linked bank account, complete with a verifiable copyright certificate.'
+                    : 'Giải thưởng được giải ngân trực tiếp vào ví Dillustration hoặc tài khoản ngân hàng liên kết của bạn, kèm chứng nhận bản quyền có thể xác thực.'}
                 </p>
               </div>
             </li>

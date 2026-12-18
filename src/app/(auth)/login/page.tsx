@@ -43,7 +43,7 @@ function buildWallColumns(images: string[]) {
 
 function WaveText({ text }: { text: string }) {
   return (
-    <em className="wave">
+    <em className="wave" data-no-translate="true">
       {[...text].map((ch, i) =>
         ch === ' ' ? (
           ' '
@@ -187,7 +187,12 @@ export default function LoginPage() {
       toast.success(isEng ? 'Signed in successfully' : 'Đăng nhập thành công');
       redirectAfterLogin();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại. Vui lòng kiểm tra lại.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : isEng
+            ? 'Login failed. Please check your credentials.'
+            : 'Đăng nhập thất bại. Vui lòng kiểm tra lại.';
       setFormErr(msg);
       toast.error(msg);
     } finally {
@@ -215,10 +220,16 @@ export default function LoginPage() {
         return;
       }
       setAuth(res);
-      toast.success('Xác thực thành công!');
+      toast.success(isEng ? 'Verified!' : 'Xác thực thành công!');
       redirectAfterLogin();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Mã xác thực không hợp lệ.');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : isEng
+            ? 'Invalid verification code.'
+            : 'Mã xác thực không hợp lệ.',
+      );
     } finally {
       setIsVerifying(false);
     }
@@ -291,9 +302,13 @@ export default function LoginPage() {
 
         {passwordSetup ? (
           <AccountPasswordSetupForm
-            introText={`Thiết lập tên đăng nhập và mật khẩu cho tài khoản ${passwordSetup.email}`}
-            submitLabel="Hoàn tất & Đăng nhập"
-            submittingLabel="Đang lưu…"
+            introText={
+              isEng
+                ? `Set up a username and password for ${passwordSetup.email}`
+                : `Thiết lập tên đăng nhập và mật khẩu cho tài khoản ${passwordSetup.email}`
+            }
+            submitLabel={isEng ? 'Complete & Sign In' : 'Hoàn tất & Đăng nhập'}
+            submittingLabel={isEng ? 'Saving…' : 'Đang lưu…'}
             onSubmit={(username, password) =>
               authService.completeAccountPasswordSetup({
                 email: passwordSetup.email,
@@ -311,16 +326,20 @@ export default function LoginPage() {
         ) : twoFactorTicket ? (
           <form onSubmit={handleVerify2FA} className="intro" style={{ ['--d' as string]: 260 }}>
             <label className="field">
-              <span>Mã xác thực 2 bước (gửi tới {pendingEmail})</span>
+              <span>
+                {isEng
+                  ? `Two-factor code (sent to ${pendingEmail})`
+                  : `Mã xác thực 2 bước (gửi tới ${pendingEmail})`}
+              </span>
               <input
                 className="input"
                 value={twoFactorCode}
                 onChange={(e) => setTwoFactorCode(e.target.value)}
-                placeholder="Nhập mã OTP 6 chữ số"
+                placeholder={isEng ? 'Enter 6-digit OTP code' : 'Nhập mã OTP 6 chữ số'}
               />
             </label>
             <button className="btn block" type="submit" disabled={isVerifying} style={{ marginTop: 14 }}>
-              {isVerifying ? 'Đang xác thực…' : 'Xác nhận'}
+              {isVerifying ? (isEng ? 'Verifying…' : 'Đang xác thực…') : isEng ? 'Confirm' : 'Xác nhận'}
             </button>
             <button
               type="button"
@@ -328,16 +347,24 @@ export default function LoginPage() {
               style={{ marginTop: 10 }}
               onClick={() => setTwoFactorTicket(null)}
             >
-              Quay lại
+              {isEng ? 'Back' : 'Quay lại'}
             </button>
           </form>
         ) : googleRegistration ? (
           <div className="intro" style={{ ['--d' as string]: 260 }}>
             <p className="muted" style={{ marginBottom: 14 }}>
-              Email <b>{googleRegistration.email}</b> chưa có tài khoản. Vui lòng hoàn tất đăng ký tại trang Đăng ký.
+              {isEng ? (
+                <>
+                  Email <b>{googleRegistration.email}</b> does not have an account yet. Please complete sign-up on the Register page.
+                </>
+              ) : (
+                <>
+                  Email <b>{googleRegistration.email}</b> chưa có tài khoản. Vui lòng hoàn tất đăng ký tại trang Đăng ký.
+                </>
+              )}
             </p>
             <Link className="btn block" href="/register">
-              Chuyển tới trang Đăng ký
+              {isEng ? 'Go to Register' : 'Chuyển tới trang Đăng ký'}
             </Link>
           </div>
         ) : (
@@ -365,7 +392,7 @@ export default function LoginPage() {
                 />
                 <button
                   type="button"
-                  aria-label="Hiện mật khẩu"
+                  aria-label={isEng ? 'Show password' : 'Hiện mật khẩu'}
                   onClick={() => setShowPassword((v) => !v)}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -392,7 +419,9 @@ export default function LoginPage() {
             )}
 
             <button className="btn block" type="submit" disabled={isLoading}>
-              <span>{isLoading ? 'Đang đăng nhập…' : isEng ? 'Log in' : 'Đăng nhập'}</span>
+              <span>
+                {isLoading ? (isEng ? 'Signing in…' : 'Đang đăng nhập…') : isEng ? 'Log in' : 'Đăng nhập'}
+              </span>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <path d="M3 8h10M9 4l4 4-4 4" />
               </svg>

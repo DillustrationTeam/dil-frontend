@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import '@/styles/pages/guide.css';
+import { useLanguage } from '@/context/language-context';
 import {
   marketplaceService,
   type MarketplaceArtwork,
@@ -218,6 +219,189 @@ const QA = [
   },
 ];
 
+const STEPS_EN = [
+  {
+    n: 1,
+    t: 'Send a brief',
+    d: 'Pick a fitting artist and describe your idea, dimensions, deadline, and usage scope.',
+    stages: false,
+  },
+  {
+    n: 2,
+    t: 'Escrow via payOS',
+    d: 'Lock in the quote and deposit via VietQR. Funds stay safely in escrow until stages are approved.',
+    stages: false,
+  },
+  {
+    n: 3,
+    t: 'Approve each stage',
+    d: 'Review sketch, lineart, and coloring in the Workroom. Up to 3 free revisions per stage.',
+    stages: true,
+  },
+  {
+    n: 4,
+    t: 'Receive originals',
+    d: 'Once 100% complete, unlock high-res PSD/PNG originals protected with forensic watermarks.',
+    stages: false,
+  },
+];
+
+const OPS_EN = [
+  {
+    k: 'Marketplace',
+    t: 'Explore & Buy Ready Art',
+    img: 'https://i.pinimg.com/736x/4a/88/e4/4a88e4a844d9966307f5b2d84751471c.jpg',
+    href: '/explore',
+    cta: 'Go to Marketplace',
+    p: 'Browse hundreds of digital artworks by style (2D Illustration, Anime, Chibi, VTuber) or search by reference image. Pay transparently for usage rights and download high-res PSD/PNG/CLIP files.',
+    chips: ['Digital license & originals', 'Instant download'],
+    stages: false,
+  },
+  {
+    k: 'Workroom',
+    t: 'Commissions & Escrow',
+    img: 'https://i.pinimg.com/736x/7f/84/aa/7f84aa4a1be06d45315d937cf75eb927.jpg',
+    href: '/creators',
+    cta: 'Find Artists',
+    p: 'Send a detailed brief, agree on pricing, and fund escrow via payOS. Track live progress in the Workroom across 3 transparent stages; funds release only when you approve each milestone:',
+    chips: ['Refund on missed deadline', '30-30-40 escrow'],
+    stages: true,
+  },
+  {
+    k: 'Auctions',
+    t: 'Real-time Auctions',
+    img: 'https://i.pinimg.com/736x/f5/c1/cf/f5c1cf0eeb80ff2cd6b758fe5338ef42.jpg',
+    href: '/auctions',
+    cta: 'View Auctions',
+    p: 'Join live auctions for 1/1 originals and adoptables with zero lag. Supports live bidding, instant buyout, and immediate deposit refunds whenever you are outbid.',
+    chips: ['Instant & safe bidding', 'Auto-refund when outbid'],
+    stages: false,
+  },
+  {
+    k: 'Events',
+    t: 'Contests & Voting',
+    img: 'https://i.pinimg.com/736x/3e/f9/f9/3ef9f958ab2a6734663f1df5944d682b.jpg',
+    href: '/events',
+    cta: 'View Contests',
+    p: 'Enter themed art contests across 4 transparent stages: Submissions, Expert Jury Scoring, Community Voting, and Results Announcement. Scores remain sealed until publication.',
+    chips: ['Transparent scoring & voting', '4-stage contests'],
+    stages: false,
+  },
+  {
+    k: 'Art Trade',
+    t: '1-on-1 Artist Trades',
+    img: 'https://i.pinimg.com/736x/60/53/d9/6053d97888975c122e5569fcda359d11.jpg',
+    href: '/creators',
+    cta: 'Find Trade Partners',
+    p: 'Artists send 1-on-1 art trade offers with samples, agree on deadlines, and chat in a private room. Previews are watermarked; originals unlock simultaneously once both sides confirm, backed by Admin arbitration.',
+    chips: ['Simultaneous file unlock', 'Watermark protected'],
+    stages: false,
+  },
+  {
+    k: 'Studio',
+    t: 'Open Studio & Take Orders',
+    img: 'https://i.pinimg.com/736x/43/a9/b6/43a9b6a81cb38d6dbaeff0a1d5205650.jpg',
+    href: '/register',
+    cta: 'Open Studio',
+    p: 'Build a verified artist profile, configure your Rate Card packages, and control open slots. 100% of earnings are escrow-protected with 24/7 VietQR payouts.',
+    chips: ['Protected earnings & IP', '24/7 VietQR payouts'],
+    stages: false,
+  },
+];
+
+const QA_EN = [
+  {
+    law: 'IP LAW 2022',
+    q: 'How are copyright and commercial usage rights handled for commissions?',
+    lead: 'Under Vietnam’s amended Intellectual Property Law 2022 and DILLUSTRATION artist terms:',
+    pts: [
+      [
+        'Moral rights (Attribution)',
+        'Always belong to the originating artist; clients must credit the artist if required and may never remove signatures or claim authorship.',
+      ],
+      [
+        'Economic rights & License scope',
+        'Clients receive usage rights strictly within the Personal or Commercial license chosen on the order. Reselling or transferring files to third parties without consent is prohibited.',
+      ],
+    ],
+  },
+  {
+    law: 'CONSUMER LAW 19/2023',
+    q: 'How do escrow funds, disputes, and Workroom cancellations work?',
+    lead: 'Combining Vietnam Consumer Protection Law 19/2023/QH15 and the mutually accepted Workroom Policy:',
+    pts: [
+      [
+        'Price transparency & Dispute intake',
+        'Total order value and escrow amounts are shown clearly prior to payment. Complaints are acknowledged within 3 business days and unreleased escrow is refunded where violations are established.',
+      ],
+      [
+        'Workroom operating rules',
+        'Orders under 2,000,000 VND escrow 100% upfront; orders from 2,000,000 VND escrow per milestone. Each milestone includes up to 3 free revisions; if a client does not respond within 72 hours of a WIP submission, the stage auto-approves.',
+      ],
+    ],
+  },
+  {
+    law: 'E-TRANSACTIONS LAW 20/2023',
+    q: 'Are Workroom logs and delivery records valid for dispute verification?',
+    lead: 'Under Vietnam Electronic Transactions Law 20/2023/QH15 on data messages & e-contracts:',
+    pts: [
+      [
+        'Electronic evidentiary value',
+        'Briefs, frozen artist terms at order time, explicit consent checkboxes, chat logs, and WIP uploads are timestamped as evidence for admin arbitration.',
+      ],
+      [
+        'Delivery & Original file protection',
+        'Chat attachments are for discussion only; formal deliverables must be submitted through milestone handoff. Upon 100% completion, 15-minute signed download links are generated and protected with Forensic Watermarking.',
+      ],
+    ],
+  },
+  {
+    law: 'E-COMMERCE LAW 122/2025',
+    q: 'How do Auctions, Art Trades & Contests comply with E-Commerce regulations?',
+    lead: 'Aligned with Vietnam E-Commerce Law 122/2025/QH15 and Decree 248/2026/ND-CP:',
+    pts: [
+      [
+        'Online complaints & Seller verification',
+        'Artists undergo profile verification before opening a studio; users can file online issue reports and disputes across Workrooms, Art Trades, and Contests for Admin oversight.',
+      ],
+      [
+        'Auction, Art Trade & Contest transparency',
+        'In Auctions, deposits refund instantly upon outbid. In Art Trades, previews are watermarked and originals unlock simultaneously on mutual sign-off. In Contests, jury scores remain sealed until announcement.',
+      ],
+    ],
+  },
+  {
+    law: 'DATA PRIVACY LAW 91/2025',
+    q: 'How are user personal data and payment details protected?',
+    lead: 'Under Personal Data Protection Law 91/2025/QH15, Decree 356/2025/ND-CP, and Cybersecurity Law 116/2025/QH15:',
+    pts: [
+      [
+        'Consent-based collection & Sensitive data',
+        'Consent checkboxes are never pre-ticked on signup; bank/VietQR details are treated as sensitive personal data used solely for payOS escrow and payouts.',
+      ],
+      [
+        'Data subject rights & SLAs',
+        'Users can view, edit, or deactivate their account and submit data access, consent withdrawal, or deletion requests via support.',
+      ],
+    ],
+  },
+  {
+    law: 'AI LAW 134/2025',
+    q: 'What are the rules on AI transparency and anti-AI-training protections?',
+    lead: 'Distinguishing transparency duties under AI Law 134/2025/QH15 and contractual artist protections:',
+    pts: [
+      [
+        'Statutory AI transparency & labeling',
+        'Uploaded artworks are screened for AI generation and labeled transparently; the assistant widget clearly identifies itself as "Dillustration AI Assistant" to distinguish it from human staff.',
+      ],
+      [
+        'Contractual anti-AI-training clause',
+        'Under default artist terms, clients and third parties may not feed commissioned art, WIP sketches, or original files into AI training datasets without written permission from the artist.',
+      ],
+    ],
+  },
+];
+
 function ArrowIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -227,6 +411,8 @@ function ArrowIcon() {
 }
 
 export function PlatformGuideScreen() {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
   const [flowIdx, setFlowIdx] = useState(0);
   const [openQa, setOpenQa] = useState<number | null>(0);
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
@@ -248,10 +434,13 @@ export function PlatformGuideScreen() {
         }))
       : FALLBACK_WALL;
 
-  const activeFlow = OPS[flowIdx];
+  const stepsList = isEng ? STEPS_EN : STEPS;
+  const opsList = isEng ? OPS_EN : OPS;
+  const qaList = isEng ? QA_EN : QA;
+  const activeFlow = opsList[flowIdx];
 
   return (
-    <div className="pg-guide">
+    <div className="pg-guide" data-no-translate="true">
       <header className="gh">
         <span className="blob b1" />
         <span className="blob b2" />
@@ -259,22 +448,27 @@ export function PlatformGuideScreen() {
         <div className="container">
           <div>
             <span className="tag intro" style={{ ['--d' as string]: 80 }}>
-              Sàn đặt vẽ &amp; Đấu giá tranh số
+              {isEng
+                ? 'Digital Art Commission & Auction Platform'
+                : 'Sàn đặt vẽ & Đấu giá tranh số'}
             </span>
             <h1 className="intro" style={{ ['--d' as string]: 200 }}>
-              <span>Mỗi đơn vẽ,</span>
+              <span>{isEng ? 'Every commission,' : 'Mỗi đơn vẽ,'}</span>
               <br />
-              <span className="u">an toàn</span> <span>từng chặng</span>
+              <span className="u">{isEng ? 'protected' : 'an toàn'}</span>{' '}
+              <span>{isEng ? 'step by step' : 'từng chặng'}</span>
             </h1>
             <p className="sub intro" style={{ ['--d' as string]: 340 }}>
-              Nơi bạn kết nối trực tiếp với các họa sĩ vẽ tranh kỹ thuật số (2D Illustration, Anime, Chibi, VTuber) và giao dịch an toàn theo từng chặng minh bạch.
+              {isEng
+                ? 'Connect directly with digital artists (2D Illustration, Anime, Chibi, VTuber) and transact safely through transparent escrow milestones.'
+                : 'Nơi bạn kết nối trực tiếp với các họa sĩ vẽ tranh kỹ thuật số (2D Illustration, Anime, Chibi, VTuber) và giao dịch an toàn theo từng chặng minh bạch.'}
             </p>
             <div className="acts intro" style={{ ['--d' as string]: 460 }}>
               <Link className="btn" href="/creators">
-                <span>Khám phá họa sĩ</span> <ArrowIcon />
+                <span>{isEng ? 'Explore artists' : 'Khám phá họa sĩ'}</span> <ArrowIcon />
               </Link>
               <Link className="btn outline" href="/auctions">
-                Xem các phiên đấu giá
+                {isEng ? 'View live auctions' : 'Xem các phiên đấu giá'}
               </Link>
             </div>
             <div className="trust intro" style={{ ['--d' as string]: 560 }}>
@@ -283,20 +477,20 @@ export function PlatformGuideScreen() {
                   <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
                   <path d="M9 12l2 2 4-4" />
                 </svg>
-                <span>Ký quỹ qua payOS</span>
+                <span>{isEng ? 'Escrow via payOS' : 'Ký quỹ qua payOS'}</span>
               </div>
               <div>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
                   <path d="M4 7h16M4 12h10M4 17h7" />
                 </svg>
-                <span>Duyệt theo 3 chặng</span>
+                <span>{isEng ? '3-stage approval' : 'Duyệt theo 3 chặng'}</span>
               </div>
               <div>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
                   <rect x="4" y="10" width="16" height="11" rx="2" />
                   <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                 </svg>
-                <span>Bảo vệ tệp gốc</span>
+                <span>{isEng ? 'Protected original files' : 'Bảo vệ tệp gốc'}</span>
               </div>
             </div>
           </div>
@@ -315,36 +509,46 @@ export function PlatformGuideScreen() {
       <div className="container">
         <div className="pledge reveal">
           <div>
-            <span className="tag">Lời nhắn bảo chứng</span>
-            <h3>Ký quỹ từng chặng qua payOS</h3>
+            <span className="tag">{isEng ? 'Our guarantee' : 'Lời nhắn bảo chứng'}</span>
+            <h3>{isEng ? 'Milestone escrow via payOS' : 'Ký quỹ từng chặng qua payOS'}</h3>
             <p>
-              Tiền cọc được hệ thống lưu giữ trung gian an toàn. Bạn duyệt từng chặng thì hệ thống mới giải ngân cho họa sĩ.
+              {isEng
+                ? 'Your deposit is held securely in escrow. Funds are only released to the artist as you approve each milestone.'
+                : 'Tiền cọc được hệ thống lưu giữ trung gian an toàn. Bạn duyệt từng chặng thì hệ thống mới giải ngân cho họa sĩ.'}
             </p>
           </div>
           <div>
             <b>100%</b>
-            <span className="k">Ký quỹ qua payOS (VietQR)</span>
+            <span className="k">{isEng ? 'Escrow via payOS (VietQR)' : 'Ký quỹ qua payOS (VietQR)'}</span>
           </div>
           <div>
             <b>30·30·40</b>
-            <span className="k">Giải ngân theo từng chặng được duyệt</span>
+            <span className="k">{isEng ? 'Released per approved stage' : 'Giải ngân theo từng chặng được duyệt'}</span>
           </div>
           <div>
             <b>1/1</b>
-            <span className="k">Phòng làm việc bảo vệ bản quyền &amp; tệp gốc</span>
+            <span className="k">
+              {isEng
+                ? 'Workroom protecting copyright & originals'
+                : 'Phòng làm việc bảo vệ bản quyền & tệp gốc'}
+            </span>
           </div>
         </div>
 
         <div className="shead">
-          <span className="tag reveal">Đặt vẽ hoạt động thế nào</span>
-          <h2 className="reveal">Bốn bước từ đề bài tới tệp gốc</h2>
+          <span className="tag reveal">{isEng ? 'How commissioning works' : 'Đặt vẽ hoạt động thế nào'}</span>
+          <h2 className="reveal">
+            {isEng ? 'Four steps from brief to original files' : 'Bốn bước từ đề bài tới tệp gốc'}
+          </h2>
           <p className="reveal">
-            Mọi bước đều được ghi nhận trong phòng làm việc, để cả hai bên luôn biết tiền và tác phẩm đang ở đâu.
+            {isEng
+              ? 'Every step is recorded inside the Workroom so both sides always know where funds and deliverables stand.'
+              : 'Mọi bước đều được ghi nhận trong phòng làm việc, để cả hai bên luôn biết tiền và tác phẩm đang ở đâu.'}
           </p>
         </div>
 
         <div className="steps" id="steps">
-          {STEPS.map((s) => (
+          {stepsList.map((s) => (
             <div className="step reveal" key={s.n}>
               <h4>
                 <b>{s.n}.</b> {s.t}
@@ -362,18 +566,22 @@ export function PlatformGuideScreen() {
         </div>
 
         <div className="shead">
-          <span className="tag reveal">Những thao tác bạn có thể thực hiện</span>
+          <span className="tag reveal">{isEng ? 'What you can do here' : 'Những thao tác bạn có thể thực hiện'}</span>
           <h2 className="reveal">
-            <span className="l1">Sáu luồng nghiệp vụ cốt lõi, minh bạch</span>
+            <span className="l1">
+              {isEng ? 'Six core transparent workflows' : 'Sáu luồng nghiệp vụ cốt lõi, minh bạch'}
+            </span>
             <br />
-            từ bước đầu tiên
+            {isEng ? 'from the very first step' : 'từ bước đầu tiên'}
           </h2>
-          <p className="reveal">Chọn một luồng để xem cách hoạt động.</p>
+          <p className="reveal">
+            {isEng ? 'Select a workflow to see how it works.' : 'Chọn một luồng để xem cách hoạt động.'}
+          </p>
         </div>
 
         <div className="flows reveal">
           <div className="flist" id="flist" role="tablist">
-            {OPS.map((o, i) => (
+            {opsList.map((o, i) => (
               <button
                 key={o.t}
                 type="button"
@@ -397,7 +605,7 @@ export function PlatformGuideScreen() {
             <div className="fimg">
               <img className="fade-img in" src={activeFlow.img} alt={activeFlow.t} />
               <span className="k">
-                Thao tác 0{flowIdx + 1} · {activeFlow.k}
+                {isEng ? `Workflow 0${flowIdx + 1}` : `Thao tác 0${flowIdx + 1}`} · {activeFlow.k}
               </span>
               <span className="n">0{flowIdx + 1}</span>
             </div>
@@ -408,15 +616,15 @@ export function PlatformGuideScreen() {
                 <div className="stg">
                   <div>
                     <b>30%</b>
-                    <span>1 · Phác thảo</span>
+                    <span>{isEng ? '1 · Sketch' : '1 · Phác thảo'}</span>
                   </div>
                   <div>
                     <b>30%</b>
-                    <span>2 · Nét viền</span>
+                    <span>{isEng ? '2 · Lineart' : '2 · Nét viền'}</span>
                   </div>
                   <div>
                     <b>40%</b>
-                    <span>3 · Lên màu</span>
+                    <span>{isEng ? '3 · Coloring' : '3 · Lên màu'}</span>
                   </div>
                 </div>
               )}
@@ -438,17 +646,29 @@ export function PlatformGuideScreen() {
       <section className="faq-sec">
         <div className="container faq-wrap">
           <div>
-            <span className="tag reveal">Câu hỏi thường gặp &amp; Bảo hộ pháp lý</span>
+            <span className="tag reveal">
+              {isEng ? 'FAQ & Legal Protection' : 'Câu hỏi thường gặp & Bảo hộ pháp lý'}
+            </span>
             <h2 className="reveal">
-              Quy chế rõ ràng, quyền lợi <em className="acc">được bảo hộ</em>
+              {isEng ? (
+                <>
+                  Clear rules, rights <em className="acc">fully protected</em>
+                </>
+              ) : (
+                <>
+                  Quy chế rõ ràng, quyền lợi <em className="acc">được bảo hộ</em>
+                </>
+              )}
             </h2>
             <p className="lead reveal">
-              Tổng hợp quy chế vận hành phòng làm việc và các căn cứ pháp luật Việt Nam về sở hữu trí tuệ, bảo vệ người tiêu dùng, giao dịch điện tử, thương mại điện tử, dữ liệu cá nhân và minh bạch AI.
+              {isEng
+                ? 'Summary of Workroom operating policies and Vietnamese legal foundations on IP, consumer protection, e-transactions, e-commerce, personal data, and AI transparency.'
+                : 'Tổng hợp quy chế vận hành phòng làm việc và các căn cứ pháp luật Việt Nam về sở hữu trí tuệ, bảo vệ người tiêu dùng, giao dịch điện tử, thương mại điện tử, dữ liệu cá nhân và minh bạch AI.'}
             </p>
           </div>
 
           <div className="qa" id="qa">
-            {QA.map((item, i) => (
+            {qaList.map((item, i) => (
               <details
                 key={item.law}
                 className="reveal"
@@ -482,26 +702,47 @@ export function PlatformGuideScreen() {
       <div className="container">
         <section className="about-p">
           <div className="panel reveal">
-            <span className="tag">Về nền tảng &amp; hỗ trợ · VN 2026</span>
+            <span className="tag">
+              {isEng ? 'About platform & support · VN 2026' : 'Về nền tảng & hỗ trợ · VN 2026'}
+            </span>
             <p style={{ marginTop: 16, fontSize: 17 }}>
-              DILLUSTRATION là nền tảng kết nối họa sĩ và khách hàng vẽ tranh kỹ thuật số tại Việt Nam, chuẩn hóa quy trình đặt vẽ, đấu giá và bàn giao bản quyền.
+              {isEng
+                ? 'DILLUSTRATION connects digital artists and collectors in Vietnam with standardized commissions, live auctions, and copyright delivery.'
+                : 'DILLUSTRATION là nền tảng kết nối họa sĩ và khách hàng vẽ tranh kỹ thuật số tại Việt Nam, chuẩn hóa quy trình đặt vẽ, đấu giá và bàn giao bản quyền.'}
             </p>
             <ul>
-              <li>Thanh toán &amp; Ký quỹ: payOS (VietQR 24/7) • Giải ngân 30–30–40</li>
-              <li>Kênh liên lạc: Gửi hỗ trợ / báo lỗi qua trợ lý ở góc phải màn hình</li>
-              <li>Dữ liệu cá nhân: Chính sách bảo mật</li>
-              <li>Đơn vị vận hành: DILLUSTRATION Team</li>
+              <li>
+                {isEng
+                  ? 'Payment & Escrow: payOS (VietQR 24/7) • 30–30–40 milestone release'
+                  : 'Thanh toán & Ký quỹ: payOS (VietQR 24/7) • Giải ngân 30–30–40'}
+              </li>
+              <li>
+                {isEng
+                  ? 'Contact: Submit support requests or bug reports via the floating assistant on the bottom-right'
+                  : 'Kênh liên lạc: Gửi hỗ trợ / báo lỗi qua trợ lý ở góc phải màn hình'}
+              </li>
+              <li>
+                {isEng ? 'Personal data: ' : 'Dữ liệu cá nhân: '}
+                <Link href="/privacy" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
+                  {isEng ? 'Privacy Policy' : 'Chính sách bảo mật'}
+                </Link>
+              </li>
+              <li>
+                {isEng ? 'Operator: DILLUSTRATION Team' : 'Đơn vị vận hành: DILLUSTRATION Team'}
+              </li>
             </ul>
           </div>
           <div className="cta reveal hov">
             <div>
               <span className="tag" style={{ color: '#f6c9bd' }}>
-                Bạn là họa sĩ?
+                {isEng ? 'Are you an artist?' : 'Bạn là họa sĩ?'}
               </span>
-              <h3 style={{ marginTop: 14 }}>Mở gian hàng, nhận đơn đầu tiên</h3>
+              <h3 style={{ marginTop: 14 }}>
+                {isEng ? 'Open your studio and take your first order' : 'Mở gian hàng, nhận đơn đầu tiên'}
+              </h3>
             </div>
             <Link className="btn light" href="/register">
-              Mở gian hàng tại đây <ArrowIcon />
+              {isEng ? 'Open your studio here' : 'Mở gian hàng tại đây'} <ArrowIcon />
             </Link>
           </div>
         </section>

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { useLanguage } from '@/context/language-context';
 import { formatUniformDate } from '@/lib/date-utils';
 import { clientOwnedArtworksService } from '../../services/client-owned-artworks.service';
 import type {
@@ -12,18 +13,27 @@ import type {
   OwnedArtworkSourceType,
 } from '../../types/owned-artwork.types';
 
-const SRC_LABEL: Record<OwnedArtworkSourceType, string> = {
+const SRC_LABEL_VI: Record<OwnedArtworkSourceType, string> = {
   Auction: 'Đấu giá',
   Commission: 'Đơn đặt vẽ',
   Trade: 'Trao đổi',
 };
 
-function fmtVnd(value?: number | null) {
+const SRC_LABEL_EN: Record<OwnedArtworkSourceType, string> = {
+  Auction: 'Auction',
+  Commission: 'Commission',
+  Trade: 'Trade',
+};
+
+function fmtVnd(value?: number | null, isEng = false) {
   if (value === null || value === undefined) return '—';
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value))} ₫`;
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value))} ${isEng ? 'VND' : '₫'}`;
 }
 
 export function OwnedArtworksScreen() {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
+  const SRC_LABEL = isEng ? SRC_LABEL_EN : SRC_LABEL_VI;
   const [items, setItems] = useState<OwnedArtworkDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<OwnedArtworkFilterType>('ALL');
@@ -37,11 +47,13 @@ export function OwnedArtworksScreen() {
       const list = await clientOwnedArtworksService.getOwnedArtworks();
       setItems(list);
     } catch {
-      toast.error('Không tải được danh sách tác phẩm đã sở hữu.');
+      toast.error(
+        isEng ? 'Unable to load owned artworks.' : 'Không tải được danh sách tác phẩm đã sở hữu.',
+      );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isEng]);
 
   useEffect(() => {
     void loadData();
@@ -87,20 +99,20 @@ export function OwnedArtworksScreen() {
   );
 
   return (
-    <>
+    <div data-no-translate="true" style={{ display: 'contents' }}>
       <div className="pagehead">
         <div>
-          <h1>Tác phẩm đã sở hữu</h1>
+          <h1>{isEng ? 'Owned Artworks' : 'Tác phẩm đã sở hữu'}</h1>
         </div>
         <div className="tools">
           <button type="button" className="btn" onClick={() => void loadData()} disabled={loading}>
             <svg className="ico" viewBox="0 0 24 24">
               <path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" />
             </svg>
-            Làm mới
+            {isEng ? 'Refresh' : 'Làm mới'}
           </button>
           <Link className="btn primary" href="/explore">
-            Khám phá sàn tranh
+            {isEng ? 'Explore Marketplace' : 'Khám phá sàn tranh'}
           </Link>
         </div>
       </div>
@@ -111,15 +123,15 @@ export function OwnedArtworksScreen() {
       >
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <b style={{ fontSize: 26, fontWeight: 600 }}>{items.length}</b>
-          <span className="muted">tác phẩm</span>
+          <span className="muted">{isEng ? 'artworks' : 'tác phẩm'}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <b style={{ fontSize: 26, fontWeight: 600 }}>{auctionCount}</b>
-          <span className="muted">từ đấu giá</span>
+          <span className="muted">{isEng ? 'from auctions' : 'từ đấu giá'}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <b style={{ fontSize: 26, fontWeight: 600 }}>{uniqueCount}</b>
-          <span className="muted">độc bản</span>
+          <span className="muted">{isEng ? 'one-of-a-kind' : 'độc bản'}</span>
         </div>
       </div>
 
@@ -129,10 +141,10 @@ export function OwnedArtworksScreen() {
             <div className="tabs">
               {(
                 [
-                  ['ALL', 'Tất cả'],
-                  ['Auction', 'Đấu giá'],
-                  ['Commission', 'Đơn đặt vẽ'],
-                  ['Trade', 'Trao đổi'],
+                  ['ALL', isEng ? 'All' : 'Tất cả'],
+                  ['Auction', isEng ? 'Auctions' : 'Đấu giá'],
+                  ['Commission', isEng ? 'Commissions' : 'Đơn đặt vẽ'],
+                  ['Trade', isEng ? 'Trades' : 'Trao đổi'],
                 ] as const
               ).map(([k, label]) => (
                 <button
@@ -154,7 +166,7 @@ export function OwnedArtworksScreen() {
                 </svg>
                 <input
                   type="search"
-                  placeholder="Tìm tên tác phẩm hoặc họa sĩ"
+                  placeholder={isEng ? 'Search artwork or artist name' : 'Tìm tên tác phẩm hoặc họa sĩ'}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -165,11 +177,11 @@ export function OwnedArtworksScreen() {
                 value={sort}
                 onChange={(e) => setSort(e.target.value as OwnedArtworkSortType)}
               >
-                <option value="NEWEST">Mới nhất</option>
-                <option value="OLDEST">Cũ nhất</option>
-                <option value="PRICE_HIGH">Giá cao → thấp</option>
-                <option value="PRICE_LOW">Giá thấp → cao</option>
-                <option value="TITLE_AZ">Tên A → Z</option>
+                <option value="NEWEST">{isEng ? 'Newest' : 'Mới nhất'}</option>
+                <option value="OLDEST">{isEng ? 'Oldest' : 'Cũ nhất'}</option>
+                <option value="PRICE_HIGH">{isEng ? 'Price: high → low' : 'Giá cao → thấp'}</option>
+                <option value="PRICE_LOW">{isEng ? 'Price: low → high' : 'Giá thấp → cao'}</option>
+                <option value="TITLE_AZ">{isEng ? 'Name: A → Z' : 'Tên A → Z'}</option>
               </select>
             </div>
           </div>
@@ -177,7 +189,7 @@ export function OwnedArtworksScreen() {
 
         {loading ? (
           <div className="empty sm">
-            <b>Đang tải tác phẩm…</b>
+            <b>{isEng ? 'Loading artworks…' : 'Đang tải tác phẩm…'}</b>
           </div>
         ) : filtered.length > 0 ? (
           <div className="grid">
@@ -224,7 +236,7 @@ export function OwnedArtworksScreen() {
                       marginTop: 2,
                     }}
                   >
-                    <b style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{fmtVnd(o.price)}</b>
+                    <b style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{fmtVnd(o.price, isEng)}</b>
                     {(o.exclusiveBadge || o.sourceType === 'Auction') && (
                       <span
                         className="flag"
@@ -236,7 +248,15 @@ export function OwnedArtworksScreen() {
                           textOverflow: 'ellipsis',
                         }}
                       >
-                        {o.exclusiveBadge || 'Độc bản 1/1'}
+                        {o.exclusiveBadge === 'Độc bản 1/1' || !o.exclusiveBadge
+                          ? isEng
+                            ? '1/1 Original'
+                            : 'Độc bản 1/1'
+                          : o.exclusiveBadge === 'Sở hữu độc quyền'
+                            ? isEng
+                              ? 'Exclusive Owner'
+                              : o.exclusiveBadge
+                            : o.exclusiveBadge}
                       </span>
                     )}
                   </div>
@@ -246,16 +266,18 @@ export function OwnedArtworksScreen() {
           </div>
         ) : (
           <div className="empty">
-            <b>Chưa có tác phẩm nào</b>
+            <b>{isEng ? 'No artworks yet' : 'Chưa có tác phẩm nào'}</b>
             <span>
-              Thắng một phiên đấu giá, hoàn tất một đặt vẽ hoặc một đợt trao đổi — tác phẩm sẽ xuất hiện ở đây.
+              {isEng
+                ? 'Win an auction, finish a commission, or complete an art trade — your artworks will appear here.'
+                : 'Thắng một phiên đấu giá, hoàn tất một đặt vẽ hoặc một đợt trao đổi — tác phẩm sẽ xuất hiện ở đây.'}
             </span>
             <div className="eb">
               <Link className="btn primary" href="/auctions">
-                Vào sàn đấu giá
+                {isEng ? 'Go to Auctions' : 'Vào sàn đấu giá'}
               </Link>
               <Link className="btn" href="/explore">
-                Khám phá sàn tranh
+                {isEng ? 'Explore Marketplace' : 'Khám phá sàn tranh'}
               </Link>
             </div>
           </div>
@@ -274,14 +296,14 @@ export function OwnedArtworksScreen() {
               <div>
                 <h3>{selected.title}</h3>
                 <p className="muted" style={{ fontSize: 13 }}>
-                  {selected.creatorName} · {SRC_LABEL[selected.sourceType]} · nhận ngày{' '}
-                  {formatUniformDate(selected.acquiredAt)}
+                  {selected.creatorName} · {SRC_LABEL[selected.sourceType]} ·{' '}
+                  {isEng ? 'acquired' : 'nhận ngày'} {formatUniformDate(selected.acquiredAt)}
                 </p>
               </div>
               <button
                 type="button"
                 className="iconbtn"
-                aria-label="Đóng"
+                aria-label={isEng ? 'Close' : 'Đóng'}
                 onClick={() => setSelected(null)}
               >
                 ✕
@@ -302,24 +324,28 @@ export function OwnedArtworksScreen() {
               />
               <div className="kv">
                 <div>
-                  <span>Giá</span>
-                  <b>{fmtVnd(selected.price)}</b>
+                  <span>{isEng ? 'Price' : 'Giá'}</span>
+                  <b>{fmtVnd(selected.price, isEng)}</b>
                 </div>
                 <div>
-                  <span>Nguồn</span>
+                  <span>{isEng ? 'Source' : 'Nguồn'}</span>
                   <b>{SRC_LABEL[selected.sourceType]}</b>
                 </div>
                 <div>
-                  <span>Quyền sử dụng</span>
+                  <span>{isEng ? 'Usage rights' : 'Quyền sử dụng'}</span>
                   <b>
                     {selected.sourceType === 'Auction'
-                      ? 'Bản quyền thương mại kỹ thuật số'
-                      : 'Giấy phép cá nhân'}
+                      ? isEng
+                        ? 'Digital commercial license'
+                        : 'Bản quyền thương mại kỹ thuật số'
+                      : isEng
+                        ? 'Personal license'
+                        : 'Giấy phép cá nhân'}
                   </b>
                 </div>
                 {selected.certificateNumber && (
                   <div>
-                    <span>Mã chứng nhận</span>
+                    <span>{isEng ? 'Certificate ID' : 'Mã chứng nhận'}</span>
                     <b className="mono">{selected.certificateNumber}</b>
                   </div>
                 )}
@@ -327,7 +353,7 @@ export function OwnedArtworksScreen() {
             </div>
             <div className="mft">
               <button type="button" className="btn" onClick={() => setSelected(null)}>
-                Đóng
+                {isEng ? 'Close' : 'Đóng'}
               </button>
               {selected.downloadUrl ? (
                 <a
@@ -336,21 +362,27 @@ export function OwnedArtworksScreen() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Tải tệp gốc
+                  {isEng ? 'Download originals' : 'Tải tệp gốc'}
                 </a>
               ) : (
                 <button
                   type="button"
                   className="btn primary"
-                  onClick={() => toast.success('Liên kết tải tệp gốc được bảo vệ trong chi tiết đơn/phiên.')}
+                  onClick={() =>
+                    toast.success(
+                      isEng
+                        ? 'Original download links are protected inside the order/auction details.'
+                        : 'Liên kết tải tệp gốc được bảo vệ trong chi tiết đơn/phiên.',
+                    )
+                  }
                 >
-                  Tải tệp gốc
+                  {isEng ? 'Download originals' : 'Tải tệp gốc'}
                 </button>
               )}
             </div>
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

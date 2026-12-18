@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import '@/styles/pages/explore.css';
+import { useLanguage } from '@/context/language-context';
 import { apiClient } from '@/lib/api-client';
 import type { ApiResponse } from '@/types/api.types';
 import type { EventListItemDto } from '@/features/event/types/event.types';
@@ -21,7 +22,7 @@ function ArrowIcon() {
 
 function WaveText({ text }: { text: string }) {
   return (
-    <em className="wave">
+    <em className="wave" data-no-translate="true">
       {[...text].map((ch, i) =>
         ch === ' ' ? (
           ' '
@@ -35,8 +36,8 @@ function WaveText({ text }: { text: string }) {
   );
 }
 
-function fmtVnd(val?: number | null): string {
-  if (!val || val <= 0) return 'Trưng bày';
+function fmtVnd(val?: number | null, isEng = false): string {
+  if (!val || val <= 0) return isEng ? 'Showcase' : 'Trưng bày';
   return `${new Intl.NumberFormat('vi-VN').format(val)} ₫`;
 }
 
@@ -52,6 +53,8 @@ export function ArtDiscovery({
   initialTag?: string;
   initialSort?: string;
 }) {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [featuredEvent, setFeaturedEvent] = useState<EventListItemDto | null>(null);
@@ -150,13 +153,23 @@ export function ArtDiscovery({
       <header className="phero">
         <div className="container">
           <span className="tag plain intro" style={{ ['--d' as string]: 80 }}>
-            Khám phá nghệ thuật
+            {isEng ? 'Explore Art' : 'Khám phá nghệ thuật'}
           </span>
           <h1 className="intro" style={{ ['--d' as string]: 200 }}>
-            Chợ tranh <WaveText text="dành riêng" /> cho bạn
+            {isEng ? (
+              <>
+                A curated marketplace <WaveText text="made for you" />
+              </>
+            ) : (
+              <>
+                Chợ tranh <WaveText text="dành riêng" /> cho bạn
+              </>
+            )}
           </h1>
           <p className="sub intro" style={{ ['--d' as string]: 340 }}>
-            Khám phá tác phẩm và những nghệ sĩ phù hợp với gu thẩm mỹ của bạn — chỉ tác phẩm đã kiểm duyệt.
+            {isEng
+              ? 'Discover artworks and artists matching your taste — only moderated works.'
+              : 'Khám phá tác phẩm và những nghệ sĩ phù hợp với gu thẩm mỹ của bạn — chỉ tác phẩm đã kiểm duyệt.'}
           </p>
         </div>
       </header>
@@ -171,7 +184,7 @@ export function ArtDiscovery({
               setPage(1);
             }}
           >
-            Tất cả danh mục <b>{artworks.length}</b>
+            {isEng ? 'All categories' : 'Tất cả danh mục'} <b>{artworks.length}</b>
           </button>
           {categories.map((c) => {
             const count = categoryCounts.get(c.name) ?? c.artworkCount ?? 0;
@@ -195,29 +208,33 @@ export function ArtDiscovery({
         {featuredEvent && (
           <Link className="feat hov reveal" id="feat" href={`/events/${featuredEvent.id}`}>
             <div className="txt">
-              <span className="tag">Sự kiện nổi bật</span>
+              <span className="tag">{isEng ? 'Featured event' : 'Sự kiện nổi bật'}</span>
               <h2>{featuredEvent.title}</h2>
               <p>
                 {featuredEvent.description?.slice(0, 140) ||
-                  'Gửi bài dự thi, chia sẻ cảm hứng nghệ thuật và cùng cộng đồng bình chọn.'}
+                  (isEng
+                    ? 'Submit your entry, share artistic inspiration, and vote with the community.'
+                    : 'Gửi bài dự thi, chia sẻ cảm hứng nghệ thuật và cùng cộng đồng bình chọn.')}
               </p>
               <div className="meta">
                 <span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" />
                   </svg>
-                  Sự kiện chính thức
+                  {isEng ? 'Official event' : 'Sự kiện chính thức'}
                 </span>
                 <span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <circle cx="12" cy="8" r="4" />
                     <path d="M4 21a8 8 0 0 1 16 0" />
                   </svg>
-                  {featuredEvent.submissionCount ?? 0} bài dự thi
+                  {isEng
+                    ? `${featuredEvent.submissionCount ?? 0} entries`
+                    : `${featuredEvent.submissionCount ?? 0} bài dự thi`}
                 </span>
               </div>
               <span className="btn light" style={{ alignSelf: 'flex-start' }}>
-                Xem sự kiện <ArrowIcon />
+                {isEng ? 'View event' : 'Xem sự kiện'} <ArrowIcon />
               </span>
             </div>
             <div className="im">
@@ -242,7 +259,7 @@ export function ArtDiscovery({
               <input
                 className="input"
                 id="q"
-                placeholder="Tìm tác phẩm, họa sĩ, #tag…"
+                placeholder={isEng ? 'Search artworks, artists, #tags…' : 'Tìm tác phẩm, họa sĩ, #tag…'}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -253,17 +270,17 @@ export function ArtDiscovery({
             <select
               className="select"
               id="sort"
-              aria-label="Sắp xếp"
+              aria-label={isEng ? 'Sort' : 'Sắp xếp'}
               value={sort}
               onChange={(e) => {
                 setSort(e.target.value);
                 setPage(1);
               }}
             >
-              <option value="newest">Mới nhất</option>
-              <option value="views">Xem nhiều nhất</option>
-              <option value="price-asc">Giá tăng dần</option>
-              <option value="price-desc">Giá giảm dần</option>
+              <option value="newest">{isEng ? 'Newest' : 'Mới nhất'}</option>
+              <option value="views">{isEng ? 'Most viewed' : 'Xem nhiều nhất'}</option>
+              <option value="price-asc">{isEng ? 'Price: low to high' : 'Giá tăng dần'}</option>
+              <option value="price-desc">{isEng ? 'Price: high to low' : 'Giá giảm dần'}</option>
             </select>
             <label className="switch">
               <input
@@ -275,7 +292,7 @@ export function ArtDiscovery({
                   setPage(1);
                 }}
               />
-              <span>Ẩn tranh có AI</span>
+              <span>{isEng ? 'Hide AI-assisted art' : 'Ẩn tranh có AI'}</span>
             </label>
           </div>
         </div>
@@ -283,12 +300,24 @@ export function ArtDiscovery({
         <div className="res">
           <div>
             <h3 id="resTitle">
-              {cat !== 'all' ? cat : sort === 'views' ? 'Được xem nhiều nhất' : 'Dành cho bạn'}
+              {cat !== 'all'
+                ? cat
+                : sort === 'views'
+                  ? isEng
+                    ? 'Most viewed'
+                    : 'Được xem nhiều nhất'
+                  : isEng
+                    ? 'For you'
+                    : 'Dành cho bạn'}
             </h3>
             <p id="resInfo">
               {loading
-                ? 'Đang tải tác phẩm…'
-                : `${filtered.length} tác phẩm phù hợp · trang ${safePage}/${totalPages}`}
+                ? isEng
+                  ? 'Loading artworks…'
+                  : 'Đang tải tác phẩm…'
+                : isEng
+                  ? `${filtered.length} matching artworks · page ${safePage}/${totalPages}`
+                  : `${filtered.length} tác phẩm phù hợp · trang ${safePage}/${totalPages}`}
             </p>
           </div>
         </div>
@@ -312,7 +341,9 @@ export function ArtDiscovery({
                     <div className="badges">
                       {a.isAiGenerated && <span className="badge ai">AI</span>}
                       {typeof a.startingPrice === 'number' && a.startingPrice > 0 && (
-                        <span className="badge dark">Từ {fmtVnd(a.startingPrice)}</span>
+                        <span className="badge dark">
+                          {isEng ? `From ${fmtVnd(a.startingPrice, true)}` : `Từ ${fmtVnd(a.startingPrice, false)}`}
+                        </span>
                       )}
                     </div>
                     <span className="badge dark views">
@@ -341,8 +372,8 @@ export function ArtDiscovery({
           ) : (
             !loading && (
               <div className="empty">
-                <h3>Chưa có tác phẩm phù hợp</h3>
-                <p>Thử đổi từ khóa hoặc chọn danh mục khác.</p>
+                <h3>{isEng ? 'No matching artworks found' : 'Chưa có tác phẩm phù hợp'}</h3>
+                <p>{isEng ? 'Try another keyword or choose a different category.' : 'Thử đổi từ khóa hoặc chọn danh mục khác.'}</p>
               </div>
             )
           )}
@@ -351,7 +382,7 @@ export function ArtDiscovery({
         {totalPages > 1 && (
           <div className="pager" id="pager">
             <button type="button" disabled={safePage === 1} onClick={() => goPage(safePage - 1)}>
-              Trước
+              {isEng ? 'Prev' : 'Trước'}
             </button>
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
               <button
@@ -364,7 +395,7 @@ export function ArtDiscovery({
               </button>
             ))}
             <button type="button" disabled={safePage === totalPages} onClick={() => goPage(safePage + 1)}>
-              Sau
+              {isEng ? 'Next' : 'Sau'}
             </button>
           </div>
         )}

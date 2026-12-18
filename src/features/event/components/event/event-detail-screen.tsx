@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import '@/styles/pages/event.css';
+import { useLanguage } from '@/context/language-context';
 import { formatUniformDate } from '@/lib/date-utils';
 import {
   getEventStatusLabel,
@@ -48,6 +49,8 @@ export function EventDetailScreen({
   userId?: string | null;
   isAdmin?: boolean;
 }) {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
   const currentUser = useAuthStore((s) => s.user);
   const roles = useAuthStore((s) => s.roles);
   const effectiveUserId = userId || currentUser?.id || null;
@@ -97,7 +100,7 @@ export function EventDetailScreen({
 
   const handleVote = async (subId: string, hasVoted?: boolean) => {
     if (!effectiveUserId) {
-      toast.error('Vui lòng đăng nhập để bình chọn bài dự thi.');
+      toast.error(isEng ? 'Please sign in to vote for entries.' : 'Vui lòng đăng nhập để bình chọn bài dự thi.');
       return;
     }
     setVotingId(subId);
@@ -111,7 +114,7 @@ export function EventDetailScreen({
               : s,
           ),
         );
-        toast.success('Đã bỏ bình chọn');
+        toast.success(isEng ? 'Vote removed' : 'Đã bỏ bình chọn');
       } else {
         await eventVoteService.voteSubmission(subId);
         setSubmissions((prev) =>
@@ -119,10 +122,16 @@ export function EventDetailScreen({
             s.id === subId ? { ...s, voteCount: s.voteCount + 1, hasVoted: true } : s,
           ),
         );
-        toast.success('Đã bình chọn thành công!');
+        toast.success(isEng ? 'Voted successfully!' : 'Đã bình chọn thành công!');
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể bình chọn lúc này.');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : isEng
+            ? 'Unable to vote right now.'
+            : 'Không thể bình chọn lúc này.',
+      );
     } finally {
       setVotingId(null);
     }
@@ -135,9 +144,9 @@ export function EventDetailScreen({
 
   if (loading) {
     return (
-      <div className="pg-event">
+      <div className="pg-event" data-no-translate="true">
         <div className="container" style={{ padding: '80px 24px' }}>
-          <p className="muted">Đang tải thông tin sự kiện…</p>
+          <p className="muted">{isEng ? 'Loading event details…' : 'Đang tải thông tin sự kiện…'}</p>
         </div>
       </div>
     );
@@ -145,14 +154,14 @@ export function EventDetailScreen({
 
   if (!event) {
     return (
-      <div className="pg-event">
+      <div className="pg-event" data-no-translate="true">
         <div className="container" style={{ padding: '80px 24px', textAlign: 'center' }}>
-          <h2>Không tìm thấy cuộc thi</h2>
+          <h2>{isEng ? 'Contest not found' : 'Không tìm thấy cuộc thi'}</h2>
           <p className="muted" style={{ margin: '12px 0 24px' }}>
-            Sự kiện không tồn tại hoặc đã bị gỡ.
+            {isEng ? 'This event does not exist or has been removed.' : 'Sự kiện không tồn tại hoặc đã bị gỡ.'}
           </p>
           <Link className="btn" href="/events">
-            Tất cả cuộc thi <ArrowIcon />
+            {isEng ? 'All contests' : 'Tất cả cuộc thi'} <ArrowIcon />
           </Link>
         </div>
       </div>
@@ -170,10 +179,10 @@ export function EventDetailScreen({
   const cd = getCountdownParts(targetDate, nowMs);
 
   const phases = [
-    { name: 'Nộp bài', a: event.submissionStartAt, b: event.submissionEndAt },
-    { name: 'Chấm điểm', a: event.submissionEndAt, b: event.judgingEndAt },
-    { name: 'Bình chọn', a: event.judgingEndAt, b: event.votingEndAt },
-    { name: 'Công bố', a: event.resultAnnouncementAt, b: null },
+    { name: isEng ? 'Submissions' : 'Nộp bài', a: event.submissionStartAt, b: event.submissionEndAt },
+    { name: isEng ? 'Judging' : 'Chấm điểm', a: event.submissionEndAt, b: event.judgingEndAt },
+    { name: isEng ? 'Voting' : 'Bình chọn', a: event.judgingEndAt, b: event.votingEndAt },
+    { name: isEng ? 'Results' : 'Công bố', a: event.resultAnnouncementAt, b: null },
   ];
   const currentPhaseIdx =
     normStatus === 'Upcoming'
@@ -188,14 +197,20 @@ export function EventDetailScreen({
 
   const rulesList = event.rules
     ? event.rules.split('\n').map((s) => s.trim()).filter(Boolean)
-    : [
-        'Tác phẩm phải là 100% nguyên bản do chính họa sĩ sáng tác.',
-        'Không sử dụng hình ảnh vi phạm bản quyền hoặc sao chép trái phép.',
-        'Ban tổ chức có quyền xác minh quy trình thực hiện khi cần thiết.',
-      ];
+    : isEng
+      ? [
+          'Artwork must be 100% original work created by the artist.',
+          'Do not use copyrighted imagery or unauthorized copies.',
+          'Organizers reserve the right to verify the creation process when needed.',
+        ]
+      : [
+          'Tác phẩm phải là 100% nguyên bản do chính họa sĩ sáng tác.',
+          'Không sử dụng hình ảnh vi phạm bản quyền hoặc sao chép trái phép.',
+          'Ban tổ chức có quyền xác minh quy trình thực hiện khi cần thiết.',
+        ];
 
   return (
-    <div className="pg-event">
+    <div className="pg-event" data-no-translate="true">
       <header className="hero">
         <img
           src={
@@ -209,18 +224,18 @@ export function EventDetailScreen({
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="m15 6-6 6 6 6" />
             </svg>
-            Tất cả cuộc thi
+            {isEng ? 'All contests' : 'Tất cả cuộc thi'}
           </Link>
           <div style={{ display: 'flex', gap: 8 }}>
-            <a href="#rules">Thể lệ &amp; quy chế</a>
+            <a href="#rules">{isEng ? 'Rules & guidelines' : 'Thể lệ & quy chế'}</a>
             <button
               type="button"
               onClick={() => {
                 navigator.clipboard?.writeText(window.location.href);
-                toast.success('Đã sao chép liên kết');
+                toast.success(isEng ? 'Link copied' : 'Đã sao chép liên kết');
               }}
             >
-              Chia sẻ
+              {isEng ? 'Share' : 'Chia sẻ'}
             </button>
           </div>
         </div>
@@ -228,11 +243,11 @@ export function EventDetailScreen({
         <div className="container">
           <div className="meta intro" style={{ ['--d' as string]: 150 }}>
             <span className={`badge${canSubmit ? ' live' : ''}`}>
-              {getEventStatusLabel(event.status)}
+              {getEventStatusLabel(event.status, !isEng)}
             </span>
-            <span className="badge dark">Hệ Thống Quản Trị</span>
+            <span className="badge dark">{isEng ? 'Platform Admin' : 'Hệ Thống Quản Trị'}</span>
             <span className="badge dark">
-              Bắt đầu {formatUniformDate(event.submissionStartAt)}
+              {isEng ? 'Starts' : 'Bắt đầu'} {formatUniformDate(event.submissionStartAt)}
             </span>
           </div>
           <h1 className="intro" style={{ ['--d' as string]: 260 }}>
@@ -245,39 +260,45 @@ export function EventDetailScreen({
             <div className="nums">
               <div>
                 <b>{submissions.length || event.submissionCount || 0}</b>
-                <span>bài dự thi</span>
+                <span>{isEng ? 'entries' : 'bài dự thi'}</span>
               </div>
               <div>
                 <b>{totalVotes}</b>
-                <span>lượt bình chọn</span>
+                <span>{isEng ? 'votes' : 'lượt bình chọn'}</span>
               </div>
               <div>
                 <b>{event.prize ? 1 : 3}</b>
-                <span>giải thưởng</span>
+                <span>{isEng ? 'prizes' : 'giải thưởng'}</span>
               </div>
             </div>
 
             {cd && (
               <div>
                 <span className="lbl">
-                  {canSubmit ? 'Hạn nộp bài còn' : 'Thời gian còn lại'}
+                  {canSubmit
+                    ? isEng
+                      ? 'Time left to submit'
+                      : 'Hạn nộp bài còn'
+                    : isEng
+                      ? 'Time remaining'
+                      : 'Thời gian còn lại'}
                 </span>
                 <div className="cd dark">
                   <div>
                     <b>{cd.d}</b>
-                    <span>Ngày</span>
+                    <span>{isEng ? 'Days' : 'Ngày'}</span>
                   </div>
                   <div>
                     <b>{cd.h}</b>
-                    <span>Giờ</span>
+                    <span>{isEng ? 'Hrs' : 'Giờ'}</span>
                   </div>
                   <div>
                     <b>{cd.m}</b>
-                    <span>Phút</span>
+                    <span>{isEng ? 'Min' : 'Phút'}</span>
                   </div>
                   <div>
                     <b>{cd.s}</b>
-                    <span>Giây</span>
+                    <span>{isEng ? 'Sec' : 'Giây'}</span>
                   </div>
                 </div>
               </div>
@@ -289,14 +310,25 @@ export function EventDetailScreen({
       <div className="container">
         <div className="wrap">
           <div>
-            <span className="tag reveal">Cơ cấu giải thưởng &amp; danh hiệu</span>
+            <span className="tag reveal">
+              {isEng ? 'Prizes & Awards Structure' : 'Cơ cấu giải thưởng & danh hiệu'}
+            </span>
             <div className="prizes">
               {(event.prize
-                ? [{ title: 'Giải thưởng chính', reward: event.prize }]
+                ? [{ title: isEng ? 'Grand Prize' : 'Giải thưởng chính', reward: event.prize }]
                 : [
-                    { title: 'Giải Nhất', reward: 'Tiền mặt & Chứng nhận' },
-                    { title: 'Giải Nhì', reward: 'Tiền mặt & Chứng nhận' },
-                    { title: 'Bình chọn Cộng đồng', reward: 'Quà tặng & Vinh danh' },
+                    {
+                      title: isEng ? 'First Prize' : 'Giải Nhất',
+                      reward: isEng ? 'Cash & Certificate' : 'Tiền mặt & Chứng nhận',
+                    },
+                    {
+                      title: isEng ? 'Second Prize' : 'Giải Nhì',
+                      reward: isEng ? 'Cash & Certificate' : 'Tiền mặt & Chứng nhận',
+                    },
+                    {
+                      title: isEng ? 'Community Choice' : 'Bình chọn Cộng đồng',
+                      reward: isEng ? 'Gifts & Recognition' : 'Quà tặng & Vinh danh',
+                    },
                   ]
               ).map((p, i) => (
                 <div className="p reveal" key={i}>
@@ -310,7 +342,9 @@ export function EventDetailScreen({
             </div>
 
             <div style={{ marginTop: 72 }}>
-              <span className="tag reveal">Lộ trình &amp; giai đoạn cuộc thi</span>
+              <span className="tag reveal">
+                {isEng ? 'Contest Roadmap & Phases' : 'Lộ trình & giai đoạn cuộc thi'}
+              </span>
               <ol className="tl">
                 {phases.map((ph, i) => {
                   const state =
@@ -325,10 +359,16 @@ export function EventDetailScreen({
                         {ph.name}
                         <em>
                           {state === 'done'
-                            ? 'ĐÃ HOÀN THÀNH'
+                            ? isEng
+                              ? 'COMPLETED'
+                              : 'ĐÃ HOÀN THÀNH'
                             : state === 'now'
-                              ? 'ĐANG DIỄN RA'
-                              : 'SẮP DIỄN RA'}
+                              ? isEng
+                                ? 'IN PROGRESS'
+                                : 'ĐANG DIỄN RA'
+                              : isEng
+                                ? 'UPCOMING'
+                                : 'SẮP DIỄN RA'}
                         </em>
                       </h4>
                       <small>
@@ -342,7 +382,7 @@ export function EventDetailScreen({
             </div>
 
             <div id="rules" style={{ marginTop: 40 }}>
-              <span className="tag reveal">Thể lệ</span>
+              <span className="tag reveal">{isEng ? 'Rules' : 'Thể lệ'}</span>
               <ol className="rules">
                 {rulesList.map((r, i) => (
                   <li className="reveal" key={i}>
@@ -355,42 +395,50 @@ export function EventDetailScreen({
 
           <aside className="aside reveal">
             <div className="panel">
-              <h3>{canSubmit ? 'Tham gia cuộc thi' : 'Trạng thái hiện tại'}</h3>
+              <h3>
+                {canSubmit
+                  ? isEng
+                    ? 'Join Contest'
+                    : 'Tham gia cuộc thi'
+                  : isEng
+                    ? 'Current Status'
+                    : 'Trạng thái hiện tại'}
+              </h3>
               <p className="muted" style={{ fontSize: 14 }}>
-                {getEventStatusLabel(event.status)}
+                {getEventStatusLabel(event.status, !isEng)}
               </p>
               {cd ? (
                 <div className="cd">
                   <div>
                     <b>{cd.d}</b>
-                    <span>Ngày</span>
+                    <span>{isEng ? 'Days' : 'Ngày'}</span>
                   </div>
                   <div>
                     <b>{cd.h}</b>
-                    <span>Giờ</span>
+                    <span>{isEng ? 'Hrs' : 'Giờ'}</span>
                   </div>
                   <div>
                     <b>{cd.m}</b>
-                    <span>Phút</span>
+                    <span>{isEng ? 'Min' : 'Phút'}</span>
                   </div>
                   <div>
                     <b>{cd.s}</b>
-                    <span>Giây</span>
+                    <span>{isEng ? 'Sec' : 'Giây'}</span>
                   </div>
                 </div>
               ) : (
                 <div style={{ height: 18 }} />
               )}
               <dl>
-                <dt>Mở nộp bài</dt>
+                <dt>{isEng ? 'Submissions Open' : 'Mở nộp bài'}</dt>
                 <dd>{formatUniformDate(event.submissionStartAt)}</dd>
-                <dt>Hạn nộp</dt>
+                <dt>{isEng ? 'Submission Deadline' : 'Hạn nộp'}</dt>
                 <dd>{formatUniformDate(event.submissionEndAt)}</dd>
-                <dt>Bình chọn</dt>
+                <dt>{isEng ? 'Voting' : 'Bình chọn'}</dt>
                 <dd>
                   {formatUniformDate(event.judgingEndAt)} – {formatUniformDate(event.votingEndAt)}
                 </dd>
-                <dt>Công bố</dt>
+                <dt>{isEng ? 'Results' : 'Công bố'}</dt>
                 <dd>{formatUniformDate(event.resultAnnouncementAt)}</dd>
               </dl>
 
@@ -401,22 +449,26 @@ export function EventDetailScreen({
                     className="btn block"
                     onClick={() => {
                       if (!isCreator) {
-                        toast.error('Chỉ có họa sĩ mới có thể nộp bài dự thi.');
+                        toast.error(
+                          isEng
+                            ? 'Only verified artists can submit contest entries.'
+                            : 'Chỉ có họa sĩ mới có thể nộp bài dự thi.',
+                        );
                         return;
                       }
                       setIsSubmitOpen(true);
                     }}
                   >
-                    Nộp bài dự thi <ArrowIcon />
+                    {isEng ? 'Submit Entry' : 'Nộp bài dự thi'} <ArrowIcon />
                   </button>
                 ) : (
                   <Link className="btn block" href="/login">
-                    Đăng nhập để nộp bài <ArrowIcon />
+                    {isEng ? 'Sign in to submit' : 'Đăng nhập để nộp bài'} <ArrowIcon />
                   </Link>
                 )
               ) : (
                 <a className="btn outline block" href="#entries">
-                  Xem tác phẩm dự thi <ArrowIcon />
+                  {isEng ? 'View contest entries' : 'Xem tác phẩm dự thi'} <ArrowIcon />
                 </a>
               )}
             </div>
@@ -426,15 +478,29 @@ export function EventDetailScreen({
         <section className="entries" id="entries">
           <div className="sec-head">
             <div>
-              <span className="tag reveal">Tác phẩm dự thi · {submissions.length}</span>
+              <span className="tag reveal">
+                {isEng ? `Contest entries · ${submissions.length}` : `Tác phẩm dự thi · ${submissions.length}`}
+              </span>
               <h2 className="reveal">
-                Những câu chuyện <em className="acc">được kể bằng màu</em>
+                {isEng ? (
+                  <>
+                    Stories <em className="acc">told in color</em>
+                  </>
+                ) : (
+                  <>
+                    Những câu chuyện <em className="acc">được kể bằng màu</em>
+                  </>
+                )}
               </h2>
             </div>
             <p className="reveal">
               {normStatus === 'Ended'
-                ? 'Kết quả đã được công bố.'
-                : 'Bảng vinh danh sẽ hiển thị sau ngày công bố.'}
+                ? isEng
+                  ? 'Final results have been announced.'
+                  : 'Kết quả đã được công bố.'
+                : isEng
+                  ? 'The Wall of Fame will appear after results are announced.'
+                  : 'Bảng vinh danh sẽ hiển thị sau ngày công bố.'}
             </p>
           </div>
 
@@ -461,7 +527,10 @@ export function EventDetailScreen({
                     <div className="bd">
                       <span className="by">@{x.submitterName || x.submitterUsername || 'Artist'}</span>
                       <h3>{x.title}</h3>
-                      <p>{x.description || 'Tác phẩm dự thi chính thức.'}</p>
+                      <p>
+                        {x.description ||
+                          (isEng ? 'Official contest submission.' : 'Tác phẩm dự thi chính thức.')}
+                      </p>
                       <div className="ft">
                         <button
                           type="button"
@@ -472,7 +541,7 @@ export function EventDetailScreen({
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                             <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z" />
                           </svg>
-                          <span>{x.voteCount}</span> bình chọn
+                          <span>{x.voteCount}</span> {isEng ? 'votes' : 'bình chọn'}
                         </button>
                       </div>
                     </div>
@@ -481,11 +550,15 @@ export function EventDetailScreen({
               </div>
             ) : (
               <div className="empty">
-                <h3>Chưa có bài dự thi</h3>
+                <h3>{isEng ? 'No entries yet' : 'Chưa có bài dự thi'}</h3>
                 <p>
                   {canSubmit
-                    ? 'Hãy là người đầu tiên nộp bài cho chủ đề này.'
-                    : 'Bài dự thi sẽ hiển thị khi hoàn tất kiểm duyệt.'}
+                    ? isEng
+                      ? 'Be the first to submit an entry for this theme.'
+                      : 'Hãy là người đầu tiên nộp bài cho chủ đề này.'
+                    : isEng
+                      ? 'Entries will appear once moderation is complete.'
+                      : 'Bài dự thi sẽ hiển thị khi hoàn tất kiểm duyệt.'}
                 </p>
               </div>
             )}

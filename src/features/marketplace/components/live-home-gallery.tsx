@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import '@/styles/pages/home.css';
+import { useLanguage } from '@/context/language-context';
 import { apiClient } from '@/lib/api-client';
 import { formatUniformDate } from '@/lib/date-utils';
 import type { ApiResponse } from '@/types/api.types';
@@ -121,7 +122,7 @@ function ArrowIcon() {
 
 function SplitChars({ text }: { text: string }) {
   return (
-    <>
+    <span data-no-translate="true">
       {[...text].map((ch, i) =>
         ch === ' ' ? (
           ' '
@@ -131,7 +132,7 @@ function SplitChars({ text }: { text: string }) {
           </span>
         ),
       )}
-    </>
+    </span>
   );
 }
 
@@ -148,18 +149,22 @@ function initialsOf(name: string): string {
   );
 }
 
-function formatCalMonth(iso?: string | null): { month: string; day: string } {
-  if (!iso) return { month: 'Th12', day: '08' };
+const ENG_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatCalMonth(iso?: string | null, isEng = false): { month: string; day: string } {
+  if (!iso) return { month: isEng ? 'Dec' : 'Th12', day: '08' };
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return { month: 'Th12', day: '08' };
+  if (Number.isNaN(d.getTime())) return { month: isEng ? 'Dec' : 'Th12', day: '08' };
   return {
-    month: `Th${d.getMonth() + 1}`,
+    month: isEng ? ENG_MONTHS[d.getMonth()] : `Th${d.getMonth() + 1}`,
     day: String(d.getDate()).padStart(2, '0'),
   };
 }
 
 export function LiveHomeGallery() {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
   const [creators, setCreators] = useState<RelatedCreatorDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -290,11 +295,12 @@ export function LiveHomeGallery() {
     if (categories.length > 0) {
       return categories.slice(0, 7).map((cat, idx) => {
         const matchArt = artworks.find((a) => a.categoryName === cat.name);
+        const count = artworks.filter((a) => a.categoryName === cat.name).length || cat.artworkCount || 1;
         return {
           id: cat.id,
           title: cat.name,
-          status: 'Dòng tranh',
-          date: `${artworks.filter((a) => a.categoryName === cat.name).length || cat.artworkCount || 1} tác phẩm`,
+          status: isEng ? 'Art style' : 'Dòng tranh',
+          date: isEng ? `${count} artworks` : `${count} tác phẩm`,
           img: matchArt?.thumbnailUrl || matchArt?.imageUrl || FALLBACK_COVER_IMGS[idx % FALLBACK_COVER_IMGS.length],
         };
       });
@@ -302,11 +308,11 @@ export function LiveHomeGallery() {
     return FALLBACK_COVER_IMGS.map((img, i) => ({
       id: String(i),
       title: ['Landscape / Background', 'Anime / Manga', 'Semi-Realistic', 'Mecha / Sci-Fi', 'Concept Art', 'Chibi / Cute', 'Pixel Art'][i],
-      status: 'Dòng tranh',
-      date: 'Tuyển chọn',
+      status: isEng ? 'Art style' : 'Dòng tranh',
+      date: isEng ? 'Curated' : 'Tuyển chọn',
       img,
     }));
-  }, [categories, artworks]);
+  }, [categories, artworks, isEng]);
 
   // Coverflow layout calculation + 3.5s auto-play
   const [coverSize, setCoverSize] = useState({ w: 1200, h: 480 });
@@ -503,28 +509,41 @@ export function LiveHomeGallery() {
       <header className="hero">
         <div className="container">
           <span className="tag plain intro" style={{ ['--d' as string]: 100 }}>
-            Phòng tranh của những người mơ mộng
+            {isEng ? 'A gallery for dreamers' : 'Phòng tranh của những người mơ mộng'}
           </span>
           <h1>
             <span className="intro" style={{ ['--d' as string]: 220, display: 'block' }}>
-              Nơi nghệ thuật kết nối
+              {isEng ? 'Where art connects' : 'Nơi nghệ thuật kết nối'}
             </span>
             <span className="intro l2" style={{ ['--d' as string]: 360, display: 'block' }}>
-              những tâm hồn{' '}
-              <span className="rot" id="rot">
-                <SplitChars text="đồng điệu" />
-              </span>
+              {isEng ? (
+                <>
+                  souls in{' '}
+                  <span className="rot" id="rot">
+                    <SplitChars text="harmony" />
+                  </span>
+                </>
+              ) : (
+                <>
+                  những tâm hồn{' '}
+                  <span className="rot" id="rot">
+                    <SplitChars text="đồng điệu" />
+                  </span>
+                </>
+              )}
             </span>
           </h1>
           <p className="hero-sub intro" style={{ ['--d' as string]: 500 }}>
-            Mỗi bức tranh là một lời thì thầm của người vẽ. Ở dillustration, nét cọ được nâng niu, họa sĩ được lắng nghe, và mỗi tác phẩm đều tìm được người thương.
+            {isEng
+              ? 'Every artwork is a whisper from its creator. At dillustration, every brushstroke is cherished, artists are heard, and every piece finds someone who loves it.'
+              : 'Mỗi bức tranh là một lời thì thầm của người vẽ. Ở dillustration, nét cọ được nâng niu, họa sĩ được lắng nghe, và mỗi tác phẩm đều tìm được người thương.'}
           </p>
           <div className="hero-btns intro" style={{ ['--d' as string]: 640 }}>
             <Link className="btn" href="/explore">
-              Khám phá sàn tranh <ArrowIcon />
+              {isEng ? 'Explore marketplace' : 'Khám phá sàn tranh'} <ArrowIcon />
             </Link>
             <Link className="btn outline" href="/auctions">
-              Xem phiên đấu giá
+              {isEng ? 'View auctions' : 'Xem phiên đấu giá'}
             </Link>
           </div>
         </div>
@@ -551,15 +570,19 @@ export function LiveHomeGallery() {
         <div className="container">
           <div className="sec-head">
             <div>
-              <span className="tag reveal">Dành cho bạn</span>
-              <h2 className="reveal">Mỗi bức tranh, lạc vào một thế giới</h2>
+              <span className="tag reveal">{isEng ? 'For you' : 'Dành cho bạn'}</span>
+              <h2 className="reveal">
+                {isEng ? 'Every artwork, a world to get lost in' : 'Mỗi bức tranh, lạc vào một thế giới'}
+              </h2>
             </div>
             <div className="side reveal">
               <p>
-                Từ ánh trăng của một phù thủy đến buổi chiều thơm mùi cà phê — những tác phẩm mang hơi thở riêng, đang chờ bạn ghé qua.
+                {isEng
+                  ? 'From a witch’s moonlight to an afternoon steeped in coffee — works with a soul of their own, waiting for you to visit.'
+                  : 'Từ ánh trăng của một phù thủy đến buổi chiều thơm mùi cà phê — những tác phẩm mang hơi thở riêng, đang chờ bạn ghé qua.'}
               </p>
               <Link className="btn" href="/explore">
-                Khám phá sàn tranh <ArrowIcon />
+                {isEng ? 'Explore marketplace' : 'Khám phá sàn tranh'} <ArrowIcon />
               </Link>
             </div>
           </div>
@@ -578,7 +601,7 @@ export function LiveHomeGallery() {
                 </div>
                 <div className="body">
                   <div className="meta">
-                    <b>● {art.categoryName || 'Tác phẩm'}</b>
+                    <b>● {art.categoryName || (isEng ? 'Artwork' : 'Tác phẩm')}</b>
                     <span>{art.creatorName || 'Dillustration Creator'}</span>
                   </div>
                   <h3>{art.title}</h3>
@@ -593,10 +616,14 @@ export function LiveHomeGallery() {
       <section className="sec" id="collections" style={{ paddingTop: 40 }}>
         <div className="container">
           <div className="center-head">
-            <span className="tag reveal">Tìm gu của riêng bạn</span>
-            <h2 className="one-line reveal">Bảy cánh cửa dẫn vào thế giới tranh</h2>
+            <span className="tag reveal">{isEng ? 'Find your own taste' : 'Tìm gu của riêng bạn'}</span>
+            <h2 className="one-line reveal">
+              {isEng ? 'Seven doors into the world of art' : 'Bảy cánh cửa dẫn vào thế giới tranh'}
+            </h2>
             <p className="center-sub reveal">
-              Mỗi dòng tranh là một vùng trời riêng. Hãy chọn cánh cửa khiến bạn tò mò nhất — phía sau chỉ có những tác phẩm đã được tuyển chọn kỹ lưỡng.
+              {isEng
+                ? 'Each art style is a realm of its own. Choose the door that intrigues you most — behind it lie carefully curated artworks.'
+                : 'Mỗi dòng tranh là một vùng trời riêng. Hãy chọn cánh cửa khiến bạn tò mò nhất — phía sau chỉ có những tác phẩm đã được tuyển chọn kỹ lưỡng.'}
             </p>
           </div>
 
@@ -689,7 +716,7 @@ export function LiveHomeGallery() {
       <section className="about" id="about">
         <div className="container">
           <div>
-            <span className="tag reveal">Câu chuyện của chúng tôi</span>
+            <span className="tag reveal">{isEng ? 'Our story' : 'Câu chuyện của chúng tôi'}</span>
             <Link className="pic reveal" href="/creators" style={{ display: 'block' }}>
               <div className="im">
                 <img src="https://i.pinimg.com/736x/3e/f9/f9/3ef9f958ab2a6734663f1df5944d682b.jpg" alt="dillustration" />
@@ -698,50 +725,66 @@ export function LiveHomeGallery() {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6-4.5-4.1 6-.7z" />
                 </svg>
-                Nơi mỗi nét vẽ đều có tên người vẽ
+                {isEng ? 'Where every brushstroke carries its artist’s name' : 'Nơi mỗi nét vẽ đều có tên người vẽ'}
               </div>
             </Link>
           </div>
 
           <div>
             <h2 className="reveal about-h">
-              <span>Không chỉ là phòng&nbsp;tranh,</span>{' '}
-              <span>
-                mà là nơi tranh{' '}
-                <em className="roll" id="roll">
-                  <SplitChars text="được sống" />
-                </em>
-              </span>
+              {isEng ? (
+                <>
+                  <span>More than a gallery,</span>{' '}
+                  <span>
+                    a place where art{' '}
+                    <em className="roll" id="roll">
+                      <SplitChars text="comes alive" />
+                    </em>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span>Không chỉ là phòng&nbsp;tranh,</span>{' '}
+                  <span>
+                    mà là nơi tranh{' '}
+                    <em className="roll" id="roll">
+                      <SplitChars text="được sống" />
+                    </em>
+                  </span>
+                </>
+              )}
             </h2>
             <p className="reveal">
-              dillustration ra đời từ một niềm tin giản dị: nghệ thuật cần được nhìn thấy, và người họa sĩ xứng đáng được trân trọng. Ở đây, bạn có thể ngắm, đặt vẽ một bức tranh chỉ dành riêng cho mình, hay giữ lại tác phẩm yêu thích qua những phiên đấu giá.
+              {isEng
+                ? 'dillustration was born from a simple belief: art deserves to be seen, and artists deserve to be valued. Here, you can admire, commission a piece made just for you, or collect your favorites through live auctions.'
+                : 'dillustration ra đời từ một niềm tin giản dị: nghệ thuật cần được nhìn thấy, và người họa sĩ xứng đáng được trân trọng. Ở đây, bạn có thể ngắm, đặt vẽ một bức tranh chỉ dành riêng cho mình, hay giữ lại tác phẩm yêu thích qua những phiên đấu giá.'}
             </p>
             <Link className="btn light reveal" href="/explore">
-              Khám phá sàn tranh <ArrowIcon />
+              {isEng ? 'Explore marketplace' : 'Khám phá sàn tranh'} <ArrowIcon />
             </Link>
 
             <div className="stats">
               <div className="st reveal">
-                <span className="k">Tác phẩm</span>
+                <span className="k">{isEng ? 'Artworks' : 'Tác phẩm'}</span>
                 <div className="n">
                   <span>{artworks.length || 37}</span>
                   <sup>+</sup>
                 </div>
-                <span className="l">được nâng niu</span>
+                <span className="l">{isEng ? 'cherished' : 'được nâng niu'}</span>
               </div>
               <div className="st reveal">
-                <span className="k">Họa sĩ</span>
+                <span className="k">{isEng ? 'Artists' : 'Họa sĩ'}</span>
                 <div className="n">
                   <span>{creators.length || 8}</span>
                 </div>
-                <span className="l">tâm hồn sáng tạo</span>
+                <span className="l">{isEng ? 'creative souls' : 'tâm hồn sáng tạo'}</span>
               </div>
               <div className="st reveal">
-                <span className="k">Dòng tranh</span>
+                <span className="k">{isEng ? 'Art styles' : 'Dòng tranh'}</span>
                 <div className="n">
                   <span>{categories.length || 7}</span>
                 </div>
-                <span className="l">phong cách nghệ thuật</span>
+                <span className="l">{isEng ? 'artistic genres' : 'phong cách nghệ thuật'}</span>
               </div>
             </div>
           </div>
@@ -752,12 +795,22 @@ export function LiveHomeGallery() {
       <section className="sec" id="works" style={{ paddingBottom: 40 }}>
         <div className="container">
           <div className="center-head">
-            <span className="tag reveal">Được xem nhiều nhất</span>
+            <span className="tag reveal">{isEng ? 'Most viewed' : 'Được xem nhiều nhất'}</span>
             <h2 className="one-line reveal">
-              Các tác phẩm được xem <span className="colorshift">nhiều nhất</span>
+              {isEng ? (
+                <>
+                  Most <span className="colorshift">viewed</span> artworks
+                </>
+              ) : (
+                <>
+                  Các tác phẩm được xem <span className="colorshift">nhiều nhất</span>
+                </>
+              )}
             </h2>
             <p className="center-sub reveal">
-              Những tác phẩm được ngắm nhìn nhiều nhất trên sàn — mỗi bức là một câu chuyện khiến người xem không nỡ rời mắt.
+              {isEng
+                ? 'The most admired works across the marketplace — each piece a story you can’t look away from.'
+                : 'Những tác phẩm được ngắm nhìn nhiều nhất trên sàn — mỗi bức là một câu chuyện khiến người xem không nỡ rời mắt.'}
             </p>
           </div>
 
@@ -770,7 +823,7 @@ export function LiveHomeGallery() {
                   </div>
                   <div className="cap">
                     <h3>{c.title}</h3>
-                    <span className="cat">{c.categoryName || 'Nghệ thuật số'}</span>
+                    <span className="cat">{c.categoryName || (isEng ? 'Digital Art' : 'Nghệ thuật số')}</span>
                   </div>
                 </Link>
               ))}
@@ -783,7 +836,7 @@ export function LiveHomeGallery() {
                   </div>
                   <div className="cap">
                     <h3>{c.title}</h3>
-                    <span className="cat">{c.categoryName || 'Nghệ thuật số'}</span>
+                    <span className="cat">{c.categoryName || (isEng ? 'Digital Art' : 'Nghệ thuật số')}</span>
                   </div>
                 </Link>
               ))}
@@ -797,12 +850,14 @@ export function LiveHomeGallery() {
         <div className="container">
           <div className="rank-head">
             <div>
-              <span className="tag reveal">Xếp hạng</span>
-              <h2 className="reveal">Bảng xếp hạng lượt xem</h2>
-              <p className="reveal">Xếp theo tổng lượt xem trên toàn sàn.</p>
+              <span className="tag reveal">{isEng ? 'Ranking' : 'Xếp hạng'}</span>
+              <h2 className="reveal">{isEng ? 'Most viewed ranking' : 'Bảng xếp hạng lượt xem'}</h2>
+              <p className="reveal">
+                {isEng ? 'Ranked by total views across the marketplace.' : 'Xếp theo tổng lượt xem trên toàn sàn.'}
+              </p>
             </div>
             <Link className="btn outline reveal" href="/explore?sort=views">
-              Xếp hạng đầy đủ <ArrowIcon />
+              {isEng ? 'Full ranking' : 'Xếp hạng đầy đủ'} <ArrowIcon />
             </Link>
           </div>
 
@@ -831,7 +886,7 @@ export function LiveHomeGallery() {
                     </span>
                     <span className="barw">
                       <span className="bar-l">
-                        <span>lượt xem</span>
+                        <span>{isEng ? 'views' : 'lượt xem'}</span>
                         <span>{pct}%</span>
                       </span>
                       <span className="bar">
@@ -863,12 +918,14 @@ export function LiveHomeGallery() {
       <section className="reviews" id="artists">
         <div className="container">
           <div>
-            <span className="tag reveal">Họa sĩ trên sàn</span>
+            <span className="tag reveal">{isEng ? 'Featured artists' : 'Họa sĩ trên sàn'}</span>
             <p className="rv-side reveal">
-              Gặp gỡ những người kể chuyện bằng màu — mỗi hồ sơ đều đã được xác thực trên sàn.
+              {isEng
+                ? 'Meet the storytellers in color — every profile is verified on the marketplace.'
+                : 'Gặp gỡ những người kể chuyện bằng màu — mỗi hồ sơ đều đã được xác thực trên sàn.'}
             </p>
             <Link className="btn outline reveal" href="/creators">
-              Tất cả họa sĩ
+              {isEng ? 'All artists' : 'Tất cả họa sĩ'}
             </Link>
           </div>
 
@@ -943,10 +1000,17 @@ export function LiveHomeGallery() {
                       </Link>
                       <div>
                         <div className="rank">
-                          Họa sĩ · {m.ratingAverage > 0 ? `★ ${m.ratingAverage.toFixed(1)}` : 'Gương mặt mới'} · {m.followerCount} theo dõi
+                          {isEng
+                            ? `Artist · ${m.ratingAverage > 0 ? `★ ${m.ratingAverage.toFixed(1)}` : 'New talent'} · ${m.followerCount} followers`
+                            : `Họa sĩ · ${m.ratingAverage > 0 ? `★ ${m.ratingAverage.toFixed(1)}` : 'Gương mặt mới'} · ${m.followerCount} theo dõi`}
                         </div>
                         <h3>{m.displayName}</h3>
-                        <q>{m.headline || 'Những tác phẩm được trau chuốt từng đường nét, mang dấu ấn sáng tạo riêng trên dillustration.'}</q>
+                        <q>
+                          {m.headline ||
+                            (isEng
+                              ? 'Artworks crafted down to every brushstroke, carrying a distinct creative signature on dillustration.'
+                              : 'Những tác phẩm được trau chuốt từng đường nét, mang dấu ấn sáng tạo riêng trên dillustration.')}
+                        </q>
                         <div className="who">
                           <span className="ava">{initialsOf(m.displayName)}</span>
                           <div>
@@ -979,7 +1043,7 @@ export function LiveHomeGallery() {
                   <button
                     type="button"
                     className="circ"
-                    aria-label="Họa sĩ trước"
+                    aria-label={isEng ? 'Previous artist' : 'Họa sĩ trước'}
                     onClick={() =>
                       setArtistIndex((i) => (i - 1 + activeArtistList.length) % activeArtistList.length)
                     }
@@ -991,7 +1055,7 @@ export function LiveHomeGallery() {
                   <button
                     type="button"
                     className="circ"
-                    aria-label="Họa sĩ tiếp theo"
+                    aria-label={isEng ? 'Next artist' : 'Họa sĩ tiếp theo'}
                     onClick={() => setArtistIndex((i) => (i + 1) % activeArtistList.length)}
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -1025,15 +1089,28 @@ export function LiveHomeGallery() {
       <section className="sec" id="events" ref={eventsRef} style={{ paddingBottom: 140 }}>
         <div className="container">
           <div className="center-head">
-            <span className="tag reveal">Sân chơi sáng tạo</span>
+            <span className="tag reveal">{isEng ? 'Creative arena' : 'Sân chơi sáng tạo'}</span>
             <h2 className="one-line reveal">
-              Cuộc thi tranh{' '}
-              <span className="glow" id="glowH" ref={glowRef}>
-                đang mở
-              </span>
+              {isEng ? (
+                <>
+                  Art contests{' '}
+                  <span className="glow" id="glowH" ref={glowRef}>
+                    now open
+                  </span>
+                </>
+              ) : (
+                <>
+                  Cuộc thi tranh{' '}
+                  <span className="glow" id="glowH" ref={glowRef}>
+                    đang mở
+                  </span>
+                </>
+              )}
             </h2>
             <p className="center-sub reveal">
-              Mỗi cuộc thi là một chủ đề để cùng mơ, cùng vẽ, cùng tỏa sáng.
+              {isEng
+                ? 'Every contest is a theme to dream, draw, and shine together.'
+                : 'Mỗi cuộc thi là một chủ đề để cùng mơ, cùng vẽ, cùng tỏa sáng.'}
             </p>
           </div>
         </div>
@@ -1041,7 +1118,7 @@ export function LiveHomeGallery() {
         <div className="marquee">
           <div className="mtrack" id="evTrack">
             {[...events, ...events].map((e, idx) => {
-              const cal = formatCalMonth(e.submissionEndAt);
+              const cal = formatCalMonth(e.submissionEndAt, isEng);
               return (
                 <Link className="ev" href={`/events/${e.id}`} key={`${e.id}-${idx}`}>
                   <div className="im">
@@ -1063,18 +1140,20 @@ export function LiveHomeGallery() {
                           <circle cx="12" cy="12" r="9" />
                           <path d="M12 7v5l3 2" />
                         </svg>
-                        {e.submissionCount ?? 0} bài dự thi
+                        {isEng ? `${e.submissionCount ?? 0} entries` : `${e.submissionCount ?? 0} bài dự thi`}
                       </span>
                       <span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                           <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" />
                           <circle cx="12" cy="9" r="2.5" />
                         </svg>
-                        Đóng {formatUniformDate(e.submissionEndAt, { fallback: 'Đang cập nhật' })}
+                        {isEng
+                          ? `Closes ${formatUniformDate(e.submissionEndAt, { fallback: 'TBA' })}`
+                          : `Đóng ${formatUniformDate(e.submissionEndAt, { fallback: 'Đang cập nhật' })}`}
                       </span>
                     </div>
                     <span className="btn outline">
-                      Xem sự kiện <ArrowIcon />
+                      {isEng ? 'View event' : 'Xem sự kiện'} <ArrowIcon />
                     </span>
                   </div>
                 </Link>
@@ -1098,18 +1177,31 @@ export function LiveHomeGallery() {
           ))}
         </div>
         <div className="content">
-          <span className="tag reveal">Lời mời dành cho bạn</span>
+          <span className="tag reveal">{isEng ? 'An invitation for you' : 'Lời mời dành cho bạn'}</span>
           <h2 className="reveal">
-            Để tranh của bạn được{' '}
-            <span className="found" id="found">
-              <SplitChars text="tìm thấy" />
-            </span>
+            {isEng ? (
+              <>
+                Let your art be{' '}
+                <span className="found" id="found">
+                  <SplitChars text="found" />
+                </span>
+              </>
+            ) : (
+              <>
+                Để tranh của bạn được{' '}
+                <span className="found" id="found">
+                  <SplitChars text="tìm thấy" />
+                </span>
+              </>
+            )}
           </h2>
           <p className="cta-sub reveal">
-            Gia nhập dillustration Collective — nơi nét vẽ của bạn được treo lên, được ngắm nhìn, và chạm tới những người thật sự yêu tranh.
+            {isEng
+              ? 'Join the dillustration Collective — where your art is hung, admired, and reaches people who truly love art.'
+              : 'Gia nhập dillustration Collective — nơi nét vẽ của bạn được treo lên, được ngắm nhìn, và chạm tới những người thật sự yêu tranh.'}
           </p>
           <Link className="btn light reveal" href="/register">
-            Tham gia Collective <ArrowIcon />
+            {isEng ? 'Join the Collective' : 'Tham gia Collective'} <ArrowIcon />
           </Link>
         </div>
       </section>

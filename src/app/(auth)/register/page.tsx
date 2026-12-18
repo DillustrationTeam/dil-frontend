@@ -38,7 +38,7 @@ function buildWallColumns(images: string[]) {
 
 function WaveText({ text }: { text: string }) {
   return (
-    <em className="wave">
+    <em className="wave" data-no-translate="true">
       {[...text].map((ch, i) =>
         ch === ' ' ? (
           ' '
@@ -199,7 +199,13 @@ export default function RegisterPage() {
       );
     } catch (err) {
       setVerifyState('idle');
-      toast.error(err instanceof Error ? err.message : 'Gửi mã xác minh thất bại.');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : isEng
+            ? 'Failed to send verification code.'
+            : 'Gửi mã xác minh thất bại.',
+      );
     }
   };
 
@@ -217,7 +223,13 @@ export default function RegisterPage() {
       toast.success(isEng ? 'Email verified!' : 'Xác thực email thành công!');
     } catch (err) {
       setVerifyState('sent');
-      toast.error(err instanceof Error ? err.message : 'Mã xác minh không đúng hoặc đã hết hạn.');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : isEng
+            ? 'Verification code is invalid or expired.'
+            : 'Mã xác minh không đúng hoặc đã hết hạn.',
+      );
     }
   };
 
@@ -242,7 +254,12 @@ export default function RegisterPage() {
       toast.success(isEng ? 'Account created!' : 'Đăng ký tài khoản thành công!');
       router.push(roleChoice === 'artist' ? '/become-creator' : '/');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đăng ký thất bại. Vui lòng thử lại.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : isEng
+            ? 'Registration failed. Please try again.'
+            : 'Đăng ký thất bại. Vui lòng thử lại.';
       setFormErr(msg);
       toast.error(msg);
     } finally {
@@ -251,7 +268,7 @@ export default function RegisterPage() {
   };
 
   const meterColors = ['', '#d9453a', '#e08b26', '#2a7b4f', '#23663a'];
-  const meterLabels = ['', 'Yếu', 'Trung bình', 'Khá mạnh', 'Mạnh'];
+  const meterLabels = isEng ? ['', 'Weak', 'Fair', 'Good', 'Strong'] : ['', 'Yếu', 'Trung bình', 'Khá mạnh', 'Mạnh'];
 
   return (
     <main className="auth">
@@ -320,9 +337,13 @@ export default function RegisterPage() {
 
         {passwordSetup ? (
           <AccountPasswordSetupForm
-            introText={`Thiết lập tên đăng nhập và mật khẩu cho tài khoản ${passwordSetup.email}`}
-            submitLabel="Hoàn tất & Đăng nhập"
-            submittingLabel="Đang lưu…"
+            introText={
+              isEng
+                ? `Set up a username and password for ${passwordSetup.email}`
+                : `Thiết lập tên đăng nhập và mật khẩu cho tài khoản ${passwordSetup.email}`
+            }
+            submitLabel={isEng ? 'Complete & Sign In' : 'Hoàn tất & Đăng nhập'}
+            submittingLabel={isEng ? 'Saving…' : 'Đang lưu…'}
             onSubmit={(username, password) =>
               authService.completeAccountPasswordSetup({
                 email: passwordSetup.email,
@@ -339,9 +360,13 @@ export default function RegisterPage() {
           />
         ) : googleRegistration ? (
           <AccountPasswordSetupForm
-            introText={`Hoàn tất đăng ký Google cho ${googleRegistration.email}`}
-            submitLabel="Hoàn tất đăng ký"
-            submittingLabel="Đang tạo tài khoản…"
+            introText={
+              isEng
+                ? `Complete Google sign-up for ${googleRegistration.email}`
+                : `Hoàn tất đăng ký Google cho ${googleRegistration.email}`
+            }
+            submitLabel={isEng ? 'Complete Sign Up' : 'Hoàn tất đăng ký'}
+            submittingLabel={isEng ? 'Creating account…' : 'Đang tạo tài khoản…'}
             onSubmit={(username, password) =>
               authService.completeGoogleRegistration({
                 registrationTicket: googleRegistration.ticket,
@@ -414,11 +439,17 @@ export default function RegisterPage() {
                   onClick={handleSendCode}
                 >
                   {verifyState === 'verified'
-                    ? 'Đã xác thực'
+                    ? isEng
+                      ? 'Verified'
+                      : 'Đã xác thực'
                     : verifyState === 'sending'
-                      ? 'Đang gửi…'
+                      ? isEng
+                        ? 'Sending…'
+                        : 'Đang gửi…'
                       : resendCooldown > 0
-                        ? `Gửi lại (${resendCooldown}s)`
+                        ? isEng
+                          ? `Resend (${resendCooldown}s)`
+                          : `Gửi lại (${resendCooldown}s)`
                         : isEng
                           ? 'Send code'
                           : 'Gửi mã'}
@@ -430,7 +461,7 @@ export default function RegisterPage() {
                 <div className="otp" style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                   <input
                     className="input"
-                    placeholder="Nhập mã OTP từ email"
+                    placeholder={isEng ? 'Enter OTP code from email' : 'Nhập mã OTP từ email'}
                     value={verificationCode}
                     onChange={(e) => setVerificationCode(e.target.value)}
                   />
@@ -440,7 +471,13 @@ export default function RegisterPage() {
                     disabled={verifyState === 'confirming'}
                     onClick={handleConfirmCode}
                   >
-                    {verifyState === 'confirming' ? 'Đang kiểm…' : 'Xác nhận'}
+                    {verifyState === 'confirming'
+                      ? isEng
+                        ? 'Checking…'
+                        : 'Đang kiểm…'
+                      : isEng
+                        ? 'Confirm'
+                        : 'Xác nhận'}
                   </button>
                 </div>
               )}
@@ -458,7 +495,7 @@ export default function RegisterPage() {
                 />
                 <button
                   type="button"
-                  aria-label="Hiện mật khẩu"
+                  aria-label={isEng ? 'Show password' : 'Hiện mật khẩu'}
                   onClick={() => setShowPassword((v) => !v)}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -479,7 +516,7 @@ export default function RegisterPage() {
               </div>
               {passwordValue && (
                 <span className="meter-l" style={{ color: meterColors[pwScore] }}>
-                  Độ mạnh mật khẩu: {meterLabels[pwScore]}
+                  {isEng ? `Password strength: ${meterLabels[pwScore]}` : `Độ mạnh mật khẩu: ${meterLabels[pwScore]}`}
                 </span>
               )}
               {errors.password && <span className="err">{errors.password.message}</span>}
@@ -488,8 +525,17 @@ export default function RegisterPage() {
             <label className="check">
               <input type="checkbox" {...register('terms')} />
               <span>
-                Tôi đồng ý với <Link href="/guide">Quy chế nền tảng</Link> và việc xử lý thông tin tài khoản theo{' '}
-                <Link href="/privacy">Chính sách bảo vệ dữ liệu cá nhân</Link>.
+                {isEng ? (
+                  <>
+                    I agree to the <Link href="/guide">Platform Rules</Link> and account data processing under the{' '}
+                    <Link href="/privacy">Personal Data Protection Policy</Link>.
+                  </>
+                ) : (
+                  <>
+                    Tôi đồng ý với <Link href="/guide">Quy chế nền tảng</Link> và việc xử lý thông tin tài khoản theo{' '}
+                    <Link href="/privacy">Chính sách bảo vệ dữ liệu cá nhân</Link>.
+                  </>
+                )}
               </span>
             </label>
             {errors.terms && <span className="err">{errors.terms.message}</span>}
@@ -501,7 +547,15 @@ export default function RegisterPage() {
             )}
 
             <button className="btn block" type="submit" disabled={isLoading}>
-              <span>{isLoading ? 'Đang tạo tài khoản…' : isEng ? 'Create account' : 'Đăng ký tài khoản'}</span>
+              <span>
+                {isLoading
+                  ? isEng
+                    ? 'Creating account…'
+                    : 'Đang tạo tài khoản…'
+                  : isEng
+                    ? 'Create account'
+                    : 'Đăng ký tài khoản'}
+              </span>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <path d="M3 8h10M9 4l4 4-4 4" />
               </svg>

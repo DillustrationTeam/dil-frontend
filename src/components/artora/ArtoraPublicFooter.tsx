@@ -2,8 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useLanguage } from '@/context/language-context';
 
 export function ArtoraPublicFooter() {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
+
   return (
     <footer id="contact">
       <div className="container">
@@ -14,36 +18,38 @@ export function ArtoraPublicFooter() {
               <sup>®</sup>
             </Link>
             <p>
-              Nơi nghệ thuật kết nối những tâm hồn — ngắm, đặt vẽ và lưu giữ những tác phẩm chạm tới bạn.
+              {isEng
+                ? 'Where art connects souls — admire, commission, and collect the works that move you.'
+                : 'Nơi nghệ thuật kết nối những tâm hồn — ngắm, đặt vẽ và lưu giữ những tác phẩm chạm tới bạn.'}
             </p>
           </div>
           <div>
-            <h4>Khám phá</h4>
+            <h4>{isEng ? 'Explore' : 'Khám phá'}</h4>
             <ul>
-              <li><Link href="/explore">Bộ sưu tập</Link></li>
-              <li><Link href="/creators">Họa sĩ trên sàn</Link></li>
-              <li><Link href="/auctions">Đấu giá</Link></li>
-              <li><Link href="/events">Sự kiện</Link></li>
+              <li><Link href="/explore">{isEng ? 'Collections' : 'Bộ sưu tập'}</Link></li>
+              <li><Link href="/creators">{isEng ? 'Artists' : 'Họa sĩ trên sàn'}</Link></li>
+              <li><Link href="/auctions">{isEng ? 'Auctions' : 'Đấu giá'}</Link></li>
+              <li><Link href="/events">{isEng ? 'Events' : 'Sự kiện'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>Sàn tranh</h4>
+            <h4>{isEng ? 'Marketplace' : 'Sàn tranh'}</h4>
             <ul>
-              <li><Link href="/explore">Tất cả tác phẩm</Link></li>
-              <li><Link href="/#ranking">Xếp hạng</Link></li>
-              <li><Link href="/creators">Tất cả họa sĩ</Link></li>
+              <li><Link href="/explore">{isEng ? 'All Artworks' : 'Tất cả tác phẩm'}</Link></li>
+              <li><Link href="/#ranking">{isEng ? 'Ranking' : 'Xếp hạng'}</Link></li>
+              <li><Link href="/creators">{isEng ? 'All Artists' : 'Tất cả họa sĩ'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>Tài khoản</h4>
+            <h4>{isEng ? 'Account' : 'Tài khoản'}</h4>
             <ul>
-              <li><Link href="/login">Đăng nhập</Link></li>
-              <li><Link href="/register">Tham gia Collective</Link></li>
-              <li><Link href="/guide">Hướng dẫn</Link></li>
+              <li><Link href="/login">{isEng ? 'Sign In' : 'Đăng nhập'}</Link></li>
+              <li><Link href="/register">{isEng ? 'Join the Collective' : 'Tham gia Collective'}</Link></li>
+              <li><Link href="/guide">{isEng ? 'Guide' : 'Hướng dẫn'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>Dòng tranh</h4>
+            <h4>{isEng ? 'Art Styles' : 'Dòng tranh'}</h4>
             <ul>
               <li><Link href="/explore?category=Landscape">Landscape / Background</Link></li>
               <li><Link href="/explore?category=Anime">Anime / Manga</Link></li>
@@ -57,7 +63,11 @@ export function ArtoraPublicFooter() {
           <div>
             <h5>dillustration</h5>
             <div className="h">Digital Gallery &amp; Art Marketplace</div>
-            <div className="cp">© 2026 dillustration. Bảo lưu mọi quyền.</div>
+            <div className="cp">
+              {isEng
+                ? '© 2026 dillustration. All rights reserved.'
+                : '© 2026 dillustration. Bảo lưu mọi quyền.'}
+            </div>
           </div>
           <div className="social">
             <a href="#contact" aria-label="Facebook">

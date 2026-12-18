@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import '@/styles/pages/creators.css';
+import { useLanguage } from '@/context/language-context';
 import { categoriesService, type CategoryDto } from '../services/categories.service';
 import {
   marketplaceService,
@@ -23,7 +24,7 @@ function ArrowIcon() {
 
 function WaveText({ text }: { text: string }) {
   return (
-    <em className="wave">
+    <em className="wave" data-no-translate="true">
       {[...text].map((ch, i) =>
         ch === ' ' ? (
           ' '
@@ -51,6 +52,8 @@ function initialsOf(name?: string | null) {
 }
 
 export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: string }) {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
   const [creators, setCreators] = useState<RelatedCreatorDto[]>([]);
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -112,13 +115,23 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
       <header className="phero">
         <div className="container">
           <span className="tag plain intro" style={{ ['--d' as string]: 80 }}>
-            Họa sĩ nhận đặt vẽ
+            {isEng ? 'Commission Artists' : 'Họa sĩ nhận đặt vẽ'}
           </span>
           <h1 className="intro" style={{ ['--d' as string]: 200 }}>
-            Tìm họa sĩ <WaveText text="phù hợp" /> yêu cầu đặt vẽ
+            {isEng ? (
+              <>
+                Find the <WaveText text="right artist" /> for your commission
+              </>
+            ) : (
+              <>
+                Tìm họa sĩ <WaveText text="phù hợp" /> yêu cầu đặt vẽ
+              </>
+            )}
           </h1>
           <p className="sub intro" style={{ ['--d' as string]: 340 }}>
-            Lọc theo danh mục chuyên môn từ bảng giá dịch vụ và hồ sơ tác phẩm để chọn đúng họa sĩ cho dự án của bạn.
+            {isEng
+              ? 'Filter by specialty from rate cards and artwork portfolios to pick the right artist for your project.'
+              : 'Lọc theo danh mục chuyên môn từ bảng giá dịch vụ và hồ sơ tác phẩm để chọn đúng họa sĩ cho dự án của bạn.'}
           </p>
           <div className="faces intro" style={{ ['--d' as string]: 460 }} id="faces">
             <div className="st">
@@ -134,11 +147,13 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                 />
               ))}
             </div>
-            <span>{creators.length} họa sĩ đã xác thực</span>
+            <span>
+              {isEng ? `${creators.length} verified artists` : `${creators.length} họa sĩ đã xác thực`}
+            </span>
           </div>
           <div className="acts intro" style={{ ['--d' as string]: 560 }}>
             <Link className="btn outline" href="/explore">
-              Khám phá tác phẩm
+              {isEng ? 'Explore artworks' : 'Khám phá tác phẩm'}
             </Link>
           </div>
         </div>
@@ -151,7 +166,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
             className={`chip${cat === 'all' ? ' on' : ''}`}
             onClick={() => setCat('all')}
           >
-            Tất cả họa sĩ
+            {isEng ? 'All artists' : 'Tất cả họa sĩ'}
           </button>
           {categories.map((c) => (
             <button
@@ -167,7 +182,13 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
 
         <div className="bar reveal">
           <p className="muted" id="info">
-            {loading ? 'Đang tải danh sách họa sĩ…' : `${filtered.length} họa sĩ đã xác thực trên sàn`}
+            {loading
+              ? isEng
+                ? 'Loading artists…'
+                : 'Đang tải danh sách họa sĩ…'
+              : isEng
+                ? `${filtered.length} verified artists on the marketplace`
+                : `${filtered.length} họa sĩ đã xác thực trên sàn`}
           </p>
           <label className="switch">
             <input
@@ -176,7 +197,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
               checked={onlyOpen}
               onChange={(e) => setOnlyOpen(e.target.checked)}
             />
-            <span>Chỉ hiện họa sĩ còn lượt nhận đơn</span>
+            <span>{isEng ? 'Only show artists with open slots' : 'Chỉ hiện họa sĩ còn lượt nhận đơn'}</span>
           </label>
         </div>
 
@@ -223,10 +244,22 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                       </div>
                     )}
                     <span className={`slot badge ${c.availableSlots > 0 ? 'ok' : 'dark'}`}>
-                      {c.availableSlots > 0 ? `Còn ${c.availableSlots} slot` : 'Đang kín lịch'}
+                      {c.availableSlots > 0
+                        ? isEng
+                          ? `${c.availableSlots} slots open`
+                          : `Còn ${c.availableSlots} slot`
+                        : isEng
+                          ? 'Fully booked'
+                          : 'Đang kín lịch'}
                     </span>
                     <span className="cnt">
-                      {works.length > 0 ? `${works.length} tác phẩm trên sàn` : 'Portfolio tuyển chọn'}
+                      {works.length > 0
+                        ? isEng
+                          ? `${works.length} listed artworks`
+                          : `${works.length} tác phẩm trên sàn`
+                        : isEng
+                          ? 'Curated portfolio'
+                          : 'Portfolio tuyển chọn'}
                     </span>
                   </div>
 
@@ -248,7 +281,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                         <path d="m5 12 4.5 4.5L19 7" />
                       </svg>
-                      Đã xác thực
+                      {isEng ? 'Verified' : 'Đã xác thực'}
                     </span>
                   </div>
 
@@ -267,21 +300,21 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                             <path d="M12 2.8 14.6 8l5.7.8-4.1 4 1 5.7L12 15.8l-5.2 2.7 1-5.7-4.1-4L9.4 8z" opacity=".25" />
                             <path d="M12 5.6 13.7 9l3.8.6-2.7 2.7.6 3.7L12 14.2 8.6 16l.6-3.7-2.7-2.7 3.8-.6z" />
                           </svg>
-                          {c.ratingAverage > 0 ? c.ratingAverage.toFixed(1) : 'Mới'}
+                          {c.ratingAverage > 0 ? c.ratingAverage.toFixed(1) : isEng ? 'New' : 'Mới'}
                         </b>
-                        <span>{c.ratingCount} đánh giá</span>
+                        <span>{isEng ? `${c.ratingCount} reviews` : `${c.ratingCount} đánh giá`}</span>
                       </div>
                       <div>
                         <b>{c.followerCount}</b>
-                        <span>theo dõi</span>
+                        <span>{isEng ? 'followers' : 'theo dõi'}</span>
                       </div>
                       <div>
                         <b>{works.length}</b>
-                        <span>tác phẩm</span>
+                        <span>{isEng ? 'artworks' : 'tác phẩm'}</span>
                       </div>
                     </div>
                     <span className="btn block">
-                      Xem hồ sơ &amp; Đặt vẽ <ArrowIcon />
+                      {isEng ? 'View profile & Commission' : 'Xem hồ sơ & Đặt vẽ'} <ArrowIcon />
                     </span>
                   </div>
                 </Link>
@@ -290,8 +323,8 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
           ) : (
             !loading && (
               <div className="empty" style={{ gridColumn: '1/-1' }}>
-                <h3>Chưa có họa sĩ phù hợp</h3>
-                <p>Thử bỏ bộ lọc hoặc chọn danh mục khác.</p>
+                <h3>{isEng ? 'No matching artists found' : 'Chưa có họa sĩ phù hợp'}</h3>
+                <p>{isEng ? 'Try clearing filters or choosing another category.' : 'Thử bỏ bộ lọc hoặc chọn danh mục khác.'}</p>
               </div>
             )
           )}
@@ -300,28 +333,30 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
 
       <section className="flow">
         <div className="container">
-          <span className="tag reveal">Quy trình đặt vẽ</span>
-          <h2 className="reveal">Ký quỹ ba chặng, chỉ giải ngân khi bạn duyệt</h2>
+          <span className="tag reveal">{isEng ? 'Commission process' : 'Quy trình đặt vẽ'}</span>
+          <h2 className="reveal">
+            {isEng ? 'Three-stage escrow, released only when you approve' : 'Ký quỹ ba chặng, chỉ giải ngân khi bạn duyệt'}
+          </h2>
           <div className="steps">
             <div className="reveal">
               <b>01</b>
-              <h4>Chọn họa sĩ</h4>
-              <p>So sánh phong cách, bảng giá và đánh giá.</p>
+              <h4>{isEng ? 'Choose artist' : 'Chọn họa sĩ'}</h4>
+              <p>{isEng ? 'Compare styles, rate cards, and reviews.' : 'So sánh phong cách, bảng giá và đánh giá.'}</p>
             </div>
             <div className="reveal">
               <b>30%</b>
-              <h4>Phác thảo</h4>
-              <p>Duyệt bố cục, yêu cầu chỉnh sửa nếu cần.</p>
+              <h4>{isEng ? 'Sketch' : 'Phác thảo'}</h4>
+              <p>{isEng ? 'Approve the composition or request revisions.' : 'Duyệt bố cục, yêu cầu chỉnh sửa nếu cần.'}</p>
             </div>
             <div className="reveal">
               <b>30%</b>
-              <h4>Nét viền</h4>
-              <p>Kiểm tra nét viền sạch trước khi lên màu.</p>
+              <h4>{isEng ? 'Lineart' : 'Nét viền'}</h4>
+              <p>{isEng ? 'Review clean linework before coloring begins.' : 'Kiểm tra nét viền sạch trước khi lên màu.'}</p>
             </div>
             <div className="reveal">
               <b>40%</b>
-              <h4>Lên màu</h4>
-              <p>Nghiệm thu và nhận tệp gốc độ phân giải cao.</p>
+              <h4>{isEng ? 'Coloring' : 'Lên màu'}</h4>
+              <p>{isEng ? 'Sign off and receive high-resolution original files.' : 'Nghiệm thu và nhận tệp gốc độ phân giải cao.'}</p>
             </div>
           </div>
         </div>
