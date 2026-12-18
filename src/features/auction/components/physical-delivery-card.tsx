@@ -33,6 +33,18 @@ function formatVnd(val?: number | null) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(val);
 }
 
+/**
+ * Chuẩn hoá + kiểm tra số điện thoại Việt Nam (khớp validate backend):
+ * bỏ khoảng trắng/dấu gạch/dấu chấm, đổi +84 hoặc 84 đầu về 0;
+ * hợp lệ: di động 10 số (03/05/07/08/09) hoặc cố định 11 số (02...).
+ */
+function normalizeVietnamesePhone(raw: string): string | null {
+  let digits = raw.replace(/[^\d+]/g, '');
+  if (digits.startsWith('+84')) digits = `0${digits.slice(3)}`;
+  else if (digits.startsWith('84') && digits.length === 11) digits = `0${digits.slice(2)}`;
+  return /^0(?:[35789]\d{8}|2\d{9})$/.test(digits) ? digits : null;
+}
+
 export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeliveryCardProps) {
   const isWinner = Boolean(userId && auction.winnerId && userId === auction.winnerId);
   const isSeller = Boolean(userId && auction.seller && userId === auction.seller.userId);
@@ -117,10 +129,21 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
       return;
     }
 
+    const phone = normalizeVietnamesePhone(requestForm.recipientPhone);
+    if (!phone) {
+      setError(
+        'Số điện thoại người nhận không hợp lệ. Nhập số di động 10 số (VD 0912345678) hoặc số cố định 11 số (02...).',
+      );
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
-      await auctionService.requestPhysicalDelivery(auction.auctionId, requestForm);
+      await auctionService.requestPhysicalDelivery(auction.auctionId, {
+        ...requestForm,
+        recipientPhone: phone,
+      });
       setSuccessMsg('Đã gửi yêu cầu nhận tranh vật lý thành công! Người bán sẽ gửi hàng cho bạn.');
       setShowRequestForm(false);
       onReload();
@@ -535,9 +558,17 @@ export function PhysicalDeliveryCard({ auction, userId, onReload }: PhysicalDeli
                 <input
                   type="tel"
                   required
+                  inputMode="tel"
+                  maxLength={12}
                   placeholder="Số điện thoại nhận hàng *"
                   value={requestForm.recipientPhone}
-                  onChange={(e) => setRequestForm((p) => ({ ...p, recipientPhone: e.target.value }))}
+                  onChange={(e) =>
+                    setRequestForm((p) => ({
+                      ...p,
+                      // Chỉ nhận chữ số và dấu + (cho dạng +849...); chặn ký tự khác ngay khi gõ.
+                      recipientPhone: e.target.value.replace(/[^\d+]/g, ''),
+                    }))
+                  }
                   className="rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8] p-2.5 text-xs text-[#241F1A] placeholder:text-[#746A5F] focus:border-[#8A6A1F]/30 focus:outline-none"
                 />
               </div>
