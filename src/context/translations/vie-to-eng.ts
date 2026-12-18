@@ -2563,6 +2563,7 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^\s*phòng đang hoạt động$/i, replacement: 'active rooms' },
   { pattern: /^\s*đơn đã hoàn tất$/i, replacement: 'completed orders' },
   { pattern: /^\s*₫\s*đang ký quỹ$/i, replacement: 'in escrow' },
+  { pattern: /\btối đa\s*(\d+(?:[.,]\d+)?)\s*MB\b/gi, replacement: 'max $1 MB' },
   { pattern: /^tháng (\d{1,2}) năm (\d{4})$/i, replacement: '$1/$2' },
   // Đợt 8c: ký hiệu ₫ (U+20AB) trong chuỗi có số
   { pattern: /^([\d.,]+)\s*₫\s*đang ký quỹ$/i, replacement: '$1 VND in escrow' },

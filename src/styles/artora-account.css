@@ -1971,13 +1971,16 @@ from{transform:translateY(8px);opacity:0}
 
 /* giám khảo */
 .artora-account .jgrid {
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-top:18px
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,310px));gap:16px;margin-top:18px
 }
 .artora-account .jc {
   border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column
 }
 .artora-account .jimg {
-  position:relative
+  position:relative;aspect-ratio:16/9;width:100%;overflow:hidden;background:var(--bg-soft,#F0E7D8)
+}
+.artora-account .jimg img {
+  width:100%;height:100%;object-fit:cover;display:block
 }
 .artora-account .jimg .art {
   aspect-ratio:16/9;border-radius:0

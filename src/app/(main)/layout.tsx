@@ -15,10 +15,14 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
 
   if (!hasHydrated) {
     return (
-      <div className="artora-account min-h-[100dvh] p-6" aria-busy="true" aria-live="polite">
+      <div
+        className="artora-account flex min-h-[100dvh] items-center justify-center p-6"
+        aria-busy="true"
+        aria-live="polite"
+      >
         <span className="sr-only">{isEng ? 'Restoring session…' : 'Đang khôi phục phiên đăng nhập…'}</span>
-        <div className="wrap">
-          <div className="card p-6">{isEng ? 'Loading workspace…' : 'Đang tải không gian làm việc…'}</div>
+        <div className="card p-6 text-center">
+          {isEng ? 'Loading workspace…' : 'Đang tải không gian làm việc…'}
         </div>
       </div>
     );
