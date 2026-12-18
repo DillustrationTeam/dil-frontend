@@ -119,12 +119,12 @@ export function HeadJuryProgressTab({
               ]}
             />
 
-            <div className="overflow-y-auto max-h-[380px] sm:max-h-[410px] pr-1 custom-scrollbar">
-              <table className="w-full border-collapse text-left text-xs">
+            <div className="overflow-y-auto overflow-x-hidden max-h-[380px] sm:max-h-[410px] pr-1 custom-scrollbar">
+              <table className="w-full table-fixed border-collapse text-left text-xs">
                 <thead className="sticky top-0 z-10 bg-[#FFFCF6] shadow-sm">
                   <tr className="border-b border-[#221E1A]/10 text-[#746A5F] uppercase font-semibold text-[10px]">
-                    <th className="py-2.5 px-3">{isVie ? 'Giám khảo' : 'Jury'}</th>
-                    <th className="py-2.5 px-3 w-[55%]">{isVie ? 'Tiến độ' : 'Progress'}</th>
+                    <th className="py-2.5 px-3 w-[56%]">{isVie ? 'Giám khảo' : 'Jury'}</th>
+                    <th className="py-2.5 px-3 w-[44%]">{isVie ? 'Tiến độ' : 'Progress'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#221E1A]/10">
@@ -148,15 +148,15 @@ export function HeadJuryProgressTab({
                             isActive ? 'bg-[#B24A26]/15' : 'hover:bg-[#FFFCF6]'
                           }`}
                         >
-                          <td className={`py-3 px-3 ${isActive ? 'border-l-2 border-[#B24A26]' : 'border-l-2 border-transparent'}`}>
-                            <span className="block font-semibold text-[#241F1A] truncate">{j.name}</span>
+                          <td className={`py-3 px-3 min-w-0 overflow-hidden ${isActive ? 'border-l-2 border-[#B24A26]' : 'border-l-2 border-transparent'}`}>
+                            <span className="block font-semibold text-[#241F1A] truncate" title={j.name}>{j.name}</span>
                             <span className="block text-[10px] text-[#746A5F] font-mono mt-0.5">
                               {j.completedCount} / {j.totalAssigned}
                             </span>
                           </td>
                           <td className="py-3 px-3">
-                            <div className="flex items-center gap-2">
-                              <div className="flex-1 bg-[#F0E7D8] h-1.5 rounded-full overflow-hidden">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <div className="min-w-0 flex-1 bg-[#F0E7D8] h-1.5 rounded-full overflow-hidden">
                                 <div
                                   className={`h-full rounded-full transition-all ${
                                     j.isCompleted ? 'bg-[#10B981]' : 'bg-gradient-to-r from-[#34D399] to-[#10B981]'
@@ -165,7 +165,7 @@ export function HeadJuryProgressTab({
                                 />
                               </div>
                               <span
-                                className={`w-10 text-right font-mono font-bold ${
+                                className={`w-8 shrink-0 text-right font-mono text-[11px] font-bold ${
                                   j.isCompleted ? 'text-[#059669]' : 'text-[#10B981]'
                                 }`}
                               >

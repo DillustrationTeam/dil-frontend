@@ -125,9 +125,10 @@ export function HeadJuryApproveTab({
             type="button"
             onClick={handleApproveAwardAllocations}
             disabled={isAwardAllocationsConfirmed}
-            className="commission-primary px-5 py-2.5 rounded-xl font-sora text-xs shadow-lg transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="btn primary sm"
+            style={{ fontSize: '12.5px', whiteSpace: 'nowrap' }}
           >
-            <CheckCircle2 className="w-4 h-4" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
               {isAwardAllocationsConfirmed
                 ? (isVie ? 'Đã xác nhận giải thưởng' : 'Award Allocations Confirmed')
@@ -222,11 +223,12 @@ export function HeadJuryApproveTab({
           type="button"
           onClick={handleApproveContestResults}
           disabled={isContestResultsApproved || !disputesResolved || !isAwardAllocationsConfirmed}
-          className="commission-primary w-full py-2.5 rounded-xl font-sora text-xs shadow-lg transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          className="btn primary sm"
+          style={{ width: '100%', justifyContent: 'center', fontSize: '12.5px', whiteSpace: 'nowrap' }}
         >
           {isContestResultsApproved
             ? (isVie ? 'Kết quả cuộc thi đã được phê duyệt' : 'Contest Results Approved')
-            : (isVie ? 'Ký duyệt Kết quả Cuộc thi' : 'Approve Contest Results')}
+            : (isVie ? 'Ký duyệt kết quả cuộc thi' : 'Approve Contest Results')}
         </button>
 
         {!disputesResolved && !isContestResultsApproved && (

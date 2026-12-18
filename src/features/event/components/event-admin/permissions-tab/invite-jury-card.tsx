@@ -282,7 +282,7 @@ export function InviteJuryCard({
                   ) : (
                     <button
                       type="button"
-                      disabled={isJudgingPhaseActive || isInviting || !eventId}
+                      disabled={isJudgingPhaseActive || isInviting || !eventId || !candidate.canInvite}
                       onClick={() => void handleInviteCandidate(candidate)}
                       title={candidate.ineligibleReason || (isVie ? 'Gửi lời mời tham gia Ban giám khảo' : 'Send jury invitation')}
                       className={`btn sm ${candidate.canInvite ? 'primary' : ''}`}

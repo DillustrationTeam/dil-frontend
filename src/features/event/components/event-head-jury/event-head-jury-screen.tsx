@@ -871,7 +871,7 @@ export function EventHeadJuryScreen({ eventId }: EventHeadJuryScreenProps) {
           </div>
 
           <div className="rounded-3xl border border-[#8A6A1F]/30 bg-[#8A6A1F]/10 p-5 sm:p-6 [html[data-theme=ink]_&]:border-[#c9a96a]/35 [html[data-theme=ink]_&]:bg-[#c9a96a]/12">
-            <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#8A6A1F]/18 text-[#8A6A1F] [html[data-theme=ink]_&]:bg-[#c9a96a]/20 [html[data-theme=ink]_&]:text-[#c9a96a]">
                 <Trophy size={24} />
               </div>
