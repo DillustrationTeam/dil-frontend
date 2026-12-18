@@ -1771,6 +1771,12 @@ from{transform:translateY(8px);opacity:0}
 .artora-account .tcol h4 {
   margin:0;font-size:14px
 }
+.artora-account .tnew .field label {
+  font-size:15px;font-weight:700;color:var(--ink)
+}
+.artora-account .tnew .tcol h4 {
+  font-size:16px;font-weight:700
+}
 .artora-account .tcol .lbl {
   margin:4px 0 0
 }

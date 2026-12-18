@@ -99,6 +99,7 @@ export function ArtoraPublicHeader() {
     { href: '/explore', label: language === 'en' ? 'Collections' : 'Bộ sưu tập' },
     { href: '/creators', label: language === 'en' ? 'Artists' : 'Họa sĩ' },
     { href: '/auctions', label: language === 'en' ? 'Auctions' : 'Đấu giá' },
+    { href: '/art-trades', label: language === 'en' ? 'Art Trade' : 'Trao đổi tranh' },
     { href: '/events', label: language === 'en' ? 'Events' : 'Sự kiện' },
     { href: '/guide', label: language === 'en' ? 'Guide' : 'Hướng dẫn' },
   ];
