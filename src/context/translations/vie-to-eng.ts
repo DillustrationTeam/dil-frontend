@@ -2707,7 +2707,7 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^Đã áp dụng giảm giá (.+?)\. Số tiền ký quỹ lấy từ đơn đã được xác nhận\.$/i, replacement: 'Discount of $1 applied. Escrow amount is based on the confirmed order.' },
   { pattern: /^Xác nhận ký quỹ (.+)$/i, replacement: 'Confirm Escrow Deposit $1' },
   // Deliverables Drive (FinalDeliveryModal)
-  { pattern: /^Không hỗ trợ hoặc tệp rỗng \(chỉ nhận PNG, JPG, WEBP, PSD, PSB, AI, CLIP, PDF, ZIP\): (.+)$/i, replacement: 'Unsupported or empty file (PNG, JPG, WEBP, PSD, PSB, AI, CLIP, PDF, ZIP only): $1' },
+  { pattern: /^Không hỗ trợ hoặc tệp rỗng \(chỉ nhận PNG, JPG, WEBP, PSD, PSB, AI, CLIP, SAI, SAI2, KRA, PROCREATE, BLEND, PDF, ZIP\): (.+)$/i, replacement: 'Unsupported or empty file (PNG, JPG, WEBP, PSD, PSB, AI, CLIP, SAI, SAI2, KRA, PROCREATE, BLEND, PDF, ZIP only): $1' },
   { pattern: /^Tổng dung lượng vượt quá 1 GB: (.+)$/i, replacement: 'Total size exceeds 1 GB: $1' },
   { pattern: /^(\d+) tệp • (.+)$/i, replacement: '$1 file(s) • $2' },
   { pattern: /^• Mã #(.+)$/i, replacement: '• ID #$1' },
