@@ -79,7 +79,7 @@ to{transform:translateY(-50%)}
   color:var(--muted);margin:10px 0 34px
 }
 .artora-public .auth form {
-  display:grid;gap:18px;max-width:440px
+  display:grid;gap:18px;width:100%;max-width:440px
 }
 .artora-public .auth .row {
   display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px
@@ -197,7 +197,10 @@ to{transform:translateY(-50%)}
   font-size:30px
 }
 .artora-public .auth .form-side {
-  padding:96px 24px 48px
+  padding:96px 24px 48px;align-items:center
+}
+.artora-public .auth .form-side > :not(.home):not(.lang) {
+  width:100%;max-width:440px
 }
 .artora-public .auth .form-side .home {
   left:24px
