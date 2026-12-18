@@ -17,6 +17,7 @@ export function BugReportFloatingButton() {
 
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [isAiChatOpen, setIsAiChatOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [email, setEmail] = useState('');
@@ -26,8 +27,19 @@ export function BugReportFloatingButton() {
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
+    const handleAiChatToggle = (event: Event) => {
+      const nextOpen = Boolean((event as CustomEvent<{ open?: boolean }>).detail?.open);
+      setIsAiChatOpen(nextOpen);
+      if (nextOpen) {
+        setIsLangMenuOpen(false);
+      }
+    };
     window.addEventListener('dillustration:open-support-modal', handleOpen);
-    return () => window.removeEventListener('dillustration:open-support-modal', handleOpen);
+    window.addEventListener('dillustration:ai-chat-toggle', handleAiChatToggle);
+    return () => {
+      window.removeEventListener('dillustration:open-support-modal', handleOpen);
+      window.removeEventListener('dillustration:ai-chat-toggle', handleAiChatToggle);
+    };
   }, []);
 
   useEffect(() => {
@@ -106,8 +118,10 @@ export function BugReportFloatingButton() {
 
   return (
     <>
-      {/* Nút chọn ngôn ngữ (VIE / ENG) đặt ngay phía trên nút Báo lỗi, căn giữa trên trục 57px */}
-      <div ref={langMenuRef} data-no-translate="true" style={{ fontFamily: 'Inter, var(--font-body-grotesk), var(--font-stack-fallback)' }}>
+      {!isAiChatOpen && (
+        <>
+          {/* Nút chọn ngôn ngữ (VIE / ENG) đặt ngay phía trên nút Báo lỗi, căn giữa trên trục 57px */}
+          <div ref={langMenuRef} data-no-translate="true" style={{ fontFamily: 'Inter, var(--font-body-grotesk), var(--font-stack-fallback)' }}>
         {isLangMenuOpen && (
           <div
             role="menu"
@@ -168,17 +182,19 @@ export function BugReportFloatingButton() {
         </button>
       </div>
 
-      {/* Nút icon Báo lỗi tròn, căn giữa phía trên nút AI trên trục 57px */}
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        aria-label={isEng ? 'Report an issue or contact support' : 'Báo cáo sự cố hoặc gửi hỗ trợ'}
-        title={isEng ? 'Report an issue or contact support' : 'Báo cáo sự cố hoặc gửi hỗ trợ'}
-        style={{ bottom: 116, right: 33 }}
-        className="fixed z-40 flex size-12 cursor-pointer items-center justify-center rounded-full border border-[#221E1A]/10 border-t-white/25 bg-[#F0E7D8]/90 text-[#8C3718] shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all hover:scale-105 hover:border-[#B24A26]/45 hover:bg-[#F7F2E9] hover:text-[#8C3718] active:scale-95"
-      >
-        <Bug className="h-5 w-5" aria-hidden />
-      </button>
+          {/* Nút icon Báo lỗi tròn, căn giữa phía trên nút AI trên trục 57px */}
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            aria-label={isEng ? 'Report an issue or contact support' : 'Báo cáo sự cố hoặc gửi hỗ trợ'}
+            title={isEng ? 'Report an issue or contact support' : 'Báo cáo sự cố hoặc gửi hỗ trợ'}
+            style={{ bottom: 116, right: 33 }}
+            className="fixed z-40 flex size-12 cursor-pointer items-center justify-center rounded-full border border-[#221E1A]/10 border-t-white/25 bg-[#F0E7D8]/90 text-[#8C3718] shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-all hover:scale-105 hover:border-[#B24A26]/45 hover:bg-[#F7F2E9] hover:text-[#8C3718] active:scale-95"
+          >
+            <Bug className="h-5 w-5" aria-hidden />
+          </button>
+        </>
+      )}
 
       {isOpen && (
         <div

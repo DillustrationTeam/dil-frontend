@@ -313,7 +313,10 @@ export function CreatorProfileScreen({ id }: { id: string }) {
               </button>
             )}
             {!isOwn && (
-              <Link className="btn outline" href={`/art-trades/create?targetCreatorId=${id}`}>
+              <Link
+                className="btn outline"
+                href={`/art-trades/create?receiverId=${id}&name=${encodeURIComponent(profile.displayName)}`}
+              >
                 Đề nghị trao đổi tranh
               </Link>
             )}

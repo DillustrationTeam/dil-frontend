@@ -191,6 +191,8 @@ export function TradeStation({ tradeId, initialData }: TradeStationProps) {
   const isCurrentUserInitiator = !!currentUserId && (currentUserId === trade.initiator?.id?.toLowerCase() || currentUser?.fullName === trade.initiator?.fullName);
   const isCurrentUserReceiver = !!currentUserId && (currentUserId === trade.receiver?.id?.toLowerCase() || currentUser?.fullName === trade.receiver?.fullName);
   const isReceiverRole = isCurrentUserReceiver || !isCurrentUserInitiator;
+  const initiatorAvatarUrl = (isCurrentUserInitiator && currentUser?.avatarUrl) || trade.initiator?.avatarUrl;
+  const receiverAvatarUrl = (isCurrentUserReceiver && currentUser?.avatarUrl) || trade.receiver?.avatarUrl;
 
   const isProposedStatus = trade.status === 'Proposed' || (trade.status as unknown) === 1 || (trade.status as unknown) === '1';
   const hasReceiverAccepted = !!trade.receiverAcceptedAt;
@@ -523,12 +525,12 @@ export function TradeStation({ tradeId, initialData }: TradeStationProps) {
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-6 mb-8 p-6 rounded-2xl bg-[#FFFCF6] border border-[#221E1A]/10">
             {/* Initiator */}
             <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-full border-2 border-brand-periwinkle/50 overflow-hidden bg-brand-navy flex items-center justify-center shrink-0">
-                {trade.initiator.avatarUrl ? (
+              <div className="w-14 h-14 rounded-full border-2 border-brand-periwinkle/50 overflow-hidden flex items-center justify-center shrink-0" style={{ background: 'var(--accent)' }}>
+                {initiatorAvatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={trade.initiator.avatarUrl} alt={trade.initiator.fullName} className="w-full h-full object-cover" />
+                  <img src={initiatorAvatarUrl} alt={trade.initiator.fullName} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-lg font-bold text-brand-periwinkle">{trade.initiator.fullName.charAt(0).toUpperCase()}</span>
+                  <span className="text-lg font-bold text-white">{trade.initiator.fullName.charAt(0).toUpperCase()}</span>
                 )}
               </div>
               <div className="min-w-0">
@@ -568,12 +570,12 @@ export function TradeStation({ tradeId, initialData }: TradeStationProps) {
                   )}
                 </h4>
               </div>
-              <div className="w-14 h-14 rounded-full border-2 border-[#221E1A]/20 overflow-hidden bg-brand-navy flex items-center justify-center shrink-0 order-1 md:order-2">
-                {trade.receiver.avatarUrl ? (
+              <div className="w-14 h-14 rounded-full border-2 border-[#221E1A]/20 overflow-hidden flex items-center justify-center shrink-0 order-1 md:order-2" style={{ background: 'var(--accent)' }}>
+                {receiverAvatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={trade.receiver.avatarUrl} alt={trade.receiver.fullName} className="w-full h-full object-cover" />
+                  <img src={receiverAvatarUrl} alt={trade.receiver.fullName} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-lg font-bold text-[#6E6459]">{trade.receiver.fullName.charAt(0).toUpperCase()}</span>
+                  <span className="text-lg font-bold text-white">{trade.receiver.fullName.charAt(0).toUpperCase()}</span>
                 )}
               </div>
             </div>
@@ -977,11 +979,9 @@ export function TradeStation({ tradeId, initialData }: TradeStationProps) {
 
       {/* Main Trade Room Container */}
       <div
-        className="glass-container rounded-3xl p-6 md:p-10 shadow-2xl relative overflow-hidden"
+        className="p-6 md:p-10 relative"
+        style={{ border: 'none', boxShadow: 'none', background: 'transparent' }}
       >
-        {/* Subtle Ambient Background Glows */}
-        <div className="absolute -top-32 -left-32 w-80 h-80 bg-brand-periwinkle/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-brand-periwinkle/5 rounded-full blur-3xl pointer-events-none" />
 
         {/* Top Header with Title and Status */}
         <div className={`flex flex-col md:flex-row items-center justify-between gap-4 border-b border-[#221E1A]/10 ${
@@ -1003,38 +1003,6 @@ export function TradeStation({ tradeId, initialData }: TradeStationProps) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Secure Trade Protection / Completion Badge */}
-            <div className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs border ${
-              isWatermarkRemoved
-                ? 'bg-[#2F6B63]/20 border-[#2F6B63]/40 text-[#2F6B63]'
-                : 'bg-brand-periwinkle/10 border-brand-periwinkle/25 text-brand-periwinkle'
-            }`}>
-              {isWatermarkRemoved ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-[#2F6B63] shrink-0" />
-                  <span>{isVie ? 'Giao dịch hoàn tất • Đã gỡ bỏ dấu chìm' : 'Trade Completed • Watermarks Removed'}</span>
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-4 h-4 text-brand-periwinkle shrink-0" />
-                  <span>{isVie ? 'Dấu chìm xem trước & Ký quỹ an toàn' : 'Watermarked Preview & Dual Escrow Protection'}</span>
-                </>
-              )}
-            </div>
-
-            {/* Quick Switch to Chat (when not in chat tab) */}
-            {activeTab !== 'chat' && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('chat')}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border bg-[#FFFCF6] border-[#221E1A]/10 text-[#6E6459] hover:text-[#241F1A] hover:bg-[#F0E7D8] transition cursor-pointer"
-              >
-                <MessageSquare className="w-4 h-4 text-brand-periwinkle" />
-                <span>{isVie ? 'Phòng trò chuyện' : 'Trade Chat'}</span>
-              </button>
-            )}
-          </div>
         </div>
 
         {/* TWO PARTICIPANT AVATARS (shown in Reference & Submission tabs to give space for chatroom) */}
@@ -1043,16 +1011,16 @@ export function TradeStation({ tradeId, initialData }: TradeStationProps) {
             {/* Participant A (Initiator) Avatar Circle */}
             <div className="flex flex-col items-center text-center">
               <div className="relative group mb-3">
-                <div className="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-brand-periwinkle/60 shadow-xl overflow-hidden ring-4 ring-brand-periwinkle/20 bg-brand-navy flex items-center justify-center">
-                  {trade.initiator.avatarUrl ? (
+                <div className="w-24 h-24 md:w-28 md:h-28 rounded-full shadow-xl overflow-hidden flex items-center justify-center" style={{ background: 'var(--accent)' }}>
+                  {initiatorAvatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={trade.initiator.avatarUrl}
+                      src={initiatorAvatarUrl}
                       alt={trade.initiator.fullName}
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-2xl md:text-3xl font-bold text-brand-periwinkle">
+                    <span className="text-2xl md:text-3xl font-bold text-white">
                       {trade.initiator.fullName.charAt(0).toUpperCase()}
                     </span>
                   )}
@@ -1088,16 +1056,16 @@ export function TradeStation({ tradeId, initialData }: TradeStationProps) {
             {/* Participant B (Receiver) Avatar Circle */}
             <div className="flex flex-col items-center text-center">
               <div className="relative group mb-3">
-                <div className="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-[#221E1A]/20 shadow-xl overflow-hidden ring-4 ring-[#221E1A]/10 bg-brand-navy flex items-center justify-center">
-                  {trade.receiver.avatarUrl ? (
+                <div className="w-24 h-24 md:w-28 md:h-28 rounded-full shadow-xl overflow-hidden flex items-center justify-center" style={{ background: 'var(--accent)' }}>
+                  {receiverAvatarUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={trade.receiver.avatarUrl}
+                      src={receiverAvatarUrl}
                       alt={trade.receiver.fullName}
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-2xl md:text-3xl font-bold text-[#6E6459]">
+                    <span className="text-2xl md:text-3xl font-bold text-white">
                       {trade.receiver.fullName.charAt(0).toUpperCase()}
                     </span>
                   )}

@@ -131,23 +131,23 @@ export function SubmissionDisputeModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#F0E7D8]/75 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 shadow-2xl sm:p-7">
+      <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E7E9EE] bg-white p-6 text-[#0B0D12] shadow-2xl sm:p-7">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#221E1A]/10 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E7E9EE] pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#8A6A1F]/10 text-[#8A6A1F] border border-[#8A6A1F]/30">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF3F2] text-[#D92D20] border border-[#FDA29B]">
               <ShieldAlert size={20} />
             </div>
             <div>
-              <h3 className="font-h1 text-lg font-bold text-[#241F1A] sm:text-xl">
+              <h3 className="m-0 text-lg font-semibold text-[#0B0D12]">
                 {isVie ? 'Khiếu nại bài dự thi' : 'File a Dispute'}
               </h3>
-              <p className="text-xs text-[#6E6459]">
+              <p className="m-0 mt-0.5 text-xs text-[#667085]">
                 {isVie
                   ? `Báo cáo bài dự thi #${submission.id.slice(0, 8)} để xem xét`
                   : `Report submission #${submission.id.slice(0, 8)} for review`}
@@ -158,45 +158,47 @@ export function SubmissionDisputeModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-2 text-[#6E6459] hover:bg-[#F0E7D8] hover:text-[#241F1A] transition disabled:opacity-50 cursor-pointer"
+            aria-label={isVie ? 'Đóng' : 'Close'}
+            className="flex size-8 items-center justify-center rounded-lg border border-[#E7E9EE] bg-white text-[#667085] hover:bg-[#F9FAFB] hover:text-[#0B0D12] transition disabled:opacity-50 cursor-pointer"
           >
             <X size={16} />
           </button>
         </div>
 
         {/* Target Submission Summary */}
-        <div className="my-5 flex items-center gap-3.5 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3.5">
+        <div className="my-5 flex items-center gap-3.5 rounded-xl border border-[#E7E9EE] bg-[#F9FAFB] p-3.5">
           {submission.artworkImageUrl || submission.artworkThumbnailUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={submission.artworkImageUrl || submission.artworkThumbnailUrl}
               alt={submission.title}
-              className="size-14 shrink-0 rounded-xl object-cover border border-[#221E1A]/10"
+              className="size-14 shrink-0 rounded-lg object-cover border border-[#E7E9EE]"
             />
           ) : (
-            <div className="size-14 shrink-0 rounded-xl bg-[#FFFCF6] border border-[#221E1A]/10 flex items-center justify-center text-xs text-[#6E6459]">
+            <div className="size-14 shrink-0 rounded-lg bg-white border border-[#E7E9EE] flex items-center justify-center text-xs text-[#667085]">
               {isVie ? 'Không có ảnh' : 'No img'}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-brand-periwinkle font-medium">
+            <p className="m-0 text-[11px] font-semibold text-[#882221]">
               {isVie ? 'Bài dự thi' : 'Contest Submission'}
             </p>
-            <h4 className="truncate text-sm font-bold text-[#241F1A]">{submission.title}</h4>
-            <p className="truncate text-xs text-[#6E6459]">
+            <h4 className="m-0 mt-0.5 truncate text-sm font-semibold text-[#0B0D12]">{submission.title}</h4>
+            <p className="m-0 mt-0.5 truncate text-xs text-[#667085]">
               {isVie ? 'Tác giả:' : 'Artist:'}{' '}
-              <span className="font-medium text-[#B24A26]">@{submission.submitterName || (isVie ? 'Họa sĩ' : 'Artist')}</span>
+              <span className="font-medium text-[#0B0D12]">
+                @{submission.submitterName || submission.submitterUsername || (isVie ? 'Họa sĩ' : 'Artist')}
+              </span>
             </p>
           </div>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
-
           {/* Reason */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#241F1A]">
-              {isVie ? 'Lý do / Tóm tắt' : 'Reason / Summary'} <span className="text-[#A8321C]">*</span>
+            <label className="mb-1.5 block text-xs font-medium text-[#344054]">
+              {isVie ? 'Lý do / Tóm tắt' : 'Reason / Summary'} <span className="text-[#F04438]">*</span>
             </label>
             <input
               type="text"
@@ -205,17 +207,17 @@ export function SubmissionDisputeModal({
               placeholder={isVie ? 'Ví dụ: Tác phẩm đạo nhái tranh gốc trên ArtStation' : 'e.g. Artwork plagiarized from original art on ArtStation'}
               maxLength={200}
               required
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3.5 py-2.5 text-xs text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none"
+              className="w-full rounded-xl border border-[#E7E9EE] bg-white px-3.5 py-2.5 text-sm text-[#0B0D12] placeholder-[#667085] focus:border-[#882221] focus:outline-none focus:ring-2 focus:ring-[#882221]/15"
             />
           </div>
 
           {/* Dispute Content Category */}
           <div>
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <label className="block text-xs font-semibold text-[#241F1A]">
-                {isVie ? 'Phân loại khiếu nại' : 'Dispute Category'} <span className="text-[#A8321C]">*</span>
+            <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+              <label className="block text-xs font-medium text-[#344054]">
+                {isVie ? 'Phân loại khiếu nại' : 'Dispute Category'} <span className="text-[#F04438]">*</span>
               </label>
-              <span className="text-[10px] text-[#6E6459]">
+              <span className="text-[11px] text-[#667085]">
                 {isVie ? 'Mức độ ưu tiên tự động gán theo phân loại' : 'Priority is auto-assigned by category'}
               </span>
             </div>
@@ -227,16 +229,16 @@ export function SubmissionDisputeModal({
                     type="button"
                     key={opt.value}
                     onClick={() => setCategory(opt.value)}
-                    className={`rounded-xl px-3 py-2 text-left border transition cursor-pointer ${
+                    className={`rounded-xl px-3 py-2.5 text-left border transition cursor-pointer ${
                       active
-                        ? 'border-brand-periwinkle bg-brand-periwinkle/20 text-[#241F1A]'
-                        : 'border-[#221E1A]/10 bg-[#FFFCF6] text-[#6E6459] hover:bg-[#F0E7D8] hover:text-[#241F1A]'
+                        ? 'border-[#882221] bg-[#F7ECEC] text-[#0B0D12]'
+                        : 'border-[#E7E9EE] bg-white text-[#667085] hover:bg-[#F9FAFB] hover:text-[#0B0D12]'
                     }`}
                   >
-                    <span className={`block text-xs font-semibold ${active ? 'text-brand-periwinkle' : 'text-[#241F1A]'}`}>
+                    <span className={`block text-xs font-semibold ${active ? 'text-[#882221]' : 'text-[#0B0D12]'}`}>
                       {isVie ? opt.labelVie : opt.label}
                     </span>
-                    <span className="block text-[10px] text-[#6E6459] mt-0.5 line-clamp-1">
+                    <span className="block text-[11px] text-[#667085] mt-0.5 line-clamp-1">
                       {isVie ? opt.hintVie : opt.hint}
                     </span>
                   </button>
@@ -247,30 +249,30 @@ export function SubmissionDisputeModal({
 
           {/* Detailed Description */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#241F1A]">
+            <label className="mb-1.5 block text-xs font-medium text-[#344054]">
               {isVie ? 'Mô tả chi tiết (tùy chọn)' : 'Detailed Description (optional)'}
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder={isVie ? 'Cung cấp thêm ngữ cảnh hoặc ghi chú cho ban giám khảo / kiểm duyệt viên...' : 'Provide more context or notes for the jury/moderator...'}
+              placeholder={isVie ? 'Cung cấp thêm ngữ cảnh hoặc ghi chú cho ban giám khảo / kiểm duyệt viên…' : 'Provide more context or notes for the jury/moderator…'}
               rows={3}
               maxLength={1000}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-3 text-xs text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none"
+              className="w-full rounded-xl border border-[#E7E9EE] bg-white p-3 text-sm text-[#0B0D12] placeholder-[#667085] focus:border-[#882221] focus:outline-none focus:ring-2 focus:ring-[#882221]/15"
             />
           </div>
 
           {/* Evidence URLs */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-[#241F1A]">
+              <label className="text-xs font-medium text-[#344054]">
                 {isVie ? 'Liên kết bằng chứng (tùy chọn)' : 'Evidence Links (optional)'}
               </label>
               {evidenceInputs.length < 5 && (
                 <button
                   type="button"
                   onClick={handleAddEvidence}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-periwinkle hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#882221] hover:underline cursor-pointer"
                 >
                   <Plus size={12} /> {isVie ? 'Thêm liên kết' : 'Add link'}
                 </button>
@@ -280,20 +282,20 @@ export function SubmissionDisputeModal({
               {evidenceInputs.map((url, idx) => (
                 <div key={idx} className="flex items-center gap-2">
                   <div className="relative flex-1">
-                    <LinkIcon size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6E6459]" />
+                    <LinkIcon size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#667085]" />
                     <input
                       type="url"
                       value={url}
                       onChange={(e) => handleEvidenceChange(idx, e.target.value)}
                       placeholder={isVie ? 'https://example.com/link-bang-chung-hoac-tranh-goc' : 'https://example.com/evidence-or-original-link'}
-                      className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] py-2 pl-8 pr-3 text-xs text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none"
+                      className="w-full rounded-xl border border-[#E7E9EE] bg-white py-2 pl-8 pr-3 text-xs text-[#0B0D12] placeholder-[#667085] focus:border-[#882221] focus:outline-none focus:ring-2 focus:ring-[#882221]/15"
                     />
                   </div>
                   {evidenceInputs.length > 1 && (
                     <button
                       type="button"
                       onClick={() => handleRemoveEvidence(idx)}
-                      className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] p-2 text-[#6E6459] hover:text-[#A8321C] hover:border-[#A8321C]/40 transition cursor-pointer"
+                      className="rounded-xl border border-[#E7E9EE] bg-white p-2 text-[#667085] hover:text-[#D92D20] hover:border-[#FDA29B] transition cursor-pointer"
                       title={isVie ? 'Xóa liên kết' : 'Remove link'}
                     >
                       <Trash2 size={13} />
@@ -305,8 +307,8 @@ export function SubmissionDisputeModal({
           </div>
 
           {/* Caution Note */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#8A6A1F]/30 bg-[#8A6A1F]/5 p-3 text-[11px] text-[#8A6A1F] leading-relaxed">
-            <AlertTriangle size={14} className="shrink-0 mt-0.5 text-[#8A6A1F]" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#F79009]/35 bg-[#FEF3C7]/45 p-3 text-xs text-[#B54708] leading-relaxed">
+            <AlertTriangle size={14} className="shrink-0 mt-0.5 text-[#B54708]" />
             <span>
               {isVie
                 ? 'Khiếu nại sai sự thật hoặc mang tính phá hoại có thể dẫn đến xử phạt tài khoản. Vui lòng cung cấp thông tin trung thực.'
@@ -315,24 +317,24 @@ export function SubmissionDisputeModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#221E1A]/10">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#F0F1F4]">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs font-semibold text-[#6E6459] hover:bg-[#F0E7D8] hover:text-[#241F1A] transition disabled:opacity-50 cursor-pointer"
+              className="rounded-xl border border-[#E7E9EE] bg-white px-4 py-2 text-xs font-semibold text-[#0B0D12] hover:bg-[#F9FAFB] transition disabled:opacity-50 cursor-pointer"
             >
               {isVie ? 'Hủy bỏ' : 'Cancel'}
             </button>
             <button
               type="submit"
               disabled={submitting || !reason.trim()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#8A6A1F]/12 hover:bg-[#8A6A1F]/10 text-[#241F1A] px-5 py-2.5 text-xs font-bold transition active:scale-95 disabled:opacity-50 disabled:pointer-events-none cursor-pointer shadow-lg shadow-[#8A6A1F]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#882221] hover:bg-[#701B1A] text-white px-4 py-2 text-xs font-semibold transition active:scale-[0.99] disabled:opacity-50 disabled:pointer-events-none cursor-pointer shadow-sm"
             >
               {submitting ? (
                 <>
                   <Loader2 size={14} className="animate-spin" />
-                  {isVie ? 'Đang gửi...' : 'Submitting...'}
+                  {isVie ? 'Đang gửi…' : 'Submitting…'}
                 </>
               ) : (
                 <>

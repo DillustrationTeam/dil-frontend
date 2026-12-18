@@ -21,32 +21,27 @@ export default function AdminCreateEventPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-6 sm:px-6 text-[#241F1A]">
+    <div className="mx-auto w-full max-w-4xl pb-16 space-y-5">
       {/* Header & Back Button */}
-      <div className="mb-6 border-b border-[#221E1A]/10 pb-6">
-        <Link
-          href="/admin/events"
-          className="mb-4 inline-flex items-center gap-2 text-xs font-semibold text-brand-periwinkle hover:text-[#241F1A] transition-colors"
-        >
-          <ArrowLeft size={14} />
-          <span>{isVie ? 'Quay lại Quản lý sự kiện' : 'Back to Event Operations'}</span>
-        </Link>
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-brand-periwinkle/30 bg-brand-periwinkle/10 px-3.5 py-1 text-xs font-semibold text-brand-periwinkle">
-              <Trophy size={13} className="text-[#8A6A1F]" />
-              <span>{isVie ? 'Trung tâm Quản trị · Vận hành Sự kiện' : 'Admin Center · Event Operations'}</span>
-            </div>
-            <h1 className="font-h1 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#241F1A] leading-tight">
-              {isVie ? 'Tạo cuộc thi minh họa mới' : 'Create New Illustration Contest'}
-            </h1>
-            <p className="mt-2 text-sm text-[#B24A26] leading-relaxed max-w-3xl">
-              {isVie
-                ? 'Điền thông tin chi tiết cuộc thi, ảnh bìa, cơ cấu giải thưởng, giới hạn bình chọn và các mốc thời gian để xuất bản cuộc thi.'
-                : 'Fill in contest details, banner image, prize structure, max votes, and timeline stages to publish a new contest.'}
-            </p>
+      <div className="pagehead" style={{ marginBottom: 4 }}>
+        <div>
+          <div className="crumb flex items-center gap-1.5">
+            <Trophy size={12} style={{ color: 'var(--accent)' }} />
+            <span>{isVie ? 'Sự kiện · Tạo mới' : 'Events · Create'}</span>
           </div>
+          <h1>{isVie ? 'Tạo cuộc thi minh họa mới' : 'Create New Illustration Contest'}</h1>
+          <p className="mt-1.5 mb-0 text-[13px] max-w-2xl" style={{ color: 'var(--muted)' }}>
+            {isVie
+              ? 'Điền thông tin chi tiết cuộc thi, ảnh bìa, cơ cấu giải thưởng, giới hạn bình chọn và các mốc thời gian để xuất bản cuộc thi.'
+              : 'Fill in contest details, banner image, prize structure, max votes, and timeline stages to publish a new contest.'}
+          </p>
+        </div>
+
+        <div className="tools">
+          <Link href="/admin/events" className="btn sm">
+            <ArrowLeft size={14} />
+            <span>{isVie ? 'Quay lại Quản lý sự kiện' : 'Back to Event Operations'}</span>
+          </Link>
         </div>
       </div>
 

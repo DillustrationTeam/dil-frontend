@@ -284,21 +284,40 @@ export function OwnedArtworksScreen() {
           }}
         >
           <div
-            className="w-full max-w-2xl max-h-[90vh] rounded-lg border border-[#E7E9EE] bg-white shadow-xl overflow-hidden flex flex-col"
+            className="w-full max-w-2xl max-h-[90vh] rounded-lg border border-[#EDE3D0] bg-[#FCF8EC] shadow-xl overflow-hidden flex flex-col"
             role="dialog"
             aria-modal="true"
           >
-            <div className="px-5 py-4 border-b border-[#E7E9EE] bg-[#F9FAFB] flex items-start justify-between gap-4">
+            <div className="px-5 py-4 border-b border-[#EDE3D0] bg-[#F7EFDC] flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-[#0B0D12] truncate">{selected.title}</h3>
-                <p className="text-xs text-[#5C6578] mt-0.5">
-                  {selected.creatorName} · {SRC_LABEL[selected.sourceType]} · nhận ngày{' '}
-                  {formatUniformDate(selected.acquiredAt)}
+                <h3 className="text-base font-bold text-[#1D1811] truncate">{selected.title}</h3>
+                <p className="text-xs text-[#6E6355] mt-0.5 flex flex-wrap items-center gap-1.5">
+                  {selected.creatorAvatarUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={selected.creatorAvatarUrl}
+                      alt={selected.creatorName}
+                      className="h-4 w-4 rounded-full object-cover shrink-0"
+                    />
+                  )}
+                  {selected.creatorId ? (
+                    <Link
+                      href={`/creators/${selected.creatorId}`}
+                      className="font-semibold text-[#882221] hover:underline"
+                    >
+                      {selected.creatorName}
+                    </Link>
+                  ) : (
+                    <span>{selected.creatorName}</span>
+                  )}
+                  <span>
+                    · {SRC_LABEL[selected.sourceType]} · nhận ngày {formatUniformDate(selected.acquiredAt)}
+                  </span>
                 </p>
               </div>
               <button
                 type="button"
-                className="w-8 h-8 rounded-lg border border-[#E7E9EE] bg-white hover:bg-[#F5F6F8] text-[#475467] flex items-center justify-center shrink-0 text-sm"
+                className="w-8 h-8 rounded-lg border border-[#EDE3D0] bg-[#FCF8EC] hover:bg-[#F7EFDC] text-[#5C5142] flex items-center justify-center shrink-0 text-sm"
                 onClick={() => setSelected(null)}
                 aria-label="Đóng"
               >
@@ -307,7 +326,7 @@ export function OwnedArtworksScreen() {
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4">
-              <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] p-2.5 flex items-center justify-center">
+              <div className="rounded-lg border border-[#EDE3D0] bg-[#F7EFDC] p-2.5 flex items-center justify-center">
                 <img
                   src={selected.imageUrl || selected.thumbnailUrl || '/weblogo.png'}
                   alt={selected.title}
@@ -316,25 +335,25 @@ export function OwnedArtworksScreen() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
-                  <span className="block text-[11px] font-medium text-[#5C6578] mb-0.5">Giá</span>
-                  <b className="text-xs font-bold text-[#0B0D12]">{fmtVnd(selected.price)}</b>
+                <div className="rounded-lg border border-[#EDE3D0] bg-[#F7EFDC] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#6E6355] mb-0.5">Giá</span>
+                  <b className="text-xs font-bold text-[#1D1811]">{fmtVnd(selected.price)}</b>
                 </div>
-                <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
-                  <span className="block text-[11px] font-medium text-[#5C6578] mb-0.5">Nguồn</span>
-                  <b className="text-xs font-bold text-[#0B0D12]">{SRC_LABEL[selected.sourceType]}</b>
+                <div className="rounded-lg border border-[#EDE3D0] bg-[#F7EFDC] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#6E6355] mb-0.5">Nguồn</span>
+                  <b className="text-xs font-bold text-[#1D1811]">{SRC_LABEL[selected.sourceType]}</b>
                 </div>
-                <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
-                  <span className="block text-[11px] font-medium text-[#5C6578] mb-0.5">Quyền sử dụng</span>
-                  <b className="text-xs font-bold text-[#0B0D12]">
+                <div className="rounded-lg border border-[#EDE3D0] bg-[#F7EFDC] px-3.5 py-2.5">
+                  <span className="block text-[11px] font-medium text-[#6E6355] mb-0.5">Quyền sử dụng</span>
+                  <b className="text-xs font-bold text-[#1D1811]">
                     {selected.sourceType === 'Auction'
                       ? 'Bản quyền thương mại kỹ thuật số'
                       : 'Giấy phép cá nhân'}
                   </b>
                 </div>
                 {selected.certificateNumber && (
-                  <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5">
-                    <span className="block text-[11px] font-medium text-[#5C6578] mb-0.5">Mã chứng nhận</span>
+                  <div className="rounded-lg border border-[#EDE3D0] bg-[#F7EFDC] px-3.5 py-2.5">
+                    <span className="block text-[11px] font-medium text-[#6E6355] mb-0.5">Mã chứng nhận</span>
                     <b className="text-xs font-bold font-mono text-[#882221] break-all">
                       {selected.certificateNumber}
                     </b>
@@ -343,7 +362,7 @@ export function OwnedArtworksScreen() {
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-[#E7E9EE] bg-[#F9FAFB] flex items-center justify-end gap-2.5">
+            <div className="px-5 py-3.5 border-t border-[#EDE3D0] bg-[#F7EFDC] flex items-center justify-end gap-2.5">
               <button type="button" className="btn" onClick={() => setSelected(null)}>
                 Đóng
               </button>

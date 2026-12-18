@@ -38,12 +38,12 @@ export function SubmissionModalPortfolioPicker({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <label className="text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
+        <label className="text-xs font-medium text-[#344054]">
           {isVie ? 'Chọn một tác phẩm từ bộ sưu tập của bạn' : 'Select an Artwork from Your Portfolio'}{' '}
-          <span className="text-[#A8321C]">*</span>
+          <span className="text-[#F04438]">*</span>
         </label>
         {filteredArtworks.length > 0 && (
-          <span className="text-[11px] text-[#6E6459]">
+          <span className="text-xs text-[#667085]">
             {filteredArtworks.length} {isVie ? 'tác phẩm' : (filteredArtworks.length === 1 ? 'artwork' : 'artworks')} {isVie ? 'được tìm thấy' : 'found'}
           </span>
         )}
@@ -51,7 +51,7 @@ export function SubmissionModalPortfolioPicker({
 
       {/* Search filter for fast navigation */}
       <div className="relative">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6E6459]" />
+        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#667085]" />
         <input
           type="text"
           value={artworkSearch}
@@ -59,19 +59,19 @@ export function SubmissionModalPortfolioPicker({
             setArtworkSearch(e.target.value);
             setArtworksPage(1);
           }}
-          placeholder={isVie ? 'Tìm kiếm tác phẩm theo tiêu đề...' : 'Search artworks by title...'}
-          className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] pl-9 pr-3 py-2 text-xs text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none"
+          placeholder={isVie ? 'Tìm kiếm tác phẩm theo tiêu đề…' : 'Search artworks by title…'}
+          className="w-full rounded-xl border border-[#E7E9EE] bg-white pl-9 pr-3 py-2 text-xs text-[#0B0D12] placeholder-[#667085] focus:border-[#882221] focus:outline-none focus:ring-2 focus:ring-[#882221]/15"
         />
       </div>
 
       {loadingArtworks ? (
-        <div className="flex items-center justify-center p-12 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]">
-          <div className="size-6 animate-spin rounded-full border-2 border-brand-periwinkle border-t-transparent" />
+        <div className="flex items-center justify-center p-12 rounded-xl border border-[#E7E9EE] bg-[#F9FAFB]">
+          <div className="size-6 animate-spin rounded-full border-2 border-[#882221] border-t-transparent" />
         </div>
       ) : filteredArtworks.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#221E1A]/10 p-8 text-center bg-[#FFFCF6]">
-          <ImageIcon size={32} className="mx-auto text-outline/50 mb-2" />
-          <p className="text-xs text-[#B24A26] mb-3">
+        <div className="rounded-xl border border-dashed border-[#E7E9EE] p-8 text-center bg-[#F9FAFB]">
+          <ImageIcon size={30} className="mx-auto text-[#98A2B3] mb-2" />
+          <p className="text-xs text-[#667085] mb-2.5">
             {isVie ? 'Không tìm thấy tác phẩm nào phù hợp.' : 'No matching artworks found.'}
           </p>
           <button
@@ -80,7 +80,7 @@ export function SubmissionModalPortfolioPicker({
               setArtworkSearch('');
               setArtworksPage(1);
             }}
-            className="text-xs font-semibold text-brand-periwinkle hover:underline cursor-pointer"
+            className="text-xs font-semibold text-[#882221] hover:underline cursor-pointer"
           >
             {isVie ? 'Xóa bộ lọc tìm kiếm' : 'Clear search filter'}
           </button>
@@ -97,20 +97,22 @@ export function SubmissionModalPortfolioPicker({
                   onClick={() => onSelectArtwork(art)}
                   className={`group relative aspect-[4/3] rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
                     isSelected
-                      ? 'border-brand-periwinkle shadow-[0_0_15px_rgba(167,172,217,0.4)] scale-[0.98]'
-                      : 'border-[#221E1A]/10 hover:border-[#221E1A]/20'
+                      ? 'border-[#882221] shadow-[0_0_0_3px_rgba(136,34,33,0.16)] scale-[0.98]'
+                      : 'border-[#E7E9EE] hover:border-[#D0D5DD]'
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={art.imageUrl} alt={art.title} className="size-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#F7F2E9]/85 via-[#F7F2E9]/85 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
-                  <div className="absolute bottom-2 left-2 right-2 text-left">
-                    <p className="font-h1 text-xs font-bold text-[#241F1A] line-clamp-1">{art.title}</p>
+                  <div className="absolute bottom-2 left-2.5 right-2.5 text-left">
+                    <p className="m-0 text-xs font-semibold text-white line-clamp-1 drop-shadow-xs">
+                      {art.title}
+                    </p>
                   </div>
 
                   {isSelected && (
-                    <div className="absolute top-2 right-2 size-6 rounded-full bg-brand-periwinkle text-[#FFFCF6] flex items-center justify-center shadow-md">
+                    <div className="absolute top-2 right-2 size-6 rounded-full bg-[#882221] text-white flex items-center justify-center shadow-md">
                       <Check size={14} className="stroke-[3]" />
                     </div>
                   )}
@@ -121,8 +123,8 @@ export function SubmissionModalPortfolioPicker({
 
           {/* Pagination Controls */}
           {totalArtworkPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#221E1A]/10 mt-2">
-              <span className="text-xs text-[#6E6459]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E7E9EE] mt-2">
+              <span className="text-xs text-[#667085]">
                 {isVie
                   ? `Trang ${artworksPage} / ${totalArtworkPages} (${filteredArtworks.length} tác phẩm, 9 mỗi trang)`
                   : `Page ${artworksPage} of ${totalArtworkPages} (${filteredArtworks.length} artworks, 9 per page)`}
@@ -133,7 +135,7 @@ export function SubmissionModalPortfolioPicker({
                   type="button"
                   disabled={artworksPage <= 1}
                   onClick={() => setArtworksPage((p) => Math.max(1, p - 1))}
-                  className="flex items-center gap-1 rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] px-2.5 py-1 text-xs font-medium text-[#241F1A] hover:bg-[#F0E7D8] disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                  className="flex items-center gap-1 rounded-lg border border-[#E7E9EE] bg-white px-2.5 py-1 text-xs font-medium text-[#0B0D12] hover:bg-[#F9FAFB] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                 >
                   <ChevronLeft size={14} />
                   <span>{isVie ? 'Trước' : 'Prev'}</span>
@@ -147,8 +149,8 @@ export function SubmissionModalPortfolioPicker({
                       onClick={() => setArtworksPage(p)}
                       className={`size-6 rounded-md text-xs font-semibold transition cursor-pointer ${
                         artworksPage === p
-                          ? 'bg-brand-periwinkle text-[#FFFCF6]'
-                          : 'text-[#6E6459] hover:bg-[#F0E7D8] hover:text-[#241F1A]'
+                          ? 'bg-[#882221] text-white'
+                          : 'text-[#667085] hover:bg-[#F9FAFB] hover:text-[#0B0D12]'
                       }`}
                     >
                       {p}
@@ -160,7 +162,7 @@ export function SubmissionModalPortfolioPicker({
                   type="button"
                   disabled={artworksPage >= totalArtworkPages}
                   onClick={() => setArtworksPage((p) => Math.min(totalArtworkPages, p + 1))}
-                  className="flex items-center gap-1 rounded-lg border border-[#221E1A]/10 bg-[#FFFCF6] px-2.5 py-1 text-xs font-medium text-[#241F1A] hover:bg-[#F0E7D8] disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                  className="flex items-center gap-1 rounded-lg border border-[#E7E9EE] bg-white px-2.5 py-1 text-xs font-medium text-[#0B0D12] hover:bg-[#F9FAFB] disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                 >
                   <span>{isVie ? 'Tiếp' : 'Next'}</span>
                   <ChevronRight size={14} />
@@ -173,25 +175,25 @@ export function SubmissionModalPortfolioPicker({
 
       {/* Selected Artwork Quick Indicator */}
       {selectedArtwork && (
-        <div className="flex items-center justify-between rounded-xl border border-brand-periwinkle/30 bg-brand-periwinkle/10 px-3.5 py-2 text-xs text-[#241F1A]">
+        <div className="flex items-center justify-between rounded-xl border border-[#882221]/25 bg-[#F7ECEC] px-3.5 py-2 text-xs text-[#0B0D12]">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={selectedArtwork.imageUrl}
               alt={selectedArtwork.title}
-              className="size-8 rounded-lg object-cover border border-[#221E1A]/10 shrink-0"
+              className="size-8 rounded-lg object-cover border border-[#E7E9EE] shrink-0"
             />
             <div className="min-w-0">
-              <span className="text-[10px] uppercase font-bold text-brand-periwinkle block">
+              <span className="text-[10px] font-semibold text-[#882221] block">
                 {isVie ? 'Tác phẩm đã chọn' : 'Selected Artwork'}
               </span>
-              <p className="font-semibold truncate">{selectedArtwork.title}</p>
+              <p className="m-0 font-semibold truncate text-[#0B0D12]">{selectedArtwork.title}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onDeselectArtwork}
-            className="text-xs text-[#6E6459] hover:text-[#A8321C] transition ml-2 shrink-0 cursor-pointer"
+            className="text-xs font-medium text-[#667085] hover:text-[#D92D20] transition ml-2 shrink-0 cursor-pointer"
           >
             {isVie ? 'Bỏ chọn' : 'Deselect'}
           </button>

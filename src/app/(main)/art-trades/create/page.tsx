@@ -79,7 +79,7 @@ function CreateArtTradeContent() {
       const q = prefilledName || prefilledReceiverId;
       artTradeService.searchCreators(q, 5).then((res) => {
         const match =
-          res.find((c) => c.userId === prefilledReceiverId) ||
+          res.find((c) => c.userId === prefilledReceiverId || c.creatorProfileId === prefilledReceiverId) ||
           res.find((c) => c.displayName.toLowerCase() === q.toLowerCase());
         if (match) {
           setSelectedCreator(match);
@@ -227,13 +227,7 @@ function CreateArtTradeContent() {
         </div>
       </div>
 
-      <section className="card panel tnew">
-        <p className="muted" style={{ margin: '0 0 12px' }}>
-          {isVi
-            ? 'Gửi lời mời trao đổi tác phẩm 1–1 với họa sĩ khác. Bản xem trước được gắn dấu chìm bảo vệ cho đến khi cả hai bên cùng xác nhận hoàn tất.'
-            : 'Initiate a direct 1-on-1 collaboration with another verified artist. Protected by blind escrow preview until mutual completion.'}
-        </p>
-
+      <section className="panel tnew" style={{ border: 'none', boxShadow: 'none' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
           <span className="chipt">
             <Clock className="w-3.5 h-3.5" />
@@ -245,10 +239,6 @@ function CreateArtTradeContent() {
                   ? `${slotStatus.availableSlots} / ${slotStatus.totalSlots}`
                   : '2 / 2'}
             </b>
-          </span>
-          <span className="chipt on">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            {isVi ? 'Bảo vệ giao dịch 0% phí' : '0% Fee Protected Trade'}
           </span>
         </div>
 

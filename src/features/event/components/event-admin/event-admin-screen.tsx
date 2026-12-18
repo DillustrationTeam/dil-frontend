@@ -469,29 +469,32 @@ export function EventAdminScreen() {
                     <div className="ga" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn sm text-xs gap-1"
+                        style={{ fontSize: 11.5, padding: '0 8px' }}
                         onClick={() => router.push(`/admin/events/edit/${evt.id}`)}
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil size={12} />
                         {isVie ? 'Sửa' : 'Edit'}
                       </button>
                       {canAdvance && (
                         <button
                           type="button"
-                          className="btn"
+                          className="btn sm text-xs gap-1"
+                          style={{ fontSize: 11.5, padding: '0 8px' }}
                           onClick={() => setEventToAdvance(evt)}
                           title={isVie ? 'Chuyển giai đoạn' : 'Advance period'}
                         >
-                          <FastForward className="w-3.5 h-3.5" />
+                          <FastForward size={12} />
                           {isVie ? 'Chuyển kỳ' : 'Advance'}
                         </button>
                       )}
                       <button
                         type="button"
-                        className="btn danger"
+                        className="btn sm danger text-xs gap-1"
+                        style={{ fontSize: 11.5, padding: '0 8px' }}
                         onClick={() => setEventToDelete(evt)}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 size={12} />
                         {isVie ? 'Xóa' : 'Delete'}
                       </button>
                     </div>

@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useLanguage } from '@/context/language-context';
 import { NotificationBell } from '@/features/notification';
 import '@/styles/workroom-artora.css';
 import { WorkroomPopupHost } from '@/features/chat/components/workroom/workroom-popup-host';
@@ -287,6 +288,8 @@ function initialsOf(name?: string | null) {
 }
 
 export function ArtoraAccountShell({ children }: { children: React.ReactNode }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -341,9 +344,19 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
     );
   };
 
-  const displayName = user?.fullName || user?.email || 'Thành viên';
+  const displayName = user?.fullName || user?.email || (isVie ? 'Thành viên' : 'Member');
   const roleLabel =
-    mode === 'creator' ? 'Họa sĩ · Xưởng vẽ' : isCreator ? 'Họa sĩ · Khách hàng' : 'Khách hàng';
+    mode === 'creator'
+      ? isVie
+        ? 'Họa sĩ · Xưởng vẽ'
+        : 'Creator · Studio'
+      : isCreator
+        ? isVie
+          ? 'Họa sĩ · Khách hàng'
+          : 'Creator · Client'
+        : isVie
+          ? 'Khách hàng'
+          : 'Client';
 
   const switchMode = (next: 'client' | 'creator') => {
     if (!isCreator) return;

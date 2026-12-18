@@ -208,7 +208,7 @@ export function DepositScreen({ userId }: { userId: string | null }) {
           }}
         >
           <div className="modal" role="dialog" aria-modal="true">
-            <div className="mhd">
+            <div className="mh" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
               <div>
                 <h3>Quét mã VietQR để nạp tiền</h3>
                 <p className="muted" style={{ fontSize: 13 }}>
@@ -219,7 +219,7 @@ export function DepositScreen({ userId }: { userId: string | null }) {
                 ✕
               </button>
             </div>
-            <div className="mbd">
+            <div className="mb">
               {qrImageSrc && (
                 <img
                   src={qrImageSrc}
@@ -250,7 +250,7 @@ export function DepositScreen({ userId }: { userId: string | null }) {
                 </div>
               </div>
             </div>
-            <div className="mft">
+            <div className="mf">
               <button type="button" className="btn" onClick={() => setOrder(null)}>
                 Đóng
               </button>

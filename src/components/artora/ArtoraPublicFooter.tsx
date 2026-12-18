@@ -3,8 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { categoriesService, type CategoryDto } from '@/features/marketplace/services/categories.service';
+import { useLanguage } from '@/context/language-context';
 
 export function ArtoraPublicFooter() {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [categories, setCategories] = useState<CategoryDto[]>([]);
 
   useEffect(() => {
@@ -29,36 +32,38 @@ export function ArtoraPublicFooter() {
               <sup>®</sup>
             </Link>
             <p>
-              Nơi nghệ thuật kết nối những tâm hồn — ngắm, đặt vẽ và lưu giữ những tác phẩm chạm tới bạn.
+              {isVie
+                ? 'Nơi nghệ thuật kết nối những tâm hồn — ngắm, đặt vẽ và lưu giữ những tác phẩm chạm tới bạn.'
+                : 'Where art connects kindred spirits — discover, commission, and collect works that move you.'}
             </p>
           </div>
           <div>
-            <h4>Khám phá</h4>
+            <h4>{isVie ? 'Khám phá' : 'Explore'}</h4>
             <ul>
-              <li><Link href="/explore">Bộ sưu tập</Link></li>
-              <li><Link href="/creators">Họa sĩ trên sàn</Link></li>
-              <li><Link href="/auctions">Đấu giá</Link></li>
-              <li><Link href="/events">Sự kiện</Link></li>
+              <li><Link href="/explore">{isVie ? 'Bộ sưu tập' : 'Collections'}</Link></li>
+              <li><Link href="/creators">{isVie ? 'Họa sĩ trên sàn' : 'Artists'}</Link></li>
+              <li><Link href="/auctions">{isVie ? 'Đấu giá' : 'Auctions'}</Link></li>
+              <li><Link href="/events">{isVie ? 'Sự kiện' : 'Events'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>Sàn tranh</h4>
+            <h4>{isVie ? 'Sàn tranh' : 'Gallery'}</h4>
             <ul>
-              <li><Link href="/explore">Tất cả tác phẩm</Link></li>
-              <li><Link href="/#ranking">Xếp hạng</Link></li>
-              <li><Link href="/creators">Tất cả họa sĩ</Link></li>
+              <li><Link href="/explore">{isVie ? 'Tất cả tác phẩm' : 'All artworks'}</Link></li>
+              <li><Link href="/#ranking">{isVie ? 'Xếp hạng' : 'Rankings'}</Link></li>
+              <li><Link href="/creators">{isVie ? 'Tất cả họa sĩ' : 'All artists'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>Tài khoản</h4>
+            <h4>{isVie ? 'Tài khoản' : 'Account'}</h4>
             <ul>
-              <li><Link href="/login">Đăng nhập</Link></li>
-              <li><Link href="/register">Tham gia Collective</Link></li>
-              <li><Link href="/guide">Hướng dẫn</Link></li>
+              <li><Link href="/login">{isVie ? 'Đăng nhập' : 'Sign in'}</Link></li>
+              <li><Link href="/register">{isVie ? 'Tham gia Collective' : 'Join Collective'}</Link></li>
+              <li><Link href="/guide">{isVie ? 'Hướng dẫn' : 'Guide'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>Dòng tranh</h4>
+            <h4>{isVie ? 'Dòng tranh' : 'Genres'}</h4>
             <ul>
               {categories.length > 0 ? (
                 categories.map((c) => (
@@ -68,7 +73,7 @@ export function ArtoraPublicFooter() {
                 ))
               ) : (
                 <li>
-                  <Link href="/explore">Tất cả dòng tranh</Link>
+                  <Link href="/explore">{isVie ? 'Tất cả dòng tranh' : 'All genres'}</Link>
                 </li>
               )}
             </ul>
@@ -79,7 +84,9 @@ export function ArtoraPublicFooter() {
           <div>
             <h5>dillustration</h5>
             <div className="h">Digital Gallery &amp; Art Marketplace</div>
-            <div className="cp">© 2026 dillustration. Bảo lưu mọi quyền.</div>
+            <div className="cp">
+              {isVie ? '© 2026 dillustration. Bảo lưu mọi quyền.' : '© 2026 dillustration. All rights reserved.'}
+            </div>
           </div>
           <div className="social">
             <a href="#contact" aria-label="Facebook">

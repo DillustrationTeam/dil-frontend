@@ -17,10 +17,11 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { EventListItemDto, EventDetailDto } from '../../types/event.types';
-import { normalizeEventStatus, eventStatusBadgeStyles, getEventStatusLabel } from '../../types/event.types';
+import { normalizeEventStatus, getEventStatusLabel } from '../../types/event.types';
 import { useEventCountdown } from '../../hooks/use-event-countdown';
 import { eventService } from '../../services/event.service';
 import { useLanguage } from '@/context/language-context';
+import { StatusBadge } from '@/features/admin/components/shared';
 
 interface AdvancePeriodModalProps {
   event: EventListItemDto | EventDetailDto | null;
@@ -56,7 +57,14 @@ export function AdvancePeriodModal({
   if (!isOpen || !event) return null;
 
   const statusStr = normalizeEventStatus(event.status);
-  const statusColor = eventStatusBadgeStyles[statusStr] || 'border-[#221E1A]/10 bg-[#FFFCF6] text-outline';
+  const statusTone =
+    statusStr === 'Open'
+      ? 'g'
+      : statusStr === 'Upcoming'
+        ? 'b'
+        : statusStr === 'Draft'
+          ? 'o'
+          : 'n';
   const statusLabel = getEventStatusLabel(statusStr, isVie);
 
   const currentPhaseName = countdown.phase;
@@ -123,51 +131,74 @@ export function AdvancePeriodModal({
       id: 'submission',
       phaseKey: 'Submission',
       label: isVie ? '1. Nộp bài thi (Submission)' : '1. Submission Open',
-      icon: <FileText className="w-4 h-4 text-[#2F6B63]" />,
+      icon: <FileText className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />,
       range: `${formatDate(event.submissionStartAt)} → ${formatDate(event.submissionEndAt)}`,
     },
     {
       id: 'judging',
       phaseKey: 'Judging',
       label: isVie ? '2. Giám khảo chấm điểm' : '2. Jury Evaluation',
-      icon: <Scale className="w-4 h-4 text-[#8A6A1F]" />,
+      icon: <Scale className="w-4 h-4 shrink-0" style={{ color: '#B54708' }} />,
       range: `${formatDate(event.judgingStartAt)} → ${formatDate(event.judgingEndAt)}`,
     },
     {
       id: 'voting',
       phaseKey: 'Voting',
       label: isVie ? '3. Cộng đồng bình chọn' : '3. Community Voting',
-      icon: <Vote className="w-4 h-4 text-[#2C6A86]" />,
+      icon: <Vote className="w-4 h-4 shrink-0" style={{ color: 'var(--green)' }} />,
       range: `${formatDate(event.votingStartAt)} → ${formatDate(event.votingEndAt)}`,
     },
     {
       id: 'ended',
       phaseKey: 'Ended',
       label: isVie ? '4. Công bố & Kết thúc' : '4. Results & Ended',
-      icon: <Trophy className="w-4 h-4 text-[#5F3F86]" />,
+      icon: <Trophy className="w-4 h-4 shrink-0" style={{ color: 'var(--muted)' }} />,
       range: `${isVie ? 'Công bố' : 'Announcement'}: ${formatDate(event.resultAnnouncementAt)}`,
     },
   ];
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#F0E7D8]/75 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="w-full max-w-xl rounded-3xl border border-[#5F3F86]/40 bg-[#FFFCF6] p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 text-left space-y-5 m-auto">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 overflow-y-auto">
+      <div
+        className="artora-admin w-full max-w-xl rounded-2xl p-6 relative animate-in fade-in zoom-in-95 duration-200 text-left space-y-5 m-auto"
+        style={{
+          background: 'var(--card)',
+          border: '1px solid var(--line)',
+          boxShadow: '0 20px 48px rgba(16, 24, 40, 0.16)',
+        }}
+      >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#221E1A]/10 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-br from-[#5F3F86] to-brand-periwinkle/20 border border-[#5F3F86]/40 text-[#5F3F86] shadow-[0_0_15px_rgba(168,85,247,0.2)]">
-              <FastForward className="w-6 h-6 text-[#5F3F86]" />
+        <div
+          className="flex items-start justify-between gap-3 pb-4"
+          style={{ borderBottom: '1px solid var(--line-soft)' }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="p-2.5 rounded-xl shrink-0"
+              style={{
+                background: 'var(--accent-soft)',
+                color: 'var(--accent)',
+                border: '1px solid rgba(136, 34, 33, 0.18)',
+              }}
+            >
+              <FastForward className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase font-bold tracking-wider text-[#5F3F86] bg-[#5F3F86]/15 border border-[#5F3F86]/40 px-2 py-0.5 rounded-full">
-                  {isVie ? 'TIẾN TRÌNH GIAI ĐOẠN' : 'PHASE PROGRESSION'}
-                </span>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusColor}`}>
-                  {statusLabel}
-                </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <StatusBadge
+                  tone="b"
+                  label={
+                    <span className="text-[11px] font-semibold">
+                      {isVie ? 'Tiến trình giai đoạn' : 'Phase progression'}
+                    </span>
+                  }
+                />
+                <StatusBadge tone={statusTone} label={statusLabel} />
               </div>
-              <h3 className="text-lg font-bold text-[#241F1A] font-h1 mt-1 line-clamp-1">
+              <h3
+                className="m-0 text-lg font-semibold mt-1.5 line-clamp-1"
+                style={{ color: 'var(--ink)' }}
+              >
                 {event.title}
               </h3>
             </div>
@@ -177,34 +208,43 @@ export function AdvancePeriodModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="flex size-8 items-center justify-center rounded-xl bg-[#FFFCF6] text-[#B24A26] hover:bg-[#F0E7D8] hover:text-[#241F1A] transition cursor-pointer"
+            className="btn sm"
+            style={{ width: 32, height: 32, padding: 0, justifyContent: 'center' }}
+            aria-label={isVie ? 'Đóng' : 'Close'}
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
         {/* Current Period Status Banner */}
-        <div className="p-4 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] flex items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <span className="text-[11px] text-[#6E6459] font-medium block">
+        <div className="box soft flex items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="text-xs font-medium block" style={{ color: 'var(--muted)' }}>
               {isVie ? 'Giai đoạn hiện tại:' : 'Current Active Phase:'}
             </span>
-            <div className="flex items-center gap-2">
-              <span className="font-h1 font-bold text-base text-[#241F1A]">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-semibold text-base" style={{ color: 'var(--ink)' }}>
                 {isVie ? countdown.phaseLabelVie : countdown.phaseLabel}
               </span>
-              <span className="font-mono text-xs text-[#5F3F86] bg-[#5F3F86]/10 border border-[#5F3F86]/30 px-2 py-0.5 rounded-md">
+              <span
+                className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md"
+                style={{
+                  background: 'var(--accent-soft)',
+                  color: 'var(--accent)',
+                  border: '1px solid rgba(136, 34, 33, 0.2)',
+                }}
+              >
                 {isVie ? countdown.formattedVie : countdown.formatted}
               </span>
             </div>
           </div>
 
-          <Clock className="w-5 h-5 text-[#5F3F86] animate-pulse shrink-0" />
+          <Clock className="w-5 h-5 shrink-0" style={{ color: 'var(--accent)' }} />
         </div>
 
         {/* Read-Only Phase Stepper */}
-        <div className="space-y-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#6E6459] block">
+        <div className="space-y-2.5">
+          <span className="text-xs font-semibold uppercase tracking-wide block" style={{ color: 'var(--muted)' }}>
             {isVie ? 'Lộ trình sự kiện' : 'Event Timeline'}
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -215,39 +255,54 @@ export function AdvancePeriodModal({
               return (
                 <div
                   key={p.id}
-                  className={`p-3 rounded-2xl border text-left flex flex-col justify-between gap-1.5 ${
-                    isActive
-                      ? 'border-[#5F3F86]/50 bg-[#5F3F86]/10 ring-1 ring-[#5F3F86]/30'
+                  className="box text-left flex flex-col justify-between gap-2"
+                  style={{
+                    padding: '12px',
+                    background: isActive
+                      ? 'var(--accent-soft)'
                       : isNext
-                      ? 'border-[#2F6B63]/40 bg-[#2F6B63]/5'
-                      : isCompleted
-                      ? 'border-[#221E1A]/10 bg-[#F0E7D8]/40 opacity-75'
-                      : 'border-[#221E1A]/10 bg-[#FFFCF6] opacity-70'
-                  }`}
+                        ? '#FFFFFF'
+                        : isCompleted
+                          ? '#F9FAFB'
+                          : '#FFFFFF',
+                    borderColor: isActive
+                      ? 'rgba(136, 34, 33, 0.35)'
+                      : isNext
+                        ? 'rgba(18, 183, 106, 0.4)'
+                        : 'var(--line)',
+                    opacity: isCompleted ? 0.78 : !isActive && !isNext ? 0.72 : 1,
+                  }}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                       {p.icon}
-                      <span className="font-h1 font-bold text-xs text-[#241F1A]">
+                      <span className="font-semibold text-xs leading-snug" style={{ color: 'var(--ink)' }}>
                         {p.label}
                       </span>
                     </div>
                     {isCompleted ? (
-                      <span className="flex items-center gap-1 text-[10px] font-bold text-[#2F6B63] bg-[#2F6B63]/15 px-1.5 py-0.5 rounded-md">
-                        <CheckCircle2 size={10} />
-                        {isVie ? 'Đã qua' : 'Done'}
-                      </span>
+                      <StatusBadge
+                        tone="g"
+                        label={
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <CheckCircle2 size={10} />
+                            {isVie ? 'Đã qua' : 'Done'}
+                          </span>
+                        }
+                      />
                     ) : isActive ? (
-                      <span className="text-[10px] font-bold text-[#5F3F86] bg-[#5F3F86]/15 px-1.5 py-0.5 rounded-md">
-                        {isVie ? 'Hiện tại' : 'Active'}
-                      </span>
+                      <StatusBadge
+                        tone="b"
+                        label={<span className="whitespace-nowrap">{isVie ? 'Hiện tại' : 'Active'}</span>}
+                      />
                     ) : isNext ? (
-                      <span className="text-[10px] font-bold text-[#2F6B63] bg-[#2F6B63]/15 px-1.5 py-0.5 rounded-md">
-                        {isVie ? 'Kế tiếp' : 'Next'}
-                      </span>
+                      <StatusBadge
+                        tone="g"
+                        label={<span className="whitespace-nowrap">{isVie ? 'Kế tiếp' : 'Next'}</span>}
+                      />
                     ) : null}
                   </div>
-                  <div className="text-[10px] font-mono text-[#6E6459]">
+                  <div className="text-[11px] font-mono" style={{ color: 'var(--muted)' }}>
                     {p.range}
                   </div>
                 </div>
@@ -258,10 +313,10 @@ export function AdvancePeriodModal({
 
         {/* Next Phase Note & Single Incremental Action */}
         {nextPhase ? (
-          <div className="space-y-3 pt-2 border-t border-[#221E1A]/10">
-            <div className="flex items-start gap-2.5 p-3 rounded-xl border border-[#2F6B63]/25 bg-[#2F6B63]/5 text-xs text-[#241F1A]">
-              <ShieldCheck className="w-4 h-4 text-[#2F6B63] shrink-0 mt-0.5" />
-              <p className="text-[11px] text-[#5C5349] leading-relaxed">
+          <div className="space-y-3 pt-3" style={{ borderTop: '1px solid var(--line-soft)' }}>
+            <div className="box soft flex items-start gap-2.5 text-xs" style={{ padding: '11px 12px' }}>
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--green)' }} />
+              <p className="m-0 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
                 {isVie ? nextPhase.noteVie : nextPhase.note}
               </p>
             </div>
@@ -270,12 +325,13 @@ export function AdvancePeriodModal({
               type="button"
               disabled={isSubmitting}
               onClick={handleAdvance}
-              className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#5F3F86] via-[#3B4C86] to-[#2F6B63] text-[#FFFCF6] font-bold text-sm shadow-[0_0_20px_rgba(95,63,134,0.25)] hover:brightness-110 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="btn primary block"
+              style={{ height: 42, justifyContent: 'center', fontSize: 13.5 }}
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>{isVie ? 'Đang chuyển giai đoạn...' : 'Advancing Phase...'}</span>
+                  <span>{isVie ? 'Đang chuyển giai đoạn…' : 'Advancing Phase…'}</span>
                 </>
               ) : (
                 <>
@@ -291,10 +347,14 @@ export function AdvancePeriodModal({
             </button>
           </div>
         ) : (
-          <div className="p-3 rounded-xl border border-[#221E1A]/10 bg-[#F0E7D8]/50 text-center text-xs text-[#6E6459]">
+          <div className="box soft text-center text-xs" style={{ color: 'var(--muted)' }}>
             {isDraft
-              ? (isVie ? 'Sự kiện đang ở trạng thái Nháp. Hãy xuất bản trước khi chuyển giai đoạn.' : 'Event is in Draft. Publish it before advancing phases.')
-              : (isVie ? 'Sự kiện đã kết thúc và công bố kết quả.' : 'This event has already ended.')}
+              ? isVie
+                ? 'Sự kiện đang ở trạng thái Nháp. Hãy xuất bản trước khi chuyển giai đoạn.'
+                : 'Event is in Draft. Publish it before advancing phases.'
+              : isVie
+                ? 'Sự kiện đã kết thúc và công bố kết quả.'
+                : 'This event has already ended.'}
           </div>
         )}
 
@@ -304,7 +364,7 @@ export function AdvancePeriodModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl border border-[#221E1A]/10 text-xs font-semibold text-[#746A5F] hover:bg-[#FFFCF6] transition-all cursor-pointer disabled:opacity-50"
+            className="btn sm"
           >
             {isVie ? 'Đóng' : 'Close'}
           </button>
