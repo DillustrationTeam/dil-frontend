@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { isAxiosError } from 'axios';
+import toast from 'react-hot-toast';
 import {
   CalendarClock,
   CheckCircle2,
@@ -21,9 +22,17 @@ import ReferenceLightboxModal from '@/components/modals/ReferenceLightboxModal';
 import { commissionService } from '@/services/commission.service';
 import { useAuthStore } from '@/store/use-auth-store';
 import { Commission, RespondToCommissionPayload } from '@/types/commission.types';
+import { useNotificationHub } from '@/features/notification/hooks/use-notification-hub';
+import type { NotificationDto } from '@/features/notification/types/notification.types';
 
 type DeadlineFilter = 'all' | 'within7' | 'within14' | 'within30' | 'noDeadline';
 type PrioritySort = 'recommended' | 'deadlineAsc' | 'budgetDesc' | 'newest';
+type QueueTab = 'Pending' | 'AwaitingEscrow';
+
+const isAwaitingEscrow = (item: Commission) =>
+  item.status === 'InProgress' &&
+  item.escrowStatus === 'Pending' &&
+  !(item.disbursedAmount && item.disbursedAmount > 0);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -71,6 +80,7 @@ export default function CreatorRequestsPage() {
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
 
   const [requests, setRequests] = useState<Commission[]>([]);
+  const [queueTab, setQueueTab] = useState<QueueTab>('Pending');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<Commission | null>(null);
   const [deadlineFilter, setDeadlineFilter] = useState<DeadlineFilter>('all');
@@ -89,11 +99,12 @@ export default function CreatorRequestsPage() {
 
   useEffect(() => {
     if (!hasHydrated) return;
-    commissionService
-      .getCreatorRequests()
-      .then((items) => {
-        setRequests(items);
-        setSelectedId(items[0]?.id ?? null);
+    Promise.all([commissionService.getCreatorRequests(), commissionService.getByCreator()])
+      .then(([pending, all]) => {
+        const awaitingEscrow = all.filter(isAwaitingEscrow);
+        const merged = [...pending, ...awaitingEscrow.filter((item) => !pending.some((p) => p.id === item.id))];
+        setRequests(merged);
+        setSelectedId(pending[0]?.id ?? awaitingEscrow[0]?.id ?? null);
       })
       .catch((cause) =>
         setFeedback({
@@ -109,8 +120,33 @@ export default function CreatorRequestsPage() {
       .finally(() => setLoading(false));
   }, [hasHydrated, isEng]);
 
+  // Real-time: khách ký quỹ (EscrowStatusChanged) hoặc đơn đổi trạng thái khác thì refetch
+  // ngay item đó — nếu không, danh sách/tab ở đây sẽ đứng yên với dữ liệu cũ cho tới khi
+  // người dùng tự tải lại trang, dù đơn đã rời khỏi "Chờ ký quỹ" để vào Workroom thật rồi.
+  useNotificationHub((notification: NotificationDto) => {
+    if (
+      (notification.notificationType !== 'EscrowStatusChanged' &&
+        notification.notificationType !== 'CommissionStatusChanged') ||
+      !notification.refId
+    )
+      return;
+    const refId = notification.refId;
+    commissionService
+      .getById(refId)
+      .then((updated) => {
+        setRequests((prev) => {
+          if (!prev.some((item) => item.id === updated.id)) return prev;
+          // Đơn đã chấp nhận HOẶC ký quỹ xong rồi thì rời khỏi cả 2 tab của trang này —
+          // bộ lọc visibleRequests tự loại nó, không cần xoá thủ công ở đây.
+          return prev.map((item) => (item.id === updated.id ? updated : item));
+        });
+      })
+      .catch(() => undefined);
+  });
+
   const visibleRequests = useMemo(() => {
     const filtered = requests.filter((request) => {
+      if (queueTab === 'Pending' ? request.status !== 'PendingAcceptance' : !isAwaitingEscrow(request)) return false;
       const days = getDaysUntilDeadline(request.deadlineAt);
       if (deadlineFilter === 'within7') return days !== null && days <= 7;
       if (deadlineFilter === 'within14') return days !== null && days <= 14;
@@ -136,7 +172,7 @@ export default function CreatorRequestsPage() {
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [requests, deadlineFilter, prioritySort]);
+  }, [requests, queueTab, deadlineFilter, prioritySort]);
 
   const selectedRequest = useMemo(
     () => visibleRequests.find((item) => item.id === selectedId) ?? visibleRequests[0] ?? null,
@@ -192,39 +228,45 @@ export default function CreatorRequestsPage() {
     setSubmitting(true);
     setFeedback(null);
     try {
-      await commissionService.respond(selectedRequest.id, payload);
-      const remainingRequests = requests.filter((request) => request.id !== selectedRequest.id);
-      setRequests(remainingRequests);
-      setSelectedId(remainingRequests[0]?.id ?? null);
+      const updated = await commissionService.respond(selectedRequest.id, payload);
+      // Accept giữ lại item (đổi sang tab "Chờ ký quỹ" qua status mới) thay vì xoá khỏi
+      // danh sách — nếu không, đơn vừa chấp nhận sẽ biến mất cho tới khi tải lại trang.
+      const nextRequests =
+        payload.action === 'Accept'
+          ? requests.map((request) => (request.id === selectedRequest.id ? updated : request))
+          : requests.filter((request) => request.id !== selectedRequest.id);
+      setRequests(nextRequests);
+      const stillVisible = nextRequests.filter((request) =>
+        queueTab === 'Pending' ? request.status === 'PendingAcceptance' : isAwaitingEscrow(request),
+      );
+      setSelectedId(stillVisible[0]?.id ?? null);
       setShowNegotiate(false);
       setNegotiateNote('');
       setPendingConfirmOffer(null);
       setRejecting(false);
-      setFeedback({
-        type: 'success',
-        text:
-          payload.action === 'Accept'
+      const successText =
+        payload.action === 'Accept'
+          ? isEng
+            ? 'Request accepted. The client can now secure the escrow deposit.'
+            : 'Đã chấp nhận yêu cầu. Khách hàng có thể tiến hành ký quỹ.'
+          : payload.action === 'Reject'
             ? isEng
-              ? 'Request accepted. The client can now secure the escrow deposit.'
-              : 'Đã chấp nhận yêu cầu. Khách hàng có thể tiến hành ký quỹ.'
-            : payload.action === 'Reject'
-              ? isEng
-                ? 'Request declined.'
-                : 'Đã từ chối yêu cầu.'
-              : isEng
-                ? 'Counter-offer sent to the client.'
-                : 'Đã gửi đề xuất giá mới tới khách hàng.',
-      });
+              ? 'Request declined.'
+              : 'Đã từ chối yêu cầu.'
+            : isEng
+              ? 'Counter-offer sent to the client.'
+              : 'Đã gửi đề xuất giá mới tới khách hàng.';
+      setFeedback({ type: 'success', text: successText });
+      toast.success(successText);
     } catch (cause) {
-      setFeedback({
-        type: 'error',
-        text: extractApiErrorMessage(
-          cause,
-          isEng
-            ? 'We could not update this request. Please try again.'
-            : 'Không thể cập nhật yêu cầu này. Vui lòng thử lại.',
-        ),
-      });
+      const errorText = extractApiErrorMessage(
+        cause,
+        isEng
+          ? 'We could not update this request. Please try again.'
+          : 'Không thể cập nhật yêu cầu này. Vui lòng thử lại.',
+      );
+      setFeedback({ type: 'error', text: errorText });
+      toast.error(errorText);
     } finally {
       setSubmitting(false);
     }
@@ -232,6 +274,19 @@ export default function CreatorRequestsPage() {
 
   const total = selectedRequest?.totalPrice ?? selectedRequest?.price;
   const selectedDays = selectedRequest ? getDaysUntilDeadline(selectedRequest.deadlineAt) : null;
+  const isPendingResponse = selectedRequest?.status === 'PendingAcceptance';
+  const requestStatusBadge = (() => {
+    switch (selectedRequest?.status) {
+      case 'InProgress':
+        return { label: isEng ? 'Accepted · Awaiting escrow' : 'Đã chấp nhận · Chờ ký quỹ', cls: 'g' };
+      case 'Negotiating':
+        return { label: isEng ? 'Counter-offer sent · Awaiting client' : 'Đã gửi đề xuất giá · Chờ khách phản hồi', cls: 'b' };
+      case 'Cancelled':
+        return { label: isEng ? 'Declined' : 'Đã từ chối', cls: 'r' };
+      default:
+        return { label: isEng ? 'Ready for review' : 'Chờ bạn xem xét', cls: 'o' };
+    }
+  })();
   const minNegotiatePrice = useMemo(() => {
     if (!selectedRequest) return 1;
     const baseTotal = selectedRequest.totalPrice ?? selectedRequest.price ?? 0;
@@ -260,6 +315,11 @@ export default function CreatorRequestsPage() {
     { key: 'newest', label: isEng ? 'Newest first' : 'Mới nhất' },
   ];
 
+  const pendingCount = requests.filter((r) => r.status === 'PendingAcceptance').length;
+  const awaitingEscrowCount = requests.filter(isAwaitingEscrow).length;
+  const tabIsEmpty =
+    (queueTab === 'Pending' ? pendingCount : awaitingEscrowCount) === 0;
+
   return (
     <div data-no-translate="true" style={{ display: 'flex', flexDirection: 'column', gap: 20, flex: 1 }}>
       <div className="pagehead">
@@ -267,10 +327,29 @@ export default function CreatorRequestsPage() {
           <h1>
             {isEng ? 'Incoming commission requests' : 'Yêu cầu đặt vẽ mới'}{' '}
             <span className="muted" style={{ fontSize: 15, fontWeight: 500 }}>
-              {requests.length} {isEng ? 'pending' : 'chờ xử lý'}
+              {pendingCount} {isEng ? 'pending' : 'chờ xử lý'}
             </span>
           </h1>
         </div>
+      </div>
+
+      <div className="tabs">
+        <button
+          type="button"
+          className={queueTab === 'Pending' ? 'on' : undefined}
+          onClick={() => setQueueTab('Pending')}
+        >
+          {isEng ? 'Awaiting your response' : 'Chờ bạn phản hồi'}
+          <span>{pendingCount}</span>
+        </button>
+        <button
+          type="button"
+          className={queueTab === 'AwaitingEscrow' ? 'on' : undefined}
+          onClick={() => setQueueTab('AwaitingEscrow')}
+        >
+          {isEng ? 'Accepted · awaiting escrow' : 'Đã chấp nhận · Chờ ký quỹ'}
+          <span>{awaitingEscrowCount}</span>
+        </button>
       </div>
 
       {feedback && (
@@ -371,14 +450,26 @@ export default function CreatorRequestsPage() {
             <div className="empty">
               <CalendarClock className="ico" style={{ width: 28, height: 28, color: 'var(--accent)' }} />
               <b>
-                {isEng ? 'No requests match this deadline filter' : 'Không có yêu cầu khớp bộ lọc'}
+                {tabIsEmpty
+                  ? queueTab === 'Pending'
+                    ? isEng ? 'No requests awaiting your response' : 'Không có yêu cầu nào đang chờ bạn phản hồi'
+                    : isEng ? 'No accepted orders awaiting escrow' : 'Không có đơn nào đang chờ khách ký quỹ'
+                  : isEng ? 'No requests match this deadline filter' : 'Không có yêu cầu khớp bộ lọc'}
               </b>
-              <span>{isEng ? 'Try another deadline range.' : 'Thử chọn khoảng hạn giao khác.'}</span>
-              <div className="eb">
-                <button type="button" onClick={() => setDeadlineFilter('all')} className="btn">
-                  {isEng ? 'Show all requests' : 'Hiển thị tất cả'}
-                </button>
-              </div>
+              <span>
+                {tabIsEmpty
+                  ? isEng
+                    ? 'New items will show up here automatically.'
+                    : 'Mục mới sẽ tự động xuất hiện ở đây.'
+                  : isEng ? 'Try another deadline range.' : 'Thử chọn khoảng hạn giao khác.'}
+              </span>
+              {!tabIsEmpty && (
+                <div className="eb">
+                  <button type="button" onClick={() => setDeadlineFilter('all')} className="btn">
+                    {isEng ? 'Show all requests' : 'Hiển thị tất cả'}
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div
@@ -482,7 +573,7 @@ export default function CreatorRequestsPage() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-                    <span className="st o">{isEng ? 'Ready for review' : 'Chờ bạn xem xét'}</span>
+                    <span className={`st ${requestStatusBadge.cls}`}>{requestStatusBadge.label}</span>
                     {selectedRequest.isFreestyle && (
                       <span className="st g">
                         {isEng ? 'Client lets you freestyle' : 'Khách để creator tự freestyle'}
@@ -635,6 +726,21 @@ export default function CreatorRequestsPage() {
                   </div>
                 </div>
 
+                {!isPendingResponse ? (
+                  <div className="box soft" style={{ marginTop: 18, fontSize: 13.5 }}>
+                    <b>{requestStatusBadge.label}</b>
+                    <p style={{ margin: '4px 0 0' }}>
+                      {isAwaitingEscrow(selectedRequest)
+                        ? isEng
+                          ? 'You already accepted this request. The workroom opens automatically once the client deposits escrow — no action needed from you right now.'
+                          : 'Bạn đã chấp nhận yêu cầu này. Phòng làm việc sẽ tự mở khi khách hàng hoàn tất ký quỹ — hiện chưa cần bạn thao tác gì thêm.'
+                        : isEng
+                          ? 'This request has already been responded to.'
+                          : 'Yêu cầu này đã được phản hồi, không thể thao tác lại.'}
+                    </p>
+                  </div>
+                ) : (
+                  <>
                 {showNegotiate && (
                   <form
                     onSubmit={(event) => {
@@ -825,6 +931,8 @@ export default function CreatorRequestsPage() {
                     {isEng ? 'Decline' : 'Từ chối'}
                   </button>
                 </div>
+                  </>
+                )}
               </div>
             </div>
           )}
