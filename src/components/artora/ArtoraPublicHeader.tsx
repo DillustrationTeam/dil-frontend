@@ -146,7 +146,13 @@ export function ArtoraPublicHeader() {
                       <rect x="14" y="14" width="7" height="7" rx="1.5" />
                     </svg>
                   )}
-                  {isAdmin ? 'Quản trị' : 'Xưởng vẽ'}
+                  {isAdmin
+                    ? language === 'en'
+                      ? 'Admin'
+                      : 'Quản trị'
+                    : language === 'en'
+                      ? 'Studio'
+                      : 'Xưởng vẽ'}
                 </Link>
 
                 <NotificationBell
@@ -185,14 +191,14 @@ export function ArtoraPublicHeader() {
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                             <path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z" />
                           </svg>
-                          Trang quản trị
+                          {language === 'en' ? 'Admin Console' : 'Trang quản trị'}
                         </Link>
                         <Link href="/settings">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                             <circle cx="12" cy="12" r="3" />
                             <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
                           </svg>
-                          Cài đặt
+                          {language === 'en' ? 'Settings' : 'Cài đặt'}
                         </Link>
                       </>
                     ) : (
@@ -202,7 +208,7 @@ export function ArtoraPublicHeader() {
                             <rect x="3" y="6" width="18" height="14" rx="2" />
                             <path d="M16 13h2M3 10h18" />
                           </svg>
-                          Ví của tôi
+                          {language === 'en' ? 'My Wallet' : 'Ví của tôi'}
                         </Link>
                         <Link href="/client/commissions">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -211,28 +217,28 @@ export function ArtoraPublicHeader() {
                             <rect x="3" y="14" width="7" height="7" rx="1.5" />
                             <rect x="14" y="14" width="7" height="7" rx="1.5" />
                           </svg>
-                          Xưởng vẽ của tôi
+                          {language === 'en' ? 'My Studio' : 'Xưởng vẽ của tôi'}
                         </Link>
                         <Link href="/profile">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                             <circle cx="12" cy="8" r="4" />
                             <path d="M4 21a8 8 0 0 1 16 0" />
                           </svg>
-                          Hồ sơ của tôi
+                          {language === 'en' ? 'My Profile' : 'Hồ sơ của tôi'}
                         </Link>
                         <Link href="/settings">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                             <circle cx="12" cy="12" r="3" />
                             <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
                           </svg>
-                          Cài đặt
+                          {language === 'en' ? 'Settings' : 'Cài đặt'}
                         </Link>
                         {!isCreator && (
                           <Link href="/become-creator" className="hi">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                               <path d="M9.5 14.5 3 21M14 4l6 6-7.5 7.5-6-6z" />
                             </svg>
-                            Trở thành họa sĩ
+                            {language === 'en' ? 'Become a Creator' : 'Trở thành họa sĩ'}
                           </Link>
                         )}
                       </>
@@ -242,7 +248,7 @@ export function ArtoraPublicHeader() {
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
                       </svg>
-                      Đăng xuất
+                      {language === 'en' ? 'Sign out' : 'Đăng xuất'}
                     </button>
                   </div>
                 </div>
