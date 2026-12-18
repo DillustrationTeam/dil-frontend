@@ -10,6 +10,18 @@ export const walletTransactionLabels = {
   Adjustment: 'Điều chỉnh',
 } as const;
 
+export const walletTransactionLabelsEn: Record<WalletTransactionType, string> = {
+  Deposit: 'Deposit',
+  EscrowHold: 'Escrow Hold',
+  EscrowRelease: 'Escrow Release',
+  EscrowReceive: 'Escrow Received',
+  Refund: 'Refund',
+  RefundFromHold: 'Refund From Hold',
+  Payout: 'Payout',
+  PlatformFee: 'Platform Fee',
+  Adjustment: 'Adjustment',
+};
+
 export type WalletTransactionType = keyof typeof walletTransactionLabels;
 export type WalletDirection = 'In' | 'Out';
 

@@ -5,6 +5,7 @@ import { Eye } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useLanguage } from '@/context/language-context';
 import { ProfileSettingsForm } from '@/features/profile-settings/components/profile-settings-form';
 import { SecuritySettingsForm } from '@/features/profile-settings/components/security-settings-form';
 import { ProfileTabsSettingsForm } from '@/features/profile-settings/components/profile-tabs-settings-form';
@@ -25,10 +26,21 @@ const tabs: Array<{ value: SettingsTab; label: string }> = [
 
 export default function SettingsPage() {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const user = useAuthStore((state) => state.user);
   const [tab, setTab] = useState<SettingsTab>('profile');
+
+  const localizedTabs: Array<{ value: SettingsTab; label: string }> = [
+    { value: 'profile', label: isVie ? 'Hồ sơ' : 'Profile' },
+    { value: 'security', label: isVie ? 'Tài khoản & Bảo mật' : 'Account & Security' },
+    ...(SHOW_PROFILE_TABS_SETTINGS
+      ? [{ value: 'display' as const, label: isVie ? 'Danh mục hồ sơ' : 'Profile Tabs' }]
+      : []),
+    { value: 'danger', label: isVie ? 'Xóa tài khoản' : 'Delete Account' },
+  ];
 
   useEffect(() => {
     // Chờ Zustand persist đọc xong localStorage rồi mới quyết định — kiểm tra
@@ -47,20 +59,24 @@ export default function SettingsPage() {
     <>
       <div className="pagehead">
         <div>
-          <h1>Cài đặt hồ sơ</h1>
-          <p className="sub">Quản lý thông tin cá nhân, bảo mật tài khoản và hiển thị hồ sơ.</p>
+          <h1>{isVie ? 'Cài đặt hồ sơ' : 'Profile Settings'}</h1>
+          <p className="sub">
+            {isVie
+              ? 'Quản lý thông tin cá nhân, bảo mật tài khoản và hiển thị hồ sơ.'
+              : 'Manage your personal info, account security, and profile visibility.'}
+          </p>
         </div>
         <div className="tools">
           {user?.id && (
             <Link href="/profile" className="btn">
-              <Eye size={14} aria-hidden /> Xem hồ sơ công khai
+              <Eye size={14} aria-hidden /> {isVie ? 'Xem hồ sơ công khai' : 'View Public Profile'}
             </Link>
           )}
         </div>
       </div>
 
       <div className="subtabs page">
-        {tabs.map(({ value, label }) => (
+        {localizedTabs.map(({ value, label }) => (
           <button
             key={value}
             type="button"

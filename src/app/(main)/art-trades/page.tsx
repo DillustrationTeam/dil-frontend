@@ -259,8 +259,16 @@ export default function MyArtTradesPage() {
         <div className="pagehead">
           <h1>{isVi ? 'Trao đổi của tôi' : 'Art Trade Center'}</h1>
         </div>
-        <section className="card panel">
-          <div className="empty" style={{ padding: '42px 24px' }}>
+        <section
+          className="card panel"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: 'calc(100vh - 220px)',
+          }}
+        >
+          <div className="empty" style={{ padding: '42px 24px', width: '100%' }}>
             <div className="ico">
               <ArrowLeftRight className="w-6 h-6" />
             </div>

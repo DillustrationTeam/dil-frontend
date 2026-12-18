@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { BadgePercent, CheckCircle2, CircleAlert, RefreshCw, Ticket, X } from 'lucide-react';
+import { useLanguage } from '@/context/language-context';
 import { paymentService } from '../services/payment.service';
 import type { VoucherRedeemedDto, VoucherValidationDto } from '../types/payment.types';
 
@@ -37,6 +38,8 @@ export function VoucherApplyPanel({
   allowManualInput = false,
   onApplied,
 }: VoucherApplyPanelProps) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [code, setCode] = useState('');
   const [amountInput, setAmountInput] = useState(orderAmount > 0 ? String(orderAmount) : '');
   const [refIdInput, setRefIdInput] = useState(refId ?? '');
@@ -65,7 +68,13 @@ export function VoucherApplyPanel({
       setValidation(await paymentService.validateVoucher(code.trim(), effectiveAmount, refType, effectiveRefId || undefined));
     } catch (err: unknown) {
       setValidation(null);
-      setError(err instanceof Error ? err.message : 'Không kiểm tra được mã giảm giá.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không kiểm tra được mã giảm giá.'
+            : 'Unable to validate voucher code.',
+      );
     } finally {
       setBusy(null);
     }
@@ -81,7 +90,13 @@ export function VoucherApplyPanel({
       setRedeemed(result);
       onApplied?.(result);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không áp dụng được mã giảm giá.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không áp dụng được mã giảm giá.'
+            : 'Unable to redeem voucher code.',
+      );
     } finally {
       setBusy(null);
     }
@@ -91,12 +106,16 @@ export function VoucherApplyPanel({
     <section className="glass-container rounded-3xl border border-[#221E1A]/10 p-5 md:p-6">
       <div className="mb-4 flex items-center gap-2">
         <BadgePercent size={18} className="text-brand-periwinkle" aria-hidden="true" />
-        <h2 className="font-h1 text-base font-bold">Mã giảm giá cho thanh toán</h2>
+        <h2 className="font-h1 text-base font-bold">
+          {isVie ? 'Mã giảm giá cho thanh toán' : 'Voucher for Payment'}
+        </h2>
       </div>
 
       <form onSubmit={handleValidate} className="flex flex-wrap items-end gap-3">
         <div className="min-w-[12rem] flex-1">
-          <label htmlFor="voucher-apply-code" className="mb-1.5 block text-xs text-on-surface-variant"> Mã giảm giá </label>
+          <label htmlFor="voucher-apply-code" className="mb-1.5 block text-xs text-on-surface-variant">
+            {isVie ? 'Mã giảm giá' : 'Voucher Code'}
+          </label>
           <input
             id="voucher-apply-code"
             type="text"
@@ -105,7 +124,7 @@ export function VoucherApplyPanel({
               setCode(e.target.value.toUpperCase());
               reset();
             }}
-            placeholder="VD: DILLU50"
+            placeholder={isVie ? 'VD: DILLU50' : 'e.g. DILLU50'}
             className="w-full rounded-2xl border border-[#221E1A]/10 bg-brand-navy/80 px-4 py-2.5 font-mono text-sm uppercase text-on-surface placeholder:text-outline focus:border-brand-periwinkle focus:outline-none"
           />
         </div>
@@ -113,7 +132,9 @@ export function VoucherApplyPanel({
         {allowManualInput && (
           <>
             <div className="w-40">
-              <label htmlFor="voucher-apply-amount" className="mb-1.5 block text-xs text-on-surface-variant"> Số tiền đơn </label>
+              <label htmlFor="voucher-apply-amount" className="mb-1.5 block text-xs text-on-surface-variant">
+                {isVie ? 'Số tiền đơn' : 'Order Amount'}
+              </label>
               <input
                 id="voucher-apply-amount"
                 type="number"
@@ -129,7 +150,9 @@ export function VoucherApplyPanel({
             </div>
 
             <div className="w-56">
-              <label htmlFor="voucher-apply-ref" className="mb-1.5 block text-xs text-on-surface-variant"> Mã giao dịch </label>
+              <label htmlFor="voucher-apply-ref" className="mb-1.5 block text-xs text-on-surface-variant">
+                {isVie ? 'Mã giao dịch' : 'Reference ID'}
+              </label>
               <input
                 id="voucher-apply-ref"
                 type="text"
@@ -140,7 +163,7 @@ export function VoucherApplyPanel({
                   // `/vouchers/redeem` tự kiểm tra lại mã trước khi tiêu lượt nên vẫn an toàn.
                   setRefIdInput(e.target.value);
                 }}
-                placeholder="GUID của đơn đặt vẽ"
+                placeholder={isVie ? 'GUID của đơn đặt vẽ' : 'Commission GUID'}
                 className="w-full rounded-2xl border border-[#221E1A]/10 bg-brand-navy/80 px-4 py-2.5 font-mono text-xs text-on-surface placeholder:text-outline focus:border-brand-periwinkle focus:outline-none"
               />
             </div>
@@ -153,7 +176,7 @@ export function VoucherApplyPanel({
           className="inline-flex items-center gap-1.5 rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-5 py-2.5 text-sm font-semibold hover:bg-[#F0E7D8] disabled:opacity-50"
         >
           {busy === 'validate' ? <RefreshCw size={15} className="animate-spin" /> : <Ticket size={15} />}
-          Kiểm tra mã
+          {isVie ? 'Kiểm tra mã' : 'Check Code'}
         </button>
       </form>
 
@@ -175,23 +198,37 @@ export function VoucherApplyPanel({
           {validation.isValid ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="flex items-center gap-2">
-                <CheckCircle2 size={15} /> Giảm <strong>{formatVnd(validation.discountAmount)}</strong> · còn phải trả{' '}
+                <CheckCircle2 size={15} /> {isVie ? 'Giảm' : 'Discount'}{' '}
+                <strong>{formatVnd(validation.discountAmount)}</strong> ·{' '}
+                {isVie ? 'còn phải trả' : 'final amount'}{' '}
                 <strong>{formatVnd(validation.finalAmount)}</strong>
               </span>
               <button
                 type="button"
                 onClick={handleRedeem}
                 disabled={!effectiveRefId || busy !== null}
-                title={effectiveRefId ? 'Ghi nhận dùng mã cho giao dịch này' : 'Cần mã giao dịch để áp dụng'}
+                title={
+                  effectiveRefId
+                    ? isVie
+                      ? 'Ghi nhận dùng mã cho giao dịch này'
+                      : 'Apply voucher to this transaction'
+                    : isVie
+                      ? 'Cần mã giao dịch để áp dụng'
+                      : 'Reference ID is required to redeem'
+                }
                 className="inline-flex items-center gap-1.5 rounded-full bg-brand-periwinkle px-4 py-2 font-semibold text-[#FFFCF6] hover:brightness-110 disabled:opacity-50"
               >
                 {busy === 'redeem' ? <RefreshCw size={13} className="animate-spin" /> : <BadgePercent size={13} />}
-                Áp dụng mã
+                {isVie ? 'Áp dụng mã' : 'Apply Voucher'}
               </button>
             </div>
           ) : (
             <span className="flex items-center gap-2">
-              <X size={15} /> {validation.reason || 'Mã giảm giá không dùng được cho giao dịch này.'}
+              <X size={15} />{' '}
+              {validation.reason ||
+                (isVie
+                  ? 'Mã giảm giá không dùng được cho giao dịch này.'
+                  : 'This voucher cannot be used for this transaction.')}
             </span>
           )}
         </div>
@@ -199,14 +236,19 @@ export function VoucherApplyPanel({
 
       {redeemed && (
         <div role="status" className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#2F6B63]/40 bg-[#2F6B63]/10 p-4 text-xs text-[#2F6B63]">
-          <CheckCircle2 size={15} /> Đã áp mã <strong className="font-mono">{redeemed.voucherCode}</strong> · giảm{' '}
-          <strong>{formatVnd(redeemed.discountAmount)}</strong> · thanh toán{' '}
-          <strong>{formatVnd(redeemed.finalAmount)}</strong>
+          <CheckCircle2 size={15} /> {isVie ? 'Đã áp mã' : 'Applied'}{' '}
+          <strong className="font-mono">{redeemed.voucherCode}</strong> ·{' '}
+          {isVie ? 'giảm' : 'discount'} <strong>{formatVnd(redeemed.discountAmount)}</strong> ·{' '}
+          {isVie ? 'thanh toán' : 'total'} <strong>{formatVnd(redeemed.finalAmount)}</strong>
         </div>
       )}
 
       {!effectiveRefId && (
-        <p className="mt-3 text-[11px] text-outline"> Mã chỉ được ghi nhận khi có mã giao dịch — màn thanh toán đề bài sẽ truyền mã này vào. </p>
+        <p className="mt-3 text-[11px] text-outline">
+          {isVie
+            ? 'Mã chỉ được ghi nhận khi có mã giao dịch — màn thanh toán đề bài sẽ truyền mã này vào.'
+            : 'Vouchers can only be redeemed with a reference ID — checkout pages pass this automatically.'}
+        </p>
       )}
     </section>
   );
