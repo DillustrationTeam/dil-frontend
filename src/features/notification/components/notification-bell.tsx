@@ -243,6 +243,34 @@ export function NotificationBell({
       if (prev.some((n) => n.notificationId === incoming.notificationId)) return prev;
       return [incoming, ...prev].slice(0, previewLimit);
     });
+
+    // Chuông chỉ đổi số nếu panel đang đóng — thêm toast để người dùng biết ngay có tin mới,
+    // không phải mở hộp thư ra mới thấy.
+    const target = getRefLink(incoming);
+    toast(
+      (toastInstance) => (
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            toast.dismiss(toastInstance.id);
+            if (target) router.push(target);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toast.dismiss(toastInstance.id);
+              if (target) router.push(target);
+            }
+          }}
+          className="block cursor-pointer text-left"
+        >
+          <span className="block text-sm font-bold">{t(incoming.notificationTitle)}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed opacity-80 line-clamp-2">{t(incoming.body)}</span>
+        </span>
+      ),
+      { icon: getIcon(incoming.notificationType, 18), duration: 5000 }
+    );
   });
 
   // Badge làm mới mỗi 60 giây (lưới an toàn khi WebSocket bị chặn), và mỗi lần mở panel.

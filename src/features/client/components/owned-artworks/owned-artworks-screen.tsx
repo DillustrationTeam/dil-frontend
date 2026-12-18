@@ -291,9 +291,28 @@ export function OwnedArtworksScreen() {
             <div className="px-5 py-4 border-b border-[#EDE3D0] bg-[#F7EFDC] flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h3 className="text-base font-bold text-[#1D1811] truncate">{selected.title}</h3>
-                <p className="text-xs text-[#6E6355] mt-0.5">
-                  {selected.creatorName} · {SRC_LABEL[selected.sourceType]} · nhận ngày{' '}
-                  {formatUniformDate(selected.acquiredAt)}
+                <p className="text-xs text-[#6E6355] mt-0.5 flex flex-wrap items-center gap-1.5">
+                  {selected.creatorAvatarUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={selected.creatorAvatarUrl}
+                      alt={selected.creatorName}
+                      className="h-4 w-4 rounded-full object-cover shrink-0"
+                    />
+                  )}
+                  {selected.creatorId ? (
+                    <Link
+                      href={`/creators/${selected.creatorId}`}
+                      className="font-semibold text-[#882221] hover:underline"
+                    >
+                      {selected.creatorName}
+                    </Link>
+                  ) : (
+                    <span>{selected.creatorName}</span>
+                  )}
+                  <span>
+                    · {SRC_LABEL[selected.sourceType]} · nhận ngày {formatUniformDate(selected.acquiredAt)}
+                  </span>
                 </p>
               </div>
               <button
