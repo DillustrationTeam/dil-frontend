@@ -46,7 +46,21 @@ export function PermissionsTable({
 
   const [editingMember, setEditingMember] = useState<JuryPermissionMember | null>(null);
   const [editRole, setEditRole] = useState<'Head Jury' | 'Jury'>('Jury');
+  const [replacementHeadJuryId, setReplacementHeadJuryId] = useState<string>('');
   const [memberToRemove, setMemberToRemove] = useState<JuryPermissionMember | null>(null);
+
+  const headJuryCount = useMemo(() => members.filter((m) => m.role === 'Head Jury').length, [members]);
+
+  const replacementCandidates = useMemo(
+    () =>
+      members.filter(
+        (m) => m.status === 'Confirmed' && m.id !== editingMember?.id && m.role !== 'Head Jury'
+      ),
+    [members, editingMember]
+  );
+
+  const isDemotingSoleHeadJury =
+    editingMember?.role === 'Head Jury' && editRole === 'Jury' && headJuryCount <= 1;
 
   const handleOpenEdit = (member: JuryPermissionMember) => {
     if (isJudgingPhaseActive) {
@@ -59,6 +73,10 @@ export function PermissionsTable({
     }
     setEditingMember(member);
     setEditRole(member.role);
+    const firstEligible = members.find(
+      (m) => m.status === 'Confirmed' && m.id !== member.id && m.role !== 'Head Jury'
+    );
+    setReplacementHeadJuryId(firstEligible?.id ?? '');
   };
 
   const handleOpenRemove = (member: JuryPermissionMember) => {
@@ -75,7 +93,12 @@ export function PermissionsTable({
 
   const handleSaveRole = () => {
     if (editingMember && onUpdateRole) {
-      onUpdateRole(editingMember.id, editRole);
+      if (isDemotingSoleHeadJury) {
+        if (!replacementHeadJuryId) return;
+        onUpdateRole(replacementHeadJuryId, 'Head Jury');
+      } else {
+        onUpdateRole(editingMember.id, editRole);
+      }
     }
     setEditingMember(null);
   };
@@ -86,8 +109,6 @@ export function PermissionsTable({
     }
     setMemberToRemove(null);
   };
-
-  const headJuryCount = useMemo(() => members.filter((m) => m.role === 'Head Jury').length, [members]);
   const juryCount = useMemo(() => members.filter((m) => m.role === 'Jury').length, [members]);
 
   const filteredMembers = useMemo(() => {
@@ -118,23 +139,23 @@ export function PermissionsTable({
 
   const tableLabels: Partial<AdminDataTableLabels> = isVie
     ? {
-        results: 'thành viên',
-        noResults: '0 thành viên',
-        loading: 'Đang tải…',
-        prevPage: 'Trang trước',
-        nextPage: 'Trang sau',
-        range: (from, to, total) => `${from}–${to} trên ${total.toLocaleString('vi-VN')}`,
-        page: (p, total) => `Trang ${p} / ${total}`,
-      }
+      results: 'thành viên',
+      noResults: '0 thành viên',
+      loading: 'Đang tải…',
+      prevPage: 'Trang trước',
+      nextPage: 'Trang sau',
+      range: (from, to, total) => `${from}–${to} trên ${total.toLocaleString('vi-VN')}`,
+      page: (p, total) => `Trang ${p} / ${total}`,
+    }
     : {
-        results: 'members',
-        noResults: '0 members',
-        loading: 'Loading…',
-        prevPage: 'Previous',
-        nextPage: 'Next',
-        range: (from, to, total) => `${from}–${to} of ${total.toLocaleString('en-US')}`,
-        page: (p, total) => `Page ${p} of ${total}`,
-      };
+      results: 'members',
+      noResults: '0 members',
+      loading: 'Loading…',
+      prevPage: 'Previous',
+      nextPage: 'Next',
+      range: (from, to, total) => `${from}–${to} of ${total.toLocaleString('en-US')}`,
+      page: (p, total) => `Page ${p} of ${total}`,
+    };
 
   const columns: AdminTableColumn<JuryPermissionMember>[] = [
     {
@@ -208,8 +229,8 @@ export function PermissionsTable({
                   ? 'Hủy lời mời'
                   : 'Cancel Invitation'
                 : isVie
-                ? 'Xóa thành viên'
-                : 'Remove Member'
+                  ? 'Xóa thành viên'
+                  : 'Remove Member'
             }
           >
             <UserX size={12} />
@@ -218,8 +239,8 @@ export function PermissionsTable({
                 ? 'Hủy mời'
                 : 'Cancel Invite'
               : isVie
-              ? 'Xóa'
-              : 'Remove'}
+                ? 'Xóa'
+                : 'Remove'}
           </button>
         </div>
       ),
@@ -256,8 +277,8 @@ export function PermissionsTable({
               ? 'Chưa có thành viên ban giám khảo nào được phân công.'
               : 'No jury members assigned yet.'
             : isVie
-            ? 'Không tìm thấy giám khảo phù hợp.'
-            : 'No jury members found.'
+              ? 'Không tìm thấy giám khảo phù hợp.'
+              : 'No jury members found.'
         }
         emptyHint={
           isVie
@@ -288,6 +309,7 @@ export function PermissionsTable({
         cancelLabel={isVie ? 'Hủy' : 'Cancel'}
         confirmLabel={isVie ? 'Lưu thay đổi' : 'Save Changes'}
         confirmTone="primary"
+        confirmDisabled={isDemotingSoleHeadJury && !replacementHeadJuryId}
         onConfirm={handleSaveRole}
       >
         <div className="space-y-4">
@@ -325,6 +347,48 @@ export function PermissionsTable({
               </button>
             </div>
           </div>
+
+          {isDemotingSoleHeadJury && (
+            <div className="field" style={{ marginBottom: 0 }}>
+              <label>{isVie ? 'Chọn Trưởng ban mới thay thế' : 'Select Replacement Head Jury'}</label>
+              {replacementCandidates.length > 0 ? (
+                <>
+                  <select
+                    className="inp"
+                    value={replacementHeadJuryId}
+                    onChange={(e) => setReplacementHeadJuryId(e.target.value)}
+                    style={{ width: '100%' }}
+                  >
+                    {replacementCandidates.map((cand) => (
+                      <option key={cand.id} value={cand.id}>
+                        {cand.name}
+                        {cand.email ? ` (${cand.email})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs mt-1.5 mb-0" style={{ color: 'var(--muted)', lineHeight: 1.45 }}>
+                    {isVie
+                      ? 'Thành viên được chọn sẽ trở thành Trưởng ban mới và Trưởng ban hiện tại sẽ chuyển thành Giám khảo.'
+                      : 'The selected member will become the new Head Jury and the current Head Jury will become a Jury member.'}
+                  </p>
+                </>
+              ) : (
+                <div className="box soft text-xs" style={{ color: 'var(--red)', lineHeight: 1.45 }}>
+                  {isVie
+                    ? 'Chưa có giám khảo đã xác nhận nào khác để thay thế. Hãy mời và xác nhận thêm ít nhất 1 giám khảo trước khi chuyển vai trò.'
+                    : 'No other confirmed jury members are available to take over. Confirm at least one more jury member first.'}
+                </div>
+              )}
+            </div>
+          )}
+
+          {editingMember?.role === 'Jury' && editRole === 'Head Jury' && headJuryCount > 0 && (
+            <div className="box soft text-xs" style={{ color: 'var(--muted)', lineHeight: 1.45 }}>
+              {isVie
+                ? 'Trưởng ban giám khảo hiện tại sẽ tự động chuyển thành Giám khảo khi bạn lưu thay đổi.'
+                : 'The current Head Jury will automatically become a regular Jury member when you save.'}
+            </div>
+          )}
         </div>
       </AdminModal>
 
@@ -338,8 +402,8 @@ export function PermissionsTable({
               ? 'Hủy lời mời Giám khảo'
               : 'Cancel Jury Invitation'
             : isVie
-            ? 'Xóa khỏi Ban giám khảo'
-            : 'Remove Jury Member'
+              ? 'Xóa khỏi Ban giám khảo'
+              : 'Remove Jury Member'
         }
         description={
           memberToRemove ? (
@@ -371,8 +435,8 @@ export function PermissionsTable({
               ? 'Hủy lời mời'
               : 'Cancel Invitation'
             : isVie
-            ? 'Xóa thành viên'
-            : 'Remove Member'
+              ? 'Xóa thành viên'
+              : 'Remove Member'
         }
         confirmTone="dangerfill"
         onConfirm={handleConfirmRemove}
@@ -397,8 +461,8 @@ export function PermissionsTable({
                     ? 'Trưởng ban'
                     : 'Head Jury'
                   : isVie
-                  ? 'Giám khảo'
-                  : 'Jury'}
+                    ? 'Giám khảo'
+                    : 'Jury'}
               </strong>
             </div>
           </div>
