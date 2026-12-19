@@ -47,6 +47,8 @@ export function PermissionsTable({
   const [editingMember, setEditingMember] = useState<JuryPermissionMember | null>(null);
   const [editRole, setEditRole] = useState<'Head Jury' | 'Jury'>('Jury');
   const [replacementHeadJuryId, setReplacementHeadJuryId] = useState<string>('');
+  const [replacementSearch, setReplacementSearch] = useState<string>('');
+  const [replacementDropdownOpen, setReplacementDropdownOpen] = useState<boolean>(false);
   const [memberToRemove, setMemberToRemove] = useState<JuryPermissionMember | null>(null);
 
   const headJuryCount = useMemo(() => members.filter((m) => m.role === 'Head Jury').length, [members]);
@@ -57,6 +59,21 @@ export function PermissionsTable({
         (m) => m.status === 'Confirmed' && m.id !== editingMember?.id && m.role !== 'Head Jury'
       ),
     [members, editingMember]
+  );
+
+  const filteredReplacementCandidates = useMemo(() => {
+    const q = replacementSearch.trim().toLowerCase();
+    if (!q) return replacementCandidates;
+    return replacementCandidates.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.email && c.email.toLowerCase().includes(q))
+    );
+  }, [replacementCandidates, replacementSearch]);
+
+  const selectedReplacement = useMemo(
+    () => replacementCandidates.find((c) => c.id === replacementHeadJuryId) ?? null,
+    [replacementCandidates, replacementHeadJuryId]
   );
 
   const isDemotingSoleHeadJury =
@@ -73,10 +90,9 @@ export function PermissionsTable({
     }
     setEditingMember(member);
     setEditRole(member.role);
-    const firstEligible = members.find(
-      (m) => m.status === 'Confirmed' && m.id !== member.id && m.role !== 'Head Jury'
-    );
-    setReplacementHeadJuryId(firstEligible?.id ?? '');
+    setReplacementHeadJuryId('');
+    setReplacementSearch('');
+    setReplacementDropdownOpen(false);
   };
 
   const handleOpenRemove = (member: JuryPermissionMember) => {
@@ -352,26 +368,84 @@ export function PermissionsTable({
             <div className="field" style={{ marginBottom: 0 }}>
               <label>{isVie ? 'Chọn Trưởng ban mới thay thế' : 'Select Replacement Head Jury'}</label>
               {replacementCandidates.length > 0 ? (
-                <>
-                  <select
+                <div className="relative">
+                  <input
+                    type="text"
                     className="inp"
-                    value={replacementHeadJuryId}
-                    onChange={(e) => setReplacementHeadJuryId(e.target.value)}
                     style={{ width: '100%' }}
-                  >
-                    {replacementCandidates.map((cand) => (
-                      <option key={cand.id} value={cand.id}>
-                        {cand.name}
-                        {cand.email ? ` (${cand.email})` : ''}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder={
+                      isVie
+                        ? 'Tìm giám khảo theo tên hoặc email…'
+                        : 'Search confirmed jury by name or email…'
+                    }
+                    value={
+                      selectedReplacement && !replacementDropdownOpen
+                        ? `${selectedReplacement.name}${selectedReplacement.email ? ` (${selectedReplacement.email})` : ''}`
+                        : replacementSearch
+                    }
+                    onFocus={() => {
+                      setReplacementDropdownOpen(true);
+                      if (selectedReplacement) {
+                        setReplacementSearch('');
+                      }
+                    }}
+                    onChange={(e) => {
+                      setReplacementSearch(e.target.value);
+                      setReplacementHeadJuryId('');
+                      setReplacementDropdownOpen(true);
+                    }}
+                  />
+                  {replacementDropdownOpen && (
+                    <div
+                      className="mt-1 max-h-44 overflow-y-auto rounded-lg border shadow-md"
+                      style={{
+                        background: 'var(--card)',
+                        borderColor: 'var(--line)',
+                      }}
+                    >
+                      {filteredReplacementCandidates.length > 0 ? (
+                        filteredReplacementCandidates.map((cand) => {
+                          const isSelected = cand.id === replacementHeadJuryId;
+                          return (
+                            <button
+                              key={cand.id}
+                              type="button"
+                              onClick={() => {
+                                setReplacementHeadJuryId(cand.id);
+                                setReplacementSearch('');
+                                setReplacementDropdownOpen(false);
+                              }}
+                              className="w-full text-left px-3 py-2 text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                              style={{
+                                background: isSelected ? 'var(--accent-soft)' : 'transparent',
+                                color: 'var(--ink)',
+                              }}
+                            >
+                              <div className="min-w-0">
+                                <div className="font-semibold truncate">{cand.name}</div>
+                                {cand.email && (
+                                  <div className="truncate" style={{ color: 'var(--muted)', fontSize: 11 }}>
+                                    {cand.email}
+                                  </div>
+                                )}
+                              </div>
+                              <Crown size={13} style={{ color: 'var(--accent)', flexShrink: 0 }} />
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <div className="px-3 py-2.5 text-xs" style={{ color: 'var(--muted)' }}>
+                          {isVie ? 'Không tìm thấy giám khảo phù hợp.' : 'No matching jury member found.'}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <p className="text-xs mt-1.5 mb-0" style={{ color: 'var(--muted)', lineHeight: 1.45 }}>
                     {isVie
                       ? 'Thành viên được chọn sẽ trở thành Trưởng ban mới và Trưởng ban hiện tại sẽ chuyển thành Giám khảo.'
                       : 'The selected member will become the new Head Jury and the current Head Jury will become a Jury member.'}
                   </p>
-                </>
+                </div>
               ) : (
                 <div className="box soft text-xs" style={{ color: 'var(--red)', lineHeight: 1.45 }}>
                   {isVie
