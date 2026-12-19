@@ -257,7 +257,8 @@ export function ProtectedArtworkViewer({
       if (faintLabel) {
         const diag = Math.hypot(drawW, drawH);
         const maxSide = Math.max(drawW, drawH);
-        let fontSize = Math.max(12, Math.round(Math.min(drawW, drawH) / 24));
+        // Watermark trang đấu giá: chữ to & rõ hơn hẳn để khó cắt/che khi chụp màn hình.
+        let fontSize = Math.max(16, Math.round(Math.min(drawW, drawH) / 14));
         ctx.save();
         ctx.translate(offsetX + drawW / 2, offsetY + drawH / 2);
         ctx.rotate((-24 * Math.PI) / 180);
@@ -266,17 +267,17 @@ export function ProtectedArtworkViewer({
         ctx.textBaseline = 'middle';
         // Chuỗi watermark dài (tên tác giả + chủ sở hữu) thì thu nhỏ cỡ chữ để vẫn nằm gọn trong ảnh.
         const widthAtBase = ctx.measureText(faintLabel).width;
-        if (widthAtBase > maxSide * 0.55) {
-          fontSize = Math.max(10, Math.floor((fontSize * maxSide * 0.55) / widthAtBase));
+        if (widthAtBase > maxSide * 0.8) {
+          fontSize = Math.max(12, Math.floor((fontSize * maxSide * 0.8) / widthAtBase));
           ctx.font = `700 ${fontSize}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`;
         }
         const labelWidth = ctx.measureText(faintLabel).width || fontSize * 8;
-        const gapX = labelWidth + fontSize * 5;
-        const gapY = fontSize * 6.5;
+        const gapX = labelWidth + fontSize * 3;
+        const gapY = fontSize * 4.2;
         // Bóng tối mờ để chữ vẫn đọc được trên cả nền sáng lẫn nền tối.
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
-        ctx.shadowBlur = Math.max(1, fontSize * 0.2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.17)';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = Math.max(1, fontSize * 0.25);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
         let row = 0;
         for (let y = -diag; y <= diag; y += gapY, row++) {
           const shift = row % 2 === 0 ? 0 : gapX / 2;

@@ -610,7 +610,7 @@ export function AuctionDetailScreen({
                         <span className="p" style={{ flex: 1, textAlign: 'center', marginLeft: 0 }}>
                           {formatVnd(b.amount)}
                         </span>
-                        <small className="muted" style={{ flexShrink: 0, textAlign: 'right' }}>
+                        <small style={{ flexShrink: 0, textAlign: 'right', color: '#DC2626', fontWeight: 600 }}>
                           {formatUniformDateTime(b.placedAt)}
                         </small>
                       </li>
