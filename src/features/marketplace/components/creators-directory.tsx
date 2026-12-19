@@ -13,6 +13,7 @@ import {
 
 const FALLBACK_ART =
   'https://i.pinimg.com/736x/5f/5a/7d/5f5a7dbb5e6ff15a99de43c6a2476c00.jpg';
+const PER_PAGE = 12;
 
 function ArrowIcon() {
   return (
@@ -60,7 +61,10 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
   const [loading, setLoading] = useState(true);
 
   const [cat, setCat] = useState(initialCategory || 'all');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<'slots' | 'rating' | 'followers' | 'works'>('slots');
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let active = true;
@@ -96,6 +100,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
   }, [artworks]);
 
   const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return creators
       .filter((c) => {
         if (onlyOpen && c.availableSlots <= 0) return false;
@@ -105,10 +110,36 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
             (c.specialties || '').toLowerCase().includes(cat.toLowerCase());
           if (!matchesCat) return false;
         }
+        if (q) {
+          const hay = [
+            c.displayName,
+            c.headline,
+            c.specialties,
+            ...(c.categories ?? []).map((x) => x.name),
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
         return true;
       })
-      .sort((a, b) => b.availableSlots - a.availableSlots || b.ratingCount - a.ratingCount);
-  }, [creators, cat, onlyOpen]);
+      .sort((a, b) => {
+        if (sort === 'rating') return b.ratingAverage - a.ratingAverage || b.ratingCount - a.ratingCount;
+        if (sort === 'followers') return b.followerCount - a.followerCount;
+        if (sort === 'works') return (worksByCreator.get(b.id)?.length ?? 0) - (worksByCreator.get(a.id)?.length ?? 0);
+        return b.availableSlots - a.availableSlots || b.ratingCount - a.ratingCount;
+      });
+  }, [creators, cat, onlyOpen, query, sort, worksByCreator]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
+  const goPage = (p: number) => {
+    setPage(p);
+    document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div className="pg-creators">
@@ -162,7 +193,10 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
           <button
             type="button"
             className={`chip${cat === 'all' ? ' on' : ''}`}
-            onClick={() => setCat('all')}
+            onClick={() => {
+              setCat('all');
+              setPage(1);
+            }}
           >
             {isVie ? 'Tất cả họa sĩ' : 'All creators'}
           </button>
@@ -171,33 +205,86 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
               key={c.id}
               type="button"
               className={`chip${cat.toLowerCase() === c.name.toLowerCase() ? ' on' : ''}`}
-              onClick={() => setCat(c.name)}
+              onClick={() => {
+                setCat(c.name);
+                setPage(1);
+              }}
             >
               {c.name}
             </button>
           ))}
         </div>
 
-        <div className="bar reveal">
-          <p className="muted" id="info">
-            {loading
-              ? (isVie ? 'Đang tải danh sách họa sĩ…' : 'Loading creators…')
-              : `${filtered.length} ${isVie ? 'họa sĩ đã xác thực trên sàn' : 'verified creators on the platform'}`}
-          </p>
-          <label className="switch">
-            <input
-              type="checkbox"
-              id="open"
-              checked={onlyOpen}
-              onChange={(e) => setOnlyOpen(e.target.checked)}
-            />
-            <span>{isVie ? 'Chỉ hiện họa sĩ còn lượt nhận đơn' : 'Only show creators with open slots'}</span>
-          </label>
+        <div className="tools" id="tools">
+          <div className="row">
+            <label className="input-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                className="input"
+                id="q"
+                placeholder={isVie ? 'Tìm tên họa sĩ, phong cách, chuyên môn…' : 'Search creators, styles, specialties…'}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <select
+              className="select"
+              id="sort"
+              aria-label={isVie ? 'Sắp xếp' : 'Sort by'}
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value as 'slots' | 'rating' | 'followers' | 'works');
+                setPage(1);
+              }}
+            >
+              <option value="slots">{isVie ? 'Còn lượt nhận đơn' : 'Available slots'}</option>
+              <option value="rating">{isVie ? 'Đánh giá cao nhất' : 'Highest rated'}</option>
+              <option value="followers">{isVie ? 'Nhiều người theo dõi' : 'Most followed'}</option>
+              <option value="works">{isVie ? 'Nhiều tác phẩm nhất' : 'Most artworks'}</option>
+            </select>
+            <label className="switch">
+              <input
+                type="checkbox"
+                id="open"
+                checked={onlyOpen}
+                onChange={(e) => {
+                  setOnlyOpen(e.target.checked);
+                  setPage(1);
+                }}
+              />
+              <span>{isVie ? 'Chỉ hiện họa sĩ còn lượt nhận đơn' : 'Only show creators with open slots'}</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="res">
+          <div>
+            <h3 id="resTitle">
+              {cat !== 'all'
+                ? cat
+                : isVie
+                  ? 'Danh sách họa sĩ'
+                  : 'Creators Directory'}
+            </h3>
+            <p id="info">
+              {loading
+                ? (isVie ? 'Đang tải danh sách họa sĩ…' : 'Loading creators…')
+                : isVie
+                  ? `${filtered.length} họa sĩ đã xác thực · trang ${safePage}/${totalPages}`
+                  : `${filtered.length} verified creators · page ${safePage}/${totalPages}`}
+            </p>
+          </div>
         </div>
 
         <div className="cr-grid" id="grid">
-          {filtered.length > 0 ? (
-            filtered.map((c) => {
+          {pageItems.length > 0 ? (
+            pageItems.map((c) => {
               const works = worksByCreator.get(c.id) ?? [];
               const mainImg = c.bannerUrl || works[0]?.thumbnailUrl || works[0]?.imageUrl || FALLBACK_ART;
               const fanImgs = works.slice(0, 3).map((w) => w.thumbnailUrl || w.imageUrl);
@@ -315,6 +402,27 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
             )
           )}
         </div>
+
+        {totalPages > 1 && (
+          <div className="pager" id="pager" style={{ marginBottom: 32 }}>
+            <button type="button" disabled={safePage === 1} onClick={() => goPage(safePage - 1)}>
+              {isVie ? 'Trước' : 'Previous'}
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={p === safePage ? 'on' : undefined}
+                onClick={() => goPage(p)}
+              >
+                {p}
+              </button>
+            ))}
+            <button type="button" disabled={safePage === totalPages} onClick={() => goPage(safePage + 1)}>
+              {isVie ? 'Sau' : 'Next'}
+            </button>
+          </div>
+        )}
       </main>
 
       <section className="flow">
