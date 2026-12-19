@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import '@/styles/pages/creators.css';
+import { useLanguage } from '@/context/language-context';
 import { categoriesService, type CategoryDto } from '../services/categories.service';
 import {
   marketplaceService,
@@ -51,6 +52,8 @@ function initialsOf(name?: string | null) {
 }
 
 export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: string }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [creators, setCreators] = useState<RelatedCreatorDto[]>([]);
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
@@ -112,13 +115,23 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
       <header className="phero">
         <div className="container">
           <span className="tag plain intro" style={{ ['--d' as string]: 80 }}>
-            Họa sĩ nhận đặt vẽ
+            {isVie ? 'Họa sĩ nhận đặt vẽ' : 'Commission Creators'}
           </span>
           <h1 className="intro" style={{ ['--d' as string]: 200 }}>
-            Tìm họa sĩ <WaveText text="phù hợp" /> yêu cầu đặt vẽ
+            {isVie ? (
+              <>
+                Tìm họa sĩ <WaveText text="phù hợp" /> yêu cầu đặt vẽ
+              </>
+            ) : (
+              <>
+                Find an illustrator <WaveText text="tailored" /> to your brief
+              </>
+            )}
           </h1>
           <p className="sub intro" style={{ ['--d' as string]: 340 }}>
-            Lọc theo danh mục chuyên môn từ bảng giá dịch vụ và hồ sơ tác phẩm để chọn đúng họa sĩ cho dự án của bạn.
+            {isVie
+              ? 'Lọc theo danh mục chuyên môn từ bảng giá dịch vụ và hồ sơ tác phẩm để chọn đúng họa sĩ cho dự án của bạn.'
+              : 'Filter by specialty from service rate cards and portfolios to find the right artist for your project.'}
           </p>
           <div className="faces intro" style={{ ['--d' as string]: 460 }} id="faces">
             <div className="st">
@@ -134,11 +147,11 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                 />
               ))}
             </div>
-            <span>{creators.length} họa sĩ đã xác thực</span>
+            <span>{creators.length} {isVie ? 'họa sĩ đã xác thực' : 'verified creators'}</span>
           </div>
           <div className="acts intro" style={{ ['--d' as string]: 560 }}>
             <Link className="btn outline" href="/explore">
-              Khám phá tác phẩm
+              {isVie ? 'Khám phá tác phẩm' : 'Explore artworks'}
             </Link>
           </div>
         </div>
@@ -151,7 +164,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
             className={`chip${cat === 'all' ? ' on' : ''}`}
             onClick={() => setCat('all')}
           >
-            Tất cả họa sĩ
+            {isVie ? 'Tất cả họa sĩ' : 'All creators'}
           </button>
           {categories.map((c) => (
             <button
@@ -167,7 +180,9 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
 
         <div className="bar reveal">
           <p className="muted" id="info">
-            {loading ? 'Đang tải danh sách họa sĩ…' : `${filtered.length} họa sĩ đã xác thực trên sàn`}
+            {loading
+              ? (isVie ? 'Đang tải danh sách họa sĩ…' : 'Loading creators…')
+              : `${filtered.length} ${isVie ? 'họa sĩ đã xác thực trên sàn' : 'verified creators on the platform'}`}
           </p>
           <label className="switch">
             <input
@@ -176,7 +191,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
               checked={onlyOpen}
               onChange={(e) => setOnlyOpen(e.target.checked)}
             />
-            <span>Chỉ hiện họa sĩ còn lượt nhận đơn</span>
+            <span>{isVie ? 'Chỉ hiện họa sĩ còn lượt nhận đơn' : 'Only show creators with open slots'}</span>
           </label>
         </div>
 
@@ -223,10 +238,14 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                       </div>
                     )}
                     <span className={`slot badge ${c.availableSlots > 0 ? 'ok' : 'dark'}`}>
-                      {c.availableSlots > 0 ? `Còn ${c.availableSlots} slot` : 'Đang kín lịch'}
+                      {c.availableSlots > 0
+                        ? (isVie ? `Còn ${c.availableSlots} slot` : `${c.availableSlots} slots open`)
+                        : (isVie ? 'Đang kín lịch' : 'Waitlist full')}
                     </span>
                     <span className="cnt">
-                      {works.length > 0 ? `${works.length} tác phẩm trên sàn` : 'Portfolio tuyển chọn'}
+                      {works.length > 0
+                        ? (isVie ? `${works.length} tác phẩm trên sàn` : `${works.length} artworks`)
+                        : (isVie ? 'Portfolio tuyển chọn' : 'Curated portfolio')}
                     </span>
                   </div>
 
@@ -248,7 +267,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                         <path d="m5 12 4.5 4.5L19 7" />
                       </svg>
-                      Đã xác thực
+                      {isVie ? 'Đã xác thực' : 'Verified'}
                     </span>
                   </div>
 
@@ -267,21 +286,21 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                             <path d="M12 2.8 14.6 8l5.7.8-4.1 4 1 5.7L12 15.8l-5.2 2.7 1-5.7-4.1-4L9.4 8z" opacity=".25" />
                             <path d="M12 5.6 13.7 9l3.8.6-2.7 2.7.6 3.7L12 14.2 8.6 16l.6-3.7-2.7-2.7 3.8-.6z" />
                           </svg>
-                          {c.ratingAverage > 0 ? c.ratingAverage.toFixed(1) : 'Mới'}
+                          {c.ratingAverage > 0 ? c.ratingAverage.toFixed(1) : (isVie ? 'Mới' : 'New')}
                         </b>
-                        <span>{c.ratingCount} đánh giá</span>
+                        <span>{c.ratingCount} {isVie ? 'đánh giá' : 'reviews'}</span>
                       </div>
                       <div>
                         <b>{c.followerCount}</b>
-                        <span>theo dõi</span>
+                        <span>{isVie ? 'theo dõi' : 'followers'}</span>
                       </div>
                       <div>
                         <b>{works.length}</b>
-                        <span>tác phẩm</span>
+                        <span>{isVie ? 'tác phẩm' : 'artworks'}</span>
                       </div>
                     </div>
                     <span className="btn block">
-                      Xem hồ sơ &amp; Đặt vẽ <ArrowIcon />
+                      {isVie ? 'Xem hồ sơ & Đặt vẽ' : 'View Profile & Commission'} <ArrowIcon />
                     </span>
                   </div>
                 </Link>
@@ -290,8 +309,8 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
           ) : (
             !loading && (
               <div className="empty" style={{ gridColumn: '1/-1' }}>
-                <h3>Chưa có họa sĩ phù hợp</h3>
-                <p>Thử bỏ bộ lọc hoặc chọn danh mục khác.</p>
+                <h3>{isVie ? 'Chưa có họa sĩ phù hợp' : 'No matching creators'}</h3>
+                <p>{isVie ? 'Thử bỏ bộ lọc hoặc chọn danh mục khác.' : 'Try clearing the filter or choosing another category.'}</p>
               </div>
             )
           )}
@@ -300,28 +319,32 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
 
       <section className="flow">
         <div className="container">
-          <span className="tag reveal">Quy trình đặt vẽ</span>
-          <h2 className="reveal">Ký quỹ theo từng cột mốc — chỉ giải ngân khi bạn duyệt</h2>
+          <span className="tag reveal">{isVie ? 'Quy trình đặt vẽ' : 'Commission workflow'}</span>
+          <h2 className="reveal">
+            {isVie
+              ? 'Ký quỹ theo từng cột mốc — chỉ giải ngân khi bạn duyệt'
+              : 'Milestone-based escrow — funds released only when you approve'}
+          </h2>
           <div className="steps">
             <div className="reveal">
               <b>01</b>
-              <h4>Chọn họa sĩ</h4>
-              <p>So sánh phong cách, bảng giá và đánh giá.</p>
+              <h4>{isVie ? 'Chọn họa sĩ' : 'Choose a creator'}</h4>
+              <p>{isVie ? 'So sánh phong cách, bảng giá và đánh giá.' : 'Compare styles, rate cards, and reviews.'}</p>
             </div>
             <div className="reveal">
               <b>02</b>
-              <h4>Ký quỹ theo bảng giá</h4>
-              <p>Nạp ký quỹ an toàn theo lộ trình mốc của họa sĩ.</p>
+              <h4>{isVie ? 'Ký quỹ theo bảng giá' : 'Escrow per rate card'}</h4>
+              <p>{isVie ? 'Nạp ký quỹ an toàn theo lộ trình mốc của họa sĩ.' : 'Deposit safely into escrow following the creator’s milestones.'}</p>
             </div>
             <div className="reveal">
               <b>03</b>
-              <h4>Duyệt WIP từng mốc</h4>
-              <p>Kiểm tra tiến độ, yêu cầu chỉnh sửa nếu cần.</p>
+              <h4>{isVie ? 'Duyệt WIP từng mốc' : 'Approve milestone WIPs'}</h4>
+              <p>{isVie ? 'Kiểm tra tiến độ, yêu cầu chỉnh sửa nếu cần.' : 'Review progress and request revisions if needed.'}</p>
             </div>
             <div className="reveal">
               <b>04</b>
-              <h4>Nghiệm thu tệp gốc</h4>
-              <p>Xác nhận hoàn tất và nhận tệp gốc độ phân giải cao.</p>
+              <h4>{isVie ? 'Nghiệm thu tệp gốc' : 'Accept final source files'}</h4>
+              <p>{isVie ? 'Xác nhận hoàn tất và nhận tệp gốc độ phân giải cao.' : 'Confirm completion and receive high-resolution source files.'}</p>
             </div>
           </div>
         </div>
