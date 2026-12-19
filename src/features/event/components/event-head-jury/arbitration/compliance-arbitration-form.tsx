@@ -94,12 +94,12 @@ export function ComplianceArbitrationForm({
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 font-sora text-xs font-bold text-[#8A6A1F]">
               <UserCheck className="w-4 h-4 text-[#8A6A1F] shrink-0" />
-              <span>{isVie ? 'Yêu cầu kiểm tra lại' : 'Request Inspection'}</span>
+              <span>{isVie ? 'Yêu cầu chấm lại' : 'Request Re-evaluation'}</span>
             </div>
             <p className="text-[11px] text-[#746A5F] leading-normal">
               {isVie
-                ? 'Yêu cầu thí sinh bổ sung bằng chứng và hội đồng thẩm định thêm.'
-                : 'Request additional evidence and panel inspection.'}
+                ? 'Mở khóa bảng điểm để Ban Giám Khảo xem xét và chấm lại bài dự thi.'
+                : 'Unlock the scoresheet so the Jury Panel can re-evaluate this entry.'}
             </p>
           </div>
           <span
@@ -146,15 +146,15 @@ export function ComplianceArbitrationForm({
 
       {/* Request Inspection / Re-evaluation Details Note */}
       {decision === 'Request Panel Re-evaluation' && (
-        <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-2 text-xs">
-          <div className="flex items-center gap-2 font-sora font-bold text-amber-300">
-            <UserCheck className="w-4 h-4 text-amber-400" />
-            <span>{isVie ? 'Yêu cầu thẩm định & chấm lại' : 'Request Panel Inspection & Re-evaluation'}</span>
+        <div className="p-4 rounded-xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 space-y-2 text-xs">
+          <div className="flex items-center gap-2 font-sora font-bold text-[#8A6A1F]">
+            <UserCheck className="w-4 h-4 text-[#8A6A1F]" />
+            <span>{isVie ? 'Yêu cầu Ban Giám Khảo chấm lại' : 'Request Panel Re-evaluation'}</span>
           </div>
-          <p className="text-[#c7c5cf] leading-relaxed">
+          <p className="text-[#6E6459] leading-relaxed">
             {isVie
-              ? 'Ghi nhận yêu cầu kiểm tra lại và mở khóa bảng điểm để Ban Giám Khảo đánh giá lại tác phẩm trước khi chốt kết quả.'
-              : 'Records an inspection request and unlocks the scoresheet so the Jury Panel can re-evaluate this submission before finalization.'}
+              ? 'Ghi nhận yêu cầu chấm lại và mở khóa bảng điểm để Ban Giám Khảo đánh giá lại tác phẩm trước khi chốt kết quả.'
+              : 'Records a re-evaluation request and unlocks the scoresheet so the Jury Panel can re-evaluate this submission before finalization.'}
           </p>
         </div>
       )}

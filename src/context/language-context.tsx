@@ -19,14 +19,14 @@ const dictionary: Record<string, { VIE: string; ENG: string }> = {
   'Workroom Chat': { VIE: 'Phòng làm việc', ENG: 'Workroom Chat' },
   'My Vouchers': { VIE: 'Mã giảm giá', ENG: 'My Vouchers' },
   'Client Workspace': { VIE: 'Không gian khách hàng', ENG: 'Client Workspace' },
-  
+
   // Wallet & Payment
   'Ví & Thanh toán': { VIE: 'Ví & Thanh toán', ENG: 'Wallet & Payment' },
   'Ví của tôi': { VIE: 'Ví của tôi', ENG: 'My Wallet' },
   'Nạp tiền': { VIE: 'Nạp tiền', ENG: 'Deposit' },
   'Rút tiền': { VIE: 'Rút tiền', ENG: 'Payout' },
   'Lịch sử giao dịch': { VIE: 'Lịch sử giao dịch', ENG: 'Transaction History' },
-  
+
   // Creator Workspace
   'Commissions': { VIE: 'Đơn hàng & xưởng vẽ', ENG: 'Commissions' },
   'Studio Overview': { VIE: 'Tổng quan xưởng vẽ', ENG: 'Studio Overview' },
@@ -45,7 +45,7 @@ const dictionary: Record<string, { VIE: string; ENG: string }> = {
   'Asset & Presets': { VIE: 'Tài nguyên & Presets', ENG: 'Asset & Presets' },
   'Hồ sơ họa sĩ': { VIE: 'Hồ sơ họa sĩ', ENG: 'Creator Profile' },
   'Chỉnh sửa profile họa sĩ': { VIE: 'Chỉnh sửa profile họa sĩ', ENG: 'Edit Artist Profile' },
-  
+
   // Header / Actions
   'Client Mode': { VIE: 'Chế độ khách hàng', ENG: 'Client Mode' },
   'Creator Studio': { VIE: 'Creator Studio', ENG: 'Creator Studio' },
@@ -184,7 +184,7 @@ const translationMap: Record<string, string> = {
   'Đang tải chợ tranh...': 'Loading marketplace...',
   'Chưa tìm thấy tác phẩm phù hợp': 'No matching artworks found',
   'Xóa bộ lọc': 'Clear filters',
-  
+
   // Collections & Favorites
   'Thư viện cá nhân': 'Personal Library',
   'THƯ VIỆN CÁ NHÂN': 'PERSONAL LIBRARY',
@@ -673,7 +673,6 @@ const translationMap: Record<string, string> = {
   'Đề cử giải Kỹ thuật xuất sắc': 'Nominate for Technical Excellence',
   'Định dạng:': 'Format:',
   'Đồng ý hủy từ cả 2 phía': 'Both parties agreed to cancel',
-  'đ': 'VND',
   'Đóng': 'Close',
   'Ảnh trước': 'Previous image',
   'Ảnh sau': 'Next image',
@@ -1258,8 +1257,8 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType>({
   lang: 'VIE',
-  setLang: () => {},
-  toggleLang: () => {},
+  setLang: () => { },
+  toggleLang: () => { },
   t: (text: string) => text,
 });
 

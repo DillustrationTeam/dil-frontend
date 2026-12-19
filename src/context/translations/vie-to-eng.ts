@@ -2448,6 +2448,21 @@ export const extraVieToEngMap: Record<string, string> = {
   'Theo mốc': 'Per Milestone',
   'Thanh toán & Ký quỹ: payOS (VietQR 24/7) • Giải ngân theo từng mốc':
     'Payment & Escrow: payOS (VietQR 24/7) • Milestone-based release',
+  'Đang tải…': 'Loading…',
+  'Đang tải trang…': 'Loading page…',
+  'Đang tải trang...': 'Loading page...',
+  'Đang tải không gian làm việc…': 'Loading workspace…',
+  'Đang tải không gian làm việc...': 'Loading workspace...',
+  'Đang tải danh sách…': 'Loading list…',
+  'Đang tải danh sách...': 'Loading list...',
+  'Đang tải nội dung…': 'Loading content…',
+  'Đang tải nội dung...': 'Loading content...',
+  'Đang tải dữ liệu quản trị…': 'Loading admin data…',
+  'Đang tải dữ liệu quản trị...': 'Loading admin data...',
+  'Đang tải dữ liệu…': 'Loading data…',
+  'Đang tải dữ liệu...': 'Loading data...',
+  'Đang khôi phục phiên đăng nhập…': 'Restoring session…',
+  'Đang khôi phục phiên đăng nhập...': 'Restoring session...',
 };
 
 export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }> = [
@@ -2548,6 +2563,7 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^\s*phòng đang hoạt động$/i, replacement: 'active rooms' },
   { pattern: /^\s*đơn đã hoàn tất$/i, replacement: 'completed orders' },
   { pattern: /^\s*₫\s*đang ký quỹ$/i, replacement: 'in escrow' },
+  { pattern: /\btối đa\s*(\d+(?:[.,]\d+)?)\s*MB\b/gi, replacement: 'max $1 MB' },
   { pattern: /^tháng (\d{1,2}) năm (\d{4})$/i, replacement: '$1/$2' },
   // Đợt 8c: ký hiệu ₫ (U+20AB) trong chuỗi có số
   { pattern: /^([\d.,]+)\s*₫\s*đang ký quỹ$/i, replacement: '$1 VND in escrow' },
@@ -2691,7 +2707,7 @@ export const extraVieToEngRegex: Array<{ pattern: RegExp; replacement: string }>
   { pattern: /^Đã áp dụng giảm giá (.+?)\. Số tiền ký quỹ lấy từ đơn đã được xác nhận\.$/i, replacement: 'Discount of $1 applied. Escrow amount is based on the confirmed order.' },
   { pattern: /^Xác nhận ký quỹ (.+)$/i, replacement: 'Confirm Escrow Deposit $1' },
   // Deliverables Drive (FinalDeliveryModal)
-  { pattern: /^Không hỗ trợ hoặc tệp rỗng \(chỉ nhận PNG, JPG, WEBP, PSD, PSB, AI, CLIP, PDF, ZIP\): (.+)$/i, replacement: 'Unsupported or empty file (PNG, JPG, WEBP, PSD, PSB, AI, CLIP, PDF, ZIP only): $1' },
+  { pattern: /^Không hỗ trợ hoặc tệp rỗng \(chỉ nhận PNG, JPG, WEBP, PSD, PSB, AI, CLIP, SAI, SAI2, KRA, PROCREATE, BLEND, PDF, ZIP\): (.+)$/i, replacement: 'Unsupported or empty file (PNG, JPG, WEBP, PSD, PSB, AI, CLIP, SAI, SAI2, KRA, PROCREATE, BLEND, PDF, ZIP only): $1' },
   { pattern: /^Tổng dung lượng vượt quá 1 GB: (.+)$/i, replacement: 'Total size exceeds 1 GB: $1' },
   { pattern: /^(\d+) tệp • (.+)$/i, replacement: '$1 file(s) • $2' },
   { pattern: /^• Mã #(.+)$/i, replacement: '• ID #$1' },

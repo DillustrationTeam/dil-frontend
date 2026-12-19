@@ -1,5 +1,13 @@
 export type OwnedArtworkSourceType = 'Auction' | 'Commission' | 'Trade';
 
+export interface OwnedMilestonePreviewDto {
+  id: string;
+  sequence: number;
+  title: string;
+  status: string;
+  previewUrl?: string | null;
+}
+
 export interface OwnedArtworkDto {
   id: string;
   title: string;
@@ -16,6 +24,7 @@ export interface OwnedArtworkDto {
   certificateNumber?: string | null;
   downloadUrl?: string | null;
   exclusiveBadge?: string | null;
+  milestonePreviews?: OwnedMilestonePreviewDto[] | null;
 }
 
 export type OwnedArtworkFilterType = 'ALL' | 'Auction' | 'Commission' | 'Trade';

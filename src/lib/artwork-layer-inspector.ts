@@ -15,7 +15,9 @@ export interface InspectedLayer {
   left?: number;
   top?: number;
   canvas?: HTMLCanvasElement;
+  canvasScale?: number;
   maskCanvas?: HTMLCanvasElement;
+  maskPrebaked?: boolean;
   maskLeft?: number;
   maskTop?: number;
   maskDisabled?: boolean;
@@ -35,10 +37,32 @@ export interface ArchiveEntryItem {
   isDirectory: boolean;
 }
 
+interface ZipEntryRecord extends ArchiveEntryItem {
+  compressionMethod: number;
+  localHeaderOffset: number;
+}
+
 export interface ArtworkLayerReport {
   fileName: string;
   fileSize: number;
-  format: 'PSD' | 'PSB' | 'AI' | 'PDF' | 'PNG' | 'JPG' | 'WEBP' | 'GIF' | 'BMP' | 'ZIP' | 'CLIP' | 'SAI' | 'UNKNOWN';
+  format:
+    | 'PSD'
+    | 'PSB'
+    | 'AI'
+    | 'PDF'
+    | 'PNG'
+    | 'JPG'
+    | 'WEBP'
+    | 'GIF'
+    | 'BMP'
+    | 'ZIP'
+    | 'KRA'
+    | 'PROCREATE'
+    | 'CLIP'
+    | 'SAI'
+    | 'SAI2'
+    | 'BLEND'
+    | 'UNKNOWN';
   supported: boolean;
   interactiveLayers: boolean;
   width?: number;
@@ -164,18 +188,57 @@ function detectPsdLayerKind(layer: Layer): InspectedLayerKind {
   return 'raster';
 }
 
-function mapPsdLayers(layers: Layer[] | undefined, prefix = 'psd'): InspectedLayer[] {
+const PSD_INTERACTIVE_MAX_SIDE = 1400;
+
+function downscaleAndReleaseCanvas(source: HTMLCanvasElement | undefined, scale: number): HTMLCanvasElement | undefined {
+  if (!source || source.width <= 0 || source.height <= 0) return undefined;
+  if (scale >= 1 || typeof document === 'undefined') return source;
+  const tw = Math.max(1, Math.round(source.width * scale));
+  const th = Math.max(1, Math.round(source.height * scale));
+  const target = createCanvas(tw, th);
+  const ctx = target.getContext('2d');
+  if (!ctx) return source;
+  ctx.drawImage(source, 0, 0, tw, th);
+  // Release full-resolution backing store immediately to keep PSB memory low
+  source.width = 0;
+  source.height = 0;
+  return target;
+}
+
+function prebakeMaskCanvas(source: HTMLCanvasElement | undefined, scale: number): HTMLCanvasElement | undefined {
+  const scaled = downscaleAndReleaseCanvas(source, scale);
+  if (!scaled || typeof document === 'undefined') return scaled;
+  const ctx = scaled.getContext('2d');
+  if (!ctx) return scaled;
+  try {
+    const imgData = ctx.getImageData(0, 0, scaled.width, scaled.height);
+    const data = imgData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      data[i + 3] = Math.round((data[i] * data[i + 3]) / 255);
+    }
+    ctx.putImageData(imgData, 0, 0);
+  } catch {
+    // Fallback if canvas cannot be read
+  }
+  return scaled;
+}
+
+function mapPsdLayers(layers: Layer[] | undefined, prefix = 'psd', previewScale = 1): InspectedLayer[] {
   if (!layers || layers.length === 0) return [];
   return layers.map((layer, index) => {
     const id = `${prefix}-${index}-${layer.id ?? index}`;
     const kind = detectPsdLayerKind(layer);
     const opacityPercent =
       typeof layer.opacity === 'number' ? Math.round(Math.min(1, Math.max(0, layer.opacity)) * 100) : 100;
-    const mappedChildren = layer.children ? mapPsdLayers(layer.children, id) : undefined;
+    const mappedChildren = layer.children ? mapPsdLayers(layer.children, id, previewScale) : undefined;
     const textPreview = layer.text?.text?.trim();
     const hasEffects = Boolean(
       layer.effects && Object.values(layer.effects).some((val) => val !== undefined && val !== false),
     );
+    const scaledCanvas = downscaleAndReleaseCanvas(layer.canvas, previewScale);
+    const prebakedMask = layer.mask?.disabled
+      ? undefined
+      : prebakeMaskCanvas(layer.mask?.canvas, previewScale);
     return {
       id,
       name: layer.name?.trim() || `Layer ${index + 1}`,
@@ -188,8 +251,10 @@ function mapPsdLayers(layers: Layer[] | undefined, prefix = 'psd'): InspectedLay
       textPreview: textPreview ? textPreview.slice(0, 120) : undefined,
       left: layer.left ?? 0,
       top: layer.top ?? 0,
-      canvas: layer.canvas,
-      maskCanvas: layer.mask?.canvas,
+      canvas: scaledCanvas,
+      canvasScale: previewScale,
+      maskCanvas: prebakedMask,
+      maskPrebaked: Boolean(prebakedMask),
       maskLeft: layer.mask?.left ?? 0,
       maskTop: layer.mask?.top ?? 0,
       maskDisabled: layer.mask?.disabled,
@@ -201,17 +266,21 @@ function mapPsdLayers(layers: Layer[] | undefined, prefix = 'psd'): InspectedLay
 
 function canvasToPreviewDataUrl(source: HTMLCanvasElement, maxSide = 1600): string | undefined {
   if (typeof document === 'undefined' || source.width <= 0 || source.height <= 0) return undefined;
+  const encode = (c: HTMLCanvasElement) => {
+    const webp = c.toDataURL('image/webp', 0.92);
+    return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png');
+  };
   const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
   if (scale >= 1) {
-    return source.toDataURL('image/png');
+    return encode(source);
   }
   const target = document.createElement('canvas');
   target.width = Math.max(1, Math.round(source.width * scale));
   target.height = Math.max(1, Math.round(source.height * scale));
   const ctx = target.getContext('2d');
-  if (!ctx) return source.toDataURL('image/png');
+  if (!ctx) return encode(source);
   ctx.drawImage(source, 0, 0, target.width, target.height);
-  return target.toDataURL('image/png');
+  return encode(target);
 }
 
 function createCanvas(width: number, height: number): HTMLCanvasElement {
@@ -233,17 +302,21 @@ function applyRasterMaskToContext(
   const mh = layer.maskCanvas.height;
   if (mw <= 0 || mh <= 0) return;
 
-  // Convert grayscale mask luminance into alpha channel
-  const alphaMask = createCanvas(mw, mh);
-  const alphaCtx = alphaMask.getContext('2d');
-  if (!alphaCtx) return;
-  alphaCtx.drawImage(layer.maskCanvas, 0, 0);
-  const imgData = alphaCtx.getImageData(0, 0, mw, mh);
-  const data = imgData.data;
-  for (let i = 0; i < data.length; i += 4) {
-    data[i + 3] = Math.round((data[i] * data[i + 3]) / 255);
+  let alphaMask: HTMLCanvasElement = layer.maskCanvas;
+  if (!layer.maskPrebaked) {
+    // Convert grayscale mask luminance into alpha channel
+    const converted = createCanvas(mw, mh);
+    const alphaCtx = converted.getContext('2d');
+    if (!alphaCtx) return;
+    alphaCtx.drawImage(layer.maskCanvas, 0, 0);
+    const imgData = alphaCtx.getImageData(0, 0, mw, mh);
+    const data = imgData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      data[i + 3] = Math.round((data[i] * data[i + 3]) / 255);
+    }
+    alphaCtx.putImageData(imgData, 0, 0);
+    alphaMask = converted;
   }
-  alphaCtx.putImageData(imgData, 0, 0);
 
   const fullMask = createCanvas(outW, outH);
   const fullMaskCtx = fullMask.getContext('2d');
@@ -252,10 +325,11 @@ function applyRasterMaskToContext(
     fullMaskCtx.fillStyle = '#ffffff';
     fullMaskCtx.fillRect(0, 0, outW, outH);
   }
+  const maskDrawFactor = scale / (layer.canvasScale ?? 1);
   const dx = (layer.maskLeft ?? 0) * scale;
   const dy = (layer.maskTop ?? 0) * scale;
-  const dw = Math.round(mw * scale);
-  const dh = Math.round(mh * scale);
+  const dw = Math.round(mw * maskDrawFactor);
+  const dh = Math.round(mh * maskDrawFactor);
   if (dw <= 0 || dh <= 0) return;
   fullMaskCtx.clearRect(dx, dy, dw, dh);
   fullMaskCtx.drawImage(alphaMask, dx, dy, dw, dh);
@@ -326,10 +400,11 @@ export function renderPsdCompositeToCanvas(
     }
 
     if (!item.canvas || item.canvas.width <= 0 || item.canvas.height <= 0) return;
+    const drawFactor = scale / (item.canvasScale ?? 1);
     const dx = (item.left ?? 0) * scale;
     const dy = (item.top ?? 0) * scale;
-    const dw = item.canvas.width * scale;
-    const dh = item.canvas.height * scale;
+    const dw = item.canvas.width * drawFactor;
+    const dh = item.canvas.height * drawFactor;
     if (dw <= 0 || dh <= 0) return;
 
     if (item.maskCanvas && !item.maskDisabled) {
@@ -813,10 +888,10 @@ function inspectRasterImage(
   };
 }
 
-function inspectZipArchive(buffer: ArrayBuffer, fileName: string, fileSize: number): ArtworkLayerReport {
+function parseZipEntries(buffer: ArrayBuffer): ZipEntryRecord[] {
   const bytes = new Uint8Array(buffer);
   const view = new DataView(buffer);
-  const entries: ArchiveEntryItem[] = [];
+  const entries: ZipEntryRecord[] = [];
 
   // Locate End of Central Directory (PK\x05\x06) scanning backwards from end
   let eocdOffset = -1;
@@ -838,21 +913,70 @@ function inspectZipArchive(buffer: ArrayBuffer, fileName: string, fileSize: numb
       if (bytes[ptr] !== 0x50 || bytes[ptr + 1] !== 0x4b || bytes[ptr + 2] !== 0x01 || bytes[ptr + 3] !== 0x02) {
         break;
       }
+      const compressionMethod = view.getUint16(ptr + 10, true);
       const compressedSize = view.getUint32(ptr + 20, true);
       const size = view.getUint32(ptr + 24, true);
       const nameLen = view.getUint16(ptr + 28, true);
       const extraLen = view.getUint16(ptr + 30, true);
       const commentLen = view.getUint16(ptr + 32, true);
+      const localHeaderOffset = view.getUint32(ptr + 42, true);
       const name = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
       entries.push({
         name,
         size,
         compressedSize,
         isDirectory: name.endsWith('/'),
+        compressionMethod,
+        localHeaderOffset,
       });
       ptr += 46 + nameLen + extraLen + commentLen;
     }
   }
+
+  return entries;
+}
+
+async function extractZipEntryBytes(buffer: ArrayBuffer, entry: ZipEntryRecord): Promise<Uint8Array | null> {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const off = entry.localHeaderOffset;
+  if (off + 30 > bytes.length) return null;
+  if (bytes[off] !== 0x50 || bytes[off + 1] !== 0x4b || bytes[off + 2] !== 0x03 || bytes[off + 3] !== 0x04) {
+    return null;
+  }
+  const nameLen = view.getUint16(off + 26, true);
+  const extraLen = view.getUint16(off + 28, true);
+  const dataStart = off + 30 + nameLen + extraLen;
+  const dataEnd = Math.min(bytes.length, dataStart + entry.compressedSize);
+  if (dataStart >= bytes.length) return null;
+
+  const payload = bytes.slice(dataStart, dataEnd);
+  if (entry.compressionMethod === 0) {
+    return payload;
+  }
+  if (entry.compressionMethod === 8 && typeof DecompressionStream !== 'undefined') {
+    try {
+      const ds = new DecompressionStream('deflate-raw');
+      const decompressed = await new Response(new Blob([payload]).stream().pipeThrough(ds)).arrayBuffer();
+      return new Uint8Array(decompressed);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function toArchiveEntryItems(entries: ZipEntryRecord[]): ArchiveEntryItem[] {
+  return entries.map(({ name, size, compressedSize, isDirectory }) => ({
+    name,
+    size,
+    compressedSize,
+    isDirectory,
+  }));
+}
+
+function inspectZipArchive(buffer: ArrayBuffer, fileName: string, fileSize: number): ArtworkLayerReport {
+  const entries = toArchiveEntryItems(parseZipEntries(buffer));
 
   const fileEntries = entries.filter((e) => !e.isDirectory);
   const totalUncompressed = fileEntries.reduce((sum, e) => sum + e.size, 0);
@@ -883,6 +1007,609 @@ function inspectZipArchive(buffer: ArrayBuffer, fileName: string, fileSize: numb
   };
 }
 
+function mapKritaLayerKind(nodeType: string | null): InspectedLayerKind {
+  switch ((nodeType || '').toLowerCase()) {
+    case 'grouplayer':
+      return 'group';
+    case 'vectorlayer':
+    case 'shapelayer':
+      return 'vector';
+    case 'filterlayer':
+    case 'adjustmentlayer':
+      return 'adjustment';
+    case 'textlayer':
+      return 'text';
+    default:
+      return 'raster';
+  }
+}
+
+function parseKritaXmlLayers(layersEl: Element | null, prefix = 'kra'): InspectedLayer[] {
+  if (!layersEl) return [];
+  const result: InspectedLayer[] = [];
+  const children = Array.from(layersEl.children).filter((c) => c.tagName.toLowerCase() === 'layer');
+  children.forEach((el, idx) => {
+    const id = `${prefix}-${idx}`;
+    const nodeType = el.getAttribute('nodetype');
+    const kind = mapKritaLayerKind(nodeType);
+    const nestedLayersEl = Array.from(el.children).find((c) => c.tagName.toLowerCase() === 'layers') ?? null;
+    const childLayers = nestedLayersEl ? parseKritaXmlLayers(nestedLayersEl, id) : undefined;
+    const rawOpacity = Number(el.getAttribute('opacity') ?? '255');
+    const opacityPercent = Number.isFinite(rawOpacity)
+      ? Math.max(0, Math.min(100, Math.round((rawOpacity / 255) * 100)))
+      : 100;
+
+    result.push({
+      id,
+      name: el.getAttribute('name') || `Layer ${idx + 1}`,
+      kind: childLayers && childLayers.length > 0 ? 'group' : kind,
+      visible: el.getAttribute('visible') !== '0',
+      opacityPercent,
+      blendMode: el.getAttribute('compositeop') || 'normal',
+      children: childLayers,
+    });
+  });
+  return result;
+}
+
+async function inspectKrita(buffer: ArrayBuffer, fileName: string, fileSize: number): Promise<ArtworkLayerReport> {
+  const rawEntries = parseZipEntries(buffer);
+  const archiveEntries = toArchiveEntryItems(rawEntries);
+
+  let width: number | undefined;
+  let height: number | undefined;
+  let dpi: number | undefined;
+  let colorMode: string | undefined;
+  let layers: InspectedLayer[] = [];
+  let previewObjectUrl: string | undefined;
+
+  const previewEntry =
+    rawEntries.find((e) => e.name === 'mergedimage.png') ??
+    rawEntries.find((e) => e.name === 'preview.png');
+  if (previewEntry) {
+    const pngBytes = await extractZipEntryBytes(buffer, previewEntry);
+    if (pngBytes && typeof URL !== 'undefined') {
+      previewObjectUrl = URL.createObjectURL(new Blob([new Uint8Array(pngBytes)], { type: 'image/png' }));
+    }
+  }
+
+  const mainDocEntry = rawEntries.find((e) => e.name === 'maindoc.xml');
+  if (mainDocEntry && typeof DOMParser !== 'undefined') {
+    const xmlBytes = await extractZipEntryBytes(buffer, mainDocEntry);
+    if (xmlBytes) {
+      const xmlText = new TextDecoder('utf-8', { fatal: false }).decode(xmlBytes);
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const imgEl = doc.querySelector('IMAGE');
+      if (imgEl) {
+        const w = Number(imgEl.getAttribute('width'));
+        const h = Number(imgEl.getAttribute('height'));
+        const xRes = Number(imgEl.getAttribute('x-res'));
+        if (Number.isFinite(w) && w > 0) width = w;
+        if (Number.isFinite(h) && h > 0) height = h;
+        if (Number.isFinite(xRes) && xRes > 0) dpi = Math.round(xRes);
+        colorMode = imgEl.getAttribute('colorspacename') || undefined;
+        const rootLayersEl = Array.from(imgEl.children).find((c) => c.tagName.toLowerCase() === 'layers') ?? null;
+        layers = parseKritaXmlLayers(rootLayersEl);
+      }
+    }
+  }
+
+  const stats = countLayerStats(layers);
+  const specs: FileSpecItem[] = [
+    { label: 'Định dạng', value: 'Krita Document (.kra)' },
+    { label: 'Dung lượng', value: formatBytesCompact(fileSize) },
+    ...(width && height ? [{ label: 'Kích thước', value: `${width} × ${height} px` }] : []),
+    ...(dpi ? [{ label: 'Độ phân giải (DPI)', value: `${dpi} PPI` }] : []),
+    ...(colorMode ? [{ label: 'Hệ màu', value: colorMode }] : []),
+    {
+      label: 'Tổng Layer',
+      value: `${stats.totalLayerCount} (${stats.visibleLayerCount} bật${stats.groupCount > 0 ? ` • ${stats.groupCount} nhóm` : ''})`,
+    },
+  ];
+
+  return {
+    fileName,
+    fileSize,
+    format: 'KRA',
+    supported: true,
+    interactiveLayers: false,
+    width,
+    height,
+    dimensionUnit: width && height ? 'px' : undefined,
+    colorMode,
+    dpi,
+    creatorTool: 'Krita',
+    totalLayerCount: stats.totalLayerCount,
+    visibleLayerCount: stats.visibleLayerCount,
+    groupCount: stats.groupCount,
+    layers,
+    specs,
+    archiveEntries,
+    previewObjectUrl,
+    note:
+      layers.length > 0
+        ? 'Đã đọc cấu trúc cây layer từ maindoc.xml và ảnh xem trước hợp nhất trong tệp Krita (.kra).'
+        : 'Đã kiểm tra gói Krita (.kra). Chưa đọc được cây layer từ maindoc.xml.',
+  };
+}
+
+async function inspectProcreate(buffer: ArrayBuffer, fileName: string, fileSize: number): Promise<ArtworkLayerReport> {
+  const rawEntries = parseZipEntries(buffer);
+  const archiveEntries = toArchiveEntryItems(rawEntries);
+
+  let previewObjectUrl: string | undefined;
+  const thumbEntry =
+    rawEntries.find((e) => e.name.toLowerCase() === 'quicklook/thumbnail.png') ??
+    rawEntries.find((e) => e.name.toLowerCase().endsWith('.png'));
+  if (thumbEntry) {
+    const pngBytes = await extractZipEntryBytes(buffer, thumbEntry);
+    if (pngBytes && typeof URL !== 'undefined') {
+      previewObjectUrl = URL.createObjectURL(new Blob([new Uint8Array(pngBytes)], { type: 'image/png' }));
+    }
+  }
+
+  // Group chunk directories as layers if Document.archive binary plist cannot be parsed directly
+  const layerDirs = Array.from(
+    new Set(
+      rawEntries
+        .map((e) => e.name)
+        .filter((n) => n.includes('/') && !n.startsWith('QuickLook/') && !n.startsWith('__MACOSX/'))
+        .map((n) => n.split('/')[0])
+        .filter((dir) => /^[0-9a-fA-F-]{8,}$/.test(dir)),
+    ),
+  );
+
+  const layers: InspectedLayer[] = layerDirs.map((dir, idx) => ({
+    id: `procreate-${idx}`,
+    name: `Layer ${idx + 1} (${dir.slice(0, 8)})`,
+    kind: 'raster',
+    visible: true,
+    opacityPercent: 100,
+    blendMode: 'normal',
+  }));
+
+  const specs: FileSpecItem[] = [
+    { label: 'Định dạng', value: 'Procreate Document (.procreate)' },
+    { label: 'Dung lượng', value: formatBytesCompact(fileSize) },
+    { label: 'Số tệp đóng gói', value: `${archiveEntries.filter((e) => !e.isDirectory).length} tệp` },
+    { label: 'Số thư mục Layer', value: `${layers.length}` },
+  ];
+
+  return {
+    fileName,
+    fileSize,
+    format: 'PROCREATE',
+    supported: true,
+    interactiveLayers: false,
+    creatorTool: 'Procreate',
+    totalLayerCount: layers.length,
+    visibleLayerCount: layers.length,
+    groupCount: 0,
+    layers,
+    specs,
+    archiveEntries,
+    previewObjectUrl,
+    note:
+      'Đã đọc ảnh xem trước QuickLook và danh sách khối layer trong tệp .procreate (dữ liệu pixel nén LZO/LZ4 của iPadOS không giải mã trực tiếp trên trình duyệt).',
+  };
+}
+
+function extractEmbeddedPng(buffer: ArrayBuffer): Uint8Array | null {
+  const bytes = new Uint8Array(buffer);
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  let start = -1;
+  for (let i = 0; i <= bytes.length - 8; i++) {
+    if (
+      bytes[i] === sig[0] &&
+      bytes[i + 1] === sig[1] &&
+      bytes[i + 2] === sig[2] &&
+      bytes[i + 3] === sig[3] &&
+      bytes[i + 4] === sig[4] &&
+      bytes[i + 5] === sig[5] &&
+      bytes[i + 6] === sig[6] &&
+      bytes[i + 7] === sig[7]
+    ) {
+      start = i;
+      break;
+    }
+  }
+  if (start < 0) return null;
+
+  // Find IEND chunk (IEND + CRC = 8 bytes after 'IEND')
+  for (let i = start + 8; i <= bytes.length - 8; i++) {
+    if (bytes[i] === 0x49 && bytes[i + 1] === 0x45 && bytes[i + 2] === 0x4e && bytes[i + 3] === 0x44) {
+      return bytes.slice(start, Math.min(bytes.length, i + 8));
+    }
+  }
+  return null;
+}
+
+async function inspectBlender(buffer: ArrayBuffer, fileName: string, fileSize: number): Promise<ArtworkLayerReport> {
+  let rawBytes = new Uint8Array(buffer);
+
+  // Decompress GZIP-compressed .blend if needed
+  if (rawBytes.length >= 2 && rawBytes[0] === 0x1f && rawBytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+    try {
+      const ds = new DecompressionStream('gzip');
+      const decompressed = await new Response(new Blob([rawBytes]).stream().pipeThrough(ds)).arrayBuffer();
+      rawBytes = new Uint8Array(decompressed);
+    } catch {
+      // keep original
+    }
+  }
+
+  const decoder = new TextDecoder('ascii');
+  const magic = decoder.decode(rawBytes.subarray(0, 7));
+  const isZstd = rawBytes.length >= 4 && rawBytes[0] === 0x28 && rawBytes[1] === 0xb5 && rawBytes[2] === 0x2f && rawBytes[3] === 0xfd;
+
+  if (magic !== 'BLENDER') {
+    return {
+      fileName,
+      fileSize,
+      format: 'BLEND',
+      supported: true,
+      interactiveLayers: false,
+      creatorTool: 'Blender',
+      totalLayerCount: 0,
+      visibleLayerCount: 0,
+      groupCount: 0,
+      layers: [],
+      specs: [
+        { label: 'Định dạng', value: isZstd ? 'Blender (.blend nén Zstd)' : 'Blender (.blend)' },
+        { label: 'Dung lượng', value: formatBytesCompact(fileSize) },
+      ],
+      note: isZstd
+        ? 'Tệp .blend được nén Zstandard (Blender 3.0+). Trình duyệt chưa giải nén Zstd để đọc danh sách Object/Collection.'
+        : 'Không đọc được header BLENDER chuẩn của tệp .blend.',
+    };
+  }
+
+  const pointerSize = rawBytes[7] === 0x2d ? 8 : 4; // '-' = 64-bit, '_' = 32-bit
+  const littleEndian = rawBytes[8] === 0x76; // 'v' = LE, 'V' = BE
+  const verRaw = decoder.decode(rawBytes.subarray(9, 12));
+  const versionLabel = /^\d{3}$/.test(verRaw) ? `Blender ${Number(verRaw[0])}.${verRaw.slice(1)}` : 'Blender';
+
+  const view = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+  const bheadSize = 4 + 4 + pointerSize + 4 + 4;
+  let ptr = 12;
+
+  const groupBuckets: Record<string, { label: string; kind: InspectedLayerKind; items: string[] }> = {
+    SC: { label: 'Scenes', kind: 'group', items: [] },
+    GR: { label: 'Collections', kind: 'group', items: [] },
+    OB: { label: 'Objects', kind: 'vector', items: [] },
+    ME: { label: 'Meshes', kind: 'shape', items: [] },
+    CA: { label: 'Cameras', kind: 'shape', items: [] },
+    LA: { label: 'Lights', kind: 'adjustment', items: [] },
+    MA: { label: 'Materials', kind: 'raster', items: [] },
+  };
+
+  let previewImageUrl: string | undefined;
+  const utf8 = new TextDecoder('utf-8', { fatal: false });
+
+  while (ptr + bheadSize <= rawBytes.length) {
+    const code = decoder.decode(rawBytes.subarray(ptr, ptr + 4)).replace(/\0+$/, '');
+    const size = view.getUint32(ptr + 4, littleEndian);
+    const dataStart = ptr + bheadSize;
+    const dataEnd = dataStart + size;
+    if (dataEnd > rawBytes.length || code === 'ENDB') break;
+
+    if (code === 'TEST' && size >= 8 && !previewImageUrl && typeof document !== 'undefined') {
+      const tw = view.getInt32(dataStart, littleEndian);
+      const th = view.getInt32(dataStart + 4, littleEndian);
+      if (tw > 0 && th > 0 && tw <= 1024 && th <= 1024 && dataStart + 8 + tw * th * 4 <= dataEnd) {
+        const c = createCanvas(tw, th);
+        const ctx = c.getContext('2d');
+        if (ctx) {
+          const imgData = ctx.createImageData(tw, th);
+          const pixels = rawBytes.subarray(dataStart + 8, dataStart + 8 + tw * th * 4);
+          // Blender TEST thumbnail is stored bottom-to-top
+          for (let y = 0; y < th; y++) {
+            const srcRow = (th - 1 - y) * tw * 4;
+            const dstRow = y * tw * 4;
+            imgData.data.set(pixels.subarray(srcRow, srcRow + tw * 4), dstRow);
+          }
+          ctx.putImageData(imgData, 0, 0);
+          previewImageUrl = canvasToPreviewDataUrl(c);
+        }
+      }
+    } else if (code in groupBuckets && size > 16) {
+      // Search first 128 bytes of ID block for 2-byte prefix (e.g. "OB") + printable name
+      const scanEnd = Math.min(dataEnd, dataStart + 128);
+      for (let i = dataStart; i < scanEnd - 3; i++) {
+        if (rawBytes[i] === code.charCodeAt(0) && rawBytes[i + 1] === code.charCodeAt(1)) {
+          let end = i + 2;
+          while (end < scanEnd && rawBytes[end] !== 0 && end - (i + 2) < 64) end++;
+          const candidate = utf8.decode(rawBytes.subarray(i + 2, end)).trim();
+          if (candidate.length > 0 && /^[\x20-\x7E\u00A0-\uFFFF]+$/.test(candidate)) {
+            if (!groupBuckets[code].items.includes(candidate)) {
+              groupBuckets[code].items.push(candidate);
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    ptr = dataEnd;
+  }
+
+  const layers: InspectedLayer[] = Object.entries(groupBuckets)
+    .filter(([, bucket]) => bucket.items.length > 0)
+    .map(([code, bucket]) => ({
+      id: `blend-${code}`,
+      name: `${bucket.label} (${bucket.items.length})`,
+      kind: 'group',
+      visible: true,
+      opacityPercent: 100,
+      blendMode: 'normal',
+      children: bucket.items.map((itemName, idx) => ({
+        id: `blend-${code}-${idx}`,
+        name: itemName,
+        kind: bucket.kind === 'group' ? 'shape' : bucket.kind,
+        visible: true,
+        opacityPercent: 100,
+        blendMode: 'normal',
+      })),
+    }));
+
+  const stats = countLayerStats(layers);
+  const specs: FileSpecItem[] = [
+    { label: 'Định dạng', value: `Blender 3D (${versionLabel})` },
+    { label: 'Dung lượng', value: formatBytesCompact(fileSize) },
+    { label: 'Kiến trúc', value: `${pointerSize * 8}-bit • ${littleEndian ? 'Little-Endian' : 'Big-Endian'}` },
+    { label: 'Thành phần Scene', value: `${stats.totalLayerCount} mục (${stats.groupCount} nhóm)` },
+  ];
+
+  return {
+    fileName,
+    fileSize,
+    format: 'BLEND',
+    supported: true,
+    interactiveLayers: false,
+    creatorTool: versionLabel,
+    totalLayerCount: stats.totalLayerCount,
+    visibleLayerCount: stats.visibleLayerCount,
+    groupCount: stats.groupCount,
+    layers,
+    specs,
+    previewImageUrl,
+    note:
+      stats.totalLayerCount > 0
+        ? 'Đã đọc danh sách Scene, Collection, Object, Mesh, Camera, Light & Material từ tệp .blend.'
+        : 'Đã xác thực tệp Blender (.blend).',
+  };
+}
+
+const SAI2_BLEND_MAP: Record<string, string> = {
+  norm: 'normal',
+  mult: 'multiply',
+  scrn: 'screen',
+  over: 'overlay',
+  ddge: 'color dodge',
+  burn: 'color burn',
+  dark: 'darken',
+  ligh: 'lighten',
+  hard: 'hard light',
+  soft: 'soft light',
+  diff: 'difference',
+  pass: 'pass through',
+};
+
+function mapSai2LayerKind(layerType: string): InspectedLayerKind {
+  switch (layerType) {
+    case 'fold':
+      return 'group';
+    case 'text':
+      return 'text';
+    case 'shap':
+      return 'shape';
+    case 'liwk':
+      return 'vector';
+    default:
+      return 'raster';
+  }
+}
+
+function parseSai2LayerAt(
+  bytes: Uint8Array,
+  view: DataView,
+  pos: number,
+  maxEnd: number,
+  index: number,
+): InspectedLayer | null {
+  if (pos + 56 > maxEnd) return null;
+  const ascii = new TextDecoder('ascii');
+  const utf8 = new TextDecoder('utf-8', { fatal: false });
+  if (ascii.decode(bytes.subarray(pos, pos + 4)) !== 'layr') return null;
+
+  const layerId = view.getUint32(pos + 4, true);
+  const layerType = ascii.decode(bytes.subarray(pos + 16, pos + 20)).replace(/\0/g, '');
+  const blendRaw = ascii.decode(bytes.subarray(pos + 44, pos + 48)).replace(/\0/g, '');
+  const rawOpacity = view.getUint32(pos + 48, true);
+  const flags = view.getUint32(pos + 52, true);
+
+  let name = `Layer ${index + 1}`;
+  let ptr = pos + 56;
+  let guard = 0;
+  const utf16le = new TextDecoder('utf-16le', { fatal: false });
+  while (ptr + 4 <= maxEnd && guard < 64) {
+    guard++;
+    const tagNum = view.getUint32(ptr, true);
+    if (tagNum === 0) break;
+    if (ptr + 8 > maxEnd) break;
+    const tag = ascii.decode(bytes.subarray(ptr, ptr + 4));
+    const len = view.getUint32(ptr + 4, true);
+    ptr += 8;
+    if (len > 4096 || ptr + len > maxEnd) break;
+    if (tag === 'name') {
+      const slice = bytes.subarray(ptr, ptr + len);
+      // SAI2 stores layer names in UTF-16LE (or UTF-8 if no null bytes)
+      const hasNullEven = slice.length >= 2 && slice[1] === 0;
+      const decoded = (hasNullEven ? utf16le.decode(slice) : utf8.decode(slice)).replace(/\0+$/, '').trim();
+      if (decoded) name = decoded;
+    }
+    ptr += len;
+  }
+
+  return {
+    id: `sai2-${layerId}-${index}`,
+    name,
+    kind: mapSai2LayerKind(layerType),
+    visible: (flags & 1) !== 0,
+    opacityPercent: rawOpacity <= 100 ? rawOpacity : Math.min(100, Math.round((rawOpacity / 255) * 100)),
+    blendMode: SAI2_BLEND_MAP[blendRaw] ?? (blendRaw || 'normal'),
+  };
+}
+
+function inspectSai2(buffer: ArrayBuffer, fileName: string, fileSize: number): ArtworkLayerReport {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const ascii = new TextDecoder('ascii');
+  const magic = bytes.length >= 16 ? ascii.decode(bytes.subarray(0, 16)) : '';
+  const isSai2Magic = magic === 'SAI-CANVAS-TYPE0';
+
+  const embeddedPng = extractEmbeddedPng(buffer);
+  const previewObjectUrl =
+    embeddedPng && typeof URL !== 'undefined'
+      ? URL.createObjectURL(new Blob([new Uint8Array(embeddedPng)], { type: 'image/png' }))
+      : undefined;
+
+  if (!isSai2Magic || bytes.length < 64) {
+    return {
+      fileName,
+      fileSize,
+      format: 'SAI2',
+      supported: true,
+      interactiveLayers: false,
+      creatorTool: 'PaintTool SAI 2',
+      totalLayerCount: 0,
+      visibleLayerCount: 0,
+      groupCount: 0,
+      layers: [],
+      specs: [
+        { label: 'Định dạng', value: 'PaintTool SAI 2 (.sai2)' },
+        { label: 'Dung lượng', value: formatBytesCompact(fileSize) },
+      ],
+      previewObjectUrl,
+      note: 'Đã xác nhận tệp PaintTool SAI 2 (.sai2).',
+    };
+  }
+
+  const width = view.getUint32(0x14, true);
+  const height = view.getUint32(0x18, true);
+  const chunkCount = view.getUint32(0x20, true);
+  const layers: InspectedLayer[] = [];
+  let previewImageUrl: string | undefined;
+
+  const decodeSai2Thumb = (dataOff: number, dataSize: number) => {
+    if (previewImageUrl || typeof document === 'undefined' || dataOff + 16 > bytes.length) return;
+    if (ascii.decode(bytes.subarray(dataOff, dataOff + 4)) !== 'thum') return;
+    const tw = view.getUint32(dataOff + 4, true);
+    const th = view.getUint32(dataOff + 8, true);
+    if (tw <= 0 || th <= 0 || tw > 2048 || th > 2048) return;
+    const pixelByteLen = tw * th * 4;
+    const headerLen =
+      dataSize >= 12 + pixelByteLen
+        ? dataSize - pixelByteLen
+        : dataOff + 16 + pixelByteLen <= bytes.length
+          ? 16
+          : 12;
+    const pixelStart = dataOff + (headerLen >= 12 && headerLen <= 32 ? headerLen : 16);
+    if (pixelStart + pixelByteLen > bytes.length) return;
+
+    const c = createCanvas(tw, th);
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    const imgData = ctx.createImageData(tw, th);
+    const dst = imgData.data;
+    for (let p = 0; p < pixelByteLen; p += 4) {
+      // SAI2 thum stores BGRA -> convert to RGBA
+      dst[p] = bytes[pixelStart + p + 2];
+      dst[p + 1] = bytes[pixelStart + p + 1];
+      dst[p + 2] = bytes[pixelStart + p];
+      dst[p + 3] = bytes[pixelStart + p + 3];
+    }
+    ctx.putImageData(imgData, 0, 0);
+    previewImageUrl = canvasToPreviewDataUrl(c);
+  };
+
+  // Primary pass: scan Chunk List starting at 0x40 (64)
+  const listStart = 64;
+  if (chunkCount > 0 && chunkCount < 100_000 && listStart + chunkCount * 16 <= bytes.length) {
+    for (let i = 0; i < chunkCount; i++) {
+      const entryOff = listStart + i * 16;
+      const chunkType = ascii.decode(bytes.subarray(entryOff, entryOff + 4));
+      const dataOff = view.getUint32(entryOff + 8, true);
+      const dataSize = view.getUint32(entryOff + 12, true);
+      if (chunkType === 'thum') {
+        decodeSai2Thumb(dataOff, dataSize);
+      } else if (chunkType === 'layr' && dataOff + 56 <= bytes.length) {
+        const layer = parseSai2LayerAt(bytes, view, dataOff, Math.min(bytes.length, dataOff + Math.max(dataSize, 512)), layers.length);
+        if (layer) layers.push(layer);
+      }
+    }
+  }
+
+  // Fallback pass: scan for "thum" if still missing preview
+  if (!previewImageUrl) {
+    for (let i = 64; i <= bytes.length - 16; i++) {
+      if (bytes[i] === 0x74 && bytes[i + 1] === 0x68 && bytes[i + 2] === 0x75 && bytes[i + 3] === 0x6d) {
+        decodeSai2Thumb(i, bytes.length - i);
+        if (previewImageUrl) break;
+      }
+    }
+  }
+
+  // Fallback pass: scan for "layr" chunk headers if chunk list offsets differed
+  if (layers.length === 0) {
+    for (let i = 64; i <= bytes.length - 60; i++) {
+      if (bytes[i] === 0x6c && bytes[i + 1] === 0x61 && bytes[i + 2] === 0x79 && bytes[i + 3] === 0x72) {
+        const layer = parseSai2LayerAt(bytes, view, i, Math.min(bytes.length, i + 4096), layers.length);
+        if (layer) {
+          layers.push(layer);
+          i += 56;
+        }
+      }
+    }
+  }
+
+  const stats = countLayerStats(layers);
+  const specs: FileSpecItem[] = [
+    { label: 'Định dạng', value: 'PaintTool SAI 2 (.sai2)' },
+    { label: 'Dung lượng', value: formatBytesCompact(fileSize) },
+    ...(width > 0 && height > 0 && width < 100_000 && height < 100_000
+      ? [{ label: 'Kích thước', value: `${width} × ${height} px` }]
+      : []),
+    {
+      label: 'Tổng Layer',
+      value: `${stats.totalLayerCount} (${stats.visibleLayerCount} bật${stats.groupCount > 0 ? ` • ${stats.groupCount} nhóm` : ''})`,
+    },
+  ];
+
+  return {
+    fileName,
+    fileSize,
+    format: 'SAI2',
+    supported: true,
+    interactiveLayers: false,
+    width: width > 0 && width < 100_000 ? width : undefined,
+    height: height > 0 && height < 100_000 ? height : undefined,
+    dimensionUnit: width > 0 && height > 0 ? 'px' : undefined,
+    creatorTool: 'PaintTool SAI 2',
+    totalLayerCount: stats.totalLayerCount,
+    visibleLayerCount: stats.visibleLayerCount,
+    groupCount: stats.groupCount,
+    layers,
+    specs,
+    previewImageUrl,
+    previewObjectUrl,
+    note:
+      layers.length > 0
+        ? 'Đã đọc kích thước canvas và danh sách layer từ tệp PaintTool SAI 2 (.sai2).'
+        : 'Đã xác nhận chữ ký SAI-CANVAS-TYPE0 của PaintTool SAI 2 (.sai2).',
+  };
+}
+
 export async function inspectArtworkLayers(
   source: File | { buffer: ArrayBuffer; fileName: string; fileSize?: number },
 ): Promise<ArtworkLayerReport> {
@@ -898,7 +1625,8 @@ export async function inspectArtworkLayers(
       skipCompositeImageData: !canRenderCanvas,
       skipThumbnail: !canRenderCanvas,
     });
-    const layers = mapPsdLayers(psd.children);
+    const previewScale = Math.min(1, PSD_INTERACTIVE_MAX_SIDE / Math.max(psd.width || 1, psd.height || 1));
+    const layers = mapPsdLayers(psd.children, 'psd', previewScale);
     const stats = countLayerStats(layers);
     const hasUnsupportedEffects = (function checkEffects(items: InspectedLayer[]): boolean {
       return items.some(
@@ -909,6 +1637,7 @@ export async function inspectArtworkLayers(
     })(layers);
     const rawCanvas = psd.canvas ?? psd.imageResources?.thumbnail;
     const previewImageUrl = rawCanvas ? canvasToPreviewDataUrl(rawCanvas) : undefined;
+    const scaledFallbackCanvas = rawCanvas ? downscaleAndReleaseCanvas(rawCanvas, previewScale) : undefined;
     const resInfo = psd.imageResources?.resolutionInfo;
     const dpi = resInfo
       ? resInfo.horizontalResolutionUnit === 'PPCM'
@@ -952,7 +1681,7 @@ export async function inspectArtworkLayers(
       layers,
       specs,
       previewImageUrl,
-      fallbackCanvas: rawCanvas,
+      fallbackCanvas: scaledFallbackCanvas,
       note:
         layers.length === 0
           ? 'Tệp chỉ có lớp nền hợp nhất (Background / Flattened), không có layer tách rời.'
@@ -974,34 +1703,65 @@ export async function inspectArtworkLayers(
     return inspectZipArchive(buffer, fileName, fileSize);
   }
 
+  if (ext === 'kra') {
+    return inspectKrita(buffer, fileName, fileSize);
+  }
+
+  if (ext === 'procreate') {
+    return inspectProcreate(buffer, fileName, fileSize);
+  }
+
+  if (ext === 'blend') {
+    return inspectBlender(buffer, fileName, fileSize);
+  }
+
+  if (ext === 'sai2') {
+    return inspectSai2(buffer, fileName, fileSize);
+  }
+
   if (ext === 'clip' || ext === 'sai') {
-    const header = new TextDecoder('latin1').decode(new Uint8Array(buffer.slice(0, 16)));
+    const header = new TextDecoder('latin1').decode(new Uint8Array(buffer.slice(0, 24)));
     const isClipMagic = header.startsWith('CSFCHUNK');
+    const embeddedPng = extractEmbeddedPng(buffer);
+    const previewObjectUrl =
+      embeddedPng && typeof URL !== 'undefined'
+        ? URL.createObjectURL(new Blob([new Uint8Array(embeddedPng)], { type: 'image/png' }))
+        : undefined;
+
+    const formatCode: ArtworkLayerReport['format'] = ext === 'clip' ? 'CLIP' : 'SAI';
+    const formatLabel = ext === 'clip' ? 'Clip Studio Paint (.clip)' : 'PaintTool SAI (.sai)';
+
     const specs: FileSpecItem[] = [
-      { label: 'Định dạng', value: ext === 'clip' ? 'Clip Studio Paint (.clip)' : 'PaintTool SAI (.sai)' },
+      { label: 'Định dạng', value: formatLabel },
       { label: 'Dung lượng', value: formatBytesCompact(fileSize) },
       {
         label: 'Chữ ký tệp',
         value: ext === 'clip' ? (isClipMagic ? 'CSFCHUNK hợp lệ' : 'Không khớp CSFCHUNK') : 'Nhị phân .sai',
       },
+      ...(previewObjectUrl ? [{ label: 'Ảnh xem trước nhúng', value: 'Có sẵn' }] : []),
     ];
+
     return {
       fileName,
       fileSize,
-      format: ext === 'clip' ? 'CLIP' : 'SAI',
-      supported: false,
+      format: formatCode,
+      supported: true,
       interactiveLayers: false,
+      creatorTool: ext === 'clip' ? 'Clip Studio Paint' : 'PaintTool SAI',
       totalLayerCount: 0,
       visibleLayerCount: 0,
       groupCount: 0,
       layers: [],
       specs,
+      previewObjectUrl,
       note:
         ext === 'clip'
           ? isClipMagic
-            ? 'Đã xác nhận chữ ký Clip Studio Paint (CSFCHUNK). Định dạng .clip lưu cấu trúc layer trong cơ sở dữ liệu nhị phân độc quyền nên hiện chỉ hỗ trợ kiểm tra chữ ký & dung lượng tệp gốc.'
+            ? 'Đã xác nhận chữ ký Clip Studio Paint (CSFCHUNK)' +
+              (previewObjectUrl ? ' và trích xuất ảnh xem trước nhúng.' : '.') +
+              ' Cấu trúc layer .clip lưu trong CSDL nhị phân độc quyền.'
             : 'Tệp .clip không khớp chữ ký CSFCHUNK chuẩn.'
-          : 'Định dạng .sai dùng cấu trúc nhị phân độc quyền, chưa hỗ trợ đọc danh sách layer trên trình duyệt.',
+          : `Đã xác nhận tệp ${formatLabel}. Định dạng nhị phân độc quyền của PaintTool SAI không mở cây layer trực tiếp trên trình duyệt.`,
     };
   }
 

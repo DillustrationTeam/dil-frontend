@@ -904,6 +904,29 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                   {decodeResult.matches.length > 0 ? <div style={{ marginTop: 12 }}>{renderMatchesTable(decodeResult.matches, true)}</div> : null}
                 </div>
               ) : null}
+
+              <div className="box soft" style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.55 }}>
+                <b style={{ display: 'block', marginBottom: 4 }}>
+                  {isVie ? 'Lưu ý phạm vi nhận diện' : 'Detection scope & limits'}
+                </b>
+                <ul className="muted" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 3 }}>
+                  <li>
+                    {isVie
+                      ? 'Hỗ trợ tốt: cắt xén, xoay nghiêng, chụp qua màn hình, chỉnh sáng/tối vừa (±40%), làm mờ nhẹ–vừa (blur ≤ 4px), đổi màu / đen trắng / đảo màu, nén JPEG và vẽ đè che dưới ~55%.'
+                      : 'Handles well: cropping, tilt/rotation, screen photos, moderate brightness (±40%), light-to-medium blur (≤ 4px), hue/grayscale/inverted colors, JPEG compression, and up to ~55% overpaint.'}
+                  </li>
+                  <li>
+                    {isVie
+                      ? 'Có thể không khớp: cháy sáng/tối cực đoan, làm mờ quá nặng (blur ≥ 6px), vẽ đè che trên ~75% diện tích hoặc ảnh bị lật ngang (mirror).'
+                      : 'May miss: extreme exposure clipping, heavy blur (≥ 6px), overpainting covering >75% of the area, or horizontally mirrored images.'}
+                  </li>
+                  <li>
+                    {isVie
+                      ? 'Ảnh chụp màn hình / chỉnh sửa mạnh thường làm lệch lưới DWT nên SIFT chỉ xác định tác phẩm gốc; cần tệp gốc tải từ hệ thống để đối chiếu chính xác từng biên lai.'
+                      : 'Screenshots or heavy edits shift the DWT grid so SIFT identifies the source artwork only; use the original downloaded file for exact per-receipt matching.'}
+                  </li>
+                </ul>
+              </div>
             </div>
           </section>
 
@@ -1442,7 +1465,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
                 e.preventDefault();
                 handleFilePick(e.dataTransfer.files?.[0] || null);
               }}
-              className="relative flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#D0D5DD] bg-[#F9FAFB] px-6 py-6 text-center transition-colors hover:border-[#882221]/60 hover:bg-[#F7ECEC]/25"
+              className="relative flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#221E1A]/20 bg-[#F7F2E9] px-6 py-6 text-center transition-colors hover:border-[#882221]/60 hover:bg-[#F7ECEC]/25"
             >
               <input
                 ref={fileInputRef}
@@ -1534,7 +1557,7 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
           {(isImageFile(selectedFile) || decodeResult) && (
             <div className={`grid grid-cols-1 gap-4 border-t border-[#E7E9EE] pt-4 ${isImageFile(selectedFile) && decodeResult ? 'md:grid-cols-12' : ''}`}>
               {isImageFile(selectedFile) && (
-                <div className={`${decodeResult ? 'md:col-span-5' : ''} rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] p-3 flex flex-col items-center justify-center`}>
+                <div className={`${decodeResult ? 'md:col-span-5' : ''} rounded-lg border border-[#221E1A]/15 bg-[#F7F2E9] p-3 flex flex-col items-center justify-center`}>
                   <canvas
                     ref={previewCanvasRef}
                     className="mx-auto max-h-64 w-auto rounded-md border border-[#E7E9EE] bg-white object-contain"
@@ -1620,6 +1643,29 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
               )}
             </div>
           )}
+
+              <div className="rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3.5 py-2.5 text-xs text-[#475467]">
+                <p className="font-semibold text-[#0B0D12] mb-1">
+                  {isVie ? 'Lưu ý phạm vi nhận diện' : 'Detection scope & limits'}
+                </p>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>
+                    {isVie
+                      ? 'Hỗ trợ tốt: cắt xén, xoay nghiêng, chụp qua màn hình, chỉnh sáng/tối vừa (±40%), làm mờ nhẹ–vừa (blur ≤ 4px), đổi màu / đen trắng / đảo màu, nén JPEG và vẽ đè che dưới ~55%.'
+                      : 'Handles well: cropping, tilt/rotation, screen photos, moderate brightness (±40%), light-to-medium blur (≤ 4px), hue/grayscale/inverted colors, JPEG compression, and up to ~55% overpaint.'}
+                  </li>
+                  <li>
+                    {isVie
+                      ? 'Có thể không khớp: cháy sáng/tối cực đoan, làm mờ quá nặng (blur ≥ 6px), vẽ đè che trên ~75% diện tích hoặc ảnh bị lật ngang (mirror).'
+                      : 'May miss: extreme exposure clipping, heavy blur (≥ 6px), overpainting covering >75% of the area, or horizontally mirrored images.'}
+                  </li>
+                  <li>
+                    {isVie
+                      ? 'Ảnh chụp màn hình / chỉnh sửa mạnh thường làm lệch lưới DWT nên chỉ xác định tác phẩm gốc; cần tệp gốc tải từ hệ thống để đối chiếu chính xác từng biên lai.'
+                      : 'Screenshots or heavy edits shift the DWT grid so only the source artwork is identified; use the original downloaded file for exact per-receipt matching.'}
+                  </li>
+                </ul>
+              </div>
             </div>
           )}
 

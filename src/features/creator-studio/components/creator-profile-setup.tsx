@@ -11,10 +11,13 @@ import toast from 'react-hot-toast';
 import { creatorProfileService } from '@/features/creator-studio/services/creator-profile.service';
 import { extractErrorMessage } from '@/lib/api-client';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useLanguage } from '@/context/language-context';
 
 export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'edit' }) {
   const editing = mode === 'edit';
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const user = useAuthStore((state) => state.user);
   const userId = user?.id;
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -68,12 +71,12 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
         setLoadedUserId(profile.userId);
       })
       .catch(() => {
-        if (active) setLoadError('Không tải được hồ sơ. Vui lòng thử tải lại trang.');
+        if (active) setLoadError(isVie ? 'Không tải được hồ sơ. Vui lòng thử tải lại trang.' : 'Could not load profile. Please reload the page.');
       });
     return () => {
       active = false;
     };
-  }, [editing, isAuthenticated, userId, reset]);
+  }, [editing, isAuthenticated, userId, reset, isVie]);
 
   const onSubmit = async (data: CreatorProfileFormValues) => {
     if (editing && loadedUserId !== useAuthStore.getState().user?.id) return;
@@ -91,10 +94,14 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
         availableSlots: data.availableSlots,
       });
 
-      toast.success(editing ? 'Đã cập nhật hồ sơ họa sĩ.' : 'Creator profile created successfully.');
+      toast.success(
+        editing
+          ? (isVie ? 'Đã cập nhật hồ sơ họa sĩ.' : 'Creator profile updated.')
+          : (isVie ? 'Đã tạo hồ sơ họa sĩ thành công.' : 'Creator profile created successfully.'),
+      );
       if (editing) router.push(`/creators/${saved.id}`);
     } catch (error: unknown) {
-      const message = extractErrorMessage(error, 'Không lưu được hồ sơ. Vui lòng thử lại.');
+      const message = extractErrorMessage(error, isVie ? 'Không lưu được hồ sơ. Vui lòng thử lại.' : 'Could not save profile. Please try again.');
       toast.error(message);
     }
   };
@@ -103,7 +110,11 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
     return (
       <section className="card panel">
         <div className="muted" style={{ padding: '16px' }}>
-          Vui lòng <Link href="/login" className="lnk">đăng nhập</Link> để chỉnh sửa hồ sơ.
+          {isVie ? (
+            <>Vui lòng <Link href="/login" className="lnk">đăng nhập</Link> để chỉnh sửa hồ sơ.</>
+          ) : (
+            <>Please <Link href="/login" className="lnk">sign in</Link> to edit your profile.</>
+          )}
         </div>
       </section>
     );
@@ -113,14 +124,14 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
     return (
       <section className="card panel">
         <div role="status" className="muted" style={{ padding: '16px' }}>
-          {loadError || 'Đang tải hồ sơ họa sĩ…'}
+          {loadError || (isVie ? 'Đang tải hồ sơ họa sĩ…' : 'Loading creator profile…')}
         </div>
       </section>
     );
   }
 
-  const previewName = watch('displayName') || user?.fullName || 'Họa sĩ Artora';
-  const previewHeadline = watch('headline') || 'Họa sĩ minh họa kỹ thuật số';
+  const previewName = watch('displayName') || user?.fullName || (isVie ? 'Họa sĩ Artora' : 'Artora Creator');
+  const previewHeadline = watch('headline') || (isVie ? 'Họa sĩ minh họa kỹ thuật số' : 'Digital Illustrator');
   const previewSpecialties = (watch('specialties') || '')
     .split(',')
     .map((s) => s.trim())
@@ -133,12 +144,12 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
   return (
     <>
       <div className="pagehead">
-        <h1>{editing ? 'Chỉnh sửa hồ sơ họa sĩ' : 'Thiết lập hồ sơ họa sĩ'}</h1>
+        <h1>{editing ? (isVie ? 'Chỉnh sửa hồ sơ họa sĩ' : 'Edit Creator Profile') : (isVie ? 'Thiết lập hồ sơ họa sĩ' : 'Set Up Creator Profile')}</h1>
         <div className="actions">
           {editing && profileId && (
             <Link href={`/creators/${profileId}`} className="btn">
               <Eye className="w-4 h-4" />
-              Xem hồ sơ công khai
+              {isVie ? 'Xem hồ sơ công khai' : 'View Public Profile'}
             </Link>
           )}
           <button
@@ -148,7 +159,7 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
             className="btn primary"
           >
             <Check className="w-4 h-4" />
-            {isSubmitting ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Tạo hồ sơ'}
+            {isSubmitting ? (isVie ? 'Đang lưu…' : 'Saving…') : editing ? (isVie ? 'Lưu thay đổi' : 'Save Changes') : (isVie ? 'Tạo hồ sơ' : 'Create Profile')}
           </button>
         </div>
       </div>
@@ -156,11 +167,11 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
       <form id="creator-profile-form" onSubmit={handleSubmit(onSubmit)} className="cols2 apgrid">
         <section className="card panel">
           <div className="lbl" style={{ marginTop: 0, fontSize: '11.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--muted)', marginBottom: '12px' }}>
-            {editing ? 'Creator profile' : 'Creator onboarding'}
+            {editing ? (isVie ? 'Hồ sơ họa sĩ' : 'Creator profile') : (isVie ? 'Khởi tạo hồ sơ họa sĩ' : 'Creator onboarding')}
           </div>
           <div className="form">
             <div className="field">
-              <label htmlFor="creator-profile-displayName">Tên hiển thị</label>
+              <label htmlFor="creator-profile-displayName">{isVie ? 'Tên hiển thị' : 'Display name'}</label>
               <input
                 id="creator-profile-displayName"
                 className="inp"
@@ -173,7 +184,7 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
             </div>
 
             <div className="field">
-              <label htmlFor="creator-profile-headline">Dòng giới thiệu ngắn</label>
+              <label htmlFor="creator-profile-headline">{isVie ? 'Dòng giới thiệu ngắn' : 'Short headline'}</label>
               <input
                 id="creator-profile-headline"
                 className="inp"
@@ -186,13 +197,13 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
             </div>
 
             <div className="field">
-              <label htmlFor="creator-profile-bio">Giới thiệu</label>
+              <label htmlFor="creator-profile-bio">{isVie ? 'Giới thiệu' : 'Bio'}</label>
               <textarea
                 id="creator-profile-bio"
                 className="inp"
                 rows={4}
                 {...register('bio')}
-                placeholder="Chia sẻ với khách hàng về phong cách vẽ, quy trình làm việc và kinh nghiệm của bạn."
+                placeholder={isVie ? 'Chia sẻ với khách hàng về phong cách vẽ, quy trình làm việc và kinh nghiệm của bạn.' : 'Tell clients about your art style, workflow, and experience.'}
               />
               {errors.bio && (
                 <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.bio.message}</span>
@@ -200,14 +211,14 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
             </div>
 
             <div className="field">
-              <label htmlFor="creator-profile-specialties">Thế mạnh / phong cách</label>
+              <label htmlFor="creator-profile-specialties">{isVie ? 'Thế mạnh / phong cách' : 'Specialties / styles'}</label>
               <input
                 id="creator-profile-specialties"
                 className="inp"
                 {...register('specialties')}
                 placeholder="Anime, fantasy, character design"
               />
-              <span className="hint">Phân tách bằng dấu phẩy</span>
+              <span className="hint">{isVie ? 'Phân tách bằng dấu phẩy' : 'Separate with commas'}</span>
               {errors.specialties && (
                 <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.specialties.message}</span>
               )}
@@ -215,12 +226,12 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
 
             <div className="frow">
               <div className="field">
-                <label htmlFor="creator-profile-location">Khu vực</label>
+                <label htmlFor="creator-profile-location">{isVie ? 'Khu vực' : 'Location'}</label>
                 <input
                   id="creator-profile-location"
                   className="inp"
                   {...register('location')}
-                  placeholder="TP. Hồ Chí Minh"
+                  placeholder={isVie ? 'TP. Hồ Chí Minh' : 'Ho Chi Minh City'}
                 />
                 {errors.location && (
                   <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.location.message}</span>
@@ -228,7 +239,7 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
               </div>
 
               <div className="field">
-                <label htmlFor="creator-profile-websiteUrl">Trang web</label>
+                <label htmlFor="creator-profile-websiteUrl">{isVie ? 'Trang web' : 'Website'}</label>
                 <input
                   id="creator-profile-websiteUrl"
                   className="inp"
@@ -242,7 +253,7 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
             </div>
 
             <div className="field">
-              <label htmlFor="creator-profile-bannerUrl">URL ảnh bìa</label>
+              <label htmlFor="creator-profile-bannerUrl">{isVie ? 'URL ảnh bìa' : 'Banner image URL'}</label>
               <input
                 id="creator-profile-bannerUrl"
                 className="inp"
@@ -258,16 +269,16 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <section className="card panel">
-            <h3>Nhận đơn đặt vẽ</h3>
+            <h3>{isVie ? 'Nhận đơn đặt vẽ' : 'Commission availability'}</h3>
             <div className="tg" style={{ marginTop: '10px', borderTop: 0 }}>
               <div>
-                <b>Đang mở nhận đơn đặt vẽ</b>
-                <small>Giúp khách hàng nhận biết ngay lượt trống nhận đơn của bạn.</small>
+                <b>{isVie ? 'Đang mở nhận đơn đặt vẽ' : 'Open for commissions'}</b>
+                <small>{isVie ? 'Giúp khách hàng nhận biết ngay lượt trống nhận đơn của bạn.' : 'Let clients immediately see your available commission slots.'}</small>
               </div>
               <button
                 type="button"
                 role="switch"
-                aria-label="Đang mở nhận đơn đặt vẽ"
+                aria-label={isVie ? 'Đang mở nhận đơn đặt vẽ' : 'Open for commissions'}
                 aria-checked={isAcceptingOrders}
                 onClick={() => setIsAcceptingOrders((previous) => !previous)}
                 className={`sw ${isAcceptingOrders ? 'on' : ''}`}
@@ -277,7 +288,7 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
             </div>
 
             <div className="field" style={{ marginTop: '12px' }}>
-              <label htmlFor="creator-profile-slots">Số lượt nhận đơn</label>
+              <label htmlFor="creator-profile-slots">{isVie ? 'Số lượt nhận đơn' : 'Available slots'}</label>
               <input
                 id="creator-profile-slots"
                 type="number"
@@ -286,7 +297,11 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
                 className="inp"
                 {...register('availableSlots', { valueAsNumber: true })}
               />
-              <span className="hint">Khách hàng thấy tối đa {Number.isFinite(previewSlots) ? previewSlots : 0} lượt nhận đơn khả dụng.</span>
+              <span className="hint">
+                {isVie
+                  ? `Khách hàng thấy tối đa ${Number.isFinite(previewSlots) ? previewSlots : 0} lượt nhận đơn khả dụng.`
+                  : `Clients see up to ${Number.isFinite(previewSlots) ? previewSlots : 0} available commission slots.`}
+              </span>
               {errors.availableSlots && (
                 <span style={{ color: 'var(--err)', fontSize: '12px' }}>{errors.availableSlots.message}</span>
               )}
@@ -297,7 +312,7 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
             <div className="apcov">
               {/^https?:\/\//.test(previewBanner) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewBanner} alt="Ảnh bìa hồ sơ" />
+                <img src={previewBanner} alt={isVie ? 'Ảnh bìa hồ sơ' : 'Profile banner'} />
               ) : (
                 <div
                   style={{
@@ -366,10 +381,10 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
 
               <div style={{ marginTop: '12px', display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span className={`st ${isAcceptingOrders ? 'g' : 'n'}`}>
-                  {isAcceptingOrders ? 'Đang nhận đơn' : 'Tạm đóng nhận đơn'}
+                  {isAcceptingOrders ? (isVie ? 'Đang nhận đơn' : 'Open for commissions') : (isVie ? 'Tạm đóng nhận đơn' : 'Commissions closed')}
                 </span>
                 <span className="muted" style={{ fontSize: '12px' }}>
-                  {Number.isFinite(previewSlots) ? previewSlots : 0} lượt trống
+                  {Number.isFinite(previewSlots) ? previewSlots : 0} {isVie ? 'lượt trống' : 'open slots'}
                 </span>
               </div>
             </div>

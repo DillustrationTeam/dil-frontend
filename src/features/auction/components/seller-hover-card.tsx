@@ -52,9 +52,11 @@ async function fetchSellerInfo(seller: SellerSummary): Promise<SellerHoverInfo> 
     auctionService
       .list({ sellerId: seller.userId, status: SUCCESS_AUCTION_STATUSES }, undefined, undefined, 1)
       .catch(() => null),
+    // Người bán có hồ sơ nghệ sĩ → thống kê creator; chủ tranh bình thường (không có hồ sơ
+    // nghệ sĩ) → lấy điểm đánh giá theo userId để vẫn hiện số sao khi rê chuột.
     seller.creatorProfileId
       ? auctionService.getSellerStatistics(seller.creatorProfileId).catch(() => null)
-      : Promise.resolve(null),
+      : auctionService.getSellerRating(seller.userId).catch(() => null),
   ]);
 
   return {

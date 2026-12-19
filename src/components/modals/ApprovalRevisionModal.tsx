@@ -76,6 +76,7 @@ export default function ApprovalRevisionModal({
   const [showRedlineLayer, setShowRedlineLayer] = useState(true);
   const [pins, setPins] = useState<PinAnnotation[]>([]);
   const [hasDrawn, setHasDrawn] = useState(false);
+  const [dismissedSavedRedline, setDismissedSavedRedline] = useState(false);
 
   // Canvas drawing state
   const containerRef = useRef<HTMLDivElement>(null);
@@ -99,12 +100,30 @@ export default function ApprovalRevisionModal({
     }
   }, [revisionAnnotationsJson]);
 
-  // Reset zoom when modal opens/closes
+  // Reset zoom and drawing/annotation state when modal closes or switches milestone/WIP
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx?.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    strokeHistoryRef.current = [];
+    isDrawingRef.current = false;
+    setHasDrawn(false);
+    setDismissedSavedRedline(false);
+    setShowRedlineLayer(true);
+
     if (!isOpen) {
       setZoomScale(1);
+      setMode('view');
+      setFeedback('');
+      setActiveTool('pin');
+    } else {
+      setMode('view');
+      setFeedback('');
+      setActiveTool('pin');
     }
-  }, [isOpen]);
+  }, [isOpen, milestoneId, wipPreviewUrl]);
 
   // Synchronize canvas size with unscaled preview container
   const syncCanvasSize = useCallback(() => {
@@ -259,6 +278,7 @@ export default function ApprovalRevisionModal({
     strokeHistoryRef.current = [];
     setPins([]);
     setHasDrawn(false);
+    setDismissedSavedRedline(true);
   };
 
   const removePin = (id: number) => {
@@ -408,7 +428,7 @@ export default function ApprovalRevisionModal({
               )}
 
               {/* Saved Redline Image Layer (for Creator or Historical view) */}
-              {revisionFeedbackImageUrl && showRedlineLayer && (
+              {revisionFeedbackImageUrl && showRedlineLayer && !dismissedSavedRedline && (isCreator || mode === 'view') && (
                 <Image
                   src={revisionFeedbackImageUrl}
                   alt="Client Redline Layer"
@@ -454,7 +474,7 @@ export default function ApprovalRevisionModal({
           </div>
 
           {/* Redline Visibility Toggle (Bottom-Right corner of viewer) */}
-          {(revisionFeedbackImageUrl || hasDrawn || pins.length > 0) && (
+          {(((revisionFeedbackImageUrl && !dismissedSavedRedline && (isCreator || mode === 'view')) || hasDrawn || pins.length > 0)) && (
             <button
               type="button"
               onClick={(e) => {

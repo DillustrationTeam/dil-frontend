@@ -71,12 +71,28 @@ function formatFileSize(bytes: number): string {
 }
 
 const MAX_FINAL_TOTAL_BYTES = 1024 * 1024 * 1024; // 1 GB
-const ALLOWED_FINAL_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.psd', '.psb', '.pdf', '.ai', '.clip', '.zip'] as const;
+const ALLOWED_FINAL_EXTENSIONS = [
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.psd',
+  '.psb',
+  '.pdf',
+  '.ai',
+  '.clip',
+  '.sai',
+  '.sai2',
+  '.kra',
+  '.procreate',
+  '.blend',
+  '.zip',
+] as const;
 const ALLOWED_FINAL_ACCEPT = ALLOWED_FINAL_EXTENSIONS.join(',');
 
 function getFileType(filename: string): 'psd' | 'image' | 'zip' | 'pdf' | 'other' {
   const ext = filename.split('.').pop()?.toLowerCase() || '';
-  if (['psd', 'psb', 'ai', 'clip', 'sai'].includes(ext)) return 'psd';
+  if (['psd', 'psb', 'ai', 'clip', 'sai', 'sai2', 'kra', 'procreate', 'blend'].includes(ext)) return 'psd';
   if (['png', 'jpg', 'jpeg', 'webp', 'bmp'].includes(ext)) return 'image';
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'zip';
   if (ext === 'pdf') return 'pdf';
@@ -90,7 +106,7 @@ function isFileInspectable(name: string): boolean {
 
 function getInspectButtonLabel(name: string, compact = false): string {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
-  if (['psd', 'psb', 'ai', 'pdf', 'clip', 'sai'].includes(ext)) {
+  if (['psd', 'psb', 'ai', 'pdf', 'clip', 'sai', 'sai2', 'kra', 'procreate', 'blend'].includes(ext)) {
     return compact ? 'Layer' : 'Xem trước & Layer';
   }
   if (ext === 'zip') {
@@ -268,7 +284,7 @@ export default function FinalDeliveryModal({
 
     const warnings: string[] = [];
     if (rejected.length > 0) {
-      warnings.push(`Không hỗ trợ hoặc tệp rỗng (chỉ nhận PNG, JPG, WEBP, PSD, PSB, AI, CLIP, PDF, ZIP): ${rejected.join(', ')}`);
+      warnings.push(`Không hỗ trợ hoặc tệp rỗng (chỉ nhận PNG, JPG, WEBP, PSD, PSB, AI, CLIP, SAI, SAI2, KRA, PROCREATE, BLEND, PDF, ZIP): ${rejected.join(', ')}`);
     }
     if (oversized.length > 0) {
       warnings.push(`Tổng dung lượng vượt quá 1 GB: ${oversized.join(', ')}`);
@@ -726,7 +742,7 @@ export default function FinalDeliveryModal({
               className="p-3.5 rounded-lg border border-dashed border-[#D0D5DD] hover:border-[#882221]/50 bg-[#F9FAFB] hover:bg-[#F7ECEC]/25 text-center cursor-pointer transition-colors"
             >
               <p className="text-xs text-[#5C6578]">
-                <span className="text-[#882221] font-semibold">{commissionStatus === 'Delivered' ? '+ Tải lên gói tệp mới để cập nhật bản bàn giao' : '+ Kéo thả nhiều tệp gốc vào đây'}</span> hoặc bấm để chọn tệp (PSD, PSB, AI, CLIP, PNG, JPG, WEBP, PDF, ZIP — tổng tối đa 1 GB, không cần tự nén ZIP) </p>
+                <span className="text-[#882221] font-semibold">{commissionStatus === 'Delivered' ? '+ Tải lên gói tệp mới để cập nhật bản bàn giao' : '+ Kéo thả nhiều tệp gốc vào đây'}</span> hoặc bấm để chọn tệp (PSD, PSB, AI, CLIP, SAI/SAI2, KRA, PROCREATE, BLEND, PNG, JPG, WEBP, PDF, ZIP — tổng tối đa 1 GB, không cần tự nén ZIP) </p>
             </div>
           )}
 

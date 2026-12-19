@@ -31,6 +31,7 @@ import type {
   PhysicalDeliveryListItemDto,
   RequestPhysicalDeliveryPayload,
   SellerRatingResult,
+  SellerRatingDto,
   SellerStatisticsDto,
   UpdateShippingPayload,
   WalletOverviewDto,
@@ -244,6 +245,10 @@ export const auctionService = {
 
   getSellerStatistics: (creatorId: string, signal?: AbortSignal): Promise<SellerStatisticsDto> =>
     call<SellerStatisticsDto>('get', `/creator-profiles/${creatorId}/statistics`, undefined, undefined, signal).then((r) => r.data),
+
+  /** Điểm đánh giá người bán theo userId — dùng cho người bán không có hồ sơ nghệ sĩ. */
+  getSellerRating: (sellerId: string, signal?: AbortSignal): Promise<SellerRatingDto> =>
+    call<SellerRatingDto>('get', `/auctions/sellers/${sellerId}/rating`, undefined, undefined, signal).then((r) => r.data),
 
   getWallet: (signal?: AbortSignal): Promise<WalletOverviewDto> =>
     call<WalletOverviewDto>('get', '/wallets/me', undefined, undefined, signal).then((r) => r.data),

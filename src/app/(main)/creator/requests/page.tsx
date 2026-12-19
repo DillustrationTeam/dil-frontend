@@ -397,7 +397,7 @@ export default function CreatorRequestsPage() {
             </span>
             <div className="eb">
               <Link href="/creator/waitlist" className="btn">
-                Xem danh sách chờ
+                {isEng ? 'View Waitlist' : 'Xem danh sách chờ'}
               </Link>
             </div>
           </div>

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation';
 import { Loader2, MessageSquare, Minus, Plus, X } from 'lucide-react';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useLanguage } from '@/context/language-context';
 import { commissionService } from '@/services/commission.service';
 import { useNotificationHub } from '@/features/notification/hooks/use-notification-hub';
 import type { Commission, CommissionStatus } from '@/types/commission.types';
@@ -46,6 +47,8 @@ function getStatusDotClass(status?: string): string {
 
 export function WorkroomPopupHost() {
   const pathname = usePathname();
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const userId = useAuthStore((s) => s.user?.id ?? null);
 
   const hasHydrated = useWorkroomTabsStore((s) => s.hasHydrated);
@@ -266,12 +269,12 @@ export function WorkroomPopupHost() {
         className={`wr-popup mode-${popupMode} ${isPopupVisible ? 'open' : ''}`}
         role="dialog"
         aria-modal="false"
-        aria-label="Phòng làm việc đa tab"
+        aria-label={isVie ? 'Phòng làm việc đa tab' : 'Multi-tab workroom'}
       >
         {/* Multi-Tab Bar */}
         <div className="popup-tabbar">
           <div className="tab-strip-wrap">
-            <div className="tab-strip" role="tablist" aria-label="Các phòng đang mở">
+            <div className="tab-strip" role="tablist" aria-label={isVie ? 'Các phòng đang mở' : 'Open rooms'}>
               {openTabs.map((tabId) => {
                 const meta = tabMeta[tabId];
                 const isOn = tabId === activeTabId;
@@ -299,7 +302,7 @@ export function WorkroomPopupHost() {
                   >
                     <span className={getStatusDotClass(meta?.status)} aria-hidden="true" />
                     <span className="room-tab__name">
-                      {meta?.title || `Phòng #${tabId.slice(0, 6).toUpperCase()}`}
+                      {meta?.title || `${isVie ? 'Phòng' : 'Room'} #${tabId.slice(0, 6).toUpperCase()}`}
                     </span>
                     {unread > 0 && <span className="room-tab__badge tnum">{unread}</span>}
                     <button
@@ -309,8 +312,8 @@ export function WorkroomPopupHost() {
                         e.stopPropagation();
                         closeRoomTab(tabId);
                       }}
-                      aria-label="Đóng tab"
-                      title="Đóng tab"
+                      aria-label={isVie ? 'Đóng tab' : 'Close tab'}
+                      title={isVie ? 'Đóng tab' : 'Close tab'}
                     >
                       <X className="ico xs" />
                     </button>
@@ -324,20 +327,20 @@ export function WorkroomPopupHost() {
               type="button"
               className="tab-add-btn"
               onClick={() => void openRoomPicker()}
-              aria-label="Mở thêm phòng làm việc"
-              title="Mở thêm phòng làm việc"
+              aria-label={isVie ? 'Mở thêm phòng làm việc' : 'Open another workroom'}
+              title={isVie ? 'Mở thêm phòng làm việc' : 'Open another workroom'}
             >
               <Plus className="ico sm" />
             </button>
           </div>
 
           <div className="tabbar-controls">
-            <div className="seg" role="group" aria-label="Chế độ hiển thị popup">
+            <div className="seg" role="group" aria-label={isVie ? 'Chế độ hiển thị popup' : 'Popup layout mode'}>
               {(
                 [
-                  { id: 'compact', label: '1 cột' },
-                  { id: 'split', label: '2 cột' },
-                  { id: 'full', label: 'Toàn màn' },
+                  { id: 'compact', label: isVie ? '1 cột' : '1 col' },
+                  { id: 'split', label: isVie ? '2 cột' : '2 cols' },
+                  { id: 'full', label: isVie ? 'Toàn màn' : 'Full' },
                 ] as { id: WorkroomPopupMode; label: string }[]
               ).map((m) => (
                 <button
@@ -358,8 +361,8 @@ export function WorkroomPopupHost() {
                 setPickerOpen(false);
                 minimizePopup();
               }}
-              title="Thu nhỏ xuống thanh dock"
-              aria-label="Thu nhỏ xuống thanh dock"
+              title={isVie ? 'Thu nhỏ xuống thanh dock' : 'Minimize to dock'}
+              aria-label={isVie ? 'Thu nhỏ xuống thanh dock' : 'Minimize to dock'}
             >
               <Minus className="ico sm" />
             </button>
@@ -371,8 +374,8 @@ export function WorkroomPopupHost() {
                 setPickerOpen(false);
                 if (activeTabId) closeRoomTab(activeTabId);
               }}
-              title="Đóng tab hiện tại"
-              aria-label="Đóng tab hiện tại"
+              title={isVie ? 'Đóng tab hiện tại' : 'Close current tab'}
+              aria-label={isVie ? 'Đóng tab hiện tại' : 'Close current tab'}
             >
               <X className="ico sm" />
             </button>
@@ -400,17 +403,17 @@ export function WorkroomPopupHost() {
           className="wr-popover"
           style={{ top: pickerPos.top, left: pickerPos.left }}
           role="dialog"
-          aria-label="Chọn phòng làm việc để mở"
+          aria-label={isVie ? 'Chọn phòng làm việc để mở' : 'Choose a workroom to open'}
         >
-          <h4>Mở phòng làm việc</h4>
+          <h4>{isVie ? 'Mở phòng làm việc' : 'Open Workroom'}</h4>
           {pickerLoading ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 12, fontSize: 12.5, color: 'var(--muted)' }}>
               <Loader2 className="ico sm animate-spin" />
-              Đang tải danh sách phòng...
+              {isVie ? 'Đang tải danh sách phòng...' : 'Loading rooms...'}
             </div>
           ) : pickerItems.length === 0 ? (
             <div style={{ padding: 12, fontSize: 12.5, color: 'var(--muted)' }}>
-              Không tìm thấy phòng làm việc nào khác.
+              {isVie ? 'Không tìm thấy phòng làm việc nào khác.' : 'No other workrooms found.'}
             </div>
           ) : (
             pickerItems.map((item) => {
@@ -437,9 +440,15 @@ export function WorkroomPopupHost() {
                       {item.title}
                     </b>
                     <small>
-                      {item.isCreator ? 'Khách: ' : 'Họa sĩ: '}
+                      {item.isCreator
+                        ? isVie
+                          ? 'Khách: '
+                          : 'Client: '
+                        : isVie
+                          ? 'Họa sĩ: '
+                          : 'Creator: '}
                       {item.partnerName}
-                      {alreadyOpen ? ' · Đang mở' : ''}
+                      {alreadyOpen ? (isVie ? ' · Đang mở' : ' · Open') : ''}
                     </small>
                   </div>
                   {item.unreadCount > 0 && (
@@ -454,15 +463,17 @@ export function WorkroomPopupHost() {
 
       {/* Bottom-Right Minimized Dock */}
       {isDockVisible && (
-        <div className="min-dock" role="region" aria-label="Thanh phòng làm việc thu nhỏ">
+        <div className="min-dock" role="region" aria-label={isVie ? 'Thanh phòng làm việc thu nhỏ' : 'Minimized workroom dock'}>
           <button
             type="button"
             className="btn xs soft"
             onClick={() => restorePopup(activeTabId ?? openTabs[0])}
-            title="Mở lại phòng làm việc"
+            title={isVie ? 'Mở lại phòng làm việc' : 'Restore workroom'}
           >
             <MessageSquare className="ico xs" />
-            <span>Phòng ({openTabs.length})</span>
+            <span>
+              {isVie ? 'Phòng' : 'Rooms'} ({openTabs.length})
+            </span>
             {totalBackgroundUnread > 0 && (
               <span className="room-tab__badge tnum">{totalBackgroundUnread}</span>
             )}
@@ -499,7 +510,7 @@ export function WorkroomPopupHost() {
                     e.stopPropagation();
                     closeRoomTab(tabId);
                   }}
-                  aria-label="Đóng tab"
+                  aria-label={isVie ? 'Đóng tab' : 'Close tab'}
                 >
                   <X className="ico xs" />
                 </button>
@@ -512,8 +523,8 @@ export function WorkroomPopupHost() {
               type="button"
               className="iconbtn"
               onClick={closeAllTabs}
-              title="Đóng tất cả các phòng"
-              aria-label="Đóng tất cả các phòng"
+              title={isVie ? 'Đóng tất cả các phòng' : 'Close all rooms'}
+              aria-label={isVie ? 'Đóng tất cả các phòng' : 'Close all rooms'}
             >
               <X className="ico sm" />
             </button>

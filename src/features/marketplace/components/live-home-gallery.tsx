@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import '@/styles/pages/home.css';
+import { useLanguage } from '@/context/language-context';
 import { apiClient } from '@/lib/api-client';
 import { formatUniformDate } from '@/lib/date-utils';
 import type { ApiResponse } from '@/types/api.types';
@@ -160,6 +161,8 @@ function formatCalMonth(iso?: string | null): { month: string; day: string } {
 
 export function LiveHomeGallery() {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
   const [totalArtworkCount, setTotalArtworkCount] = useState<number>(0);
   const [creators, setCreators] = useState<RelatedCreatorDto[]>([]);
@@ -508,28 +511,30 @@ export function LiveHomeGallery() {
       <header className="hero">
         <div className="container">
           <span className="tag plain intro" style={{ ['--d' as string]: 100 }}>
-            Phòng tranh của những người mơ mộng
+            {isVie ? 'Phòng tranh của những người mơ mộng' : 'Gallery for the dreamers'}
           </span>
           <h1>
             <span className="intro" style={{ ['--d' as string]: 220, display: 'block' }}>
-              Nơi nghệ thuật kết nối
+              {isVie ? 'Nơi nghệ thuật kết nối' : 'Where art connects'}
             </span>
             <span className="intro l2" style={{ ['--d' as string]: 360, display: 'block' }}>
-              những tâm hồn{' '}
-              <span className="rot" id="rot">
-                <SplitChars text="đồng điệu" />
+              {isVie ? 'những tâm hồn ' : 'kindred '}
+              <span className="rot" id="rot" data-no-translate="true">
+                <SplitChars text={isVie ? 'đồng điệu' : 'souls'} />
               </span>
             </span>
           </h1>
           <p className="hero-sub intro" style={{ ['--d' as string]: 500 }}>
-            Mỗi bức tranh là một lời thì thầm của người vẽ. Ở dillustration, nét cọ được nâng niu, họa sĩ được lắng nghe, và mỗi tác phẩm đều tìm được người thương.
+            {isVie
+              ? 'Mỗi bức tranh là một lời thì thầm của người vẽ. Ở dillustration, nét cọ được nâng niu, họa sĩ được lắng nghe, và mỗi tác phẩm đều tìm được người thương.'
+              : 'Every artwork is a whisper from its creator. At dillustration, every brushstroke is cherished, artists are heard, and every piece finds someone who loves it.'}
           </p>
           <div className="hero-btns intro" style={{ ['--d' as string]: 640 }}>
             <Link className="btn" href="/explore">
-              Khám phá sàn tranh <ArrowIcon />
+              {isVie ? 'Khám phá sàn tranh' : 'Explore the marketplace'} <ArrowIcon />
             </Link>
             <Link className="btn outline" href="/auctions">
-              Xem phiên đấu giá
+              {isVie ? 'Xem phiên đấu giá' : 'View auctions'}
             </Link>
           </div>
         </div>
