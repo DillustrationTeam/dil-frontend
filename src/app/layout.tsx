@@ -8,6 +8,7 @@ import { LanguageProvider } from "@/context/language-context";
 import { AiAssistantLauncher } from "@/features/navigation";
 import { AppToaster } from "@/components/hover-fade-toast";
 import { ScrollProgress } from "@/components/motion";
+import { GlobalContentProtection } from "@/components/security/GlobalContentProtection";
 import "./globals.css";
 
 const GOOGLE_CLIENT_ID =
@@ -96,6 +97,7 @@ export default function RootLayout({
               <BugReportFloatingButton />
             </FloatingUtilitiesDock>
             <UploadProgressStack />
+            <GlobalContentProtection />
             <AppToaster />
           </LanguageProvider>
         </GoogleOAuthProvider>

@@ -33,6 +33,7 @@ export function OwnedArtworksScreen() {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<OwnedArtworkSortType>('NEWEST');
   const [selected, setSelected] = useState<OwnedArtworkDto | null>(null);
+  const [activePreviewUrl, setActivePreviewUrl] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -197,7 +198,10 @@ export function OwnedArtworksScreen() {
               <div
                 className="gcard"
                 key={o.id}
-                onClick={() => setSelected(o)}
+                onClick={() => {
+                  setSelected(o);
+                  setActivePreviewUrl(null);
+                }}
                 role="button"
                 tabIndex={0}
                 style={{ display: 'flex', flexDirection: 'column' }}
@@ -338,11 +342,66 @@ export function OwnedArtworksScreen() {
             <div className="p-5 overflow-y-auto space-y-4">
               <div className="rounded-lg border border-[#EDE3D0] bg-[#F7EFDC] p-2.5 flex items-center justify-center">
                 <img
-                  src={selected.imageUrl || selected.thumbnailUrl || '/weblogo.png'}
+                  src={activePreviewUrl || selected.imageUrl || selected.thumbnailUrl || '/weblogo.png'}
                   alt={selected.title}
                   className="max-h-[340px] w-auto max-w-full object-contain rounded-md"
                 />
               </div>
+
+              {selected.milestonePreviews && selected.milestonePreviews.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#5C5142]">
+                    <span>
+                      {isVie
+                        ? `Tiến trình cột mốc (${selected.milestonePreviews.length} mốc)`
+                        : `Milestone Previews (${selected.milestonePreviews.length})`}
+                    </span>
+                    <span className="text-[11px] font-normal text-[#6E6355]">
+                      {isVie ? 'Bấm để xem từng mốc' : 'Click to inspect each milestone'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    {selected.milestonePreviews.map((mp) => {
+                      const url = mp.previewUrl || '';
+                      const currentMain =
+                        activePreviewUrl || selected.imageUrl || selected.thumbnailUrl || '';
+                      const isActive = Boolean(url) && currentMain === url;
+                      return (
+                        <button
+                          key={mp.id}
+                          type="button"
+                          onClick={() => setActivePreviewUrl(url)}
+                          className={`group text-left rounded-lg border overflow-hidden transition ${
+                            isActive
+                              ? 'border-[#882221] ring-2 ring-[#882221]/25 bg-[#FFFDF7]'
+                              : 'border-[#EDE3D0] bg-[#F7EFDC] hover:border-[#CBBBA0]'
+                          }`}
+                        >
+                          <div className="aspect-[4/3] w-full bg-[#EFE6D2] overflow-hidden">
+                            <img
+                              src={url}
+                              alt={mp.title}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="px-2 py-1.5">
+                            <div className="text-[11px] font-bold text-[#1D1811] truncate">
+                              {mp.status === 'Final'
+                                ? isVie
+                                  ? 'Bản cuối'
+                                  : 'Final'
+                                : isVie
+                                  ? `Mốc ${mp.sequence}`
+                                  : `Milestone ${mp.sequence}`}
+                            </div>
+                            <div className="text-[10px] text-[#6E6355] truncate">{mp.title}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="rounded-lg border border-[#EDE3D0] bg-[#F7EFDC] px-3.5 py-2.5">
