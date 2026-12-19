@@ -60,6 +60,7 @@ export function ProtectedArtworkViewer({
 
   const [receipt, setReceipt] = useState<ViewReceipt | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [imageLoading, setImageLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [copyWarning, setCopyWarning] = useState<boolean>(false);
   const [warningText, setWarningText] = useState(
@@ -140,12 +141,19 @@ export function ProtectedArtworkViewer({
     };
   }, [artworkId, fallbackImageUrl, alt, skipViewSession]);
 
-  const rawUrl = receipt?.watermarkedImageUrl || fallbackImageUrl;
+  // Không nạp ảnh fallback sạch trong lúc đang chờ /view-session để tránh:
+  // (1) hiện ảnh chưa có watermark rồi mới nhảy sang ảnh có watermark, và
+  // (2) gửi thêm request ảnh chưa watermark trong Network Tab.
+  const awaitingSession = !skipViewSession && loading && !receipt && !error;
+  const rawUrl = receipt?.watermarkedImageUrl || (awaitingSession ? '' : fallbackImageUrl);
   const isFallbackGif = Boolean(fallbackImageUrl && /\.gif(\?|#|$)/i.test(fallbackImageUrl));
   const isRawGif = Boolean(rawUrl && /\.gif(\?|#|$)/i.test(rawUrl));
   const isAnimatedGif = isRawGif || isFallbackGif;
 
   const effectiveUrl = React.useMemo(() => {
+    if (awaitingSession) {
+      return NO_IMAGE;
+    }
     if (isFallbackGif && !isRawGif && fallbackImageUrl) {
       return fallbackImageUrl;
     }
@@ -156,7 +164,7 @@ export function ProtectedArtworkViewer({
       return `${API_ORIGIN}${rawUrl}`;
     }
     return rawUrl;
-  }, [rawUrl, fallbackImageUrl, isFallbackGif, isRawGif]);
+  }, [awaitingSession, rawUrl, fallbackImageUrl, isFallbackGif, isRawGif]);
 
   // 2. Hàm vẽ ảnh SẠCH 100% với mắt thường + Nhúng thuỷ vân VÔ HÌNH cấp độ vi mô (Micro-Steganography)
   const paintCanvas = useCallback(
@@ -301,11 +309,15 @@ export function ProtectedArtworkViewer({
 
     if (!effectiveUrl) {
       loadedImageRef.current = null;
-      setLoading(false);
-      setError('');
+      if (!awaitingSession) {
+        setImageLoading(false);
+        setLoading(false);
+        setError('');
+      }
       return;
     }
 
+    setImageLoading(true);
     const img = new window.Image();
     if (effectiveUrl.startsWith(API_ORIGIN)) {
       img.crossOrigin = 'anonymous';
@@ -313,6 +325,7 @@ export function ProtectedArtworkViewer({
 
     const handleImageLoaded = (loadedImg: HTMLImageElement) => {
       if (isCancelled) return;
+      setImageLoading(false);
       if (loadedImg.naturalWidth <= 0 || loadedImg.naturalHeight <= 0) {
         setError('Không tải được ảnh tác phẩm.');
         return;
@@ -333,11 +346,13 @@ export function ProtectedArtworkViewer({
         retryImg.onload = () => handleImageLoaded(retryImg);
         retryImg.onerror = () => {
           if (isCancelled) return;
+          setImageLoading(false);
           setError('Không tải được ảnh tác phẩm.');
         };
         retryImg.src = effectiveUrl;
         return;
       }
+      setImageLoading(false);
       setError('Không tải được ảnh tác phẩm.');
     };
 
@@ -346,7 +361,7 @@ export function ProtectedArtworkViewer({
     return () => {
       isCancelled = true;
     };
-  }, [effectiveUrl, paintCanvas]);
+  }, [effectiveUrl, awaitingSession, paintCanvas]);
 
   // Vẽ lại khi thay đổi kích thước khung nhìn
   useEffect(() => {
@@ -597,7 +612,7 @@ export function ProtectedArtworkViewer({
       )}
 
       {/* Trạng thái đang tải */}
-      {loading && (
+      {(loading || imageLoading) && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#FFFCF6]/70 backdrop-blur-sm text-[#6E6459] gap-2">
           <RefreshCw className="h-6 w-6 animate-spin text-[#B24A26]" />
           <span className="text-xs">Đang khởi tạo biên lai thuỷ vân ẩn...</span>

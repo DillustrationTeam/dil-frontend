@@ -370,15 +370,8 @@ export function AuctionDetailScreen({
   // InTransit / Disputed, backend trả 409 nên ẩn 2 nút để khỏi bấm vào rồi báo lỗi.
   const canDownloadDeliverable =
     auction.auctionStatus === 'Settled' || auction.auctionStatus === 'Completed';
-  // Watermark chìm cho tranh hiển thị trong phiên đấu giá (vẽ trong canvas của
-  // ProtectedArtworkViewer nên nằm chìm vào ảnh, không phải lớp DOM che nổi).
-  // Ghi tên tác giả + người đang sở hữu: trước khi chốt phiên chính là người bán,
-  // sau khi chốt (có winnerId) là người thắng cuộc.
-  const authorName = auction.seller?.fullName || 'Họa sĩ';
-  const currentOwnerName = auction.winnerId
-    ? winnerName
-    : (auction.seller?.fullName || 'Người sở hữu');
-  const auctionWatermarkText = `Dillustration • Đấu giá • Tác giả: ${authorName} • Chủ sở hữu: ${currentOwnerName} • ${auction.auctionId.slice(0, 8).toUpperCase()}`;
+  // Watermark hiển thị đã được nướng trực tiếp ở Backend (/protected-image) để tránh chồng 2 lớp
+  // và đảm bảo mở link trực tiếp trong Network Tab vẫn dính watermark.
 
   // Card người tạo phiên: khi phiên đã chốt thì đưa lên đầu cột phải.
   const sellerCard = <SellerHoverCard seller={auction.seller} />;
@@ -537,7 +530,6 @@ export function AuctionDetailScreen({
                 alt={art?.artworkTitle || 'Artwork'}
                 fitMode="cover"
                 onOpenLightbox={() => setLightboxOpen(true)}
-                overlayWatermark={auctionWatermarkText}
                 showWatermarkBadge={false}
               />
             </div>
@@ -1064,7 +1056,6 @@ export function AuctionDetailScreen({
           imageUrl={imgUrl}
           alt={art?.artworkTitle || 'Artwork'}
           onClose={() => setLightboxOpen(false)}
-          overlayWatermark={auctionWatermarkText}
           showWatermarkBadge={false}
         />
       )}
