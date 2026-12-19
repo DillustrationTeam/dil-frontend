@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import Cropper, { Area, Point } from 'react-easy-crop';
+import { useLanguage } from '@/context/language-context';
 
 interface ImageCropModalProps {
   imageSrc: string;
@@ -28,6 +29,8 @@ export function ImageCropModal({
   onCancel,
   onConfirm,
 }: ImageCropModalProps) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -49,7 +52,7 @@ export function ImageCropModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#E5D8C2] p-4">
       <div className="w-full max-w-lg rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] p-5">
-        <p className="mb-4 text-sm font-semibold text-[#241F1A]">Cắt ảnh</p>
+        <p className="mb-4 text-sm font-semibold text-[#241F1A]">{isVie ? 'Cắt ảnh' : 'Crop Image'}</p>
 
         <div className="relative h-80 w-full overflow-hidden rounded-2xl bg-[#F0E7D8]">
           <Cropper
@@ -81,7 +84,7 @@ export function ImageCropModal({
             />
           </div>
           <div className="flex items-center gap-3">
-            <span className="w-12 text-xs text-[#6E6459]">Xoay</span>
+            <span className="w-16 text-xs text-[#6E6459]">{isVie ? 'Xoay' : 'Rotate'}</span>
             <input
               type="range"
               min={0}
@@ -99,14 +102,14 @@ export function ImageCropModal({
             type="button"
             onClick={onCancel}
             className="rounded-xl border border-[#221E1A]/10 px-4 py-2 text-sm text-[#6E6459] transition hover:border-[#221E1A]/20"
-          > Hủy </button>
+          >{isVie ? 'Hủy' : 'Cancel'}</button>
           <button
             type="button"
             onClick={handleConfirm}
             disabled={isProcessing || !croppedAreaPixels}
             className="rounded-xl bg-[#B24A26] px-4 py-2 text-sm font-bold text-[#F7F2E9] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isProcessing ? 'Đang xử lý...' : 'Lưu'}
+            {isProcessing ? (isVie ? 'Đang xử lý...' : 'Processing...') : (isVie ? 'Lưu' : 'Save')}
           </button>
         </div>
       </div>
