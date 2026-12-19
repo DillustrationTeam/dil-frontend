@@ -67,10 +67,10 @@
   display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:28px 0 24px
 }
 .artora-public .pg-explore .res h3 {
-  font-size:28px
+  font-size:28px;margin:0
 }
 .artora-public .pg-explore .res p {
-  color:var(--muted);font-size:15px
+  color:var(--muted);font-size:15px;margin:8px 0 0
 }
 .artora-public .pg-explore .grid-wrap {
   min-height:400px;transition:opacity .4s

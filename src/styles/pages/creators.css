@@ -8,6 +8,27 @@ to{transform:rotate(360deg)}
 .artora-public .pg-creators .bar {
   display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:40px
 }
+.artora-public .pg-creators .tools {
+  background:var(--bg);padding:16px 0;margin-top:12px;border-bottom:1px solid var(--line)
+}
+.artora-public .pg-creators .tools .row {
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap
+}
+.artora-public .pg-creators .tools .input-ico {
+  flex:1;min-width:240px
+}
+.artora-public .pg-creators .tools .select {
+  width:200px
+}
+.artora-public .pg-creators .res {
+  display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:28px 0 24px
+}
+.artora-public .pg-creators .res h3 {
+  font-size:28px;margin:0
+}
+.artora-public .pg-creators .res p {
+  color:var(--muted);font-size:15px;margin:8px 0 0
+}
 .artora-public .pg-creators .faces {
   display:flex;justify-content:center;align-items:center;gap:14px;margin-top:30px;flex-wrap:wrap
 }

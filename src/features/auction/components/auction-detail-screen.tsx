@@ -92,6 +92,7 @@ export function AuctionDetailScreen({
   const [isAuto, setIsAuto] = useState(false);
   const [maxAutoBid, setMaxAutoBid] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [cancellingAutoBid, setCancellingAutoBid] = useState(false);
   const [buyingNow, setBuyingNow] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [deliverable, setDeliverable] = useState<DeliverableDownloadDto | null>(null);
@@ -107,6 +108,22 @@ export function AuctionDetailScreen({
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Đang có auto-bid hiệu lực: backend đã lưu trần và phiên còn nhận giá.
+  const autoBidActive = Boolean(
+    userId &&
+      auction?.auctionStatus === 'Active' &&
+      auction.myAutoBidMax != null &&
+      new Date(auction.endAt).getTime() > nowMs,
+  );
+
+  // Auto-bid đang bật thì khoá khối bật auto trong form (muốn đổi trần → huỷ rồi bật lại).
+  useEffect(() => {
+    if (autoBidActive) {
+      setIsAuto(false);
+      setMaxAutoBid('');
+    }
+  }, [autoBidActive]);
 
   const loadDetail = useCallback(
     async (silent = false) => {
@@ -353,15 +370,8 @@ export function AuctionDetailScreen({
   // InTransit / Disputed, backend trả 409 nên ẩn 2 nút để khỏi bấm vào rồi báo lỗi.
   const canDownloadDeliverable =
     auction.auctionStatus === 'Settled' || auction.auctionStatus === 'Completed';
-  // Watermark chìm cho tranh hiển thị trong phiên đấu giá (vẽ trong canvas của
-  // ProtectedArtworkViewer nên nằm chìm vào ảnh, không phải lớp DOM che nổi).
-  // Ghi tên tác giả + người đang sở hữu: trước khi chốt phiên chính là người bán,
-  // sau khi chốt (có winnerId) là người thắng cuộc.
-  const authorName = auction.seller?.fullName || 'Họa sĩ';
-  const currentOwnerName = auction.winnerId
-    ? winnerName
-    : (auction.seller?.fullName || 'Người sở hữu');
-  const auctionWatermarkText = `Dillustration • Đấu giá • Tác giả: ${authorName} • Chủ sở hữu: ${currentOwnerName} • ${auction.auctionId.slice(0, 8).toUpperCase()}`;
+  // Watermark hiển thị đã được nướng trực tiếp ở Backend (/protected-image) để tránh chồng 2 lớp
+  // và đảm bảo mở link trực tiếp trong Network Tab vẫn dính watermark.
 
   // Card người tạo phiên: khi phiên đã chốt thì đưa lên đầu cột phải.
   const sellerCard = <SellerHoverCard seller={auction.seller} />;
@@ -380,13 +390,33 @@ export function AuctionDetailScreen({
       toast.error('Phiên đấu giá hiện không nhận đặt giá.');
       return;
     }
-    if (parsedBid < minimumNextBid) {
-      toast.error(`Giá tối thiểu là ${formatVnd(minimumNextBid)}`);
+    if (isAuto) {
+      // Bật auto-bid chỉ đăng ký trần, chưa tạo lượt đặt giá và chưa khoá cọc.
+      const maxNum = Number(maxAutoBid.replace(/\D/g, '')) || 0;
+      if (maxNum < minimumNextBid) {
+        toast.error(`Giá trần tự động phải lớn hơn hoặc bằng mức giá đặt tối thiểu (${formatVnd(minimumNextBid)}).`);
+        return;
+      }
+      if (auction.buyNowPrice && maxNum >= auction.buyNowPrice) {
+        toast.error(`Giá trần tự động phải thấp hơn giá mua ngay (${formatVnd(auction.buyNowPrice)}).`);
+        return;
+      }
+      setSubmitting(true);
+      try {
+        await auctionService.bid(auctionId, minimumNextBid, true, maxNum);
+        toast.success(`Đã bật Auto-bid · Trần ${formatVnd(maxNum)}`);
+        setIsAuto(false);
+        setMaxAutoBid('');
+        await loadDetail(true);
+      } catch (err) {
+        toast.error(auctionError(err) || 'Bật Auto-bid thất bại.');
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
-    const maxNum = isAuto ? Number(maxAutoBid.replace(/\D/g, '')) || 0 : undefined;
-    if (isAuto && (!maxNum || maxNum < parsedBid)) {
-      toast.error('Giá trần tự động phải lớn hơn hoặc bằng mức giá đặt.');
+    if (parsedBid < minimumNextBid) {
+      toast.error(`Giá tối thiểu là ${formatVnd(minimumNextBid)}`);
       return;
     }
     if (wallet && wallet.wallet.balance < parsedBid) {
@@ -396,7 +426,7 @@ export function AuctionDetailScreen({
 
     setSubmitting(true);
     try {
-      await auctionService.bid(auctionId, parsedBid, isAuto, maxNum);
+      await auctionService.bid(auctionId, parsedBid, false);
       toast.success('Đặt giá thành công!');
       await loadDetail(true);
     } catch (err) {
@@ -415,6 +445,19 @@ export function AuctionDetailScreen({
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleCancelAutoBid = async () => {
+    setCancellingAutoBid(true);
+    try {
+      await auctionService.cancelAutoBid(auctionId);
+      toast.success('Đã huỷ Auto-bid. Lượt đặt giá hiện tại của bạn vẫn được giữ nguyên.');
+      await loadDetail(true);
+    } catch (err) {
+      toast.error(auctionError(err) || 'Huỷ Auto-bid thất bại.');
+    } finally {
+      setCancellingAutoBid(false);
     }
   };
 
@@ -487,7 +530,6 @@ export function AuctionDetailScreen({
                 alt={art?.artworkTitle || 'Artwork'}
                 fitMode="cover"
                 onOpenLightbox={() => setLightboxOpen(true)}
-                overlayWatermark={auctionWatermarkText}
                 showWatermarkBadge={false}
               />
             </div>
@@ -560,7 +602,7 @@ export function AuctionDetailScreen({
                         <span className="p" style={{ flex: 1, textAlign: 'center', marginLeft: 0 }}>
                           {formatVnd(b.amount)}
                         </span>
-                        <small className="muted" style={{ flexShrink: 0, textAlign: 'right' }}>
+                        <small style={{ flexShrink: 0, textAlign: 'right', color: '#DC2626', fontWeight: 600 }}>
                           {formatUniformDateTime(b.placedAt)}
                         </small>
                       </li>
@@ -861,6 +903,30 @@ export function AuctionDetailScreen({
               </div>
             ) : live ? (
               <form className="form reveal" id="bidForm" onSubmit={handleSubmitBid} noValidate>
+                {autoBidActive ? (
+                  <div className="reveal mb-4 rounded-2xl border border-[#A7ACD9]/50 bg-[#1F2335]/5 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-[#241F1A]">Auto-bid đang hoạt động</p>
+                        <p className="mt-1 text-xs text-outline">
+                          <span>Trần</span>{' '}
+                          <strong className="text-[#241F1A]">
+                            {formatVnd(auction.myAutoBidMax ?? 0)}
+                          </strong>
+                          {' — '}hệ thống chỉ tự đặt giá khi có người đặt giá cao hơn. Huỷ Auto-bid để đổi trần.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn sm"
+                        onClick={() => void handleCancelAutoBid()}
+                        disabled={cancellingAutoBid}
+                      >
+                        {cancellingAutoBid ? 'Đang huỷ…' : 'Huỷ Auto-bid'}
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <label className="field">
                   <span style={{ fontSize: 14, fontWeight: 500 }}>Mức giá bạn muốn đặt (₫)</span>
                   <div className="amt">
@@ -895,18 +961,20 @@ export function AuctionDetailScreen({
                     <input
                       type="checkbox"
                       checked={isAuto}
+                      disabled={autoBidActive}
                       onChange={(e) => setIsAuto(e.target.checked)}
                     />
                     <span>Đặt giá bằng Auto-bid</span>
                   </label>
                   <p>
-                    Hệ thống tự tăng giá theo bước (+{formatVnd(auction.bidStep)}) mỗi khi có người đè giá, nhưng không vượt mức trần bạn cài đặt.
+                    Bật Auto-bid để đăng ký giá trần: nếu bạn chưa đặt giá trong phiên này, hệ thống đặt ngay một lượt (giá khởi điểm khi phiên trống, hoặc vượt giá đang dẫn đầu); nếu bạn đã đặt giá, hệ thống chỉ lưu trần và tự tăng theo bước (+{formatVnd(auction.bidStep)}) khi bị đè, không vượt quá trần.
                   </p>
                   <div className="cap">
                     <input
                       className="input"
                       inputMode="numeric"
                       placeholder="Giá trần tối đa (₫)"
+                      disabled={autoBidActive}
                       value={
                         maxAutoBid
                           ? new Intl.NumberFormat('vi-VN').format(Number(maxAutoBid.replace(/\D/g, '')))
@@ -926,7 +994,7 @@ export function AuctionDetailScreen({
                   {submitting
                     ? 'Đang gửi…'
                     : isAuto
-                      ? `Auto-bid · Trần ${formatVnd(parsedMaxAutoBid)}`
+                      ? `Kích hoạt Auto-bid · Trần ${formatVnd(parsedMaxAutoBid)}`
                       : `Đặt giá ${formatVnd(parsedBid)}`}
                   <ArrowIcon />
                 </button>
@@ -988,7 +1056,6 @@ export function AuctionDetailScreen({
           imageUrl={imgUrl}
           alt={art?.artworkTitle || 'Artwork'}
           onClose={() => setLightboxOpen(false)}
-          overlayWatermark={auctionWatermarkText}
           showWatermarkBadge={false}
         />
       )}
