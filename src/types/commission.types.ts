@@ -11,6 +11,20 @@ export type CommissionStatus =
   | 'Cancelled'
   | 'Disputed';
 
+export interface MilestoneSubmission {
+  id: string;
+  version: number;
+  status: MilestoneStatus | string;
+  wipPreviewUrl?: string | null;
+  watermarkedUrl?: string | null;
+  creatorNote?: string | null;
+  revisionFeedback?: string | null;
+  revisionFeedbackImageUrl?: string | null;
+  revisionAnnotationsJson?: string | null;
+  submittedAt: string;
+  reviewedAt?: string | null;
+}
+
 export interface Milestone {
   id: string;
   commissionId: string;
@@ -31,6 +45,7 @@ export interface Milestone {
   revisionFeedback?: string | null;
   revisionFeedbackImageUrl?: string | null;
   revisionAnnotationsJson?: string | null;
+  submissions?: MilestoneSubmission[];
   price: number;
 }
 

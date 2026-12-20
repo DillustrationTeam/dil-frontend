@@ -752,6 +752,7 @@ export function WorkroomRoomView({
           onSelectMilestoneOnCanvas={openCanvasForMilestone}
           onOpenSubmitForMilestone={openSubmitForMilestone}
           onOpenCancelModal={() => setShowCancelModal(true)}
+          onOpenLightbox={(url, caption) => setLightboxState({ url, caption })}
         />
       );
     }

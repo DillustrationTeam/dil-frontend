@@ -17,6 +17,19 @@ export interface DisputeRaiserDto {
   role: 'Client' | 'Creator';
 }
 
+export interface DisputeMilestoneSubmissionDto {
+  id: string;
+  version: number;
+  status: string;
+  wipPreviewUrl?: string | null;
+  watermarkedUrl?: string | null;
+  creatorNote?: string | null;
+  revisionFeedback?: string | null;
+  revisionFeedbackImageUrl?: string | null;
+  submittedAt: string;
+  reviewedAt?: string | null;
+}
+
 export interface DisputeMilestoneDto {
   id: string;
   sequence: number;
@@ -29,6 +42,7 @@ export interface DisputeMilestoneDto {
   revisionCount: number;
   submittedAt?: string | null;
   approvedAt?: string | null;
+  submissions?: DisputeMilestoneSubmissionDto[];
 }
 
 export interface DisputeChatSnapshotMessageDto {
