@@ -1,4 +1,4 @@
-﻿// ==========================================
+// ==========================================
 // SCREEN 20 (SCR-20 / UC28): CONTENT & AI MODERATION QUEUE
 // ==========================================
 
@@ -32,6 +32,8 @@ export interface ModerationQueueItemDto {
   categoryName?: string | null;
   /** Tỷ lệ an toàn được AI phát hiện (0.0 - 1.0, e.g. 0.984 = 98.4% SAFE) */
   safeScore?: number | null;
+  /** Điểm nghi ngờ ảnh AI từ Sightengine (0.0 - 1.0) */
+  aiDetectionScore?: number | null;
   /** Lý do đưa vào hàng đợi kiểm duyệt (e.g. "AI NSFW Threshold Borderline", "User Reported") */
   flagReason?: string | null;
   /** Trạng thái kiểm duyệt: "Pending", "Approved", "Rejected", "Hidden" */

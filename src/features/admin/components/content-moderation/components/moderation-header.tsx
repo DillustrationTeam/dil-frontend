@@ -25,10 +25,6 @@ export function ModerationHeader({ isLoading, onRefresh }: ModerationHeaderProps
           {isVie ? 'Làm mới' : 'Refresh'}
         </button>
       </div>
-      <button type="button" className="btn" onClick={onRefresh} disabled={isLoading}>
-        <RotateCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-        {isVie ? 'Làm mới' : 'Refresh'}
-      </button>
     </div>
   );
 }

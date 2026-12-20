@@ -23,6 +23,7 @@ import {
 import { ProtectedArtworkLightbox } from './protected-artwork-viewer';
 import { useArtworkComments } from './use-artwork-comments';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useLanguage } from '@/context/language-context';
 
 function ArrowIcon() {
   return (
@@ -78,6 +79,8 @@ function ArtworkDetailContent({
   mode: 'page' | 'modal';
   onClose?: () => void;
 }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const currentUserId = useAuthStore((state) => state.user?.id);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [artwork, setArtwork] = useState<MarketplaceArtwork | null>(null);
@@ -251,7 +254,9 @@ function ArtworkDetailContent({
                 </svg>
                 {new Intl.NumberFormat('vi-VN').format(artwork.viewCount ?? 0)} lượt xem
               </span>
-              <span>Bấm vào tranh để xem toàn màn hình</span>
+              <span>
+                {isVie ? 'Bấm vào tranh để xem toàn màn hình' : 'Click artwork to view fullscreen'}
+              </span>
               <button type="button" className="btn outline sm" id="share" onClick={handleShare}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ width: 16 }}>
                   <circle cx="18" cy="5" r="3" />
@@ -272,8 +277,15 @@ function ArtworkDetailContent({
               {artwork.title}
             </h1>
             <div className="date intro" style={{ ['--d' as string]: 360 }}>
-              Đăng ngày {formatUniformDate(artwork.createdAt, { fallback: 'Mới đây' })} ·{' '}
-              {artwork.licenseType === 'Commercial' ? 'Giấy phép thương mại' : 'Giấy phép cá nhân'}
+              {isVie ? 'Đăng ngày' : 'Posted on'}{' '}
+              {formatUniformDate(artwork.createdAt, { fallback: isVie ? 'Mới đây' : 'Recently' })} ·{' '}
+              {artwork.licenseType === 'Commercial'
+                ? isVie
+                  ? 'Giấy phép thương mại'
+                  : 'Commercial licence'
+                : isVie
+                  ? 'Giấy phép cá nhân'
+                  : 'Personal licence'}
             </div>
 
             <Link className="who-card reveal" href={`/creators/${artwork.creatorProfileId}`}>
@@ -348,10 +360,12 @@ function ArtworkDetailContent({
                 {canCommission ? (
                   <>
                     <button type="button" className="btn" onClick={() => setIsCommissionOpen(true)}>
-                      Đặt vẽ ngay <ArrowIcon />
+                      {isVie ? 'Đặt vẽ ngay' : 'Commission now'} <ArrowIcon />
                     </button>
                     <span className="note">
-                      Còn {remainingSlots > 0 ? remainingSlots : 'nhiều'} lượt nhận đơn tháng này
+                      {isVie
+                        ? `Còn ${remainingSlots > 0 ? remainingSlots : 'nhiều'} lượt nhận đơn tháng này`
+                        : `${remainingSlots > 0 ? remainingSlots : 'Multiple'} commission slots left this month`}
                     </span>
                   </>
                 ) : (
@@ -412,13 +426,16 @@ function ArtworkDetailContent({
         <section className="rv">
           <div className="sec-head">
             <div>
-              <span className="tag reveal">Phản hồi</span>
-              <h2 className="reveal">Khách hàng nói gì</h2>
+              <span className="tag reveal">{isVie ? 'Phản hồi' : 'Feedback'}</span>
+              <h2 className="reveal">{isVie ? 'Khách hàng nói gì' : 'What clients say'}</h2>
             </div>
             {reviews.length > 0 && (
               <div className="score reveal">
                 <b>{ratingAverage.toFixed(1)}</b>
-                <span>/ 5.0 · {ratingCount} lượt đánh giá</span>
+                <span>
+                  / 5.0 · {ratingCount}{' '}
+                  {isVie ? 'lượt đánh giá' : ratingCount === 1 ? 'review' : 'reviews'}
+                </span>
               </div>
             )}
           </div>
@@ -429,14 +446,14 @@ function ArtworkDetailContent({
               className={bottomTab === 'reviews' ? 'on' : undefined}
               onClick={() => setBottomTab('reviews')}
             >
-              Đánh giá <span>{reviews.length}</span>
+              {isVie ? 'Đánh giá' : 'Reviews'} <span>{reviews.length}</span>
             </button>
             <button
               type="button"
               className={bottomTab === 'comments' ? 'on' : undefined}
               onClick={() => setBottomTab('comments')}
             >
-              Bình luận <span>{comments.length}</span>
+              {isVie ? 'Bình luận' : 'Comments'} <span>{comments.length}</span>
             </button>
           </div>
 
