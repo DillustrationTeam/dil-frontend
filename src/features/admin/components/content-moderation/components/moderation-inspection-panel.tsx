@@ -128,18 +128,18 @@ function ModerationMetadataEditor({
   );
 }
 
-/** Picks the AI confidence field matching the flag reason; richer than the queue card's single safeScore. */
+/** Picks the AI confidence field matching the flag reason, preferring Sightengine's aiDetectionScore over content safety fallback. */
 function sourceLabel(artwork: ArtworkInspectionDetailDto, isVie: boolean): string {
   const reason = (artwork.flagReason || '').toLowerCase();
   const pct = (v: number) => Math.round(v * 100);
-  if ((reason.includes('ai') || reason.includes('generat')) && artwork.aiDetectionScore != null) {
-    return isVie ? `AI · độ tin cậy ${pct(artwork.aiDetectionScore)}%` : `AI · ${pct(artwork.aiDetectionScore)}% confidence`;
-  }
   if ((reason.includes('18+') || reason.includes('nsfw') || reason.includes('người lớn')) && artwork.adultScore != null) {
     return isVie ? `AI · độ tin cậy ${pct(artwork.adultScore)}%` : `AI · ${pct(artwork.adultScore)}% confidence`;
   }
   if (reason.includes('bạo lực') && artwork.violenceScore != null) {
     return isVie ? `AI · độ tin cậy ${pct(artwork.violenceScore)}%` : `AI · ${pct(artwork.violenceScore)}% confidence`;
+  }
+  if (artwork.aiDetectionScore != null) {
+    return isVie ? `AI · độ tin cậy ${pct(artwork.aiDetectionScore)}%` : `AI · ${pct(artwork.aiDetectionScore)}% confidence`;
   }
   if (artwork.safeScore != null) {
     return isVie ? `AI · độ tin cậy ${pct(1 - artwork.safeScore)}%` : `AI · ${pct(1 - artwork.safeScore)}% confidence`;
