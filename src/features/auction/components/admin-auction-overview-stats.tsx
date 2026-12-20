@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChartColumn, RefreshCw, Sparkles } from 'lucide-react';
 import { formatUniformDateTime } from '@/lib/date-utils';
+import { useLanguage } from '@/context/language-context';
 import { auctionService } from '../services/auction.service';
 import type { AuctionListItemDto, PhysicalDeliveryListItemDto } from '../types/auction.types';
 import {
@@ -101,6 +102,8 @@ const GRID_CHARTS: React.CSSProperties = {
 };
 
 export function AdminAuctionOverviewStats() {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [auctions, setAuctions] = useState<AuctionListItemDto[]>([]);
   const [deliveries, setDeliveries] = useState<PhysicalDeliveryListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -170,7 +173,11 @@ export function AdminAuctionOverviewStats() {
       } catch (err) {
         // Không lưu lỗi vào cache: lần mở trang sau sẽ tự thử lại thay vì khoá cả ngày.
         const message =
-          err instanceof Error && err.message ? err.message : 'AI tạm thời không khả dụng, thử lại sau nhé.';
+          err instanceof Error && err.message
+            ? err.message
+            : isVie
+              ? 'AI tạm thời không khả dụng, thử lại sau nhé.'
+              : 'AI summary is temporarily unavailable. Please try again later.';
         setAiError(message);
       } finally {
         setAiLoading(false);
@@ -196,7 +203,11 @@ export function AdminAuctionOverviewStats() {
   }, [loading, auctions.length, requestAiSummary]);
 
   return (
-    <section className="card panel" style={{ marginBottom: 16 }} aria-label="Thống kê toàn bộ phiên đấu giá">
+    <section
+      className="card panel"
+      style={{ marginBottom: 16 }}
+      aria-label={isVie ? 'Thống kê toàn bộ phiên đấu giá' : 'System-wide auction statistics'}
+    >
       <div
         style={{
           display: 'flex',
@@ -222,20 +233,25 @@ export function AdminAuctionOverviewStats() {
             <ChartColumn size={17} />
           </span>
           <span>
-            <b style={{ display: 'block', fontSize: 15, color: 'var(--ink)' }}>Thống kê toàn hệ thống</b>
+            <b style={{ display: 'block', fontSize: 15, color: 'var(--ink)' }}>
+              {isVie ? 'Thống kê toàn hệ thống' : 'System-wide Statistics'}
+            </b>
             <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-              {stats.total} phiên (mọi trạng thái) · {stats.soldCount} phiên bán được
+              {isVie
+                ? `${stats.total} phiên (mọi trạng thái) · ${stats.soldCount} phiên bán được`
+                : `${stats.total} auctions (all statuses) · ${stats.soldCount} sold`}
             </span>
           </span>
         </div>
         <button type="button" className="btn sm" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={13} /> {loading ? 'Đang tải…' : 'Làm mới thống kê'}
+          <RefreshCw size={13} />{' '}
+          {loading ? (isVie ? 'Đang tải…' : 'Loading…') : isVie ? 'Làm mới thống kê' : 'Refresh stats'}
         </button>
       </div>
 
       {loading ? (
         <p style={{ padding: '32px 0', textAlign: 'center', fontSize: 13, color: 'var(--muted)' }}>
-          Đang tổng hợp số liệu…
+          {isVie ? 'Đang tổng hợp số liệu…' : 'Aggregating statistics…'}
         </p>
       ) : (
         <div style={{ display: 'grid', gap: 14, marginTop: 14 }}>
@@ -266,15 +282,22 @@ export function AdminAuctionOverviewStats() {
                   color: 'var(--ink)',
                 }}
               >
-                <Sparkles size={14} style={{ color: 'var(--accent)' }} /> AI tóm tắt & nhận xét
+                <Sparkles size={14} style={{ color: 'var(--accent)' }} />{' '}
+                {isVie ? 'AI tóm tắt & nhận xét' : 'AI Summary & Insights'}
               </b>
               <span style={{ fontSize: 11.5, color: 'var(--muted)' }}>
                 {aiLoading
-                  ? 'Đang phân tích…'
+                  ? isVie
+                    ? 'Đang phân tích…'
+                    : 'Analyzing…'
                   : aiGeneratedAt
-                    ? `Tạo lúc ${formatUniformDateTime(aiGeneratedAt)} · 1 lần/ngày`
+                    ? isVie
+                      ? `Tạo lúc ${formatUniformDateTime(aiGeneratedAt)} · 1 lần/ngày`
+                      : `Generated at ${formatUniformDateTime(aiGeneratedAt)} · once/day`
                     : aiError
-                      ? 'Chưa có tóm tắt'
+                      ? isVie
+                        ? 'Chưa có tóm tắt'
+                        : 'No summary yet'
                       : ''}
               </span>
             </div>
@@ -295,142 +318,223 @@ export function AdminAuctionOverviewStats() {
                     fontSize: 12.5,
                   }}
                 >
-                  Thử lại
+                  {isVie ? 'Thử lại' : 'Try again'}
                 </button>
               </div>
             ) : aiSummary ? (
               <MarkdownLite text={aiSummary} />
             ) : (
               <p style={{ margin: '6px 0 0', fontSize: 12.5, color: 'var(--muted)' }}>
-                Đang chờ AI phân tích số liệu…
+                {isVie ? 'Đang chờ AI phân tích số liệu…' : 'Waiting for AI to analyze metrics…'}
               </p>
             )}
           </div>
 
           <div style={GRID_STATS}>
             <StatCard
-              label="Tổng số phiên"
-              value={`${stats.total} phiên`}
-              sub={`${stats.activeCount} đang diễn ra · ${stats.upcomingCount} sắp diễn ra · ${stats.endedCount} đã kết thúc · ${stats.physicalCount} có bản vật lý`}
+              label={isVie ? 'Tổng số phiên' : 'Total Auctions'}
+              value={isVie ? `${stats.total} phiên` : `${stats.total}`}
+              sub={
+                isVie
+                  ? `${stats.activeCount} đang diễn ra · ${stats.upcomingCount} sắp diễn ra · ${stats.endedCount} đã kết thúc · ${stats.physicalCount} có bản vật lý`
+                  : `${stats.activeCount} active · ${stats.upcomingCount} upcoming · ${stats.endedCount} ended · ${stats.physicalCount} physical`
+              }
             />
             <StatCard
-              label="Tổng giá trị chốt"
+              label={isVie ? 'Tổng giá trị chốt' : 'Total Settled Value'}
               value={formatVnd(stats.totalFinalValue)}
-              sub={`${stats.soldCount} phiên bán được · TB ${formatVnd(stats.avgFinalPrice)}${
-                stats.maxFinalPrice > 0 ? ` · cao nhất ${formatVnd(stats.maxFinalPrice)}` : ''
-              }`}
+              sub={
+                isVie
+                  ? `${stats.soldCount} phiên bán được · TB ${formatVnd(stats.avgFinalPrice)}${
+                      stats.maxFinalPrice > 0 ? ` · cao nhất ${formatVnd(stats.maxFinalPrice)}` : ''
+                    }`
+                  : `${stats.soldCount} sold · avg ${formatVnd(stats.avgFinalPrice)}${
+                      stats.maxFinalPrice > 0 ? ` · max ${formatVnd(stats.maxFinalPrice)}` : ''
+                    }`
+              }
             />
             <StatCard
-              label="Tỉ lệ bán được"
+              label={isVie ? 'Tỉ lệ bán được' : 'Sell-through Rate'}
               value={`${Math.round(stats.sellThroughRate * 100)}%`}
-              sub={`${stats.soldCount}/${stats.endedCount} phiên đã kết thúc`}
+              sub={
+                isVie
+                  ? `${stats.soldCount}/${stats.endedCount} phiên đã kết thúc`
+                  : `${stats.soldCount}/${stats.endedCount} ended auctions`
+              }
             />
             <StatCard
-              label="Lượt đặt giá · theo dõi"
-              value={`${stats.totalBids.toLocaleString('vi-VN')} · ${stats.totalWatches.toLocaleString('vi-VN')}`}
-              sub={`TB ${stats.avgBidsPerAuction.toFixed(1)} lượt đặt giá & ${stats.avgWatchesPerAuction.toFixed(1)} theo dõi/phiên`}
+              label={isVie ? 'Lượt đặt giá · theo dõi' : 'Bids · Watches'}
+              value={`${stats.totalBids.toLocaleString(isVie ? 'vi-VN' : 'en-US')} · ${stats.totalWatches.toLocaleString(isVie ? 'vi-VN' : 'en-US')}`}
+              sub={
+                isVie
+                  ? `TB ${stats.avgBidsPerAuction.toFixed(1)} lượt đặt giá & ${stats.avgWatchesPerAuction.toFixed(1)} theo dõi/phiên`
+                  : `Avg ${stats.avgBidsPerAuction.toFixed(1)} bids & ${stats.avgWatchesPerAuction.toFixed(1)} watches/auction`
+              }
             />
           </div>
 
           <div style={GRID_STATS}>
             <StatCard
-              label="Phiên không có lượt đấu"
-              value={`${health.noBidTotal} phiên`}
-              sub={`${health.noBidEnded} phiên ế đã kết thúc (${Math.round(health.noBidEndedPct * 100)}%) · ${health.noBidOpen} đang mở · ${health.zeroWatch} phiên 0 theo dõi`}
+              label={isVie ? 'Phiên không có lượt đấu' : 'No-bid Auctions'}
+              value={isVie ? `${health.noBidTotal} phiên` : `${health.noBidTotal}`}
+              sub={
+                isVie
+                  ? `${health.noBidEnded} phiên ế đã kết thúc (${Math.round(health.noBidEndedPct * 100)}%) · ${health.noBidOpen} đang mở · ${health.zeroWatch} phiên 0 theo dõi`
+                  : `${health.noBidEnded} ended unsold (${Math.round(health.noBidEndedPct * 100)}%) · ${health.noBidOpen} open · ${health.zeroWatch} with 0 watches`
+              }
               tone={health.noBidTotal > 0 ? 'warn' : 'plain'}
             />
             <StatCard
-              label="Sắp hết hạn < 24h chưa có bid"
-              value={`${health.endingSoonNoBid} phiên`}
-              sub="Đang diễn ra, chưa có lượt đặt giá"
+              label={isVie ? 'Sắp hết hạn < 24h chưa có bid' : 'Ending < 24h (No Bids)'}
+              value={isVie ? `${health.endingSoonNoBid} phiên` : `${health.endingSoonNoBid}`}
+              sub={isVie ? 'Đang diễn ra, chưa có lượt đặt giá' : 'Currently active with no bids yet'}
               tone={health.endingSoonNoBid > 0 ? 'warn' : 'plain'}
             />
             <StatCard
-              label="Khiếu nại"
-              value={`${health.disputedAuctions} phiên · ${health.disputedDeliveries} đơn`}
-              sub={`Ký quỹ đóng băng ${formatVnd(health.frozenEscrowAmount)} · ${health.resolvedDisputes} đã phân xử`}
+              label={isVie ? 'Khiếu nại' : 'Disputes'}
+              value={
+                isVie
+                  ? `${health.disputedAuctions} phiên · ${health.disputedDeliveries} đơn`
+                  : `${health.disputedAuctions} auctions · ${health.disputedDeliveries} deliveries`
+              }
+              sub={
+                isVie
+                  ? `Ký quỹ đóng băng ${formatVnd(health.frozenEscrowAmount)} · ${health.resolvedDisputes} đã phân xử`
+                  : `Frozen escrow ${formatVnd(health.frozenEscrowAmount)} · ${health.resolvedDisputes} resolved`
+              }
               tone={health.disputedAuctions + health.disputedDeliveries > 0 ? 'danger' : 'plain'}
             />
             <StatCard
-              label="Huỷ / hết hạn thanh toán"
+              label={isVie ? 'Huỷ / hết hạn thanh toán' : 'Cancelled / Payment Expired'}
               value={`${health.cancelledCount} / ${health.expiredCount}`}
-              sub="Bị huỷ bởi người bán / Quá hạn thanh toán"
+              sub={isVie ? 'Bị huỷ bởi người bán / Quá hạn thanh toán' : 'Cancelled by seller / Payment overdue'}
               tone="plain"
             />
           </div>
 
           <div style={GRID_CHARTS}>
-            <ChartBox title="Doanh thu theo tháng" hint="12 tháng · tổng giá chốt">
+            <ChartBox
+              title={isVie ? 'Doanh thu theo tháng' : 'Monthly Revenue'}
+              hint={isVie ? '12 tháng · tổng giá chốt' : '12 months · total settled value'}
+            >
               <MonthlyRevenueChart points={stats.monthly} />
             </ChartBox>
-            <ChartBox title="Phân bố theo trạng thái">
+            <ChartBox title={isVie ? 'Phân bố theo trạng thái' : 'Status Distribution'}>
               <StatusDonutChart slices={stats.byStatus} />
             </ChartBox>
           </div>
 
           <div style={GRID_CHARTS}>
-            <ChartBox title="Số phiên theo tháng" hint="Mở mới · kết thúc · bán được">
+            <ChartBox
+              title={isVie ? 'Số phiên theo tháng' : 'Monthly Auctions'}
+              hint={isVie ? 'Mở mới · kết thúc · bán được' : 'Created · ended · sold'}
+            >
               <MonthlySessionsChart points={stats.monthly} />
             </ChartBox>
-            <ChartBox title="Phiên không có lượt đấu theo tháng" hint="Trên tổng phiên kết thúc">
-              <MonthlyNoBidChart points={health.monthlyNoBid} />
+            <ChartBox
+              title={isVie ? 'Phiên không có lượt đấu theo tháng' : 'Monthly No-bid Auctions'}
+              hint={isVie ? 'Trên tổng phiên kết thúc' : 'Out of total ended auctions'}
+            >
+              <MonthlyNoBidChart points={health.monthlyNoBid} isVie={isVie} />
             </ChartBox>
           </div>
 
           <div style={GRID_CHARTS}>
-            <ChartBox title="Tỉ lệ bán được theo tháng">
+            <ChartBox title={isVie ? 'Tỉ lệ bán được theo tháng' : 'Monthly Sell-through Rate'}>
               <MonthlySellThroughChart points={stats.monthly} />
             </ChartBox>
-            <ChartBox title="Lượt đặt giá theo tháng">
+            <ChartBox title={isVie ? 'Lượt đặt giá theo tháng' : 'Monthly Bids'}>
               <MonthlyBidsChart points={stats.monthly} />
             </ChartBox>
           </div>
 
           <div style={GRID_CHARTS}>
-            <ChartBox title="Phân bố giá chốt" hint="Chỉ tính phiên đã có giá chốt">
+            <ChartBox
+              title={isVie ? 'Phân bố giá chốt' : 'Settled Price Distribution'}
+              hint={isVie ? 'Chỉ tính phiên đã có giá chốt' : 'Settled auctions only'}
+            >
               <PriceDistributionChart buckets={stats.priceBuckets} />
             </ChartBox>
-            <ChartBox title="Phân bố theo phong cách" hint="6 phong cách nhiều phiên nhất">
+            <ChartBox
+              title={isVie ? 'Phân bố theo phong cách' : 'Style Distribution'}
+              hint={isVie ? '6 phong cách nhiều phiên nhất' : 'Top 6 styles by auction count'}
+            >
               <StyleBreakdownBars styles={stats.styles} />
             </ChartBox>
           </div>
 
           <div style={GRID_CHARTS}>
-            <ChartBox title="Đơn giao hàng theo trạng thái" hint={`${health.deliveryTotal} đơn có giao tranh vật lý`}>
+            <ChartBox
+              title={isVie ? 'Đơn giao hàng theo trạng thái' : 'Deliveries by Status'}
+              hint={isVie ? `${health.deliveryTotal} đơn có giao tranh vật lý` : `${health.deliveryTotal} physical delivery orders`}
+            >
               <CountBars
-                rows={health.deliveryStatusCounts.map((d) => ({ label: d.label, count: d.count, color: d.color }))}
-                emptyText="Chưa có đơn giao hàng nào."
+                rows={health.deliveryStatusCounts.map((d) => ({
+                  label: isVie
+                    ? d.label
+                    : d.status === 'AwaitingShipment'
+                      ? 'Awaiting shipment'
+                      : d.status === 'InTransit'
+                        ? 'In transit'
+                        : d.status === 'Delivered'
+                          ? 'Delivered'
+                          : d.status === 'Disputed'
+                            ? 'Disputed'
+                            : d.status === 'Resolved'
+                              ? 'Dispute closed'
+                              : d.status === 'Cancelled'
+                                ? 'Cancelled'
+                                : d.label,
+                  count: d.count,
+                  color: d.color,
+                }))}
+                emptyText={isVie ? 'Chưa có đơn giao hàng nào.' : 'No delivery orders yet.'}
               />
             </ChartBox>
-            <ChartBox title="Kết quả phân xử khiếu nại" hint={`${health.resolvedDisputes} khiếu nại đã phân xử`}>
+            <ChartBox
+              title={isVie ? 'Kết quả phân xử khiếu nại' : 'Dispute Arbitration Outcomes'}
+              hint={isVie ? `${health.resolvedDisputes} khiếu nại đã phân xử` : `${health.resolvedDisputes} disputes resolved`}
+            >
               <CountBars
                 rows={[
                   {
-                    label: 'Bác khiếu nại — giải ngân cho người bán',
+                    label: isVie
+                      ? 'Bác khiếu nại — giải ngân cho người bán'
+                      : 'Dispute dismissed — released to seller',
                     count: health.disputeOutcomes.release,
                     color: '#2F6B63',
                   },
                   {
-                    label: 'Chấp nhận khiếu nại — hoàn tiền người mua',
+                    label: isVie
+                      ? 'Chấp nhận khiếu nại — hoàn tiền người mua'
+                      : 'Dispute upheld — refunded to buyer',
                     count: health.disputeOutcomes.refund,
                     color: '#A8321C',
                   },
                   {
-                    label: 'Đóng hồ sơ — không hoàn tiền (đã giải ngân)',
+                    label: isVie
+                      ? 'Đóng hồ sơ — không hoàn tiền (đã giải ngân)'
+                      : 'Case closed — no refund (already released)',
                     count: health.disputeOutcomes.paidOut,
                     color: '#8A6A1F',
                   },
                 ]}
-                emptyText="Chưa có khiếu nại nào được phân xử."
+                emptyText={isVie ? 'Chưa có khiếu nại nào được phân xử.' : 'No resolved disputes yet.'}
               />
             </ChartBox>
           </div>
 
           <div style={GRID_CHARTS}>
-            <ChartBox title="Phiên được đặt giá nhiều nhất" hint="Bấm để mở chi tiết phiên">
+            <ChartBox
+              title={isVie ? 'Phiên được đặt giá nhiều nhất' : 'Most-bid Auctions'}
+              hint={isVie ? 'Bấm để mở chi tiết phiên' : 'Click to open auction details'}
+            >
               <TopAuctionsBars auctions={stats.topByBids} metric="bids" />
             </ChartBox>
-            <ChartBox title="Phiên được theo dõi nhiều nhất" hint="Bấm để mở chi tiết phiên">
+            <ChartBox
+              title={isVie ? 'Phiên được theo dõi nhiều nhất' : 'Most-watched Auctions'}
+              hint={isVie ? 'Bấm để mở chi tiết phiên' : 'Click to open auction details'}
+            >
               <TopAuctionsBars auctions={stats.topByWatches} metric="watches" />
             </ChartBox>
           </div>
@@ -483,11 +587,11 @@ function ChartBox({ title, hint, children }: { title: string; hint?: string; chi
 }
 
 /** Cột nhóm theo tháng: tổng phiên kết thúc vs số phiên không có lượt đấu. */
-function MonthlyNoBidChart({ points }: { points: MonthlyNoBidPoint[] }) {
+function MonthlyNoBidChart({ points, isVie }: { points: MonthlyNoBidPoint[]; isVie: boolean }) {
   if (points.every((p) => p.ended === 0)) {
     return (
       <p style={{ padding: '40px 0', textAlign: 'center', fontSize: 13, color: 'var(--muted)' }}>
-        Chưa có phiên nào kết thúc trong 12 tháng gần nhất.
+        {isVie ? 'Chưa có phiên nào kết thúc trong 12 tháng gần nhất.' : 'No ended auctions in the last 12 months.'}
       </p>
     );
   }
@@ -503,8 +607,8 @@ function MonthlyNoBidChart({ points }: { points: MonthlyNoBidPoint[] }) {
   const baseline = PAD.top + innerH;
   const labelStep = Math.max(1, Math.ceil(points.length / 8));
   const series: { key: 'ended' | 'noBid'; label: string; color: string }[] = [
-    { key: 'ended', label: 'Kết thúc', color: '#98A2B3' },
-    { key: 'noBid', label: 'Không có lượt đấu', color: '#A8321C' },
+    { key: 'ended', label: isVie ? 'Kết thúc' : 'Ended', color: '#98A2B3' },
+    { key: 'noBid', label: isVie ? 'Không có lượt đấu' : 'No bids', color: '#A8321C' },
   ];
 
   return (
@@ -513,7 +617,7 @@ function MonthlyNoBidChart({ points }: { points: MonthlyNoBidPoint[] }) {
         <svg
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label="Biểu đồ số phiên không có lượt đấu theo tháng"
+          aria-label={isVie ? 'Biểu đồ số phiên không có lượt đấu theo tháng' : 'Monthly no-bid auctions chart'}
           className="h-[220px] w-full min-w-[520px]"
         >
           {[0, 0.5, 1].map((ratio) => {
@@ -553,7 +657,7 @@ function MonthlyNoBidChart({ points }: { points: MonthlyNoBidPoint[] }) {
                       fill={s.color}
                       opacity={0.9}
                     >
-                      <title>{`${point.label} · ${s.label}: ${value} phiên`}</title>
+                      <title>{`${point.label} · ${s.label}: ${value} ${isVie ? 'phiên' : 'auctions'}`}</title>
                     </rect>
                   );
                 })}
