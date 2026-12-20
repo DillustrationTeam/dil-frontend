@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { engToVieMap, engToVieRegex } from './translations/eng-to-vie';
 import { extraVieToEngMap, extraVieToEngRegex } from './translations/vie-to-eng';
+import { artoraUiVieToEngMap, artoraUiVieToEngRegex } from './translations/artora-ui-vie-to-eng';
 import { riskAuctionVieToEngMap, translateRiskSentence } from './translations/risk-auction-i18n';
 
 export type Language = 'VIE' | 'ENG';
@@ -287,7 +288,6 @@ const translationMap: Record<string, string> = {
   'Đến ngày': 'To Date',
   'Áp dụng': 'Apply',
   'Ngày giao dịch theo giờ Việt Nam (GMT+7).': 'Transaction date in Vietnam Time (GMT+7).',
-  'Clear Filters': 'Clear Filters',
   'Vui lòng đăng nhập để thực hiện nạp tiền.': 'Please sign in to deposit funds.',
   'Số tiền nạp tối thiểu là 10.000 ₫.': 'Minimum deposit amount is 10,000 ₫.',
   'Tạo đơn nạp tiền thất bại. Vui lòng thử lại.': 'Failed to create deposit order. Please try again.',
@@ -1058,9 +1058,20 @@ const translationMap: Record<string, string> = {
   'Thẻ phân loại': 'Tags',
 };
 
+const dictionaryVieToEng: Record<string, string> = {};
+const dictionaryEngToVie: Record<string, string> = {};
+Object.values(dictionary).forEach(({ VIE, ENG }) => {
+  if (VIE && ENG && VIE !== ENG) {
+    dictionaryVieToEng[VIE] = ENG;
+    dictionaryEngToVie[ENG] = VIE;
+  }
+});
+
 const mergedTranslationMap: Record<string, string> = {
+  ...dictionaryVieToEng,
   ...translationMap,
   ...extraVieToEngMap,
+  ...artoraUiVieToEngMap,
   ...riskAuctionVieToEngMap,
 };
 
@@ -1071,6 +1082,9 @@ Object.entries(mergedTranslationMap).forEach(([k, v]) => {
 });
 
 const lowerEngToVieMap: Record<string, string> = {};
+Object.entries(dictionaryEngToVie).forEach(([k, v]) => {
+  lowerEngToVieMap[k.toLowerCase().trim()] = v;
+});
 Object.entries(engToVieMap).forEach(([k, v]) => {
   lowerEngToVieMap[k.toLowerCase().trim()] = v;
 });
@@ -1079,7 +1093,7 @@ Object.entries(engToVieMap).forEach(([k, v]) => {
 const regexReplacements: Array<{ pattern: RegExp; replacement: string }> = [
 
   // ===== Module dau gia: chuoi co gia tri dong (${...}) =====
-  { pattern: /^Đặt giá (.+)$/i, replacement: 'Place bid $1' },
+  { pattern: /^Đặt giá ([\d.,]+.*)$/i, replacement: 'Place bid $1' },
   { pattern: /^Tối thiểu (.+)$/i, replacement: 'Minimum $1' },
   { pattern: /^Kích hoạt Auto-bid · Trần (.+)$/i, replacement: 'Activate auto-bid · Cap $1' },
   { pattern: /^Cập nhật Auto-bid · Trần (.+)$/i, replacement: 'Update auto-bid · Cap $1' },
@@ -1177,7 +1191,7 @@ const regexReplacements: Array<{ pattern: RegExp; replacement: string }> = [
   { pattern: /^(\d+)\s+giây$/i, replacement: '$1 seconds' },
 
   // Artwork Detail dynamic package labels
-  { pattern: /^Từ (.+)$/i, replacement: 'From $1' },
+  { pattern: /^Từ ([\d.,]+.*)$/i, replacement: 'From $1' },
   { pattern: /^(\d+)\s+cột mốc$/i, replacement: '$1 milestones' },
   { pattern: /^(\d+)\s+lần sửa$/i, replacement: '$1 revisions' },
   { pattern: /^Đặt vẽ gói này \((\d+)\/(\d+) slot\)$/i, replacement: 'Commission this package ($1/$2 slots)' },
@@ -1189,34 +1203,36 @@ function translateString(text: string): string {
   if (!text) return text;
   const trimmed = text.trim();
   if (!trimmed) return text;
+  const normalized = trimmed.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
 
   // Direct match
-  if (mergedTranslationMap[trimmed]) {
-    return text.replace(trimmed, mergedTranslationMap[trimmed]);
+  const direct = mergedTranslationMap[trimmed] ?? mergedTranslationMap[normalized];
+  if (direct) {
+    return text.replace(trimmed, direct);
   }
 
   // Câu do backend sinh ra (bằng chứng, tóm tắt, thông báo có số liệu): tra từ điển không bao giờ
   // khớp vì mỗi câu có số/tên khác nhau, nên phải dịch theo mẫu TRƯỚC khi thử regex chung.
-  const sentence = translateRiskSentence(trimmed);
+  const sentence = translateRiskSentence(normalized);
   if (sentence) {
     return text.replace(trimmed, sentence);
   }
 
   // Case-insensitive match
-  const lower = trimmed.toLowerCase();
+  const lower = normalized.toLowerCase();
   if (lowerTranslationMap[lower]) {
     return text.replace(trimmed, lowerTranslationMap[lower]);
   }
 
   // Dynamic regex match
-  for (const { pattern, replacement } of [...regexReplacements, ...extraVieToEngRegex]) {
-    if (pattern.test(trimmed)) {
-      return text.replace(trimmed, trimmed.replace(pattern, replacement));
+  for (const { pattern, replacement } of [...regexReplacements, ...artoraUiVieToEngRegex, ...extraVieToEngRegex]) {
+    if (pattern.test(normalized)) {
+      return text.replace(trimmed, normalized.replace(pattern, replacement));
     }
   }
 
   // Workroom chat notification body: "<sender> trong “<title>”: <preview>"
-  const workroomNotifMatch = trimmed.match(/^(.+?)\s+trong\s+[“"](.+?)[”"]:\s*(.+)$/i);
+  const workroomNotifMatch = normalized.match(/^(.+?)\s+trong\s+[“"](.+?)[”"]:\s*(.+)$/i);
   if (workroomNotifMatch) {
     const [, sender, roomTitle, preview] = workroomNotifMatch;
     return text.replace(trimmed, `${sender} in “${roomTitle}”: ${translateString(preview)}`);
@@ -1229,19 +1245,21 @@ function translateToVie(text: string): string {
   if (!text) return text;
   const trimmed = text.trim();
   if (!trimmed) return text;
+  const normalized = trimmed.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
 
-  if (engToVieMap[trimmed]) {
-    return text.replace(trimmed, engToVieMap[trimmed]);
+  const direct = engToVieMap[trimmed] ?? engToVieMap[normalized] ?? dictionaryEngToVie[trimmed] ?? dictionaryEngToVie[normalized];
+  if (direct) {
+    return text.replace(trimmed, direct);
   }
 
-  const lower = trimmed.toLowerCase();
+  const lower = normalized.toLowerCase();
   if (lowerEngToVieMap[lower]) {
     return text.replace(trimmed, lowerEngToVieMap[lower]);
   }
 
   for (const { pattern, replacement } of engToVieRegex) {
-    if (pattern.test(trimmed)) {
-      return text.replace(trimmed, trimmed.replace(pattern, replacement));
+    if (pattern.test(normalized)) {
+      return text.replace(trimmed, normalized.replace(pattern, replacement));
     }
   }
 

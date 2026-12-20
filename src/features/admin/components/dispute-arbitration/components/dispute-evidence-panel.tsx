@@ -3,7 +3,10 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import {
+  ChevronDown,
+  ChevronRight,
   FileText,
+  History,
   MessageSquare,
   Layers,
   Image as ImageIcon,
@@ -14,7 +17,7 @@ import {
 import { DisputeArbitrationDetailDto } from '@/features/admin/types/dispute-arbitration.types';
 import { aiService } from '@/features/ai-assistant/services/ai.service';
 import { useLanguage } from '@/context/language-context';
-import { formatUniformTime } from '@/lib/date-utils';
+import { formatUniformDateTime, formatUniformTime } from '@/lib/date-utils';
 import { StatusBadge } from '@/features/admin/components/shared/status-badge';
 
 export interface DisputeEvidencePanelProps {
@@ -31,6 +34,11 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [expandedMilestoneIds, setExpandedMilestoneIds] = useState<Record<string, boolean>>({});
+
+  const toggleMilestoneHistory = (id: string) => {
+    setExpandedMilestoneIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const handleFetchAiSummary = async () => {
     setLoadingAi(true);
@@ -326,7 +334,7 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
                     </b>
                     <b style={{ fontSize: 12.5 }}>{formatCurrency(ms.price, isVie)}</b>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
                     <StatusBadge
                       label={statusText}
                       tone={ms.status === 'InDispute' ? 'r' : ms.status === 'Approved' ? 'g' : 'n'}
@@ -334,7 +342,135 @@ export function DisputeEvidencePanel({ dispute }: DisputeEvidencePanelProps) {
                     <span className="muted" style={{ fontSize: 11.5 }}>
                       {ms.revisionCount} {isVie ? 'lần chỉnh sửa' : 'revisions'}
                     </span>
+                    {ms.submissions && ms.submissions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleMilestoneHistory(ms.id)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          color: 'var(--accent)',
+                          background: 'transparent',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {expandedMilestoneIds[ms.id] ? (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        )}
+                        <History className="w-3 h-3" />
+                        {isVie
+                          ? `Lịch sử nộp (${ms.submissions.length})`
+                          : `Submission history (${ms.submissions.length})`}
+                      </button>
+                    )}
                   </div>
+
+                  {expandedMilestoneIds[ms.id] && ms.submissions && ms.submissions.length > 0 && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        padding: '8px 10px',
+                        borderRadius: 10,
+                        background: 'rgba(0,0,0,0.03)',
+                        border: '1px solid rgba(0,0,0,0.08)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
+                      {ms.submissions.map((sub) => {
+                        const previewUrl = sub.watermarkedUrl || sub.wipPreviewUrl;
+                        return (
+                          <div
+                            key={sub.id}
+                            style={{
+                              display: 'flex',
+                              gap: 10,
+                              alignItems: 'flex-start',
+                              fontSize: 12,
+                            }}
+                          >
+                            {previewUrl && (
+                              <a
+                                href={previewUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                style={{
+                                  width: 56,
+                                  height: 42,
+                                  borderRadius: 6,
+                                  overflow: 'hidden',
+                                  border: '1px solid rgba(0,0,0,0.12)',
+                                  flexShrink: 0,
+                                  display: 'block',
+                                }}
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={previewUrl}
+                                  alt={`v${sub.version}`}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                />
+                              </a>
+                            )}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                <b>v{sub.version}</b>
+                                <StatusBadge
+                                  label={sub.status}
+                                  tone={
+                                    sub.status === 'Approved'
+                                      ? 'g'
+                                      : sub.status === 'RevisionRequested'
+                                        ? 'o'
+                                        : 'n'
+                                  }
+                                />
+                                <span className="muted" style={{ fontSize: 11 }}>
+                                  {formatUniformDateTime(sub.submittedAt)}
+                                </span>
+                              </div>
+                              {sub.creatorNote && (
+                                <div className="muted" style={{ marginTop: 2 }}>
+                                  {isVie ? 'Ghi chú:' : 'Note:'} {sub.creatorNote}
+                                </div>
+                              )}
+                              {sub.revisionFeedback && (
+                                <div style={{ marginTop: 2, color: '#B54708' }}>
+                                  {isVie ? 'Yêu cầu sửa:' : 'Revision:'} &ldquo;{sub.revisionFeedback}&rdquo;
+                                </div>
+                              )}
+                              {sub.revisionFeedbackImageUrl && (
+                                <a
+                                  href={sub.revisionFeedbackImageUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    marginTop: 2,
+                                    fontSize: 11.5,
+                                    color: 'var(--accent)',
+                                  }}
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  {isVie ? 'Xem ảnh phản hồi sửa' : 'View redline image'}
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}

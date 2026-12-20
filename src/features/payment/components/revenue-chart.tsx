@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useLanguage } from '@/context/language-context';
 import type { RevenuePointDto } from '../types/payment.types';
 
 const CHART_WIDTH = 720;
@@ -8,15 +9,15 @@ const CHART_HEIGHT = 240;
 const PADDING = { top: 16, right: 16, bottom: 30, left: 58 };
 
 /** Nhãn trục tung rút gọn — đủ để đọc xu hướng, chi tiết xem ở tooltip từng điểm. */
-function formatAxisValue(value: number) {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)} tỷ`;
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} tr`;
+function formatAxisValue(value: number, isEng = false) {
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)} ${isEng ? 'B' : 'tỷ'}`;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} ${isEng ? 'M' : 'tr'}`;
   if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
   return String(Math.round(value));
 }
 
-function formatFullVnd(value: number) {
-  return `${Math.round(value).toLocaleString('vi-VN')} ₫`;
+function formatFullVnd(value: number, isEng = false) {
+  return `${Math.round(value).toLocaleString('vi-VN')} ${isEng ? 'VND' : '₫'}`;
 }
 
 /**
@@ -27,6 +28,8 @@ function formatFullVnd(value: number) {
  * giữ được đúng bảng màu Digital Etherealism, nhẹ, không phát sinh bundle mới.
  */
 export function RevenueChart({ points }: { points: RevenuePointDto[] }) {
+  const { lang } = useLanguage();
+  const isEng = lang === 'ENG';
   const geometry = useMemo(() => {
     const innerWidth = CHART_WIDTH - PADDING.left - PADDING.right;
     const innerHeight = CHART_HEIGHT - PADDING.top - PADDING.bottom;
@@ -64,16 +67,18 @@ export function RevenueChart({ points }: { points: RevenuePointDto[] }) {
 
   if (points.length === 0) {
     return (
-      <div className="flex h-56 items-center justify-center text-sm text-outline"> Chưa có dữ liệu giao dịch trong khoảng thời gian này. </div>
+      <div className="flex h-56 items-center justify-center text-sm text-outline" data-no-translate="true">
+        {isEng ? 'No transaction data in this period.' : 'Chưa có dữ liệu giao dịch trong khoảng thời gian này.'}
+      </div>
     );
   }
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full overflow-x-auto" data-no-translate="true">
       <svg
         viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
         role="img"
-        aria-label="Biểu đồ doanh thu ròng theo thời gian"
+        aria-label={isEng ? 'Net revenue chart over time' : 'Biểu đồ doanh thu ròng theo thời gian'}
         className="achart min-w-[520px]"
       >
         <defs>
@@ -95,7 +100,7 @@ export function RevenueChart({ points }: { points: RevenuePointDto[] }) {
               strokeDasharray={tick.ratio === 0 ? undefined : '3 4'}
             />
             <text x={PADDING.left - 10} y={tick.y + 3} textAnchor="end" fontSize="10" fill="#98A2B3">
-              {formatAxisValue(tick.value)}
+              {formatAxisValue(tick.value, isEng)}
             </text>
           </g>
         ))}
@@ -114,7 +119,9 @@ export function RevenueChart({ points }: { points: RevenuePointDto[] }) {
           <g key={`${coord.point.periodLabel}-${index}`}>
             <circle cx={coord.x} cy={coord.y} r="3.5" fill="#FFFFFF" stroke="#882221" strokeWidth="1.6">
               <title>
-                {`${coord.point.periodLabel}: ròng ${formatFullVnd(coord.point.netAmount)} · gộp ${formatFullVnd(coord.point.grossAmount)} · phí ${formatFullVnd(coord.point.feeAmount)}`}
+                {isEng
+                  ? `${coord.point.periodLabel}: net ${formatFullVnd(coord.point.netAmount, true)} · gross ${formatFullVnd(coord.point.grossAmount, true)} · fee ${formatFullVnd(coord.point.feeAmount, true)}`
+                  : `${coord.point.periodLabel}: ròng ${formatFullVnd(coord.point.netAmount)} · gộp ${formatFullVnd(coord.point.grossAmount)} · phí ${formatFullVnd(coord.point.feeAmount)}`}
               </title>
             </circle>
             {index % geometry.labelStep === 0 && (

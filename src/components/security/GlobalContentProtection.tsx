@@ -2,8 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
+import { useLanguage } from '@/context/language-context';
 
 export function GlobalContentProtection() {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+  const isVieRef = useRef(isVie);
+  useEffect(() => {
+    isVieRef.current = isVie;
+  }, [isVie]);
   const lastWarnAtRef = useRef(0);
 
   useEffect(() => {
@@ -49,7 +56,11 @@ export function GlobalContentProtection() {
       if (isPrintScreen || isSnippingShortcut) {
         e.preventDefault();
         activatePrivacyShield(2500);
-        warn('Thao tác chụp màn hình đã bị chặn và làm mờ ảnh để bảo vệ bản quyền tác phẩm.');
+        warn(
+          isVieRef.current
+            ? 'Thao tác chụp màn hình đã bị chặn và làm mờ ảnh để bảo vệ bản quyền tác phẩm.'
+            : 'Screenshot shortcut blocked: artwork has been blurred to protect copyright.'
+        );
         return;
       }
 
@@ -63,14 +74,22 @@ export function GlobalContentProtection() {
 
       if (isF12 || isDevToolsShortcut || isMacDevToolsShortcut || isSaveOrSourceOrPrint) {
         e.preventDefault();
-        warn('Thao tác kiểm tra mã nguồn, mở Console (F12) hoặc lưu trang đã bị chặn để bảo vệ bản quyền tác phẩm.');
+        warn(
+          isVieRef.current
+            ? 'Thao tác kiểm tra mã nguồn, mở Console (F12) hoặc lưu trang đã bị chặn để bảo vệ bản quyền tác phẩm.'
+            : 'Inspecting source, opening DevTools (F12), or saving this page is blocked to protect copyright.'
+        );
       }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === 'PrintScreen' || e.keyCode === 44) {
         activatePrivacyShield(2500);
-        warn('Phát hiện phím chụp màn hình: ảnh đã được làm mờ tạm thời và xóa bộ nhớ tạm.');
+        warn(
+          isVieRef.current
+            ? 'Phát hiện phím chụp màn hình: ảnh đã được làm mờ tạm thời và xóa bộ nhớ tạm.'
+            : 'Screenshot key detected: artwork temporarily blurred and clipboard cleared.'
+        );
       }
     };
 
@@ -88,7 +107,11 @@ export function GlobalContentProtection() {
       );
       if (isMedia) {
         e.preventDefault();
-        warn('Không thể chuột phải để sao chép hoặc lưu trực tiếp tác phẩm.');
+        warn(
+          isVieRef.current
+            ? 'Không thể chuột phải để sao chép hoặc lưu trực tiếp tác phẩm.'
+            : 'Right-click is disabled to prevent copying or saving artworks directly.'
+        );
       }
     };
 

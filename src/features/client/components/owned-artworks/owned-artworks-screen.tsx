@@ -55,6 +55,15 @@ export function OwnedArtworksScreen() {
     void loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items
@@ -202,6 +211,13 @@ export function OwnedArtworksScreen() {
                   setSelected(o);
                   setActivePreviewUrl(null);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelected(o);
+                    setActivePreviewUrl(null);
+                  }
+                }}
                 role="button"
                 tabIndex={0}
                 style={{ display: 'flex', flexDirection: 'column' }}
@@ -259,7 +275,14 @@ export function OwnedArtworksScreen() {
                     {(o.exclusiveBadge || o.sourceType === 'Auction') && (
                       <span
                         className="flag"
-                        style={{ margin: 0, whiteSpace: 'nowrap', fontSize: 11 }}
+                        style={{
+                          margin: 0,
+                          whiteSpace: 'nowrap',
+                          maxWidth: '100%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          fontSize: 11,
+                        }}
                       >
                         {o.exclusiveBadge || (isVie ? 'Độc bản 1/1' : '1/1 Exclusive')}
                       </span>

@@ -150,6 +150,8 @@ function Artworks() {
   const [artworks, setArtworks] = useState<ArtworkDto[]>([]);
   const [artworkSearch, setArtworkSearch] = useState('');
   const [artworkStatus, setArtworkStatus] = useState('All');
+  const [artworkPage, setArtworkPage] = useState(1);
+  const ARTWORKS_PAGE_SIZE = 9;
   const [editingArtwork, setEditingArtwork] = useState<ArtworkDto | null>(null);
   const [editingImageFile, setEditingImageFile] = useState<File | null>(null);
   const [editingImagePreview, setEditingImagePreview] = useState<string | null>(null);
@@ -249,6 +251,7 @@ function Artworks() {
       setScanNotices(current => ({ ...current, [uploaded.id]: uploaded.imageUrl }));
       setArtworkSearch('');
       setArtworkStatus('All');
+      setArtworkPage(1);
       setArtworks(current => [uploaded, ...current.filter(item => item.id !== uploaded.id)]);
       setImageFile(null);
       setPreview(null);
@@ -508,14 +511,20 @@ function Artworks() {
           <div className="tools" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               value={artworkSearch}
-              onChange={(event) => setArtworkSearch(event.target.value)}
+              onChange={(event) => {
+                setArtworkSearch(event.target.value);
+                setArtworkPage(1);
+              }}
               placeholder={isVie ? 'Tìm tên, mô tả hoặc tag' : 'Search title, description, or tag'}
               className="inp"
               style={{ width: '210px', minWidth: '180px' }}
             />
             <select
               value={artworkStatus}
-              onChange={(event) => setArtworkStatus(event.target.value)}
+              onChange={(event) => {
+                setArtworkStatus(event.target.value);
+                setArtworkPage(1);
+              }}
               className="inp"
               style={{ width: 'auto', minWidth: '150px' }}
             >
@@ -541,9 +550,15 @@ function Artworks() {
             <b>{isVie ? 'Chưa có tác phẩm phù hợp' : 'No matching artworks'}</b>
             <small>{isVie ? 'Thử từ khóa hoặc trạng thái khác.' : 'Try adjusting your search or filter.'}</small>
           </div>
-        ) : (
-          <div className="pfgrid">
-            {artworks.map((artwork) => {
+        ) : (() => {
+          const totalArtworkPages = Math.max(1, Math.ceil(artworks.length / ARTWORKS_PAGE_SIZE));
+          const safeArtworkPage = Math.min(artworkPage, totalArtworkPages);
+          const startIdx = (safeArtworkPage - 1) * ARTWORKS_PAGE_SIZE;
+          const paginatedArtworks = artworks.slice(startIdx, startIdx + ARTWORKS_PAGE_SIZE);
+          return (
+            <>
+              <div className="pfgrid">
+                {paginatedArtworks.map((artwork) => {
               const statusColor =
                 artwork.moderationStatus === 'Approved'
                   ? 'var(--ok)'
@@ -653,7 +668,39 @@ function Artworks() {
               );
             })}
           </div>
-        )}
+              {totalArtworkPages > 1 && (
+                <div className="tfoot" style={{ paddingLeft: 0, paddingRight: 0, marginTop: 16 }}>
+                  <span>
+                    {`${startIdx + 1}–${Math.min(artworks.length, startIdx + paginatedArtworks.length)} ${isVie ? 'trên' : 'of'} ${artworks.length.toLocaleString(isVie ? 'vi-VN' : 'en-US')}`}
+                  </span>
+                  <div className="pg">
+                    <button
+                      type="button"
+                      className="btn"
+                      aria-label={isVie ? 'Trang trước' : 'Previous page'}
+                      disabled={safeArtworkPage <= 1}
+                      onClick={() => setArtworkPage((p) => Math.max(1, Math.min(p, totalArtworkPages) - 1))}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <span style={{ fontSize: 12.5, padding: '0 6px' }}>
+                      {safeArtworkPage} / {totalArtworkPages}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn"
+                      aria-label={isVie ? 'Trang sau' : 'Next page'}
+                      disabled={safeArtworkPage >= totalArtworkPages}
+                      onClick={() => setArtworkPage((p) => Math.min(totalArtworkPages, p + 1))}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </section>
 
       {editingArtwork && (
