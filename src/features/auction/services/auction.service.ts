@@ -182,10 +182,13 @@ export const auctionService = {
   bids: (id: string, cursor?: string, signal?: AbortSignal, limit = 10) =>
     list<BidDto>(`/auctions/${id}/bids`, { cursor, limit }, signal),
 
+  /** `bid` null khi chỉ đăng ký auto-bid (backend không tạo lượt đặt giá nào). */
   bid: (id: string, amount: number, isAuto: boolean, maxAutoBid?: number) =>
-    call<{ bid: BidDto; wallet: { balance: number; lockedBalance: number } }>('post', `/auctions/${id}/bids`, { amount, isAuto, maxAutoBid }).then(
-      (r) => r.data,
-    ),
+    call<{ bid: BidDto | null; wallet: { balance: number; lockedBalance: number }; autoBidMax?: number | null }>(
+      'post',
+      `/auctions/${id}/bids`,
+      { amount, isAuto, maxAutoBid },
+    ).then((r) => r.data),
 
   watch: (id: string, watching: boolean) => call<{ isWatching: boolean }>(watching ? 'post' : 'delete', `/auctions/${id}/watch`).then((r) => r.data),
 

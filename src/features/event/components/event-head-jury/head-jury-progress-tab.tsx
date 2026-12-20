@@ -103,7 +103,7 @@ export function HeadJuryProgressTab({
 
         <div className="grid gap-6 lg:grid-cols-12 items-start">
           {/* Left: Jury table + overall progress */}
-          <div className="glass-container rounded-2xl p-4 lg:col-span-5 flex flex-col space-y-3">
+          <div className="glass-container rounded-2xl p-4 lg:col-span-5 min-w-0 flex flex-col space-y-3">
             {/* Searchbar & Status Filter on the same line */}
             <EventSearchFilterBar
               variant="inline"
@@ -120,7 +120,7 @@ export function HeadJuryProgressTab({
             />
 
             <div className="overflow-y-auto overflow-x-hidden max-h-[380px] sm:max-h-[410px] pr-1 custom-scrollbar">
-              <table className="w-full table-fixed border-collapse text-left text-xs">
+              <table className="w-full !min-w-0 table-fixed border-collapse text-left text-xs">
                 <thead className="sticky top-0 z-10 bg-[#FFFCF6] shadow-sm">
                   <tr className="border-b border-[#221E1A]/10 text-[#746A5F] uppercase font-semibold text-[10px]">
                     <th className="py-2.5 px-3 w-[56%]">{isVie ? 'Giám khảo' : 'Jury'}</th>

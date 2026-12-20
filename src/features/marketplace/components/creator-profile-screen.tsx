@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import '@/styles/pages/creator.css';
+import { useLanguage } from '@/context/language-context';
 import { formatUniformDate } from '@/lib/date-utils';
 import { apiClient } from '@/lib/api-client';
 import CreateCommissionModal from '@/components/modals/CreateCommissionModal';
@@ -53,8 +54,20 @@ function initialsOf(name?: string | null) {
   );
 }
 
-function formatVnd(value: number) {
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value))}đ`;
+function formatVnd(value: number, isVie = true) {
+  return `${new Intl.NumberFormat(isVie ? 'vi-VN' : 'en-US').format(Math.round(value))}${isVie ? 'đ' : ' VND'}`;
+}
+
+function translateTrustTier(label?: string | null, isVie = true): string {
+  const raw = (label || 'Tốt').trim();
+  if (isVie) return raw;
+  const map: Record<string, string> = {
+    'tốt': 'Good',
+    'cảnh báo': 'Warning',
+    'hạn chế': 'Restricted',
+    'đình chỉ': 'Suspended',
+  };
+  return map[raw.toLowerCase()] ?? raw;
 }
 
 function parseReviewComment(raw?: string | null) {
@@ -63,6 +76,8 @@ function parseReviewComment(raw?: string | null) {
 }
 
 export function CreatorProfileScreen({ id }: { id: string }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const currentUserId = useAuthStore((s) => s.user?.id);
   const authenticated = useAuthStore((s) => s.isAuthenticated);
 
@@ -157,7 +172,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
 
   const toggleFollow = async () => {
     if (!authenticated) {
-      toast.error('Vui lòng đăng nhập để theo dõi họa sĩ.');
+      toast.error(isVie ? 'Vui lòng đăng nhập để theo dõi họa sĩ.' : 'Please sign in to follow this creator.');
       return;
     }
     if (!profile || busyFollow || currentUserId === profile.userId) return;
@@ -172,9 +187,13 @@ export function CreatorProfileScreen({ id }: { id: string }) {
           ? { ...cur, followerCount: Math.max(0, cur.followerCount + (res.following ? 1 : -1)) }
           : cur,
       );
-      toast.success(res.following ? 'Đã theo dõi họa sĩ' : 'Đã hủy theo dõi');
+      toast.success(
+        res.following
+          ? (isVie ? 'Đã theo dõi họa sĩ' : 'Following creator')
+          : (isVie ? 'Đã hủy theo dõi' : 'Unfollowed creator'),
+      );
     } catch {
-      toast.error('Không thể cập nhật trạng thái theo dõi.');
+      toast.error(isVie ? 'Không thể cập nhật trạng thái theo dõi.' : 'Could not update follow status.');
     } finally {
       setBusyFollow(false);
     }
@@ -214,7 +233,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
     return (
       <div className="pg-creator">
         <div className="container" style={{ padding: '80px 24px' }}>
-          <p className="muted">Đang tải hồ sơ họa sĩ…</p>
+          <p className="muted">{isVie ? 'Đang tải hồ sơ họa sĩ…' : 'Loading creator profile…'}</p>
         </div>
       </div>
     );
@@ -224,12 +243,12 @@ export function CreatorProfileScreen({ id }: { id: string }) {
     return (
       <div className="pg-creator">
         <div className="container" style={{ padding: '80px 24px', textAlign: 'center' }}>
-          <h2>Không tìm thấy hồ sơ họa sĩ</h2>
+          <h2>{isVie ? 'Không tìm thấy hồ sơ họa sĩ' : 'Creator profile not found'}</h2>
           <p className="muted" style={{ margin: '12px 0 24px' }}>
-            Họa sĩ có thể chưa kích hoạt hồ sơ công khai.
+            {isVie ? 'Họa sĩ có thể chưa kích hoạt hồ sơ công khai.' : 'This creator may not have activated a public profile yet.'}
           </p>
           <Link className="btn" href="/creators">
-            Xem tất cả họa sĩ <ArrowIcon />
+            {isVie ? 'Xem tất cả họa sĩ' : 'Browse all creators'} <ArrowIcon />
           </Link>
         </div>
       </div>
@@ -269,7 +288,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
           ))
         )}
         <p className="q intro" style={{ ['--d' as string]: 300 }}>
-          {profile.bio || profile.headline || 'Mỗi nét vẽ đều có tên người vẽ.'}
+          {profile.bio || profile.headline || (isVie ? 'Mỗi nét vẽ đều có tên người vẽ.' : 'Every stroke carries its creator’s signature.')}
         </p>
       </div>
 
@@ -293,7 +312,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
           </div>
 
           <div className="prof-meta intro" style={{ ['--d' as string]: 250 }}>
-            <span className="tag">Hồ sơ họa sĩ</span>
+            <span className="tag">{isVie ? 'Hồ sơ họa sĩ' : 'Creator Profile'}</span>
             <h1>{profile.displayName}</h1>
             <p className="hl">{profile.headline || 'Digital Illustrator'}</p>
           </div>
@@ -309,7 +328,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                 <svg viewBox="0 0 24 24" fill={following ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" style={{ width: 16 }}>
                   <path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z" />
                 </svg>
-                {following ? 'Đang theo dõi' : 'Theo dõi'}
+                {following ? (isVie ? 'Đang theo dõi' : 'Following') : (isVie ? 'Theo dõi' : 'Follow')}
               </button>
             )}
             {!isOwn && (
@@ -317,7 +336,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                 className="btn outline"
                 href={`/art-trades/create?receiverId=${id}&name=${encodeURIComponent(profile.displayName)}`}
               >
-                Đề nghị trao đổi tranh
+                {isVie ? 'Đề nghị trao đổi tranh' : 'Propose Art Trade'}
               </Link>
             )}
             {!isOwn && (
@@ -330,7 +349,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                   document.getElementById('tb')?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
-                Đặt vẽ <ArrowIcon />
+                {isVie ? 'Đặt vẽ' : 'Commission'} <ArrowIcon />
               </button>
             )}
           </div>
@@ -361,46 +380,46 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                 color: '#FFFFFF',
               }}
             >
-              Hiệu suất giao hàng
+              {isVie ? 'Hiệu suất giao hàng' : 'Delivery Performance'}
             </span>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 18px' }}>
               <span>
-                Đúng hạn:{' '}
+                {isVie ? 'Đúng hạn:' : 'On time:'}{' '}
                 <strong style={{ color: '#FFFFFF', fontWeight: 700 }}>
                   {deliveryStats.evaluatedWithDeadlineCount > 0
                     ? `${deliveryStats.onTimeRate}% (${deliveryStats.onTimeCount}/${deliveryStats.evaluatedWithDeadlineCount})`
-                    : 'Chưa có hạn chót'}
+                    : (isVie ? 'Chưa có hạn chót' : 'No deadline set')}
                 </strong>
               </span>
               <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
               <span>
-                Trễ đơn:{' '}
+                {isVie ? 'Trễ đơn:' : 'Late:'}{' '}
                 <strong style={{ color: deliveryStats.lateRate > 0 ? '#FDE68A' : '#FFFFFF', fontWeight: 700 }}>
                   {deliveryStats.evaluatedWithDeadlineCount > 0
                     ? `${deliveryStats.lateRate}% (${deliveryStats.lateCount})`
                     : '0%'}
                 </strong>
-                {deliveryStats.averageDelayHours > 0 ? ` (TB ${deliveryStats.averageDelayHours}h)` : ''}
+                {deliveryStats.averageDelayHours > 0 ? (isVie ? ` (TB ${deliveryStats.averageDelayHours}h)` : ` (avg ${deliveryStats.averageDelayHours}h)`) : ''}
               </span>
               <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
               <span>
-                Hoàn thành:{' '}
+                {isVie ? 'Hoàn thành:' : 'Completion:'}{' '}
                 <strong style={{ color: '#FFFFFF', fontWeight: 700 }}>
                   {Math.round(deliveryStats.commissionCompletionRate * 100)}%
                 </strong>{' '}
-                ({deliveryStats.completedCount} xong / {deliveryStats.cancelledCount} hủy)
+                ({deliveryStats.completedCount} {isVie ? 'xong' : 'done'} / {deliveryStats.cancelledCount} {isVie ? 'hủy' : 'cancelled'})
               </span>
               {deliveryStats.averageTurnaroundDays > 0 && (
                 <>
                   <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
                   <span>
-                    TB <strong style={{ color: '#FFFFFF', fontWeight: 700 }}>{deliveryStats.averageTurnaroundDays} ngày</strong>/đơn
+                    {isVie ? 'TB' : 'Avg'} <strong style={{ color: '#FFFFFF', fontWeight: 700 }}>{deliveryStats.averageTurnaroundDays} {isVie ? 'ngày' : 'days'}</strong>/{isVie ? 'đơn' : 'order'}
                   </span>
                 </>
               )}
               <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
               <span>
-                Tranh chấp:{' '}
+                {isVie ? 'Tranh chấp:' : 'Disputes:'}{' '}
                 <strong style={{ color: deliveryStats.disputeRate > 0 ? '#FDE68A' : '#FFFFFF', fontWeight: 700 }}>
                   {deliveryStats.disputeRate}% ({deliveryStats.disputeCount})
                 </strong>
@@ -415,40 +434,42 @@ export function CreatorProfileScreen({ id }: { id: string }) {
         >
           <div>
             <b>{profile.ratingAverage.toFixed(1)}</b>
-            <span>★ {profile.ratingCount} đánh giá</span>
+            <span>★ {profile.ratingCount} {isVie ? 'đánh giá' : 'reviews'}</span>
           </div>
           <div>
             <b>{profile.followerCount}</b>
-            <span>người theo dõi</span>
+            <span>{isVie ? 'người theo dõi' : 'followers'}</span>
           </div>
           <div>
             <b>{artworks.length}</b>
-            <span>tác phẩm</span>
+            <span>{isVie ? 'tác phẩm' : 'artworks'}</span>
           </div>
           <div>
-            <b>{new Intl.NumberFormat('vi-VN').format(totalViews)}</b>
-            <span>lượt xem</span>
+            <b>{new Intl.NumberFormat(isVie ? 'vi-VN' : 'en-US').format(totalViews)}</b>
+            <span>{isVie ? 'lượt xem' : 'views'}</span>
           </div>
           <div>
             <b>{profile.availableSlots}</b>
-            <span>slot còn trống</span>
+            <span>{isVie ? 'slot còn trống' : 'open slots'}</span>
           </div>
           <div>
             <b>{profile.trustScore ?? 100}/100</b>
-            <span>uy tín · {profile.trustTierLabel || 'Tốt'}</span>
+            <span>{isVie ? 'uy tín' : 'trust'} · {translateTrustTier(profile.trustTierLabel, isVie)}</span>
           </div>
         </div>
 
         <div className="bio">
           <div className="reveal">
-            <h4>Giới thiệu</h4>
+            <h4>{isVie ? 'Giới thiệu' : 'About'}</h4>
             <p>
               {profile.bio ||
-                'Họa sĩ chưa viết lời giới thiệu. Hãy xem tác phẩm và bảng giá để hiểu thêm về phong cách của họ.'}
+                (isVie
+                  ? 'Họa sĩ chưa viết lời giới thiệu. Hãy xem tác phẩm và bảng giá để hiểu thêm về phong cách của họ.'
+                  : 'This creator has not added a bio yet. Browse their artworks and rate card to learn more about their style.')}
             </p>
           </div>
           <div className="reveal">
-            <h4>Chuyên môn</h4>
+            <h4>{isVie ? 'Chuyên môn' : 'Specialties'}</h4>
             <div className="mini-chips">
               {specialties.map((s) => (
                 <span key={s}>{s}</span>
@@ -456,7 +477,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
             </div>
             {derivedCategories.length > 0 && (
               <>
-                <h4 style={{ marginTop: 22 }}>Dòng tranh</h4>
+                <h4 style={{ marginTop: 22 }}>{isVie ? 'Dòng tranh' : 'Categories'}</h4>
                 <div className="mini-chips">
                   {derivedCategories.map((c) => (
                     <span key={c}>{c}</span>
@@ -473,21 +494,21 @@ export function CreatorProfileScreen({ id }: { id: string }) {
             className={tab === 'works' ? 'on' : undefined}
             onClick={() => setTab('works')}
           >
-            Tác phẩm <span>{artworks.length}</span>
+            {isVie ? 'Tác phẩm' : 'Artworks'} <span>{artworks.length}</span>
           </button>
           <button
             type="button"
             className={tab === 'order' ? 'on' : undefined}
             onClick={() => setTab('order')}
           >
-            Đặt vẽ <span>{rates.length}</span>
+            {isVie ? 'Đặt vẽ' : 'Commissions'} <span>{rates.length}</span>
           </button>
           <button
             type="button"
             className={tab === 'rv' ? 'on' : undefined}
             onClick={() => setTab('rv')}
           >
-            Đánh giá <span>{reviews.length}</span>
+            {isVie ? 'Đánh giá' : 'Reviews'} <span>{reviews.length}</span>
           </button>
         </div>
 
@@ -497,9 +518,9 @@ export function CreatorProfileScreen({ id }: { id: string }) {
               {portfolioSamples.length > 0 && (
                 <>
                   <div className="pf-h reveal">
-                    <h3>Portfolio tuyển chọn</h3>
+                    <h3>{isVie ? 'Portfolio tuyển chọn' : 'Curated Portfolio'}</h3>
                     <span className="muted" style={{ fontSize: 14 }}>
-                      Bấm để xem lớn
+                      {isVie ? 'Bấm để xem lớn' : 'Click to enlarge'}
                     </span>
                   </div>
                   <div className="pf">
@@ -528,7 +549,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
               {artworks.length > 0 ? (
                 <>
                   <div className="pf-h reveal">
-                    <h3>Tác phẩm trên sàn</h3>
+                    <h3>{isVie ? 'Tác phẩm trên sàn' : 'Published Artworks'}</h3>
                     <span className="muted" style={{ fontSize: 14 }}>
                       {artworks.length}
                     </span>
@@ -551,7 +572,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                             <div className="badges">
                               {extra.isAiGenerated && <span className="badge ai">AI</span>}
                               {typeof extra.startingPrice === 'number' && extra.startingPrice > 0 && (
-                                <span className="badge dark">Từ {formatVnd(extra.startingPrice)}</span>
+                                <span className="badge dark">{isVie ? 'Từ' : 'From'} {formatVnd(extra.startingPrice, isVie)}</span>
                               )}
                             </div>
                             <span className="badge dark views">
@@ -581,7 +602,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                 </>
               ) : (
                 <div className="empty">
-                  <h3>Chưa có tác phẩm công khai</h3>
+                  <h3>{isVie ? 'Chưa có tác phẩm công khai' : 'No public artworks yet'}</h3>
                 </div>
               )}
             </>
@@ -597,10 +618,10 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                       creatorArtworkPool.length > 0;
                     return (
                       <div className="rate-h reveal">
-                        <h3>Bảng giá đặt vẽ</h3>
+                        <h3>{isVie ? 'Bảng giá đặt vẽ' : 'Commission Rate Card'}</h3>
                         {hasAnySamples && (
                           <span className="muted" style={{ fontSize: 14 }}>
-                            Ảnh mẫu từ họa sĩ · bấm để xem lớn
+                            {isVie ? 'Ảnh mẫu từ họa sĩ · bấm để xem lớn' : 'Creator sample works · click to enlarge'}
                           </span>
                         )}
                       </div>
@@ -626,11 +647,11 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                       const sampleTag =
                         ownSamples.length > 0
                           ? r.categoryName
-                            ? `Mẫu · ${r.categoryName}`
-                            : 'Ảnh mẫu'
+                            ? `${isVie ? 'Mẫu' : 'Sample'} · ${r.categoryName}`
+                            : (isVie ? 'Ảnh mẫu' : 'Sample')
                           : r.categoryName
                             ? `Portfolio · ${r.categoryName}`
-                            : 'Mẫu · Portfolio';
+                            : (isVie ? 'Mẫu · Portfolio' : 'Sample · Portfolio');
                       const sampleCur =
                         samples.length > 0 ? (pkgSampleIdx[r.id] ?? 0) % samples.length : 0;
                       const activeSample = samples[sampleCur];
@@ -649,14 +670,14 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                                     setLightboxImg(activeSample);
                                   }
                                 }}
-                                aria-label={`Xem lớn ảnh mẫu ${r.name}`}
+                                aria-label={isVie ? `Xem lớn ảnh mẫu ${r.name}` : `Enlarge sample for ${r.name}`}
                               >
                                 {samples.map((u, k) => (
                                   <img
                                     key={`${r.id}-smp-${k}`}
                                     className={k === sampleCur ? 'on' : undefined}
                                     src={u}
-                                    alt={`${r.name} — mẫu ${k + 1}`}
+                                    alt={`${r.name} — ${isVie ? 'mẫu' : 'sample'} ${k + 1}`}
                                     loading="lazy"
                                   />
                                 ))}
@@ -672,7 +693,7 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                                       key={`${r.id}-th-${k}`}
                                       type="button"
                                       className={k === sampleCur ? 'on' : undefined}
-                                      aria-label={`Mẫu ${k + 1}`}
+                                      aria-label={`${isVie ? 'Mẫu' : 'Sample'} ${k + 1}`}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         setPkgSampleIdx((cur) => ({ ...cur, [r.id]: k }));
@@ -696,16 +717,16 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                             className="muted"
                             style={{ fontSize: 13, letterSpacing: '.1em', textTransform: 'uppercase' }}
                           >
-                            {isPick ? 'Phổ biến nhất' : `Gói 0${i + 1}`}
+                            {isPick ? (isVie ? 'Phổ biến nhất' : 'Most Popular') : `${isVie ? 'Gói' : 'Package'} 0${i + 1}`}
                           </span>
                           <h3 style={{ marginTop: 10 }}>{r.name}</h3>
-                          <div className="p">Từ {formatVnd(r.price)}</div>
+                          <div className="p">{isVie ? 'Từ' : 'From'} {formatVnd(r.price, isVie)}</div>
                           <ul>
-                            <li>{r.description || 'Thực hiện theo yêu cầu chi tiết của bạn'}</li>
+                            <li>{r.description || (isVie ? 'Thực hiện theo yêu cầu chi tiết của bạn' : 'Illustrated according to your detailed brief')}</li>
                             <li>
-                              {r.milestones?.length || 1} cột mốc · {r.maxRevisions ?? 3} lần sửa
+                              {r.milestones?.length || 1} {isVie ? 'cột mốc' : 'milestones'} · {r.maxRevisions ?? 3} {isVie ? 'lần sửa' : 'revisions'}
                             </li>
-                            <li>Bàn giao file gốc độ phân giải cao (PSD · PNG)</li>
+                            <li>{isVie ? 'Bàn giao file gốc độ phân giải cao (PSD · PNG)' : 'High-resolution source file delivery (PSD · PNG)'}</li>
                           </ul>
                           {canBook ? (
                             <button
@@ -716,11 +737,11 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                                 setShowCommissionModal(true);
                               }}
                             >
-                              Gửi yêu cầu <ArrowIcon />
+                              {isVie ? 'Gửi yêu cầu' : 'Request Commission'} <ArrowIcon />
                             </button>
                           ) : (
                             <button type="button" className="btn outline" disabled>
-                              {isOwn ? 'Gói của bạn' : 'Đang kín lịch'}
+                              {isOwn ? (isVie ? 'Gói của bạn' : 'Your package') : (isVie ? 'Đang kín lịch' : 'Waitlist full')}
                             </button>
                           )}
                         </div>
@@ -730,21 +751,27 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                 </>
               ) : (
                 <div className="empty">
-                  <h3>Họa sĩ chưa thiết lập bảng giá</h3>
-                  <p>Bạn có thể quay lại sau hoặc theo dõi để nhận thông báo.</p>
+                  <h3>{isVie ? 'Họa sĩ chưa thiết lập bảng giá' : 'No rate card set up yet'}</h3>
+                  <p>{isVie ? 'Bạn có thể quay lại sau hoặc theo dõi để nhận thông báo.' : 'Check back later or follow this creator for updates.'}</p>
                 </div>
               )}
 
-              <div className="escrow reveal">
-                <div>Phác thảo 30%</div>
-                <div>Nét viền 30%</div>
-                <div>Lên màu 40%</div>
-              </div>
               <p className="muted reveal" style={{ marginTop: 14, fontSize: 14 }}>
-                Tiền cọc được giữ trung gian qua payOS và chỉ giải ngân khi bạn duyệt từng chặng.{' '}
-                <Link href="/guide" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
-                  Xem quy chế
-                </Link>
+                {isVie ? (
+                  <>
+                    Tiền cọc được giữ trung gian qua payOS và chỉ giải ngân khi bạn duyệt từng chặng.{' '}
+                    <Link href="/guide" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
+                      Xem quy chế
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    Deposits are held securely in escrow via payOS and released only as you approve each milestone.{' '}
+                    <Link href="/guide" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>
+                      View policy
+                    </Link>
+                  </>
+                )}
               </p>
             </>
           )}
@@ -772,11 +799,11 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                           {initialsOf(r.reviewerName)}
                         </span>
                         <div>
-                          <b>{r.reviewerName || 'Khách hàng'}</b>
+                          <b>{r.reviewerName || (isVie ? 'Khách hàng' : 'Client')}</b>
                           <small>
                             {r.source?.toLowerCase() === 'auction'
-                              ? 'Phiên đấu giá'
-                              : r.commissionTitle || 'Đơn đặt vẽ'}{' '}
+                              ? (isVie ? 'Phiên đấu giá' : 'Auction Lot')
+                              : r.commissionTitle || (isVie ? 'Đơn đặt vẽ' : 'Commission')}{' '}
                             · {formatUniformDate(r.createdAt, { fallback: '' })}
                           </small>
                         </div>
@@ -788,8 +815,8 @@ export function CreatorProfileScreen({ id }: { id: string }) {
                 </div>
               ) : (
                 <div className="empty">
-                  <h3>Chưa có đánh giá</h3>
-                  <p>Đánh giá sẽ xuất hiện sau khi đơn đặt vẽ hoàn tất.</p>
+                  <h3>{isVie ? 'Chưa có đánh giá' : 'No reviews yet'}</h3>
+                  <p>{isVie ? 'Đánh giá sẽ xuất hiện sau khi đơn đặt vẽ hoàn tất.' : 'Reviews will appear once commissions are completed.'}</p>
                 </div>
               )}
             </>
