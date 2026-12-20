@@ -64,7 +64,7 @@ function buildStatsText(stats: SellerAuctionStatistics, health: AdminAuctionHeal
     `Lượt đặt giá: ${stats.totalBids} (TB ${stats.avgBidsPerAuction.toFixed(1)}/phiên); lượt theo dõi: ${stats.totalWatches} (TB ${stats.avgWatchesPerAuction.toFixed(1)}/phiên); phiên có bản vật lý: ${stats.physicalCount}`,
   );
   lines.push(
-    `Phiên không có lượt đấu: ${health.noBidTotal} — ${health.noBidEnded} phiên ế đã kết thúc (${Math.round(health.noBidEndedPct * 100)}% phiên kết thúc), ${health.noBidOpen} đang/sắp mở chưa có bid; ${health.zeroWatch} phiên không có lượt theo dõi; ${health.endingSoonNoBid} phiên sắp hết hạn <24h chưa có bid`,
+    `Phiên không có lượt đấu: ${health.noBidTotal} — ${health.noBidEnded} phiên đã kết thúc (${Math.round(health.noBidEndedPct * 100)}% phiên kết thúc), ${health.noBidOpen} đang/sắp mở chưa có bid; ${health.zeroWatch} phiên không có lượt theo dõi; ${health.endingSoonNoBid} phiên sắp hết hạn <24h chưa có bid`,
   );
   lines.push(`Phiên bị huỷ: ${health.cancelledCount}; hết hạn thanh toán: ${health.expiredCount}`);
   lines.push(
@@ -379,7 +379,7 @@ export function AdminAuctionOverviewStats() {
               value={isVie ? `${health.noBidTotal} phiên` : `${health.noBidTotal}`}
               sub={
                 isVie
-                  ? `${health.noBidEnded} phiên ế đã kết thúc (${Math.round(health.noBidEndedPct * 100)}%) · ${health.noBidOpen} đang mở · ${health.zeroWatch} phiên 0 theo dõi`
+                  ? `${health.noBidEnded} phiên đã kết thúc (${Math.round(health.noBidEndedPct * 100)}%) · ${health.noBidOpen} đang mở · ${health.zeroWatch} phiên 0 theo dõi`
                   : `${health.noBidEnded} ended unsold (${Math.round(health.noBidEndedPct * 100)}%) · ${health.noBidOpen} open · ${health.zeroWatch} with 0 watches`
               }
               tone={health.noBidTotal > 0 ? 'warn' : 'plain'}
