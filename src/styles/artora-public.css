@@ -845,7 +845,10 @@ from{opacity:0;transform:translateY(12px) scale(.96)}
   display:flex;align-items:center;gap:10px;height:48px;padding:0 12px 0 5px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer
 }
 .artora-public .dl-av {
-  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#fff;font:600 13px var(--sans,Inter,sans-serif);flex:none
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#fff;font:600 13px var(--sans,Inter,sans-serif);flex:none;overflow:hidden
+}
+.artora-public .dl-av img {
+  width:100%;height:100%;object-fit:cover;display:block
 }
 .artora-public .dl-chip b {
   display:block;font:500 14px/1.2 var(--sans,Inter,sans-serif);text-align:left;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap

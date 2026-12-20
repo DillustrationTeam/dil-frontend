@@ -1557,16 +1557,16 @@ export function ForensicWatermarkChecker({ mode = 'user' }: ForensicWatermarkChe
           {(isImageFile(selectedFile) || decodeResult) && (
             <div className={`grid grid-cols-1 gap-4 border-t border-[#E7E9EE] pt-4 ${isImageFile(selectedFile) && decodeResult ? 'md:grid-cols-12' : ''}`}>
               {isImageFile(selectedFile) && (
-                <div className={`${decodeResult ? 'md:col-span-5' : ''} rounded-lg border border-[#221E1A]/15 bg-[#F7F2E9] p-3 flex flex-col items-center justify-center`}>
+                <div className={`${decodeResult ? 'md:col-span-5' : ''} min-w-0 overflow-hidden rounded-lg border border-[#221E1A]/15 bg-[#F7F2E9] p-3 flex flex-col items-center justify-center`}>
                   <canvas
                     ref={previewCanvasRef}
-                    className="mx-auto max-h-64 w-auto rounded-md border border-[#E7E9EE] bg-white object-contain"
+                    className="mx-auto max-h-64 max-w-full w-auto rounded-md border border-[#E7E9EE] bg-white object-contain"
                   />
                 </div>
               )}
 
               {decodeResult && (
-                <div className={`${isImageFile(selectedFile) ? 'md:col-span-7' : ''} space-y-3`}>
+                <div className={`${isImageFile(selectedFile) ? 'md:col-span-7' : ''} min-w-0 space-y-3`}>
                   <div
                     className={`rounded-lg border p-4 space-y-2.5 ${
                       decodeResult.found && decodeResult.matches.length > 0
