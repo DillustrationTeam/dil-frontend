@@ -71,6 +71,9 @@ export default function RootLayout({
       className={`h-full antialiased ${headingFont.variable} ${bodyFont.variable} ${wordmarkFont.variable}`}
     >
       <head>
+        <meta name="robots" content="noai, noimageai" />
+        <meta name="CCBot" content="nofollow" />
+        <meta name="GPTBot" content="noindex, nofollow" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
