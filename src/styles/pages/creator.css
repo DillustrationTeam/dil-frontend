@@ -266,17 +266,19 @@ from{transform:scaleX(0)}
   height:1px;width:100%;pointer-events:none
 }
 .artora-public .pg-creator .tabs-bar {
-  position:sticky;top:0;z-index:30;scroll-margin-top:88px;
+  position:sticky;top:0;z-index:30;scroll-margin-top:0;
   background:rgba(255,252,241,.96);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-  transition:top .25s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease)
+  transition:box-shadow .3s var(--ease),background-color .3s var(--ease)
 }
 .artora-public:has(.nav.nav-floating) .pg-creator .tabs-bar {
-  top:88px
+  top:88px;scroll-margin-top:88px;
+  transition:top .35s var(--ease),box-shadow .3s var(--ease),background-color .3s var(--ease)
 }
 .artora-public .pg-creator .tabs-bar.stuck {
   background:rgba(255,252,241,.96);
+  border-top-color:transparent;
   box-shadow:0 8px 24px rgba(46,2,6,.06)
 }
 .artora-public .pg-creator .tabs-bar-inner {

@@ -205,21 +205,36 @@ export function CreatorProfileScreen({ id }: { id: string }) {
       setTabsStuck(false);
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setTabsStuck(!entry.isIntersecting && entry.boundingClientRect.top < 89);
-      },
-      { threshold: 0, rootMargin: '-89px 0px 0px 0px' },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
+    const updateStuck = () => {
+      const navEl = document.getElementById('nav');
+      const offset = navEl?.classList.contains('nav-floating') ? 88 : 0;
+      setTabsStuck(sentinel.getBoundingClientRect().top <= offset + 1);
+    };
+
+    updateStuck();
+    window.addEventListener('scroll', updateStuck, { passive: true });
+    window.addEventListener('resize', updateStuck, { passive: true });
+
+    const navEl = document.getElementById('nav');
+    const navObserver = navEl ? new MutationObserver(updateStuck) : null;
+    if (navEl && navObserver) {
+      navObserver.observe(navEl, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    return () => {
+      window.removeEventListener('scroll', updateStuck);
+      window.removeEventListener('resize', updateStuck);
+      navObserver?.disconnect();
+    };
   }, [loading, profile?.id]);
 
   const handleSelectTab = (nextTab: 'works' | 'order' | 'rv') => {
     setTab(nextTab);
     if (tabsStuck && tabsSentinelRef.current) {
-      const top = tabsSentinelRef.current.getBoundingClientRect().top + window.scrollY - 88;
-      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      const sentinelDocTop = tabsSentinelRef.current.getBoundingClientRect().top + window.scrollY;
+      const navFloating = document.getElementById('nav')?.classList.contains('nav-floating') ?? false;
+      const reserveOffset = sentinelDocTop < window.scrollY ? 88 : (navFloating ? 88 : 0);
+      window.scrollTo({ top: Math.max(0, sentinelDocTop - reserveOffset), behavior: 'smooth' });
     }
   };
 
