@@ -561,15 +561,19 @@ export function LiveHomeGallery() {
         <div className="container">
           <div className="sec-head">
             <div>
-              <span className="tag reveal">Dành cho bạn</span>
-              <h2 className="reveal">Mỗi bức tranh, lạc vào một thế giới</h2>
+              <span className="tag reveal">{isVie ? 'Dành cho bạn' : 'For you'}</span>
+              <h2 className="reveal">
+                {isVie ? 'Mỗi bức tranh, lạc vào một thế giới' : 'Every artwork, a world to lose yourself in'}
+              </h2>
             </div>
             <div className="side reveal">
               <p>
-                Từ ánh trăng của một phù thủy đến buổi chiều thơm mùi cà phê — những tác phẩm mang hơi thở riêng, đang chờ bạn ghé qua.
+                {isVie
+                  ? 'Từ ánh trăng của một phù thủy đến buổi chiều thơm mùi cà phê — những tác phẩm mang hơi thở riêng, đang chờ bạn ghé qua.'
+                  : 'From a witch’s moonlight to a coffee-scented afternoon — works with a breath of their own, waiting for you to stop by.'}
               </p>
               <Link className="btn" href="/explore">
-                Khám phá sàn tranh <ArrowIcon />
+                {isVie ? 'Khám phá sàn tranh' : 'Explore the marketplace'} <ArrowIcon />
               </Link>
             </div>
           </div>

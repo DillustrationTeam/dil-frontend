@@ -60,10 +60,14 @@ function isActionable(status: string) {
 }
 
 /**
- * Picks whichever AI confidence field is most relevant to the flag reason text — the queue list
- * DTO only carries `safeScore`, the richer per-score breakdown lives on the detail DTO.
+ * Picks the Sightengine AI-generation detection score when available, falling back to
+ * `1 - safeScore` only when `aiDetectionScore` hasn't been populated yet.
  */
-function aiConfidencePercent(safeScore: number | null | undefined): number | null {
+function aiConfidencePercent(
+  aiDetectionScore: number | null | undefined,
+  safeScore: number | null | undefined
+): number | null {
+  if (aiDetectionScore != null) return Math.round(aiDetectionScore * 100);
   if (safeScore == null) return null;
   return Math.round((1 - safeScore) * 100);
 }
@@ -164,7 +168,7 @@ export function ModerationQueueGrid({
       ) : (
         <div className="grid">
           {items.map((item) => {
-            const confidence = aiConfidencePercent(item.safeScore);
+            const confidence = aiConfidencePercent(item.aiDetectionScore, item.safeScore);
             const actionable = isActionable(item.moderationStatus);
             return (
               <div className="gcard" key={item.artworkId} onClick={() => onInspect(item.artworkId)}>

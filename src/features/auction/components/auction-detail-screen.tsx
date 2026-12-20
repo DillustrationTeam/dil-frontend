@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { useLanguage } from '@/context/language-context';
 import { Package, Trophy, Users, Wallet } from 'lucide-react';
 import '@/styles/pages/auction.css';
 import { formatUniformDate, formatUniformDateTime, formatUniformTime } from '@/lib/date-utils';
@@ -83,6 +84,8 @@ export function AuctionDetailScreen({
   auctionId: string;
   userId: string | null;
 }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [auction, setAuction] = useState<AuctionDetailDto | null>(null);
   const [bids, setBids] = useState<BidDto[]>([]);
   const [wallet, setWallet] = useState<WalletOverviewDto | null>(null);
@@ -1027,7 +1030,9 @@ export function AuctionDetailScreen({
                 ) : null}
 
                 <p className="fine">
-                  Bằng việc đặt giá, bạn đồng ý với Quy chế sàn đấu giá &amp; Điều lệ bản quyền.
+                  {isVie
+                    ? 'Bằng việc đặt giá, bạn đồng ý với Quy chế sàn đấu giá & Điều lệ bản quyền.'
+                    : 'By placing a bid, you agree to the Auction House Rules & Copyright Charter.'}
                 </p>
               </form>
             ) : upcoming ? (
