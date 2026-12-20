@@ -309,10 +309,14 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
           </section>
 
           <section className="card panel apprev">
-            <div className="apcov">
+            <div className="apcov" style={{ height: '120px', overflow: 'hidden' }}>
               {/^https?:\/\//.test(previewBanner) ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={previewBanner} alt={isVie ? 'Ảnh bìa hồ sơ' : 'Profile banner'} />
+                <img
+                  src={previewBanner}
+                  alt={isVie ? 'Ảnh bìa hồ sơ' : 'Profile banner'}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
               ) : (
                 <div
                   style={{
@@ -333,6 +337,7 @@ export function CreatorProfileSetup({ mode = 'create' }: { mode?: 'create' | 'ed
                   marginTop: '-32px',
                   border: '3px solid var(--card)',
                   position: 'relative',
+                  zIndex: 2,
                 }}
               >
                 {user?.avatarUrl ? (

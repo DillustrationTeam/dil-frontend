@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useLanguage } from '@/context/language-context';
 import type { AuctionListItemDto } from '../types/auction.types';
 import type {
   MonthlyPoint,
@@ -29,6 +30,8 @@ export function formatCompactVnd(value: number): string {
  * Vẽ SVG trực tiếp như `RevenueChart` của module payment — repo không có thư viện chart.
  */
 export function MonthlyRevenueChart({ points }: { points: MonthlyPoint[] }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const W = 720;
   const H = 260;
   const PAD = { top: 18, right: 16, bottom: 38, left: 76 };
@@ -49,7 +52,7 @@ export function MonthlyRevenueChart({ points }: { points: MonthlyPoint[] }) {
   if (points.every((p) => p.revenue === 0)) {
     return (
       <p className="muted" style={{ padding: '48px 0', textAlign: 'center', fontSize: 13 }}>
-        Chưa có phiên nào chốt giá trong 12 tháng gần nhất.
+        {isVie ? 'Chưa có phiên nào chốt giá trong 12 tháng gần nhất.' : 'No settled auctions in the last 12 months.'}
       </p>
     );
   }
@@ -59,7 +62,7 @@ export function MonthlyRevenueChart({ points }: { points: MonthlyPoint[] }) {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Biểu đồ doanh thu theo tháng của các phiên đấu giá đã tạo"
+        aria-label={isVie ? 'Biểu đồ doanh thu theo tháng của các phiên đấu giá đã tạo' : 'Monthly auction revenue chart'}
         className="min-w-[560px] h-[260px] w-full"
       >
         {ticks.map((tick) => (
@@ -123,6 +126,8 @@ export function MonthlyRevenueChart({ points }: { points: MonthlyPoint[] }) {
  * Biểu đồ vành khuyên phân bố phiên theo trạng thái + chú giải có số phiên và tỷ trọng.
  */
 export function StatusDonutChart({ slices }: { slices: StatusSlice[] }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const total = slices.reduce((sum, slice) => sum + slice.count, 0);
   const R = 54;
   const STROKE = 20;
@@ -132,7 +137,7 @@ export function StatusDonutChart({ slices }: { slices: StatusSlice[] }) {
   if (total === 0) {
     return (
       <p className="muted" style={{ padding: '32px 0', textAlign: 'center', fontSize: 13 }}>
-        Chưa có phiên đấu giá nào để thống kê.
+        {isVie ? 'Chưa có phiên đấu giá nào để thống kê.' : 'No auctions to summarize yet.'}
       </p>
     );
   }
@@ -142,7 +147,7 @@ export function StatusDonutChart({ slices }: { slices: StatusSlice[] }) {
       <svg
         viewBox="0 0 140 140"
         role="img"
-        aria-label="Phân bố phiên đấu giá theo trạng thái"
+        aria-label={isVie ? 'Phân bố phiên đấu giá theo trạng thái' : 'Auction status distribution'}
         className="h-[168px] w-[168px] shrink-0"
       >
         <circle cx="70" cy="70" r={R} fill="none" stroke="#F0E7D8" strokeWidth={STROKE} />
@@ -172,7 +177,7 @@ export function StatusDonutChart({ slices }: { slices: StatusSlice[] }) {
           {total}
         </text>
         <text x="70" y="86" textAnchor="middle" fontSize="12" fill="#746A5F">
-          phiên
+          {isVie ? 'phiên' : 'auctions'}
         </text>
       </svg>
 
@@ -184,7 +189,7 @@ export function StatusDonutChart({ slices }: { slices: StatusSlice[] }) {
               style={{ background: slice.color }}
               aria-hidden="true"
             />
-            <span className="min-w-0 flex-1 truncate text-[#241F1A]">{slice.label}</span>
+            <span className="min-w-0 flex-1 truncate text-[#241F1A]">{isVie ? slice.label : slice.status}</span>
             <span className="font-semibold tabular-nums text-[#241F1A]">{slice.count}</span>
             <span className="w-12 text-right tabular-nums text-[#746A5F]">
               {((slice.count / total) * 100).toFixed(0)}%
@@ -207,10 +212,12 @@ export function TopAuctionsBars({
   auctions: AuctionListItemDto[];
   metric?: 'bids' | 'watches';
 }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   if (auctions.length === 0) {
     return (
       <p className="muted" style={{ padding: '24px 0', textAlign: 'center', fontSize: 13 }}>
-        Chưa có phiên đấu giá nào.
+        {isVie ? 'Chưa có phiên đấu giá nào.' : 'No auctions yet.'}
       </p>
     );
   }
@@ -230,7 +237,7 @@ export function TopAuctionsBars({
               className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-[#F7F2E9]"
             >
               <span className="w-[38%] min-w-0 truncate text-[13px] font-medium text-[#241F1A]">
-                {auction.artwork?.artworkTitle || 'Phiên đấu giá'}
+                {auction.artwork?.artworkTitle || (isVie ? 'Phiên đấu giá' : 'Auction')}
               </span>
               <span className="h-2 flex-1 overflow-hidden rounded-full bg-[#F0E7D8]">
                 <span
@@ -239,7 +246,7 @@ export function TopAuctionsBars({
                 />
               </span>
               <span className="w-24 text-right text-[13px] font-semibold tabular-nums text-[#241F1A]">
-                {value} lượt
+                {value} {isVie ? 'lượt' : metric === 'bids' ? 'bids' : 'watches'}
               </span>
               <span className="hidden w-24 text-right text-[12.5px] tabular-nums text-[#746A5F] sm:inline">
                 {formatVnd(auction.finalPrice ?? auction.currentPrice)}
@@ -260,6 +267,13 @@ const SESSION_SERIES = [
 
 /** Số phiên mở mới / kết thúc / bán được theo tháng — cột nhóm 3 chuỗi. */
 export function MonthlySessionsChart({ points }: { points: MonthlyPoint[] }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+  const sessionSeries = [
+    { key: 'created', label: isVie ? 'Mở mới' : 'Created', color: '#2C6A86' },
+    { key: 'total', label: isVie ? 'Kết thúc' : 'Ended', color: '#8A6A1F' },
+    { key: 'sold', label: isVie ? 'Bán được' : 'Sold', color: '#2F6B63' },
+  ] as const;
   const W = 720;
   const H = 240;
   const PAD = { top: 14, right: 16, bottom: 36, left: 40 };
@@ -280,7 +294,7 @@ export function MonthlySessionsChart({ points }: { points: MonthlyPoint[] }) {
   if (points.every((p) => p.created === 0 && p.total === 0 && p.sold === 0)) {
     return (
       <p className="muted" style={{ padding: '48px 0', textAlign: 'center', fontSize: 13 }}>
-        Chưa có phiên nào trong 12 tháng gần nhất.
+        {isVie ? 'Chưa có phiên nào trong 12 tháng gần nhất.' : 'No auctions in the last 12 months.'}
       </p>
     );
   }
@@ -290,7 +304,7 @@ export function MonthlySessionsChart({ points }: { points: MonthlyPoint[] }) {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Biểu đồ số phiên mở mới, kết thúc và bán được theo tháng"
+        aria-label={isVie ? 'Biểu đồ số phiên mở mới, kết thúc và bán được theo tháng' : 'Monthly auctions chart'}
         className="min-w-[560px] h-[240px] w-full"
       >
         {ticks.map((tick) => (
@@ -313,7 +327,7 @@ export function MonthlySessionsChart({ points }: { points: MonthlyPoint[] }) {
           const groupX = PAD.left + index * step + (step - groupW) / 2;
           return (
             <g key={point.key}>
-              {SESSION_SERIES.map((series, si) => {
+              {sessionSeries.map((series, si) => {
                 const value = point[series.key];
                 if (value <= 0) return null;
                 const h = (value / maxValue) * innerH;
@@ -328,7 +342,7 @@ export function MonthlySessionsChart({ points }: { points: MonthlyPoint[] }) {
                     fill={series.color}
                     opacity={0.9}
                   >
-                    <title>{`${point.label} · ${series.label}: ${value} phiên`}</title>
+                    <title>{`${point.label} · ${series.label}: ${value} ${isVie ? 'phiên' : 'auctions'}`}</title>
                   </rect>
                 );
               })}
@@ -349,7 +363,7 @@ export function MonthlySessionsChart({ points }: { points: MonthlyPoint[] }) {
       </svg>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 pt-1 text-[12px] text-[#746A5F]">
-        {SESSION_SERIES.map((series) => (
+        {sessionSeries.map((series) => (
           <span key={series.key} className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: series.color }} />
             {series.label}
@@ -362,6 +376,8 @@ export function MonthlySessionsChart({ points }: { points: MonthlyPoint[] }) {
 
 /** Tỉ lệ bán được (%) theo tháng — đường gấp khúc trên các tháng có phiên kết thúc. */
 export function MonthlySellThroughChart({ points }: { points: MonthlyPoint[] }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const W = 720;
   const H = 240;
   const PAD = { top: 18, right: 16, bottom: 36, left: 48 };
@@ -390,7 +406,7 @@ export function MonthlySellThroughChart({ points }: { points: MonthlyPoint[] }) 
   if (coords.length === 0) {
     return (
       <p className="muted" style={{ padding: '48px 0', textAlign: 'center', fontSize: 13 }}>
-        Chưa có phiên nào kết thúc để tính tỉ lệ bán được.
+        {isVie ? 'Chưa có phiên nào kết thúc để tính tỉ lệ bán được.' : 'No ended auctions to compute sell-through rate.'}
       </p>
     );
   }
@@ -405,7 +421,7 @@ export function MonthlySellThroughChart({ points }: { points: MonthlyPoint[] }) 
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Biểu đồ tỉ lệ bán được theo tháng"
+        aria-label={isVie ? 'Biểu đồ tỉ lệ bán được theo tháng' : 'Monthly sell-through rate chart'}
         className="min-w-[560px] h-[240px] w-full"
       >
         {[0, 0.5, 1].map((ratio) => {
@@ -448,11 +464,13 @@ export function MonthlySellThroughChart({ points }: { points: MonthlyPoint[] }) 
 
 /** Phân bố số phiên bán được theo khoảng giá chốt — cột dọc. */
 export function PriceDistributionChart({ buckets }: { buckets: PriceBucket[] }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const totalCount = buckets.reduce((sum, b) => sum + b.count, 0);
   if (totalCount === 0) {
     return (
       <p className="muted" style={{ padding: '48px 0', textAlign: 'center', fontSize: 13 }}>
-        Chưa có phiên nào chốt giá để phân bố theo khoảng giá.
+        {isVie ? 'Chưa có phiên nào chốt giá để phân bố theo khoảng giá.' : 'No settled auctions to display price distribution.'}
       </p>
     );
   }
@@ -533,6 +551,8 @@ export function PriceDistributionChart({ buckets }: { buckets: PriceBucket[] }) 
 
 /** Lượt đặt giá theo tháng (cột) — tooltip kèm lượt theo dõi. */
 export function MonthlyBidsChart({ points }: { points: MonthlyPoint[] }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const W = 720;
   const H = 240;
   const PAD = { top: 18, right: 16, bottom: 36, left: 44 };
@@ -552,7 +572,7 @@ export function MonthlyBidsChart({ points }: { points: MonthlyPoint[] }) {
   if (points.every((p) => p.bids === 0)) {
     return (
       <p className="muted" style={{ padding: '48px 0', textAlign: 'center', fontSize: 13 }}>
-        Chưa có lượt đặt giá nào trong 12 tháng gần nhất.
+        {isVie ? 'Chưa có lượt đặt giá nào trong 12 tháng gần nhất.' : 'No bids in the last 12 months.'}
       </p>
     );
   }
@@ -562,7 +582,7 @@ export function MonthlyBidsChart({ points }: { points: MonthlyPoint[] }) {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Biểu đồ lượt đặt giá theo tháng"
+        aria-label={isVie ? 'Biểu đồ lượt đặt giá theo tháng' : 'Monthly bids chart'}
         className="min-w-[560px] h-[240px] w-full"
       >
         {ticks.map((tick) => (
@@ -614,10 +634,12 @@ export function MonthlyBidsChart({ points }: { points: MonthlyPoint[] }) {
 
 /** Phân bố phiên theo phong cách tác phẩm — thanh ngang. */
 export function StyleBreakdownBars({ styles }: { styles: StyleBreakdown[] }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   if (styles.length === 0) {
     return (
       <p className="muted" style={{ padding: '24px 0', textAlign: 'center', fontSize: 13 }}>
-        Chưa có dữ liệu phong cách.
+        {isVie ? 'Chưa có dữ liệu phong cách.' : 'No style data yet.'}
       </p>
     );
   }

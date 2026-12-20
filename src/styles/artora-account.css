@@ -1577,6 +1577,12 @@ from{transform:translateY(8px);opacity:0}
 .artora-account .btn.ghost {
   border-color:transparent;background:none;box-shadow:none
 }
+.artora-account .btn.ghost.danger {
+  color:#912018;background:#FEF3F2;border-color:#FECDCA
+}
+.artora-account .btn.ghost.danger:hover {
+  background:#FEE4E2;border-color:#F97066;color:#7A271A
+}
 .artora-account .stat .s .lnk {
   font-size:12.5px
 }

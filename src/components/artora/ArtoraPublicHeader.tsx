@@ -24,6 +24,8 @@ export function ArtoraPublicHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [floating, setFloating] = useState(false);
+  const [avatarBroken, setAvatarBroken] = useState(false);
+  const [prevAvatarUrl, setPrevAvatarUrl] = useState<string | null | undefined>(undefined);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const lastScrollYRef = useRef(0);
 
@@ -31,6 +33,10 @@ export function ArtoraPublicHeader() {
   const language = lang === 'ENG' ? 'en' : 'vi';
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
+  if (user?.avatarUrl !== prevAvatarUrl) {
+    setPrevAvatarUrl(user?.avatarUrl);
+    setAvatarBroken(false);
+  }
   const roles = useAuthStore((s) => s.roles);
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const clearAuth = useAuthStore((s) => s.clearAuth);
@@ -170,7 +176,18 @@ export function ArtoraPublicHeader() {
                     aria-expanded={userMenuOpen}
                     onClick={() => setUserMenuOpen((v) => !v)}
                   >
-                    <span className="dl-av">{initialsOf(displayName)}</span>
+                    <span className="dl-av">
+                      {user?.avatarUrl && !avatarBroken ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={user.avatarUrl}
+                          alt={displayName}
+                          onError={() => setAvatarBroken(true)}
+                        />
+                      ) : (
+                        initialsOf(displayName)
+                      )}
+                    </span>
                     <span>
                       <b>{displayName}</b>
                       <small>{roleLabel}</small>
