@@ -1,10 +1,33 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, EyeOff, Plus, RotateCcw, Minus, X, Check, ChevronDown, ChevronUp, Maximize2, Pencil } from 'lucide-react';
-import type { Milestone } from '@/types/commission.types';
+import {
+  Check,
+  Eye,
+  EyeOff,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { addonService, type CommissionAddon } from '@/services/addon.service';
+import type { Milestone } from '@/types/commission.types';
+
+export interface WorkroomStickyNoteActions {
+  openCreateModal: () => void;
+  toggleAllCollapse: () => void;
+  resetNotes: () => void;
+}
+
+export interface WorkroomStickyNoteSummary {
+  total: number;
+  done: number;
+  allCollapsed: boolean;
+}
 
 export interface StickyNoteItem {
   id: string;
@@ -26,6 +49,68 @@ interface WorkroomStickyNotesProps {
   isCreator: boolean;
   containerRef: React.RefObject<HTMLDivElement | null>;
   onOpenApprovalModal?: () => void;
+  externalVisible?: boolean;
+  onSummaryChange?: (summary: WorkroomStickyNoteSummary) => void;
+  actionsRef?: React.MutableRefObject<WorkroomStickyNoteActions | null>;
+}
+
+const storageKeyFor = (commissionId: string) => `workroom_notes_v1_${commissionId}`;
+
+function clampPct(value: number, min = 4, max = 76): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, value));
+}
+
+function normalizeNoteItem(raw: unknown, idx: number): StickyNoteItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const rec = raw as Record<string, unknown>;
+  const title = String(rec.title ?? rec.label ?? rec.text ?? '').trim();
+  const subtitleRaw = rec.subtitle ?? rec.description ?? rec.content ?? rec.body;
+  const subtitle = typeof subtitleRaw === 'string' && subtitleRaw.trim() ? subtitleRaw.trim() : undefined;
+  if (!title && !subtitle) return null;
+
+  const rawType = rec.type ?? rec.kind;
+  const type: StickyNoteItem['type'] =
+    rawType === 'revision' || rawType === 'addon' || rawType === 'custom'
+      ? rawType
+      : 'custom';
+
+  const rawLeft = Number(rec.leftPct ?? rec.xPct ?? rec.x ?? 16 + ((idx * 18) % 52));
+  const rawTop = Number(rec.topPct ?? rec.yPct ?? rec.y ?? 15 + ((idx * 16) % 50));
+
+  return {
+    id: String(rec.id || `note-${idx}-${Date.now()}`),
+    milestoneId: typeof rec.milestoneId === 'string' ? rec.milestoneId : undefined,
+    type,
+    title: title || 'Ghi chú',
+    subtitle,
+    isDone: Boolean(rec.isDone ?? rec.done ?? rec.completed ?? false),
+    leftPct: clampPct(rawLeft > 90 ? 12 + ((idx * 16) % 52) : rawLeft),
+    topPct: clampPct(rawTop > 90 ? 14 + ((idx * 16) % 50) : rawTop),
+    isCollapsed: Boolean(rec.isCollapsed ?? rec.collapsed ?? false),
+    createdAt: typeof rec.createdAt === 'string' ? rec.createdAt : new Date().toISOString(),
+    autoSourceKey:
+      typeof rec.autoSourceKey === 'string'
+        ? rec.autoSourceKey
+        : typeof rec.sourceKey === 'string'
+          ? rec.sourceKey
+          : undefined,
+  };
+}
+
+function loadNotesFromStorage(commissionId: string): StickyNoteItem[] {
+  if (typeof window === 'undefined' || !commissionId) return [];
+  try {
+    const raw = window.localStorage.getItem(storageKeyFor(commissionId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item, idx) => normalizeNoteItem(item, idx))
+      .filter((item): item is StickyNoteItem => item !== null);
+  } catch {
+    return [];
+  }
 }
 
 export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
@@ -34,11 +119,12 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
   isCreator,
   containerRef,
   onOpenApprovalModal,
+  externalVisible,
+  onSummaryChange,
+  actionsRef,
 }) => {
   const [notes, setNotes] = useState<StickyNoteItem[]>([]);
-  const [allNotesVisible, setAllNotesVisible] = useState<boolean>(true);
-  const [activeDragId, setActiveDragId] = useState<string | null>(null);
-  const [expandedContentIds, setExpandedContentIds] = useState<Record<string, boolean>>({});
+  const [allNotesVisible, setAllNotesVisible] = useState(true);
   const [noteModal, setNoteModal] = useState<{
     mode: 'create' | 'edit';
     noteId?: string;
@@ -47,47 +133,47 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
   } | null>(null);
   const [noteModalError, setNoteModalError] = useState('');
 
-  const storageKey = `workroom_notes_v1_${commissionId}`;
+  const dragStartRef = useRef<{
+    noteId: string;
+    startClientX: number;
+    startClientY: number;
+    origLeftPct: number;
+    origTopPct: number;
+    moved: boolean;
+  } | null>(null);
 
-  const loadNotesFromStorage = useCallback((): StickyNoteItem[] => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) return JSON.parse(raw);
-    } catch {
-      // ignore JSON parse error
-    }
-    return [];
-  }, [storageKey]);
+  const visible = externalVisible ?? allNotesVisible;
 
-  const saveNotesToStorage = useCallback((items: StickyNoteItem[]) => {
-    if (typeof window === 'undefined') return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(items));
-    } catch {
-      // ignore
-    }
-  }, [storageKey]);
+  const saveNotesToStorage = useCallback(
+    (items: StickyNoteItem[]) => {
+      if (typeof window === 'undefined' || !commissionId) return;
+      try {
+        window.localStorage.setItem(storageKeyFor(commissionId), JSON.stringify(items));
+      } catch {
+        // Ignore storage quota errors
+      }
+    },
+    [commissionId],
+  );
 
-  // Sync / Auto-seed notes from current milestone and addons
+  // Sync / auto-seed notes from current milestone (RevisionRequested) and backend addons
   useEffect(() => {
     let isCancelled = false;
 
     const syncNotes = async () => {
-      const existing = loadNotesFromStorage();
-      let updated = [...existing];
+      const existing = loadNotesFromStorage(commissionId);
+      const updated = [...existing];
       let changed = false;
 
-      // 1. Auto-seed revision feedback if milestone is in RevisionRequested
       if (
         displayedMilestone &&
         displayedMilestone.status === 'RevisionRequested' &&
         displayedMilestone.revisionFeedback
       ) {
-        const revKey = `rev_${displayedMilestone.id}_${displayedMilestone.revisionCount}`;
+        const revKey = `rev_${displayedMilestone.id}_${displayedMilestone.revisionCount ?? 0}`;
         const hasNote = updated.some((n) => n.autoSourceKey === revKey);
         if (!hasNote) {
-          const newRevNote: StickyNoteItem = {
+          updated.push({
             id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             milestoneId: displayedMilestone.id,
             type: 'revision',
@@ -99,44 +185,43 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
             isCollapsed: false,
             createdAt: new Date().toISOString(),
             autoSourceKey: revKey,
-          };
-          updated.push(newRevNote);
+          });
           changed = true;
         }
       }
 
-      // 2. Fetch approved addons from backend to auto-seed addon notes
       try {
         const addonList: CommissionAddon[] = await addonService.list(commissionId);
         if (!isCancelled && addonList && addonList.length > 0) {
           const activeAddons = addonList.filter(
-            (a) => a.status === 'Accepted' || a.status === 'Proposed'
+            (a) => a.status === 'Accepted' || a.status === 'Proposed',
           );
 
           activeAddons.forEach((addon, idx) => {
             const addonKey = `addon_${addon.id}`;
             const hasNote = updated.some((n) => n.autoSourceKey === addonKey);
             if (!hasNote) {
-              const newAddonNote: StickyNoteItem = {
+              updated.push({
                 id: `addon-${Date.now()}-${idx}`,
                 milestoneId: displayedMilestone?.id,
                 type: 'addon',
                 title: addon.title,
-                subtitle: addon.extendDays ? `+${addon.extendDays} ngày gia hạn` : 'Gói phát sinh',
+                subtitle: addon.extendDays
+                  ? `+${addon.extendDays} ngày gia hạn`
+                  : 'Gói phát sinh',
                 isDone: false,
-                leftPct: 16 + (idx % 2) * 5,
-                topPct: 15 + idx * 22,
+                leftPct: clampPct(16 + (idx % 2) * 5),
+                topPct: clampPct(15 + idx * 22),
                 isCollapsed: false,
                 createdAt: new Date().toISOString(),
                 autoSourceKey: addonKey,
-              };
-              updated.push(newAddonNote);
+              });
               changed = true;
             }
           });
         }
       } catch {
-        // quiet failure if offline or no addons
+        // Ignore addon fetch failure when seeding notes
       }
 
       if (!isCancelled) {
@@ -147,75 +232,98 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
       }
     };
 
-    syncNotes();
+    void syncNotes();
 
     return () => {
       isCancelled = true;
     };
-  }, [commissionId, displayedMilestone, loadNotesFromStorage, saveNotesToStorage]);
+  }, [commissionId, displayedMilestone, saveNotesToStorage]);
 
-  // Current milestone visible notes
-  const currentMilestoneNotes = notes.filter((n) => {
-    if (!displayedMilestone) return true;
-    return !n.milestoneId || n.milestoneId === displayedMilestone.id;
-  });
+  const currentMilestoneNotes = useMemo(
+    () =>
+      notes.filter((n) => {
+        if (!displayedMilestone) return true;
+        return !n.milestoneId || n.milestoneId === displayedMilestone.id;
+      }),
+    [displayedMilestone, notes],
+  );
 
-  const totalCount = currentMilestoneNotes.length;
-  const doneCount = currentMilestoneNotes.filter((n) => n.isDone).length;
+  const summary = useMemo<WorkroomStickyNoteSummary>(() => {
+    const total = currentMilestoneNotes.length;
+    const done = currentMilestoneNotes.filter((n) => n.isDone).length;
+    const allCollapsed = total > 0 && currentMilestoneNotes.every((n) => Boolean(n.isCollapsed));
+    return { total, done, allCollapsed };
+  }, [currentMilestoneNotes]);
 
-  // Toggle complete (Creator only)
-  const handleToggleDone = (id: string) => {
-    if (!isCreator) return;
-    setNotes((prev) => {
-      const next = prev.map((n) => (n.id === id ? { ...n, isDone: !n.isDone } : n));
-      saveNotesToStorage(next);
-      return next;
-    });
-  };
+  useEffect(() => {
+    onSummaryChange?.(summary);
+  }, [onSummaryChange, summary]);
 
-  // Toggle collapse to pin
-  const handleToggleCollapse = (id: string) => {
-    setNotes((prev) => {
-      const next = prev.map((n) => (n.id === id ? { ...n, isCollapsed: !n.isCollapsed } : n));
-      saveNotesToStorage(next);
-      return next;
-    });
-  };
-
-  // Toggle expand long content
-  const handleToggleExpandContent = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setExpandedContentIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  // Remove note (Creator only)
-  const handleRemoveNote = (id: string) => {
-    if (!isCreator) return;
-    setNotes((prev) => {
-      const next = prev.filter((n) => n.id !== id);
-      saveNotesToStorage(next);
-      return next;
-    });
-  };
-
-  // Open modal to add manual note (Creator only)
-  const handleAddManualNote = () => {
+  const openCreateModal = useCallback(() => {
     if (!isCreator) return;
     setNoteModalError('');
     setNoteModal({ mode: 'create', title: '', subtitle: '' });
-  };
+  }, [isCreator]);
 
-  // Open modal to edit manual note (Creator only)
-  const handleEditManualNote = (note: StickyNoteItem) => {
+  const openEditModal = (note: StickyNoteItem) => {
     if (!isCreator || note.type !== 'custom') return;
     setNoteModalError('');
     setNoteModal({
       mode: 'edit',
       noteId: note.id,
       title: note.title,
-      subtitle: note.subtitle && note.subtitle !== 'Ghi chú công việc riêng ♡' ? note.subtitle : '',
+      subtitle: note.subtitle || '',
     });
   };
+
+  const toggleAllCollapse = useCallback(() => {
+    setNotes((prev) => {
+      const scoped = prev.filter(
+        (n) => !displayedMilestone || !n.milestoneId || n.milestoneId === displayedMilestone.id,
+      );
+      if (scoped.length === 0) return prev;
+      const shouldCollapse = !scoped.every((n) => Boolean(n.isCollapsed));
+      const next = prev.map((n) => {
+        if (!displayedMilestone || !n.milestoneId || n.milestoneId === displayedMilestone.id) {
+          return { ...n, isCollapsed: shouldCollapse };
+        }
+        return n;
+      });
+      saveNotesToStorage(next);
+      return next;
+    });
+  }, [displayedMilestone, saveNotesToStorage]);
+
+  // Reset positions of existing notes (Creator only — never deletes saved notes)
+  const resetNotes = useCallback(() => {
+    if (!isCreator) return;
+    setNotes((prev) => {
+      let scopedIdx = 0;
+      const next = prev.map((n) => {
+        if (!displayedMilestone || !n.milestoneId || n.milestoneId === displayedMilestone.id) {
+          const leftPct = 15 + (scopedIdx % 2) * 35;
+          const topPct = clampPct(15 + Math.floor(scopedIdx / 2) * 25);
+          scopedIdx += 1;
+          return { ...n, isCollapsed: false, leftPct, topPct };
+        }
+        return n;
+      });
+      saveNotesToStorage(next);
+      return next;
+    });
+  }, [displayedMilestone, isCreator, saveNotesToStorage]);
+
+  useEffect(() => {
+    if (!actionsRef) return;
+    actionsRef.current = {
+      openCreateModal,
+      toggleAllCollapse,
+      resetNotes,
+    };
+    return () => {
+      actionsRef.current = null;
+    };
+  }, [actionsRef, openCreateModal, resetNotes, toggleAllCollapse]);
 
   const handleSaveNoteModal = (e: React.FormEvent) => {
     e.preventDefault();
@@ -228,7 +336,7 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
     const trimmedSubtitle = noteModal.subtitle.trim();
 
     if (noteModal.mode === 'create') {
-      const newNote: StickyNoteItem = {
+      const created: StickyNoteItem = {
         id: `manual-${Date.now()}`,
         milestoneId: displayedMilestone?.id,
         type: 'custom',
@@ -241,7 +349,7 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
         createdAt: new Date().toISOString(),
       };
       setNotes((prev) => {
-        const next = [...prev, newNote];
+        const next = [...prev, created];
         saveNotesToStorage(next);
         return next;
       });
@@ -250,7 +358,7 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
         const next = prev.map((n) =>
           n.id === noteModal.noteId
             ? { ...n, title: trimmedTitle, subtitle: trimmedSubtitle || undefined }
-            : n
+            : n,
         );
         saveNotesToStorage(next);
         return next;
@@ -261,448 +369,352 @@ export const WorkroomStickyNotes: React.FC<WorkroomStickyNotesProps> = ({
     setNoteModalError('');
   };
 
-  // Reset positions (Creator only)
-  const handleResetPositions = () => {
+  const toggleNoteDone = (id: string) => {
     if (!isCreator) return;
     setNotes((prev) => {
-      const next = prev.map((n, idx) => ({
-        ...n,
-        isCollapsed: false,
-        leftPct: 15 + (idx % 2) * 35,
-        topPct: 15 + Math.floor(idx / 2) * 25,
-      }));
+      const next = prev.map((n) => (n.id === id ? { ...n, isDone: !n.isDone } : n));
       saveNotesToStorage(next);
       return next;
     });
   };
 
-  // Drag logic (Creator only)
-  const dragStartRef = useRef<{
-    noteId: string;
-    startX: number;
-    startY: number;
-    elemStartLeft: number;
-    elemStartTop: number;
-  } | null>(null);
+  const toggleNoteCollapse = (id: string) => {
+    setNotes((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, isCollapsed: !n.isCollapsed } : n));
+      saveNotesToStorage(next);
+      return next;
+    });
+  };
 
-  const onPointerDown = (e: React.PointerEvent, note: StickyNoteItem) => {
+  const deleteNote = (id: string) => {
     if (!isCreator) return;
+    setNotes((prev) => {
+      const next = prev.filter((n) => n.id !== id);
+      saveNotesToStorage(next);
+      return next;
+    });
+  };
 
+  const handlePointerDown = (e: React.PointerEvent, note: StickyNoteItem) => {
     const target = e.target as HTMLElement;
-    if (target.closest('input') || target.closest('button')) {
-      return;
-    }
-
-    const container = containerRef.current;
-    if (!container) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-
-    const noteElem = e.currentTarget as HTMLElement;
-    const containerRect = container.getBoundingClientRect();
-    const noteRect = noteElem.getBoundingClientRect();
-
+    if (target.closest('input') || target.closest('button')) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     dragStartRef.current = {
       noteId: note.id,
-      startX: e.clientX,
-      startY: e.clientY,
-      elemStartLeft: noteRect.left - containerRect.left,
-      elemStartTop: noteRect.top - containerRect.top,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origLeftPct: note.leftPct,
+      origTopPct: note.topPct,
+      moved: false,
     };
-
-    setActiveDragId(note.id);
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-
-    const onPointerMove = (moveEvent: PointerEvent) => {
-      if (!dragStartRef.current) return;
-      const { startX, startY, elemStartLeft, elemStartTop, noteId } = dragStartRef.current;
-
-      const dx = moveEvent.clientX - startX;
-      const dy = moveEvent.clientY - startY;
-
-      const cRect = container.getBoundingClientRect();
-      let newLeft = elemStartLeft + dx;
-      let newTop = elemStartTop + dy;
-
-      newLeft = Math.max(8, Math.min(newLeft, cRect.width - 90));
-      newTop = Math.max(8, Math.min(newTop, cRect.height - 50));
-
-      const pctX = (newLeft / cRect.width) * 100;
-      const pctY = (newTop / cRect.height) * 100;
-
-      setNotes((prev) =>
-        prev.map((n) =>
-          n.id === noteId
-            ? { ...n, leftPct: Math.round(pctX * 10) / 10, topPct: Math.round(pctY * 10) / 10 }
-            : n
-        )
-      );
-    };
-
-    const onPointerUp = () => {
-      if (dragStartRef.current) {
-        setNotes((prev) => {
-          saveNotesToStorage(prev);
-          return prev;
-        });
-      }
-      dragStartRef.current = null;
-      setActiveDragId(null);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-    };
-
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
   };
+
+  const handlePointerMove = (e: React.PointerEvent) => {
+    const drag = dragStartRef.current;
+    const container = containerRef.current;
+    if (!drag || !container) return;
+    const rect = container.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const dx = e.clientX - drag.startClientX;
+    const dy = e.clientY - drag.startClientY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+      drag.moved = true;
+    }
+
+    const nextLeft = clampPct(drag.origLeftPct + (dx / rect.width) * 100, 2, 74);
+    const nextTop = clampPct(drag.origTopPct + (dy / rect.height) * 100, 4, 76);
+
+    setNotes((prev) =>
+      prev.map((n) =>
+        n.id === drag.noteId ? { ...n, leftPct: nextLeft, topPct: nextTop } : n,
+      ),
+    );
+  };
+
+  const handlePointerUp = () => {
+    const drag = dragStartRef.current;
+    dragStartRef.current = null;
+    if (drag?.moved) {
+      setNotes((prev) => {
+        saveNotesToStorage(prev);
+        return prev;
+      });
+    }
+  };
+
+  const modalPortal =
+    noteModal && isCreator && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            className="artora-wr fixed inset-0 z-[80] flex items-center justify-center p-4"
+            style={{ background: 'rgba(11, 13, 18, 0.45)', backdropFilter: 'blur(4px)' }}
+            onClick={() => setNoteModal(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-lg border bg-white shadow-2xl overflow-hidden"
+              style={{ borderColor: '#E7E9EE' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '13px 16px',
+                  borderBottom: '1px solid #E7E9EE',
+                  background: '#F9FAFB',
+                }}
+              >
+                <b style={{ fontSize: 14, color: '#0B0D12' }}>
+                  {noteModal.mode === 'edit' ? 'Chỉnh sửa ghi chú WIP' : 'Thêm ghi chú ghim lên WIP'}
+                </b>
+                <button
+                  type="button"
+                  className="iconbtn"
+                  onClick={() => setNoteModal(null)}
+                  aria-label="Đóng"
+                >
+                  <X className="ico sm" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={handleSaveNoteModal}
+                style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 11 }}
+              >
+                <label
+                  style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, fontWeight: 600 }}
+                >
+                  <span>Tiêu đề ghi chú *</span>
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={120}
+                    value={noteModal.title}
+                    onChange={(e) => {
+                      setNoteModal({ ...noteModal, title: e.target.value });
+                      if (noteModalError) setNoteModalError('');
+                    }}
+                    placeholder="Ví dụ: Điều chỉnh ánh sáng vùng tóc bên phải"
+                    style={{
+                      height: 36,
+                      padding: '0 11px',
+                      borderRadius: 9,
+                      border: '1px solid #E7E9EE',
+                      fontSize: 13,
+                      fontWeight: 400,
+                    }}
+                  />
+                </label>
+
+                <label
+                  style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5, fontWeight: 600 }}
+                >
+                  <span>Chi tiết (không bắt buộc)</span>
+                  <textarea
+                    rows={3}
+                    maxLength={400}
+                    value={noteModal.subtitle}
+                    onChange={(e) => setNoteModal({ ...noteModal, subtitle: e.target.value })}
+                    placeholder="Ghi rõ điểm cần kiểm tra hoặc giữ lại khi vẽ..."
+                    style={{
+                      padding: '8px 11px',
+                      borderRadius: 9,
+                      border: '1px solid #E7E9EE',
+                      fontSize: 13,
+                      fontWeight: 400,
+                      resize: 'vertical',
+                    }}
+                  />
+                </label>
+
+                {noteModalError && (
+                  <p style={{ margin: 0, fontSize: 12, color: 'var(--red-ink)' }}>
+                    {noteModalError}
+                  </p>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 4 }}>
+                  <button type="button" className="btn sm" onClick={() => setNoteModal(null)}>
+                    Hủy
+                  </button>
+                  <button type="submit" className="btn sm primary">
+                    {noteModal.mode === 'edit' ? 'Lưu thay đổi' : 'Ghim ghi chú'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
     <>
-      {/* Mini Controls Pill on Canvas Top Right Corner */}
-      <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-1.5 p-1 rounded-xl bg-[#FFFCF6]/95 border border-[#B24A26]/40 shadow-lg backdrop-blur-md text-xs select-none">
-        {allNotesVisible && (
-          <>
-            {/* Nút 1: Thêm ghi chú mới (Creator) */}
-            {isCreator && (
-              <button
-                type="button"
-                onClick={handleAddManualNote}
-                className="h-[22px] px-2.5 rounded-lg font-bold text-[10px] flex items-center justify-center gap-1 bg-[#B24A26] hover:bg-[#8C3718] text-[#FFFCF6] border border-[#B24A26]/40 shadow-xs transition"
-                title="Dán một ghi chú ghi chú mới lên tranh"
-              >
-                <Plus size={11} />
-                <span>Thêm ghi chú</span>
-              </button>
-            )}
-
-            {/* Nút 2: Sắp xếp lại vị trí (Creator) */}
-            {isCreator && totalCount > 0 && (
-              <button
-                type="button"
-                onClick={handleResetPositions}
-                className="h-[22px] w-[22px] flex items-center justify-center rounded-lg bg-[#FFFCF6] hover:bg-[#F0E7D8] border border-[#221E1A]/10 text-[#746A5F] hover:text-[#241F1A] transition"
-                title="Sắp xếp lại vị trí các ghi chú"
-              >
-                <RotateCcw size={10} />
-              </button>
-            )}
-
-            {/* Huy hiệu tiến độ */}
-            {totalCount > 0 && (
-              <span
-                className={`h-[22px] px-2 flex items-center justify-center rounded-lg text-[9px] font-bold border ${
-                  doneCount === totalCount
-                    ? 'bg-[#2F6B63]/20 text-[#2F6B63] border-[#2F6B63]/40'
-                    : 'bg-[#B24A26]/20 text-[#B24A26] border-[#B24A26]/40'
-                }`}
-              >
-                {doneCount === totalCount ? '✓ Xong hết ♡' : `${doneCount}/${totalCount} xong`}
-              </span>
-            )}
-          </>
-        )}
-
-        {/* Nút Ẩn/Hiện Notes (Nằm ở bên phải ngoài cùng) */}
-        <button
-          type="button"
-          onClick={() => setAllNotesVisible((v) => !v)}
-          className={`h-[22px] px-2.5 rounded-lg font-bold text-[10px] flex items-center justify-center gap-1 transition border ${
-            allNotesVisible
-              ? 'bg-[#8C3718]/20 text-[#8C3718] border-[#8C3718]/40 shadow-xs'
-              : 'bg-[#FFFCF6] text-[#746A5F] hover:text-[#241F1A] border-[#221E1A]/10'
-          }`}
-          title={allNotesVisible ? 'Ẩn tạm các ghi chú trên tranh' : 'Hiện lại các ghi chú'}
+      {externalVisible === undefined && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 10,
+            right: 12,
+            zIndex: 24,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            background: 'rgba(255,255,255,0.92)',
+            border: '1px solid var(--line)',
+            borderRadius: 9,
+            padding: 4,
+            boxShadow: 'var(--shadow)',
+          }}
         >
-          {allNotesVisible ? <Eye size={11} /> : <EyeOff size={11} />}
-          <span>{allNotesVisible ? `Notes (${totalCount})` : 'Hiện Notes'}</span>
-        </button>
-      </div>
-
-      {/* Layer Sticky Notes */}
-      {allNotesVisible && (
-        <div className="absolute inset-0 pointer-events-none z-20 overflow-hidden">
-          {currentMilestoneNotes.map((note, idx) => {
-            const isDragging = activeDragId === note.id;
-            const isContentExpanded = !!expandedContentIds[note.id];
-            const isLongText = (note.subtitle && note.subtitle.length > 50) || (note.title && note.title.length > 40);
-
-            let badgeText = 'Ghi chú';
-            let badgeBg = 'bg-[#EC4899]';
-            let washiClass = 'bg-[#8A6A1F]/20';
-            let stickerIcon = '✏️';
-
-            if (note.type === 'revision') {
-              badgeText = `Sửa mốc #${displayedMilestone?.sequence ?? ''}`;
-              badgeBg = 'bg-[#EE60D0]';
-              washiClass = 'bg-[#A8321C]/20';
-              stickerIcon = '✏️';
-            } else if (note.type === 'addon') {
-              badgeText = 'Gói Add-on';
-              badgeBg = 'bg-[#E5D8C2]';
-              washiClass = 'bg-[#B24A26]/20';
-              stickerIcon = '✨';
-            } else {
-              badgeText = 'Ghi chú riêng';
-              badgeBg = 'bg-[#059669]';
-              washiClass = 'bg-[#2F6B63]/20';
-              stickerIcon = '🌿';
-            }
-
-            return (
-              <div
-                key={note.id}
-                onPointerDown={(e) => onPointerDown(e, note)}
-                style={{
-                  left: `${note.leftPct}%`,
-                  top: `${note.topPct}%`,
-                }}
-                className={`absolute pointer-events-auto select-none transition-shadow duration-150 ${
-                  isCreator ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
-                } ${
-                  isDragging
-                    ? 'z-50 scale-105 shadow-[0_15px_25px_-6px_rgba(0,0,0,0.5),0_0_20px_rgba(217,70,239,0.35)]'
-                    : 'z-20'
-                }`}
+          {isCreator && (
+            <button type="button" className="stage-btn" onClick={openCreateModal}>
+              <Plus className="ico xs" /> Ghi chú
+            </button>
+          )}
+          <button
+            type="button"
+            className="stage-btn"
+            onClick={() => setAllNotesVisible((v) => !v)}
+          >
+            {visible ? <Eye className="ico xs" /> : <EyeOff className="ico xs" />}
+            <span>{currentMilestoneNotes.length}</span>
+          </button>
+          {currentMilestoneNotes.length > 0 && (
+            <>
+              <button
+                type="button"
+                className="stage-btn"
+                onClick={toggleAllCollapse}
+                title="Thu gọn / mở ghi chú"
               >
-                {!note.isCollapsed ? (
-                  /* ================= COMPACT MEMO CARD VIEW ================= */
-                  <div
-                    className="relative rounded-xl p-2.5 pt-3 border-2 border-[#B24A26]/40 shadow-[0_8px_20px_rgba(0,0,0,0.4)] w-[190px] sm:w-[215px] text-[#241F1A] transition-all duration-200"
-                    style={{
-                      backgroundColor: '#FFFFFF',
-                      backgroundImage:
-                        'repeating-linear-gradient(transparent, transparent 23px, #F1E8FD 23px, #F1E8FD 25px)',
-                      backgroundPosition: '0 6px',
-                    }}
-                  >
-                    {/* Washi Tape Strip on Top Center (Compact) */}
-                    <div
-                      className={`absolute -top-2 left-1/2 -translate-x-1/2 w-14 h-3 rounded-xs shadow-xs backdrop-blur-xs border-l-2 border-r-2 border-dashed border-[#221E1A]/10 ${washiClass}`}
-                      style={{
-                        transform: `translateX(-50%) rotate(${idx % 2 === 0 ? '-1.5deg' : '1.5deg'})`,
-                      }}
-                    />
-
-                    {/* Cute sticker on top right (Compact) */}
-                    <div className="absolute -top-2.5 right-1 text-sm rotate-[18deg] filter drop-shadow-xs pointer-events-none select-none">
-                      {stickerIcon}
-                    </div>
-
-                    {/* Header: Tag + Actions */}
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wide text-[#241F1A] shadow-xs ${badgeBg}`}
-                      >
-                        {badgeText}
-                      </span>
-
-                      <div className="flex items-center gap-0.5">
-                        {isCreator && note.type === 'custom' && (
-                          <button
-                            type="button"
-                            onClick={() => handleEditManualNote(note)}
-                            title="Sửa ghi chú"
-                            className="size-4 rounded-full hover:bg-[#B24A26]/10 text-[#B24A26] hover:text-[#B24A26] flex items-center justify-center transition"
-                          >
-                            <Pencil size={9} />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleToggleCollapse(note.id)}
-                          title="Thu nhỏ thành tem ghim"
-                          className="size-4 rounded-full hover:bg-[#B24A26]/10 text-[#B24A26] hover:text-[#B24A26] flex items-center justify-center transition"
-                        >
-                          <Minus size={9} />
-                        </button>
-                        {isCreator && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveNote(note.id)}
-                            title="Gỡ ghi chú"
-                            className="size-4 rounded-full hover:bg-[#A8321C]/10 text-[#A8321C] hover:text-[#A8321C] flex items-center justify-center transition"
-                          >
-                            <X size={9} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Note Content */}
-                    <div className="space-y-0.5 pt-0.5 text-xs">
-                      <label
-                        className={`flex items-start gap-1.5 ${
-                          isCreator ? 'cursor-pointer group' : 'cursor-default'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={note.isDone}
-                          disabled={!isCreator}
-                          onChange={() => handleToggleDone(note.id)}
-                          className={`mt-0.5 size-3.5 rounded-full border-2 border-[#B24A26]/30 text-[#8C3718] focus:ring-0 ${
-                            isCreator ? 'cursor-pointer' : 'cursor-default pointer-events-none'
-                          }`}
-                        />
-                        <span
-                          className={`text-[11px] text-[#241F1A] leading-tight font-bold ${
-                            !isContentExpanded ? 'line-clamp-2' : ''
-                          } ${note.isDone ? 'line-through opacity-50' : ''}`}
-                        >
-                          {note.title} <span className="text-[#8C3718] font-normal">♡</span>
-                        </span>
-                      </label>
-
-                      {note.subtitle && (
-                        <div
-                          className={`text-[10px] text-[#241F1A] pl-5 leading-tight italic ${
-                            isContentExpanded
-                              ? 'max-h-[120px] overflow-y-auto pr-1 scrollbar-thin'
-                              : 'line-clamp-2'
-                          } ${note.isDone ? 'line-through opacity-40' : ''}`}
-                        >
-                          &ldquo;{note.subtitle}&rdquo;
-                        </div>
-                      )}
-
-                      {/* Expand / Collapse Action & Redline shortcut for long notes */}
-                      {(isLongText || (note.type === 'revision' && displayedMilestone?.revisionFeedbackImageUrl)) && (
-                        <div className="flex items-center justify-between pl-5 pt-1 mt-1 border-t border-[#B24A26]/40">
-                          {isLongText ? (
-                            <button
-                              type="button"
-                              onClick={(e) => handleToggleExpandContent(note.id, e)}
-                              className="inline-flex items-center gap-0.5 text-[9px] font-bold text-[#B24A26] hover:text-[#B24A26] transition py-0.5"
-                            >
-                              <span>{isContentExpanded ? 'Thu gọn' : 'Xem thêm'}</span>
-                              {isContentExpanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
-                            </button>
-                          ) : <span />}
-
-                          {note.type === 'revision' && displayedMilestone?.revisionFeedbackImageUrl && onOpenApprovalModal && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenApprovalModal();
-                              }}
-                              className="inline-flex items-center gap-1 text-[9px] font-bold text-[#8A6A1F] hover:text-[#8A6A1F] bg-[#8A6A1F]/10 hover:bg-[#8A6A1F]/10 px-1.5 py-0.5 rounded transition shadow-2xs"
-                              title="Mở xem ảnh khoanh vùng sửa (Redline) phóng to"
-                            >
-                              <Maximize2 size={8} />
-                              <span>Ảnh vẽ sửa</span>
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                {summary.allCollapsed ? (
+                  <Maximize2 className="ico xs" />
                 ) : (
-                  /* ================= COLLAPSED PIN STAMP VIEW (COMPACT) ================= */
-                  <div
-                    onClick={() => handleToggleCollapse(note.id)}
-                    className="cursor-pointer flex items-center gap-1.5 group"
-                  >
-                    <div className="relative size-7 rounded-xl bg-[#F0E7D8] border-2 border-[#8C3718]/30 text-[#8C3718] font-extrabold text-[11px] flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-                      <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-3 h-1 bg-[#A8321C]/20 rounded-xs" />
-                      {note.isDone ? <Check size={11} className="text-[#2F6B63]" /> : idx + 1}
-                    </div>
-                    <div className="hidden group-hover:flex items-center px-2 py-0.5 rounded-lg bg-[#F0E7D8] text-[#241F1A] border-2 border-[#B24A26]/30 text-[10px] shadow-lg font-bold whitespace-nowrap">
-                      {stickerIcon} {note.title.slice(0, 18)}...
-                    </div>
-                  </div>
+                  <Minimize2 className="ico xs" />
                 )}
-              </div>
-            );
-          })}
+              </button>
+              {isCreator && (
+                <button
+                  type="button"
+                  className="stage-btn"
+                  onClick={resetNotes}
+                  title="Đặt lại vị trí ghi chú"
+                >
+                  <RotateCcw className="ico xs" />
+                </button>
+              )}
+            </>
+          )}
         </div>
       )}
 
-      {noteModal && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#E5D8C2] p-4 backdrop-blur-xs"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setNoteModal(null);
-          }}
-        >
-          <form
-            onSubmit={handleSaveNoteModal}
-            className="w-full max-w-md rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5 text-[#241F1A] shadow-2xl"
+      {visible &&
+        currentMilestoneNotes.map((note, idx) => (
+          <div
+            key={note.id}
+            style={{
+              position: 'absolute',
+              left: `${note.leftPct}%`,
+              top: `${note.topPct}%`,
+              zIndex: 20,
+              cursor: 'grab',
+            }}
+            onPointerDown={(e) => handlePointerDown(e, note)}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[#221E1A]/10 pb-3">
-              <h3 className="font-h1 text-base font-bold">
-                {noteModal.mode === 'create' ? 'Thêm ghi chú lên tranh' : 'Chỉnh sửa ghi chú'}
-              </h3>
+            {note.isCollapsed ? (
               <button
                 type="button"
-                onClick={() => setNoteModal(null)}
-                className="rounded-lg p-1 text-[#746A5F] hover:bg-[#FFFCF6] hover:text-[#241F1A]"
-                aria-label="Đóng"
+                className={`note-pin-btn ${note.type === 'revision' ? 'revision' : ''}`}
+                title={`${note.title}${note.subtitle ? ` — ${note.subtitle}` : ''}`}
+                onClick={() => toggleNoteCollapse(note.id)}
               >
-                <X size={16} />
+                {idx + 1}
               </button>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <div>
-                <label htmlFor="sticky-note-title" className="mb-1.5 block text-xs font-semibold text-[#746A5F]"> Tiêu đề ngắn <span className="text-[#A8321C]">*</span>
-                </label>
-                <input
-                  id="sticky-note-title"
-                  type="text"
-                  autoFocus
-                  maxLength={120}
-                  value={noteModal.title}
-                  onChange={(e) => {
-                    setNoteModal((prev) => (prev ? { ...prev, title: e.target.value } : null));
-                    if (noteModalError) setNoteModalError('');
-                  }}
-                  placeholder="VD: Lưu ý vẽ thêm phụ kiện..."
-                  className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-sm text-[#241F1A] placeholder:text-[#746A5F] outline-none focus:border-[#B24A26]"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="sticky-note-subtitle" className="mb-1.5 block text-xs font-semibold text-[#746A5F]"> Chi tiết ghi chú <span className="font-normal text-[#746A5F]">(không bắt buộc)</span>
-                </label>
-                <textarea
-                  id="sticky-note-subtitle"
-                  rows={3}
-                  maxLength={500}
-                  value={noteModal.subtitle}
-                  onChange={(e) =>
-                    setNoteModal((prev) => (prev ? { ...prev, subtitle: e.target.value } : null))
-                  }
-                  placeholder="Nhập mô tả chi tiết hoặc danh mục cần kiểm cần nhớ..."
-                  className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-sm text-[#241F1A] placeholder:text-[#746A5F] outline-none focus:border-[#B24A26]"
-                />
-              </div>
-
-              {noteModalError && (
-                <p role="alert" className="text-xs text-[#A8321C]">
-                  {noteModalError}
-                </p>
-              )}
-            </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setNoteModal(null)}
-                className="rounded-xl border border-[#221E1A]/10 px-4 py-2 text-xs font-semibold text-[#746A5F] hover:bg-[#FFFCF6]"
-              > Huỷ </button>
-              <button
-                type="submit"
-                className="rounded-xl bg-[#B24A26] px-4 py-2 text-xs font-bold text-[#FFFCF6] transition hover:brightness-110"
+            ) : (
+              <div
+                className={`sticky-note ${note.type === 'revision' ? 'revision' : ''} ${
+                  note.type === 'addon' ? 'addon' : ''
+                } ${note.isDone ? 'done' : ''}`}
               >
-                {noteModal.mode === 'create' ? 'Dán ghi chú' : 'Lưu thay đổi'}
-              </button>
-            </div>
-          </form>
-        </div>,
-        document.body
-      )}
+                <div className="note-head">
+                  <span className="note-num">{note.isDone ? '✓' : idx + 1}</span>
+                  <span className="note-tag">
+                    {note.type === 'revision'
+                      ? 'Sửa đổi'
+                      : note.type === 'addon'
+                        ? 'Phụ phí'
+                        : 'Ghi chú'}
+                  </span>
+                  <button
+                    type="button"
+                    className="note-mini-btn"
+                    onClick={() => toggleNoteCollapse(note.id)}
+                    title="Thu gọn thành ghim"
+                  >
+                    <Minimize2 className="ico xs" />
+                  </button>
+                  {isCreator && note.type === 'custom' && (
+                    <button
+                      type="button"
+                      className="note-mini-btn"
+                      onClick={() => openEditModal(note)}
+                      title="Sửa ghi chú"
+                    >
+                      <Pencil className="ico xs" />
+                    </button>
+                  )}
+                  {isCreator && (
+                    <button
+                      type="button"
+                      className="note-mini-btn"
+                      onClick={() => deleteNote(note.id)}
+                      title="Xóa ghi chú"
+                    >
+                      <Trash2 className="ico xs" />
+                    </button>
+                  )}
+                </div>
+
+                <p className="note-title">{note.title}</p>
+                {note.subtitle && <p className="note-desc">{note.subtitle}</p>}
+
+                {(isCreator || (note.type === 'revision' && onOpenApprovalModal)) && (
+                  <div className="note-actions">
+                    {isCreator ? (
+                      <button
+                        type="button"
+                        className="note-check"
+                        onClick={() => toggleNoteDone(note.id)}
+                      >
+                        <Check className="ico xs" />
+                        {note.isDone ? 'Đã xong' : 'Đánh dấu xong'}
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+
+                    {note.type === 'revision' && onOpenApprovalModal && (
+                      <button
+                        type="button"
+                        className="msg-link-btn"
+                        onClick={onOpenApprovalModal}
+                      >
+                        Mở duyệt
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+
+      {modalPortal}
     </>
   );
 };

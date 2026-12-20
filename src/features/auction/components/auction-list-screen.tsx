@@ -19,7 +19,7 @@ function ArrowIcon() {
 
 function WaveText({ text }: { text: string }) {
   return (
-    <em className="wave" data-no-translate="true">
+    <em className="wave">
       {[...text].map((ch, i) =>
         ch === ' ' ? (
           ' '
@@ -33,8 +33,8 @@ function WaveText({ text }: { text: string }) {
   );
 }
 
-function fmtVnd(value?: number | null) {
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value ?? 0))} ₫`;
+function fmtVnd(value?: number | null, isVie = true) {
+  return `${new Intl.NumberFormat(isVie ? 'vi-VN' : 'en-US').format(Math.round(value ?? 0))} ${isVie ? '₫' : 'VND'}`;
 }
 
 function getCountdownParts(targetIso?: string | null, nowMs = Date.now()) {
@@ -63,7 +63,7 @@ const PHASE_LABEL_VI: Record<'Active' | 'Upcoming' | 'Ended', string> = {
 };
 
 const PHASE_LABEL_EN: Record<'Active' | 'Upcoming' | 'Ended', string> = {
-  Active: 'Live',
+  Active: 'Live Now',
   Upcoming: 'Upcoming',
   Ended: 'Ended',
 };
@@ -77,22 +77,37 @@ const TICKER_WORDS_VI = [
 ];
 
 const TICKER_WORDS_EN = [
-  'Authenticated originals',
-  '100% escrow via payOS',
-  'Instant deposit refund on outbid',
-  'Insured physical artwork delivery',
-  'Capped auto-bid support',
+  'Verified Original Art',
+  '100% Escrowed via payOS',
+  'Instant Outbid Refunds',
+  'Safe Physical Art Delivery',
+  'Capped Auto-Bid Support',
 ];
 
-export function AuctionListScreen({ userId }: { userId?: string | null }) {
+const GRID_PAGE_SIZE = 12;
+/** 20 trang × 100 = 2000 phiên; chặn vòng lặp vô hạn nếu API trả cursor lỗi. */
+const MAX_ACTIVE_PAGES = 20;
+const ACTIVE_FILTERS: AuctionFilters = { status: 'Active,Scheduled', sort: 'ending_soon' };
+const CANCELLED_FILTERS: AuctionFilters = { status: 'Cancelled', sort: 'newest' };
+const HISTORY_FILTERS: AuctionFilters = {
+  status: 'Ended,Settled,Completed,AwaitingPhysical,InTransit,Disputed,Expired',
+  sort: 'newest',
+};
+
+export function AuctionListScreen({
+  userId,
+}: {
+  userId?: string | null;
+}) {
   const { lang } = useLanguage();
-  const isEng = lang === 'ENG';
-  const PHASE_LABEL = isEng ? PHASE_LABEL_EN : PHASE_LABEL_VI;
-  const TICKER_WORDS = isEng ? TICKER_WORDS_EN : TICKER_WORDS_VI;
+  const isVie = lang === 'VIE';
+  const phaseLabel = isVie ? PHASE_LABEL_VI : PHASE_LABEL_EN;
+  const tickerWords = isVie ? TICKER_WORDS_VI : TICKER_WORDS_EN;
   const [auctions, setAuctions] = useState<AuctionListItemDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'all' | 'Active' | 'Upcoming' | 'Ended'>('all');
   const [sort, setSort] = useState<'end' | 'hi' | 'lo' | 'new'>('end');
+  const [page, setPage] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [remindedIds, setRemindedIds] = useState<Record<string, boolean>>({});
 
@@ -104,18 +119,39 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    const filters: AuctionFilters = {
-      status:
-        'Scheduled,Active,Ended,Settled,Completed,AwaitingPhysical,InTransit,Disputed,Expired',
-      sort: 'ending_soon',
+
+    // Danh sách trang chủ gồm 3 nhóm, đúng thứ tự:
+    // 1) TẤT CẢ phiên đang hoạt động (Active/Scheduled) — lặp cursor để lấy đủ;
+    // 2) 12 phiên bị huỷ TẠO gần đây nhất (sort=newest);
+    // 3) 12 phiên đã kết thúc TẠO gần đây nhất (Ended/Settled/Completed/...).
+    // Phân trang ở client, 12 phiên/trang.
+    const empty = { items: [] as AuctionListItemDto[], nextCursor: null, total: null };
+
+    const loadActive = async () => {
+      const acc: AuctionListItemDto[] = [];
+      let cursor: string | undefined;
+      for (let i = 0; i < MAX_ACTIVE_PAGES; i += 1) {
+        const res = await auctionService.list(ACTIVE_FILTERS, cursor, undefined, 100);
+        acc.push(...(res.items ?? []));
+        if (!res.nextCursor) break;
+        cursor = res.nextCursor ?? undefined;
+      }
+      return acc;
     };
-    auctionService
-      .list(filters)
-      .then((res) => {
+
+    const activePromise = loadActive().catch(() => [] as AuctionListItemDto[]);
+    const cancelledPromise = auctionService
+      .list(CANCELLED_FILTERS, undefined, undefined, 12)
+      .catch(() => empty);
+    const historyPromise = auctionService
+      .list(HISTORY_FILTERS, undefined, undefined, 12)
+      .catch(() => empty);
+
+    Promise.all([activePromise, cancelledPromise, historyPromise])
+      .then(([activeItems, cancelledRes, historyRes]) => {
         if (!active) return;
-        setAuctions(res.items);
+        setAuctions([...activeItems, ...cancelledRes.items, ...historyRes.items]);
       })
-      .catch(() => undefined)
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -132,25 +168,39 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
   }, [auctions, nowMs]);
 
   const filtered = useMemo(() => {
-    const rank: Record<'Active' | 'Upcoming' | 'Ended', number> = {
-      Active: 0,
-      Upcoming: 1,
-      Ended: 2,
+    // Thứ tự mặc định ('end'): đang hoạt động → phiên bị huỷ mới nhất → phiên đã kết thúc mới nhất.
+    // Trong từng nhóm giữ nguyên thứ tự API trả về (sort ổn định của JS).
+    const groupRank = (a: AuctionListItemDto) => {
+      const phase = derivePhase(a, nowMs);
+      if (phase === 'Active') return 0;
+      if (phase === 'Upcoming') return 1;
+      return a.auctionStatus === 'Cancelled' ? 2 : 3;
     };
     return auctions
       .filter((a) => tab === 'all' || derivePhase(a, nowMs) === tab)
       .sort((a, b) => {
-        const pa = derivePhase(a, nowMs);
-        const pb = derivePhase(b, nowMs);
         if (sort === 'hi') return b.currentPrice - a.currentPrice;
         if (sort === 'lo') return a.currentPrice - b.currentPrice;
         if (sort === 'new') return new Date(b.startAt).getTime() - new Date(a.startAt).getTime();
-        if (rank[pa] !== rank[pb]) return rank[pa] - rank[pb];
-        return pa === 'Ended'
-          ? new Date(b.endAt).getTime() - new Date(a.endAt).getTime()
-          : new Date(a.endAt).getTime() - new Date(b.endAt).getTime();
+        return groupRank(a) - groupRank(b);
       });
   }, [auctions, tab, sort, nowMs]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / GRID_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const visibleAuctions = useMemo(
+    () => filtered.slice(safePage * GRID_PAGE_SIZE, (safePage + 1) * GRID_PAGE_SIZE),
+    [filtered, safePage],
+  );
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i);
+    const set = new Set<number>([0, totalPages - 1, safePage - 1, safePage, safePage + 1]);
+    return [...set].filter((n) => n >= 0 && n < totalPages).sort((a, b) => a - b);
+  }, [totalPages, safePage]);
+  const goPage = (next: number) => {
+    setPage(Math.max(0, Math.min(totalPages - 1, next)));
+    document.getElementById('grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const upcomingLots = useMemo(
     () => auctions.filter((a) => derivePhase(a, nowMs) === 'Upcoming').slice(0, 4),
@@ -166,23 +216,23 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
         <div className="container">
           <div>
             <span className="tag intro" style={{ ['--d' as string]: 80 }}>
-              {isEng ? 'Curated auctions' : 'Đấu giá tuyển chọn'}
+              {isVie ? 'Đấu giá tuyển chọn' : 'Curated Auctions'}
             </span>
             <h1 className="intro" style={{ ['--d' as string]: 200 }}>
-              {isEng ? (
+              {isVie ? (
                 <>
-                  Own a <WaveText text="one-of-a-kind" /> artwork
+                  Sở hữu tác phẩm <WaveText text="chỉ có một" />
                 </>
               ) : (
                 <>
-                  Sở hữu tác phẩm <WaveText text="chỉ có một" />
+                  Own an artwork <WaveText text="of a kind" />
                 </>
               )}
             </h1>
             <p className="sub intro" style={{ ['--d' as string]: 320 }}>
-              {isEng
-                ? 'Follow live auctions, place bids in real time, and collect authenticated originals — every payment is held in escrow.'
-                : 'Theo dõi phiên đấu giá, đặt giá thời gian thực và sở hữu bản gốc được xác thực — mọi khoản thanh toán đều được ký quỹ.'}
+              {isVie
+                ? 'Theo dõi phiên đấu giá, đặt giá thời gian thực và sở hữu bản gốc được xác thực — mọi khoản thanh toán đều được ký quỹ.'
+                : 'Follow live auctions, bid in real time, and own verified originals — all payments are safely escrowed.'}
             </p>
 
             {spotlight && (
@@ -190,39 +240,39 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
                 <div className="plaque intro" style={{ ['--d' as string]: 440 }}>
                   <div>
                     <small>
-                      {isEng ? 'Featured lot' : 'Phiên nổi bật'} · {spotlight.artwork?.style || 'Original Art'}
+                      {isVie ? 'Phiên nổi bật' : 'Featured Lot'} · {spotlight.artwork?.style || 'Original Art'}
                     </small>
-                    <h3>{spotlight.artwork?.artworkTitle || (isEng ? 'Auction' : 'Phiên đấu giá')}</h3>
+                    <h3>{spotlight.artwork?.artworkTitle || (isVie ? 'Phiên đấu giá' : 'Auction Lot')}</h3>
                     <small>dillustration</small>
                   </div>
                   <div className="p">
-                    <span>{isEng ? 'Current bid' : 'Giá hiện tại'}</span>
-                    <b>{fmtVnd(spotlight.currentPrice)}</b>
+                    <span>{isVie ? 'Giá hiện tại' : 'Current Bid'}</span>
+                    <b>{fmtVnd(spotlight.currentPrice, isVie)}</b>
                   </div>
                 </div>
 
                 <div className="cd dark intro" style={{ ['--d' as string]: 520 }}>
                   <div>
                     <b>{spotCd.d}</b>
-                    <span>{isEng ? 'Days' : 'Ngày'}</span>
+                    <span>{isVie ? 'Ngày' : 'Days'}</span>
                   </div>
                   <div>
                     <b>{spotCd.h}</b>
-                    <span>{isEng ? 'Hrs' : 'Giờ'}</span>
+                    <span>{isVie ? 'Giờ' : 'Hours'}</span>
                   </div>
                   <div>
                     <b>{spotCd.m}</b>
-                    <span>{isEng ? 'Min' : 'Phút'}</span>
+                    <span>{isVie ? 'Phút' : 'Mins'}</span>
                   </div>
                   <div>
                     <b>{spotCd.s}</b>
-                    <span>{isEng ? 'Sec' : 'Giây'}</span>
+                    <span>{isVie ? 'Giây' : 'Secs'}</span>
                   </div>
                 </div>
 
                 <div className="acts intro" style={{ ['--d' as string]: 600 }}>
                   <Link className="btn light" href={`/auctions/${spotlight.auctionId}`}>
-                    {isEng ? 'Enter auction' : 'Vào phiên đấu giá'} <ArrowIcon />
+                    {isVie ? 'Vào phiên đấu giá' : 'Enter Auction'} <ArrowIcon />
                   </Link>
                   <a
                     className="btn"
@@ -233,7 +283,7 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
                     }}
                     href="#lots"
                   >
-                    {isEng ? 'View upcoming lots' : 'Xem tác phẩm sắp lên sàn'}
+                    {isVie ? 'Xem tác phẩm sắp lên sàn' : 'View upcoming lots'}
                   </a>
                 </div>
               </div>
@@ -244,10 +294,8 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
             <Link className="intro" style={{ ['--d' as string]: 420, display: 'block' }} href={`/auctions/${spotlight.auctionId}`}>
               <div className="frame">
                 <div className="badges">
-                  <span className="badge live">{PHASE_LABEL[derivePhase(spotlight, nowMs)]}</span>
-                  {spotlight.hasPhysicalCopy && (
-                    <span className="badge">{isEng ? 'Physical copy' : 'Bản vật lý'}</span>
-                  )}
+                  <span className="badge live">{phaseLabel[derivePhase(spotlight, nowMs)]}</span>
+                  {spotlight.hasPhysicalCopy && <span className="badge">{isVie ? 'Bản vật lý' : 'Physical Copy'}</span>}
                 </div>
                 <div className="mat">
                   <div>
@@ -267,7 +315,7 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
       <div className="ticker" aria-hidden="true">
         <div>
           {[0, 1].map((dup) =>
-            TICKER_WORDS.map((w, i) => <span key={`${dup}-${i}`}>{w}</span>),
+            tickerWords.map((w, i) => <span key={`${dup}-${i}`}>{w}</span>),
           )}
         </div>
       </div>
@@ -276,31 +324,37 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
       <main className="container">
         <div className="bar">
           <div>
-            <span className="tag reveal">{isEng ? 'All auctions' : 'Tất cả phiên'}</span>
+            <span className="tag reveal">{isVie ? 'Tất cả phiên' : 'All Lots'}</span>
             <h2 className="reveal" id="ttl">
-              {tab === 'all' ? (isEng ? 'All auctions' : 'Tất cả phiên') : PHASE_LABEL[tab]}
+              {tab === 'all' ? (isVie ? 'Tất cả phiên' : 'All Auctions') : phaseLabel[tab]}
             </h2>
             <p className="muted reveal" id="cnt">
-              {loading
-                ? isEng
-                  ? 'Loading auctions…'
-                  : 'Đang tải phiên đấu giá…'
-                : isEng
-                  ? `${filtered.length} auctions`
-                  : `${filtered.length} phiên`}
+              {loading ? (isVie ? 'Đang tải phiên đấu giá…' : 'Loading auctions…') : `${filtered.length} ${isVie ? 'phiên' : 'lots'}`}
             </p>
           </div>
-          <select
-            className="select reveal"
-            id="sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as 'end' | 'hi' | 'lo' | 'new')}
-          >
-            <option value="end">{isEng ? 'Ending soon' : 'Sắp kết thúc'}</option>
-            <option value="hi">{isEng ? 'Highest price' : 'Giá cao nhất'}</option>
-            <option value="lo">{isEng ? 'Lowest price' : 'Giá thấp nhất'}</option>
-            <option value="new">{isEng ? 'Newest' : 'Mới nhất'}</option>
-          </select>
+          <div className="reveal" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            {/* Khách chưa đăng nhập không thấy nút; mọi tài khoản đã đăng nhập đều mở được phiên
+                (backend kiểm tra quyền sở hữu tranh + kiểm duyệt). */}
+            {userId && (
+              <Link className="btn" href="/auctions/create">
+                {isVie ? 'Tạo phiên đấu giá' : 'Create Auction'} <ArrowIcon />
+              </Link>
+            )}
+            <select
+              className="select"
+              id="sort"
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value as 'end' | 'hi' | 'lo' | 'new');
+                setPage(0);
+              }}
+            >
+              <option value="end">{isVie ? 'Sắp kết thúc' : 'Ending soon'}</option>
+              <option value="hi">{isVie ? 'Giá cao nhất' : 'Highest price'}</option>
+              <option value="lo">{isVie ? 'Giá thấp nhất' : 'Lowest price'}</option>
+              <option value="new">{isVie ? 'Mới nhất' : 'Newest'}</option>
+            </select>
+          </div>
         </div>
 
         <div className="tabs reveal" id="tb" style={{ marginBottom: 34 }}>
@@ -309,16 +363,19 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
               key={k}
               type="button"
               className={tab === k ? 'on' : undefined}
-              onClick={() => setTab(k)}
+              onClick={() => {
+                setTab(k);
+                setPage(0);
+              }}
             >
-              {k === 'all' ? (isEng ? 'All' : 'Tất cả') : PHASE_LABEL[k]}
+              {k === 'all' ? (isVie ? 'Tất cả' : 'All') : phaseLabel[k]}
             </button>
           ))}
         </div>
 
         <div className="ac-grid" id="grid">
-          {filtered.length > 0 ? (
-            filtered.map((a) => {
+          {visibleAuctions.length > 0 ? (
+            visibleAuctions.map((a) => {
               const phase = derivePhase(a, nowMs);
               const startMs = new Date(a.startAt).getTime();
               const endMs = new Date(a.endAt).getTime();
@@ -344,56 +401,43 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
                   </div>
                   <div className="badges">
                     <span className={`badge ${phase === 'Active' ? 'live' : ''}`}>
-                      {PHASE_LABEL[phase]}
+                      {phaseLabel[phase]}
                     </span>
-                    {a.hasPhysicalCopy && (
-                      <span className="badge dark">{isEng ? 'Physical copy' : 'Bản vật lý'}</span>
-                    )}
+                    {a.hasPhysicalCopy && <span className="badge dark">{isVie ? 'Bản vật lý' : 'Physical Copy'}</span>}
                   </div>
                   {phase === 'Ended' && (
                     <span className="sold">
-                      {isEng ? (
-                        <>
-                          Auction
-                          <br />
-                          closed
-                        </>
-                      ) : (
+                      {isVie ? (
                         <>
                           Phiên
                           <br />
                           đã khép
+                        </>
+                      ) : (
+                        <>
+                          Lot
+                          <br />
+                          Closed
                         </>
                       )}
                     </span>
                   )}
                   <div className="bd">
                     <span className="st">
-                      {a.artwork?.style || (isEng ? 'Artwork' : 'Tác phẩm')} ·{' '}
-                      {isEng ? 'Authenticated original' : 'Bản gốc được xác thực'}
+                      {a.artwork?.style || (isVie ? 'Tác phẩm' : 'Artwork')} · {isVie ? 'Bản gốc được xác thực' : 'Verified Original'}
                     </span>
-                    <h3>{a.artwork?.artworkTitle || (isEng ? 'Auction' : 'Phiên đấu giá')}</h3>
+                    <h3>{a.artwork?.artworkTitle || (isVie ? 'Phiên đấu giá' : 'Auction Lot')}</h3>
                     <div className="tl">
                       <i style={{ ['--w' as string]: `${prog}%` }} />
                     </div>
                     <div className="time">
-                      <span>
-                        {phase === 'Active' ? (isEng ? 'Remaining' : 'Còn lại') : isEng ? 'Ends' : 'Kết thúc'}
-                      </span>
+                      <span>{phase === 'Active' ? (isVie ? 'Còn lại' : 'Time left') : (isVie ? 'Kết thúc' : 'Ended')}</span>
                       <b>{phase === 'Active' ? cd.leftText : formatUniformDate(a.endAt)}</b>
                     </div>
                     <div className="row">
                       <div>
-                        <span>
-                          {phase === 'Ended'
-                            ? isEng
-                              ? 'Final price'
-                              : 'Giá chốt'
-                            : isEng
-                              ? 'Current price'
-                              : 'Giá hiện tại'}
-                        </span>
-                        <b>{fmtVnd(a.finalPrice ?? a.currentPrice)}</b>
+                        <span>{phase === 'Ended' ? (isVie ? 'Giá chốt' : 'Final Price') : (isVie ? 'Giá hiện tại' : 'Current Bid')}</span>
+                        <b>{fmtVnd(a.finalPrice ?? a.currentPrice, isVie)}</b>
                       </div>
                       <small>
                         <span>
@@ -412,14 +456,7 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
                       </small>
                     </div>
                     <span className={`btn ${phase === 'Active' ? '' : 'outline'}`}>
-                      {phase === 'Active'
-                        ? isEng
-                          ? 'Place bid now'
-                          : 'Đặt giá ngay'
-                        : isEng
-                          ? 'View auction'
-                          : 'Xem phiên'}{' '}
-                      <ArrowIcon />
+                      {phase === 'Active' ? (isVie ? 'Đặt giá ngay' : 'Place Bid') : (isVie ? 'Xem phiên' : 'View Lot')} <ArrowIcon />
                     </span>
                   </div>
                 </Link>
@@ -428,16 +465,40 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
           ) : (
             !loading && (
               <div className="empty" style={{ gridColumn: '1/-1' }}>
-                <h3>{isEng ? 'No auctions yet' : 'Chưa có phiên nào'}</h3>
-                <p>
-                  {isEng
-                    ? 'Check out the upcoming lots below.'
-                    : 'Xem bộ sưu tập sắp lên sàn ngay bên dưới.'}
-                </p>
+                <h3>{isVie ? 'Chưa có phiên nào' : 'No auction lots yet'}</h3>
+                <p>{isVie ? 'Xem bộ sưu tập sắp lên sàn ngay bên dưới.' : 'Browse the upcoming collection below.'}</p>
               </div>
             )
           )}
         </div>
+
+        {!loading && totalPages > 1 && (
+          <div className="tabs reveal" style={{ marginTop: 28, justifyContent: 'center' }}>
+            <button type="button" onClick={() => goPage(safePage - 1)} disabled={safePage === 0}>
+              ‹ {isVie ? 'Trước' : 'Previous'}
+            </button>
+            {pageNumbers.map((n, idx) => (
+              <span key={n} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {idx > 0 && n - pageNumbers[idx - 1] > 1 && <span aria-hidden="true">…</span>}
+                <button
+                  type="button"
+                  className={n === safePage ? 'on' : undefined}
+                  aria-current={n === safePage ? 'page' : undefined}
+                  onClick={() => goPage(n)}
+                >
+                  {n + 1}
+                </button>
+              </span>
+            ))}
+            <button
+              type="button"
+              onClick={() => goPage(safePage + 1)}
+              disabled={safePage >= totalPages - 1}
+            >
+              {isVie ? 'Sau' : 'Next'} ›
+            </button>
+          </div>
+        )}
       </main>
 
       {/* ================= UPCOMING LOTS & HOW IT WORKS ================= */}
@@ -446,22 +507,22 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
           {upcomingLots.length > 0 && (
             <>
               <div className="lots-head">
-                <span className="tag reveal">{isEng ? 'Coming soon' : 'Sắp lên sàn'}</span>
+                <span className="tag reveal">{isVie ? 'Sắp lên sàn' : 'Coming Soon'}</span>
                 <h2 className="reveal">
-                  {isEng ? (
+                  {isVie ? (
                     <>
-                      Artworks <em>coming up</em> for auction
+                      Bộ sưu tập <em>sắp lên sàn</em> đấu giá
                     </>
                   ) : (
                     <>
-                      Bộ sưu tập <em>sắp lên sàn</em> đấu giá
+                      Upcoming <em>auction</em> collection
                     </>
                   )}
                 </h2>
                 <p className="reveal">
-                  {isEng
-                    ? 'Preview upcoming lots and ring the bell to get notified the moment bidding opens — never miss a piece you love.'
-                    : 'Xem trước từng tác phẩm, bấm chuông để được báo ngay khi phiên mở — không bỏ lỡ bức tranh bạn đã thương.'}
+                  {isVie
+                    ? 'Xem trước từng tác phẩm, bấm chuông để được báo ngay khi phiên mở — không bỏ lỡ bức tranh bạn đã thương.'
+                    : 'Preview upcoming works and tap the bell to get notified the moment bidding opens.'}
                 </p>
               </div>
 
@@ -480,23 +541,21 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
                         <span className="no">Lot {String(i + 1).padStart(2, '0')}</span>
                         <div className="in">
                           <span>
-                            {isEng ? 'Opens in' : 'Mở sau'} <b>{cd.leftText}</b>
+                            {isVie ? 'Mở sau' : 'Opens in'} <b>{cd.leftText}</b>
                           </span>
                           <button
                             type="button"
                             className={`bell${isOn ? ' on' : ''}`}
-                            aria-label={isEng ? 'Remind me' : 'Nhắc tôi'}
+                            aria-label={isVie ? 'Nhắc tôi' : 'Remind me'}
                             onClick={() => {
                               const next = !isOn;
                               setRemindedIds((prev) => ({ ...prev, [x.auctionId]: next }));
                               toast.success(
                                 next
-                                  ? isEng
-                                    ? `Reminder enabled for “${x.artwork?.artworkTitle || 'Auction'}”`
-                                    : `Đã bật nhắc cho “${x.artwork?.artworkTitle || 'Phiên đấu giá'}”`
-                                  : isEng
-                                    ? 'Reminder disabled'
-                                    : 'Đã tắt nhắc',
+                                  ? (isVie
+                                    ? `Đã bật nhắc cho “${x.artwork?.artworkTitle || 'Phiên đấu giá'}”`
+                                    : `Reminder enabled for “${x.artwork?.artworkTitle || 'Auction Lot'}”`)
+                                  : (isVie ? 'Đã tắt nhắc' : 'Reminder disabled'),
                               );
                             }}
                           >
@@ -508,15 +567,15 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
                       </div>
                       <div className="label">
                         <Link href={`/auctions/${x.auctionId}`}>
-                          <h3>{x.artwork?.artworkTitle || (isEng ? 'Upcoming artwork' : 'Tác phẩm sắp đấu giá')}</h3>
+                          <h3>{x.artwork?.artworkTitle || (isVie ? 'Tác phẩm sắp đấu giá' : 'Upcoming Lot')}</h3>
                         </Link>
                         <div className="by">
                           <span>dillustration</span>
                         </div>
                         <p className="md">{x.artwork?.style || 'Digital Original'}</p>
                         <div className="est">
-                          <span>{isEng ? 'Starting price' : 'Giá khởi điểm'}</span>
-                          <b>{fmtVnd(x.currentPrice)}</b>
+                          <span>{isVie ? 'Giá khởi điểm' : 'Starting Price'}</span>
+                          <b>{fmtVnd(x.currentPrice, isVie)}</b>
                         </div>
                       </div>
                     </article>
@@ -529,30 +588,18 @@ export function AuctionListScreen({ userId }: { userId?: string | null }) {
           <section className="how">
             <div className="panel reveal">
               <b>01</b>
-              <h4>{isEng ? 'Real-time bidding' : 'Đặt giá thời gian thực'}</h4>
-              <p>
-                {isEng
-                  ? 'Prices update live; each bid must exceed the current price by at least one bid increment.'
-                  : 'Giá cập nhật tức thì; mỗi lượt phải cao hơn giá hiện tại ít nhất một bước giá.'}
-              </p>
+              <h4>{isVie ? 'Đặt giá thời gian thực' : 'Real-time bidding'}</h4>
+              <p>{isVie ? 'Giá cập nhật tức thì; mỗi lượt phải cao hơn giá hiện tại ít nhất một bước giá.' : 'Prices update instantly; each bid must exceed the current bid by at least one increment.'}</p>
             </div>
             <div className="panel reveal">
               <b>02</b>
-              <h4>{isEng ? 'Capped auto-bid' : 'Auto-bid có giá trần'}</h4>
-              <p>
-                {isEng
-                  ? 'Set your maximum cap and the system automatically outbids rivals step-by-step up to your limit.'
-                  : 'Đặt mức trần, hệ thống tự tăng theo bước giá mỗi khi có người vượt giá bạn.'}
-              </p>
+              <h4>{isVie ? 'Auto-bid có giá trần' : 'Capped auto-bidding'}</h4>
+              <p>{isVie ? 'Đặt mức trần, hệ thống tự tăng theo bước giá mỗi khi có người vượt giá bạn.' : 'Set your maximum bid and the system automatically raises by one increment when outbid.'}</p>
             </div>
             <div className="panel reveal">
               <b>03</b>
-              <h4>{isEng ? 'Escrow-protected delivery' : 'Bàn giao có ký quỹ'}</h4>
-              <p>
-                {isEng
-                  ? 'Funds stay locked until you confirm receipt; deposits are refunded immediately when outbid.'
-                  : 'Tiền được giữ đến khi bạn xác nhận đã nhận tranh; cọc được hoàn ngay khi bị vượt giá.'}
-              </p>
+              <h4>{isVie ? 'Bàn giao có ký quỹ' : 'Escrow-protected delivery'}</h4>
+              <p>{isVie ? 'Tiền được giữ đến khi bạn xác nhận đã nhận tranh; cọc được hoàn ngay khi bị vượt giá.' : 'Funds stay in escrow until delivery is confirmed; deposits refund immediately if outbid.'}</p>
             </div>
           </section>
         </div>

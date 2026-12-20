@@ -12,6 +12,9 @@ export interface ClientProfileDto {
   timezone?: string | null;
   preferredLanguages: string[];
   usernameChangedAt?: string | null;
+  trustScore?: number;
+  trustTier?: string;
+  trustTierLabel?: string;
 }
 
 export interface ClientStatisticsDto {

@@ -1,13 +1,19 @@
+'use client';
+
 /**
  * Skeleton cho khu vực thành viên (client/creator/wallet/profile/collections…):
  * giữ nguyên khung sidebar + top bar nên khi nội dung thật về trang không nhảy.
  */
 import { BarLoader, PencilLoader } from '@/components/feedback/loader';
+import { useLanguage } from '@/context/language-context';
 
 export default function MainLoading() {
+  const { lang } = useLanguage();
+  const loadingText = lang === 'ENG' ? 'Loading workspace…' : 'Đang tải không gian làm việc…';
+
   return (
     <div className="flex min-h-[100dvh] bg-[#F7F2E9] text-[#241F1A]" aria-busy="true" aria-live="polite">
-      <span className="sr-only">Đang tải không gian làm việc…</span>
+      <span className="sr-only">{loadingText}</span>
 
       {/* cột điều hướng: chỉ hiện từ lg, giống CollapsibleSidebar */}
       <aside className="hidden w-[16.5rem] shrink-0 border-r border-[#221E1A]/10 p-4 lg:block">
@@ -29,7 +35,7 @@ export default function MainLoading() {
 
         <div className="relative min-h-[calc(100dvh-4rem)] p-4 sm:p-5 lg:p-8">
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <PencilLoader label="Đang tải không gian làm việc…" />
+            <PencilLoader label={loadingText} />
           </div>
           <div className="mb-6"><BarLoader /></div>
           <div className="skeleton h-3 w-24" />

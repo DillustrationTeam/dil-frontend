@@ -3,42 +3,32 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useLanguage } from '@/context/language-context';
 import { formatUniformDate } from '@/lib/date-utils';
+import { useLanguage } from '@/context/language-context';
 import { commissionService } from '@/services/commission.service';
+import { useWorkroomTabsStore } from '@/features/chat/store/use-workroom-tabs-store';
 import type { Commission, CommissionStatus } from '@/types/commission.types';
 
-const STATUS_META_VI: Record<CommissionStatus, { label: string; cls: string }> = {
-  PendingAcceptance: { label: 'Chờ họa sĩ xác nhận', cls: 'st n' },
-  Negotiating: { label: 'Đang thương lượng giá', cls: 'st o' },
-  InProgress: { label: 'Đang thực hiện', cls: 'st b' },
-  SubmittedFinal: { label: 'Đã nộp bản hoàn thiện', cls: 'st o' },
-  Delivered: { label: 'Đã bàn giao', cls: 'st g' },
-  Completed: { label: 'Hoàn tất', cls: 'st g' },
-  Cancelled: { label: 'Đã hủy', cls: 'st n' },
-  Disputed: { label: 'Đang tranh chấp', cls: 'st r' },
+const STATUS_META: Record<CommissionStatus, { vi: string; en: string; cls: string }> = {
+  PendingAcceptance: { vi: 'Chờ họa sĩ xác nhận', en: 'Pending Acceptance', cls: 'st n' },
+  Negotiating: { vi: 'Đang thương lượng giá', en: 'Negotiating', cls: 'st o' },
+  InProgress: { vi: 'Đang thực hiện', en: 'In Progress', cls: 'st b' },
+  SubmittedFinal: { vi: 'Đã nộp bản hoàn thiện', en: 'Submitted Final', cls: 'st o' },
+  Delivered: { vi: 'Đã bàn giao', en: 'Delivered', cls: 'st g' },
+  Completed: { vi: 'Hoàn tất', en: 'Completed', cls: 'st g' },
+  Cancelled: { vi: 'Đã hủy', en: 'Cancelled', cls: 'st n' },
+  Disputed: { vi: 'Đang tranh chấp', en: 'Disputed', cls: 'st r' },
 };
 
-const STATUS_META_EN: Record<CommissionStatus, { label: string; cls: string }> = {
-  PendingAcceptance: { label: 'Awaiting Artist', cls: 'st n' },
-  Negotiating: { label: 'Negotiating', cls: 'st o' },
-  InProgress: { label: 'In Progress', cls: 'st b' },
-  SubmittedFinal: { label: 'Final Submitted', cls: 'st o' },
-  Delivered: { label: 'Delivered', cls: 'st g' },
-  Completed: { label: 'Completed', cls: 'st g' },
-  Cancelled: { label: 'Cancelled', cls: 'st n' },
-  Disputed: { label: 'Disputed', cls: 'st r' },
-};
-
-function fmtVnd(value?: number, isEng = false) {
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value ?? 0))} ${isEng ? 'VND' : '₫'}`;
+function fmtVnd(value?: number) {
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value ?? 0))} ₫`;
 }
 
 export default function ClientCommissionsPage() {
   const router = useRouter();
   const { lang } = useLanguage();
-  const isEng = lang === 'ENG';
-  const STATUS_META = isEng ? STATUS_META_EN : STATUS_META_VI;
+  const isVie = lang === 'VIE';
+  const openRoomTab = useWorkroomTabsStore((s) => s.openRoomTab);
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<CommissionStatus | ''>('');
@@ -86,34 +76,34 @@ export default function ClientCommissionsPage() {
   );
 
   return (
-    <div data-no-translate="true" style={{ display: 'contents' }}>
+    <>
       <div className="pagehead">
         <div>
-          <h1>{isEng ? 'My Commissions' : 'Đơn vẽ của tôi'}</h1>
+          <h1>{isVie ? 'Đơn vẽ của tôi' : 'My Commissions'}</h1>
         </div>
       </div>
 
       <div className="stats">
         <div className="card stat">
-          <div className="l">{isEng ? 'Active commissions' : 'Đơn đang thực hiện'}</div>
+          <div className="l">{isVie ? 'Đơn đang thực hiện' : 'In Progress'}</div>
           <div className="v">
-            {activeCount} {isEng ? 'orders' : 'đơn'}
+            {activeCount} {isVie ? 'đơn' : activeCount === 1 ? 'order' : 'orders'}
           </div>
         </div>
         <div className="card stat">
-          <div className="l">{isEng ? 'Escrow held' : 'Ký quỹ đang giữ'}</div>
-          <div className="v">{fmtVnd(heldAmount, isEng)}</div>
+          <div className="l">{isVie ? 'Ký quỹ đang giữ' : 'Escrow Held'}</div>
+          <div className="v">{fmtVnd(heldAmount)}</div>
         </div>
         <div className="card stat">
-          <div className="l">{isEng ? 'Pending response' : 'Chờ phản hồi'}</div>
+          <div className="l">{isVie ? 'Chờ phản hồi' : 'Awaiting Response'}</div>
           <div className="v">
-            {awaitingCount} {isEng ? 'requests' : 'yêu cầu'}
+            {awaitingCount} {isVie ? 'yêu cầu' : awaitingCount === 1 ? 'request' : 'requests'}
           </div>
         </div>
         <div className="card stat">
-          <div className="l">{isEng ? 'Completed' : 'Hoàn tất'}</div>
+          <div className="l">{isVie ? 'Hoàn tất' : 'Completed'}</div>
           <div className="v">
-            {completedCount} {isEng ? 'artworks' : 'tác phẩm'}
+            {completedCount} {isVie ? 'tác phẩm' : completedCount === 1 ? 'work' : 'works'}
           </div>
         </div>
       </div>
@@ -121,10 +111,10 @@ export default function ClientCommissionsPage() {
       <section className="card tcard">
         <div className="thead">
           <div className="r">
-            <h2>{isEng ? 'Your Commissions' : 'Đơn đặt vẽ của bạn'}</h2>
+            <h2>{isVie ? 'Đơn đặt vẽ của bạn' : 'Your Commissions'}</h2>
             <div className="tools">
               <Link className="btn sm" href="/client/requests" style={{ color: 'var(--accent)' }}>
-                {isEng ? 'Sent Requests' : 'Yêu cầu đã gửi'}
+                {isVie ? 'Yêu cầu đã gửi' : 'Sent Requests'}
               </Link>
               <select
                 className="inp"
@@ -132,15 +122,15 @@ export default function ClientCommissionsPage() {
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as CommissionStatus | '')}
               >
-                <option value="">{isEng ? 'All statuses' : 'Tất cả trạng thái'}</option>
+                <option value="">{isVie ? 'Tất cả trạng thái' : 'All statuses'}</option>
                 {Object.entries(STATUS_META).map(([k, v]) => (
                   <option key={k} value={k}>
-                    {v.label}
+                    {isVie ? v.vi : v.en}
                   </option>
                 ))}
               </select>
               <span className="muted" style={{ fontSize: 13 }}>
-                {filtered.length} {isEng ? 'orders' : 'đơn'}
+                {filtered.length} {isVie ? 'đơn' : filtered.length === 1 ? 'order' : 'orders'}
               </span>
             </div>
           </div>
@@ -148,25 +138,28 @@ export default function ClientCommissionsPage() {
 
         {loading ? (
           <div className="empty sm">
-            <b>{isEng ? 'Loading commissions…' : 'Đang tải đơn đặt vẽ…'}</b>
+            <b>{isVie ? 'Đang tải đơn đặt vẽ…' : 'Loading commissions…'}</b>
           </div>
         ) : filtered.length > 0 ? (
           <div className="tscroll">
             <table>
               <thead>
                 <tr>
-                  <th>{isEng ? 'Order ID' : 'Mã đơn'}</th>
-                  <th>{isEng ? 'Brief' : 'Đề bài'}</th>
-                  <th>{isEng ? 'Artist' : 'Họa sĩ'}</th>
-                  <th>{isEng ? 'Milestones' : 'Mốc'}</th>
-                  <th className="num">{isEng ? 'Value' : 'Giá trị'}</th>
-                  <th>{isEng ? 'Deadline' : 'Hạn chót'}</th>
-                  <th>{isEng ? 'Status' : 'Trạng thái'}</th>
+                  <th>{isVie ? 'Mã đơn' : 'Order ID'}</th>
+                  <th>{isVie ? 'Đề bài' : 'Brief'}</th>
+                  <th>{isVie ? 'Họa sĩ' : 'Creator'}</th>
+                  <th>{isVie ? 'Mốc' : 'Milestones'}</th>
+                  <th className="num">{isVie ? 'Giá trị' : 'Amount'}</th>
+                  <th>{isVie ? 'Hạn chót' : 'Deadline'}</th>
+                  <th>{isVie ? 'Trạng thái' : 'Status'}</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((c) => {
-                  const st = STATUS_META[c.status] || { label: c.status, cls: 'st n' };
+                  const meta = STATUS_META[c.status];
+                  const st = meta
+                    ? { label: isVie ? meta.vi : meta.en, cls: meta.cls }
+                    : { label: c.status, cls: 'st n' };
                   const totalMs = c.milestones?.length || 1;
                   const doneMs =
                     c.milestones?.filter((m) => m.status === 'Approved').length ?? 0;
@@ -175,23 +168,39 @@ export default function ClientCommissionsPage() {
                     <tr
                       key={c.id}
                       style={{ cursor: 'pointer' }}
-                      onClick={() => router.push(`/workroom/${c.id}`)}
+                      onClick={(e) => {
+                        if (c.status === 'PendingAcceptance' || c.status === 'Negotiating') {
+                          router.push(`/client/requests/${c.id}`);
+                          return;
+                        }
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) {
+                          router.push(`/workroom/${c.id}`);
+                          return;
+                        }
+                        openRoomTab(c.id, {
+                          title: c.title,
+                          code: `#CMD-${c.id.slice(0, 6).toUpperCase()}`,
+                          partnerName: c.creatorName || (isVie ? 'Họa sĩ' : 'Creator'),
+                          isCreator: false,
+                          status: c.status,
+                        });
+                      }}
                     >
                       <td className="mono">#{c.id.slice(0, 8).toUpperCase()}</td>
                       <td style={{ whiteSpace: 'normal', maxWidth: 260 }}>
                         <b style={{ fontWeight: 500 }}>{c.title}</b>
                         <div className="muted" style={{ fontSize: 12.5 }}>
                           {c.licenseType === 'Commercial'
-                            ? isEng
-                              ? 'Commercial license'
-                              : 'Giấy phép thương mại'
-                            : isEng
-                              ? 'Personal license'
-                              : 'Giấy phép cá nhân'}
+                            ? isVie
+                              ? 'Giấy phép thương mại'
+                              : 'Commercial License'
+                            : isVie
+                              ? 'Giấy phép cá nhân'
+                              : 'Personal License'}
                         </div>
                       </td>
                       <td>
-                        <span>{c.creatorName || (isEng ? 'Artist' : 'Họa sĩ')}</span>
+                        <span>{c.creatorName || (isVie ? 'Họa sĩ' : 'Creator')}</span>
                       </td>
                       <td>
                         <div className="prog">
@@ -202,7 +211,7 @@ export default function ClientCommissionsPage() {
                         </div>
                       </td>
                       <td className="num" style={{ fontWeight: 600 }}>
-                        {fmtVnd(c.finalPrice ?? c.totalPrice ?? c.price, isEng)}
+                        {fmtVnd(c.finalPrice ?? c.totalPrice ?? c.price)}
                       </td>
                       <td>{formatUniformDate(c.deadlineAt)}</td>
                       <td>
@@ -216,20 +225,20 @@ export default function ClientCommissionsPage() {
           </div>
         ) : (
           <div className="empty">
-            <b>{isEng ? 'No commissions yet' : 'Chưa có đơn đặt vẽ nào'}</b>
+            <b>{isVie ? 'Chưa có đơn đặt vẽ nào' : 'No commissions yet'}</b>
             <span>
-              {isEng
-                ? 'Your commission requests and active projects will appear here.'
-                : 'Các yêu cầu đặt vẽ và dự án đang thực hiện của bạn sẽ hiển thị tại đây.'}
+              {isVie
+                ? 'Các yêu cầu đặt vẽ và dự án đang thực hiện của bạn sẽ hiển thị tại đây.'
+                : 'Your commission requests and active projects will appear here.'}
             </span>
             <div className="eb">
               <Link className="btn primary" href="/creators">
-                {isEng ? 'Find Artists' : 'Tìm họa sĩ'}
+                {isVie ? 'Tìm họa sĩ' : 'Find Creators'}
               </Link>
             </div>
           </div>
         )}
       </section>
-    </div>
+    </>
   );
 }

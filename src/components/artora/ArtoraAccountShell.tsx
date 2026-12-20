@@ -6,6 +6,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useLanguage } from '@/context/language-context';
 import { NotificationBell } from '@/features/notification';
+import '@/styles/workroom-artora.css';
+import { WorkroomPopupHost } from '@/features/chat/components/workroom/workroom-popup-host';
 
 function NavIcon({ name }: { name: string }) {
   switch (name) {
@@ -175,90 +177,86 @@ function NavIcon({ name }: { name: string }) {
   }
 }
 
-const CLIENT_NAV_GROUPS = [
-  {
-    title: 'Không gian khách hàng',
-    titleEn: 'Client Workspace',
-    items: [
-      { href: '/client/owned-artworks', label: 'Tác phẩm đã sở hữu', labelEn: 'Owned Artworks', icon: 'bolt' },
-      { href: '/client/commissions', label: 'Đơn vẽ của tôi', labelEn: 'My Commissions', icon: 'form' },
-      { href: '/client/requests', label: 'Yêu cầu đã gửi', labelEn: 'Sent Requests', icon: 'send' },
-      { href: '/vouchers', label: 'Mã giảm giá', labelEn: 'My Vouchers', icon: 'ticket' },
-      { href: '/my-auctions', label: 'Đấu giá của tôi', labelEn: 'My Auctions', icon: 'gavel' },
-      { href: '/workroom', label: 'Phòng làm việc', labelEn: 'Workroom', icon: 'chat' },
-      { href: '/forensic', label: 'Thủy vân số', labelEn: 'Forensic Watermark', icon: 'shield' },
-    ],
-  },
-  {
-    title: 'Ví & Thanh toán',
-    titleEn: 'Wallet & Payment',
-    items: [
-      { href: '/wallet', label: 'Ví của tôi', labelEn: 'My Wallet', icon: 'wallet' },
-      { href: '/deposit', label: 'Nạp tiền', labelEn: 'Deposit', icon: 'down' },
-      { href: '/payout', label: 'Rút tiền', labelEn: 'Payout', icon: 'up' },
-    ],
-  },
-  {
-    title: 'Cài đặt & Tài khoản',
-    titleEn: 'Account & Settings',
-    items: [
-      { href: '/profile', label: 'Hồ sơ của tôi', labelEn: 'My Profile', icon: 'users' },
-      { href: '/settings', label: 'Cài đặt hồ sơ', labelEn: 'Profile Settings', icon: 'cog' },
-    ],
-  },
-];
+function getClientNavGroups(isVie: boolean) {
+  return [
+    {
+      title: isVie ? 'Không gian khách hàng' : 'Client Workspace',
+      items: [
+        { href: '/client/owned-artworks', label: isVie ? 'Tác phẩm đã sở hữu' : 'Owned Artworks', icon: 'bolt' },
+        { href: '/client/commissions', label: isVie ? 'Đơn vẽ của tôi' : 'My Commissions', icon: 'form' },
+        { href: '/client/requests', label: isVie ? 'Yêu cầu đã gửi' : 'Sent Requests', icon: 'send' },
+        { href: '/vouchers', label: isVie ? 'Mã giảm giá' : 'My Vouchers', icon: 'ticket' },
+        { href: '/my-auctions', label: isVie ? 'Đấu giá của tôi' : 'My Auctions', icon: 'gavel' },
+        { href: '/workroom', label: isVie ? 'Phòng làm việc' : 'Workroom Chat', icon: 'chat' },
+        { href: '/forensic', label: isVie ? 'Thủy vân số' : 'Forensic Watermark', icon: 'shield' },
+      ],
+    },
+    {
+      title: isVie ? 'Ví & Thanh toán' : 'Wallet & Payments',
+      items: [
+        { href: '/wallet', label: isVie ? 'Ví của tôi' : 'My Wallet', icon: 'wallet' },
+        { href: '/deposit', label: isVie ? 'Nạp tiền' : 'Deposit', icon: 'down' },
+        { href: '/payout', label: isVie ? 'Rút tiền' : 'Payout', icon: 'up' },
+      ],
+    },
+    {
+      title: isVie ? 'Cài đặt & Tài khoản' : 'Settings & Account',
+      items: [
+        { href: '/profile', label: isVie ? 'Hồ sơ của tôi' : 'My Profile', icon: 'users' },
+        { href: '/settings', label: isVie ? 'Cài đặt hồ sơ' : 'Profile Settings', icon: 'cog' },
+      ],
+    },
+  ];
+}
 
-const CREATOR_NAV_GROUPS = [
-  {
-    title: 'Đơn hàng & xưởng vẽ',
-    titleEn: 'Commissions & Studio',
-    items: [
-      { href: '/creator/commissions', label: 'Tổng quan xưởng vẽ', labelEn: 'Studio Overview', icon: 'grid' },
-      { href: '/creator/requests', label: 'Yêu cầu mới', labelEn: 'Incoming Requests', icon: 'clock' },
-      { href: '/creator/waitlist', label: 'Danh sách chờ', labelEn: 'Waitlist', icon: 'queue' },
-      { href: '/workroom', label: 'Phòng làm việc', labelEn: 'Workroom', icon: 'chat' },
-    ],
-  },
-  {
-    title: 'Trao đổi & Giao lưu',
-    titleEn: 'Trade & Exchange',
-    items: [
-      { href: '/art-trades/create', label: 'Trao đổi', labelEn: 'Create Art Trade', icon: 'swap' },
-      { href: '/art-trades', label: 'Trao đổi của tôi', labelEn: 'My Trades', icon: 'image' },
-    ],
-  },
-  {
-    title: 'Doanh thu & Rút tiền',
-    titleEn: 'Revenue & Payout',
-    items: [
-      { href: '/creator/dashboard', label: 'Tổng quan doanh thu', labelEn: 'Revenue Overview', icon: 'trend' },
-      { href: '/payout', label: 'Yêu cầu rút tiền', labelEn: 'Withdrawal Request', icon: 'arrowUR' },
-    ],
-  },
-  {
-    title: 'Khu vực làm việc',
-    titleEn: 'Workstation',
-    items: [
-      { href: '/creator/artworks', label: 'Bộ sưu tập tác phẩm', labelEn: 'Artworks Portfolio', icon: 'pen' },
-      { href: '/creator/services', label: 'Bảng giá & Dịch vụ', labelEn: 'Rate Card & Services', icon: 'grid' },
-      { href: '/creator/profile/edit', label: 'Hồ sơ họa sĩ', labelEn: 'Creator Profile', icon: 'userpen' },
-      { href: '/creator/events/jury', label: 'Giám khảo sự kiện', labelEn: 'Event Jury', icon: 'gavel' },
-      { href: '/creator/vouchers', label: 'Mã giảm giá', labelEn: 'Vouchers', icon: 'ticket' },
-      { href: '/creator/terms', label: 'Điều khoản & Bản quyền', labelEn: 'Terms & Licensing', icon: 'shield' },
-      { href: '/forensic', label: 'Thủy vân số', labelEn: 'Forensic Watermark', icon: 'shield' },
-      { href: '/creator/ai-rules', label: 'Tự động phản hồi', labelEn: 'Auto-reply', icon: 'robot' },
-      { href: '/creator/assets', label: 'Tài nguyên & Presets', labelEn: 'Asset & Presets', icon: 'palette' },
-    ],
-  },
-  {
-    title: 'Cài đặt & Tài khoản',
-    titleEn: 'Account & Settings',
-    items: [
-      { href: '/profile', label: 'Hồ sơ của tôi', labelEn: 'My Profile', icon: 'users' },
-      { href: '/settings', label: 'Cài đặt hồ sơ', labelEn: 'Profile Settings', icon: 'cog' },
-    ],
-  },
-];
+function getCreatorNavGroups(isVie: boolean) {
+  return [
+    {
+      title: isVie ? 'Đơn hàng & xưởng vẽ' : 'Commissions & Studio',
+      items: [
+        { href: '/creator/commissions', label: isVie ? 'Tổng quan xưởng vẽ' : 'Studio Overview', icon: 'grid' },
+        { href: '/creator/requests', label: isVie ? 'Yêu cầu mới' : 'Incoming Requests', icon: 'clock' },
+        { href: '/creator/waitlist', label: isVie ? 'Danh sách chờ' : 'Waitlist', icon: 'queue' },
+        { href: '/workroom', label: isVie ? 'Phòng làm việc' : 'Workroom Chat', icon: 'chat' },
+      ],
+    },
+    {
+      title: isVie ? 'Trao đổi & Giao lưu' : 'Trade & Exchange',
+      items: [
+        { href: '/art-trades/create', label: isVie ? 'Trao đổi' : 'Art Trade', icon: 'swap' },
+        { href: '/art-trades', label: isVie ? 'Trao đổi của tôi' : 'My Trades', icon: 'image' },
+      ],
+    },
+    {
+      title: isVie ? 'Doanh thu & Rút tiền' : 'Revenue & Payouts',
+      items: [
+        { href: '/creator/dashboard', label: isVie ? 'Tổng quan doanh thu' : 'Revenue Overview', icon: 'trend' },
+        { href: '/payout', label: isVie ? 'Yêu cầu rút tiền' : 'Request Payout', icon: 'arrowUR' },
+      ],
+    },
+    {
+      title: isVie ? 'Khu vực làm việc' : 'Workstation',
+      items: [
+        { href: '/creator/artworks', label: isVie ? 'Bộ sưu tập tác phẩm' : 'Artworks Portfolio', icon: 'pen' },
+        { href: '/creator/services', label: isVie ? 'Bảng giá & Dịch vụ' : 'Rate Card & Services', icon: 'grid' },
+        { href: '/creator/profile/edit', label: isVie ? 'Hồ sơ họa sĩ' : 'Creator Profile', icon: 'userpen' },
+        { href: '/creator/events/jury', label: isVie ? 'Giám khảo sự kiện' : 'Event Jury', icon: 'gavel' },
+        { href: '/creator/vouchers', label: isVie ? 'Mã giảm giá' : 'My Vouchers', icon: 'ticket' },
+        { href: '/creator/terms', label: isVie ? 'Điều khoản & Bản quyền' : 'Terms & Licensing', icon: 'shield' },
+        { href: '/forensic', label: isVie ? 'Thủy vân số' : 'Forensic Watermark', icon: 'shield' },
+        { href: '/creator/ai-rules', label: isVie ? 'Tự động phản hồi' : 'Auto-reply', icon: 'robot' },
+        { href: '/creator/assets', label: isVie ? 'Tài nguyên & Presets' : 'Assets & Presets', icon: 'palette' },
+      ],
+    },
+    {
+      title: isVie ? 'Cài đặt & Tài khoản' : 'Settings & Account',
+      items: [
+        { href: '/profile', label: isVie ? 'Hồ sơ của tôi' : 'My Profile', icon: 'users' },
+        { href: '/settings', label: isVie ? 'Cài đặt hồ sơ' : 'Profile Settings', icon: 'cog' },
+      ],
+    },
+  ];
+}
 
 const CREATOR_ONLY_PREFIXES = ['/creator', '/art-trades'];
 const CLIENT_ONLY_PREFIXES = [
@@ -294,10 +292,10 @@ function initialsOf(name?: string | null) {
 }
 
 export function ArtoraAccountShell({ children }: { children: React.ReactNode }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const pathname = usePathname();
   const router = useRouter();
-  const { lang } = useLanguage();
-  const isEng = lang === 'ENG';
   const user = useAuthStore((s) => s.user);
   const roles = useAuthStore((s) => s.roles);
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
@@ -332,7 +330,10 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
     }
   }, [isCreator, inferredMode]);
 
-  const navGroups = mode === 'creator' ? CREATOR_NAV_GROUPS : CLIENT_NAV_GROUPS;
+  const navGroups = useMemo(
+    () => (mode === 'creator' ? getCreatorNavGroups(isVie) : getClientNavGroups(isVie)),
+    [mode, isVie],
+  );
   const allNavHrefs = useMemo(
     () => navGroups.flatMap((g) => g.items.map((item) => item.href)),
     [navGroups],
@@ -350,19 +351,19 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
     );
   };
 
-  const displayName = user?.fullName || user?.email || (isEng ? 'Member' : 'Thành viên');
+  const displayName = user?.fullName || user?.email || (isVie ? 'Thành viên' : 'Member');
   const roleLabel =
     mode === 'creator'
-      ? isEng
-        ? 'Artist · Studio'
-        : 'Họa sĩ · Xưởng vẽ'
+      ? isVie
+        ? 'Họa sĩ · Xưởng vẽ'
+        : 'Creator · Studio'
       : isCreator
-        ? isEng
-          ? 'Artist · Client'
-          : 'Họa sĩ · Khách hàng'
-        : isEng
-          ? 'Client'
-          : 'Khách hàng';
+        ? isVie
+          ? 'Họa sĩ · Khách hàng'
+          : 'Creator · Client'
+        : isVie
+          ? 'Khách hàng'
+          : 'Client';
 
   const switchMode = (next: 'client' | 'creator') => {
     if (!isCreator) return;
@@ -405,7 +406,7 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
               <Link
                 href="/"
                 className="wordmark"
-                aria-label={isEng ? 'dillustration — back to gallery' : 'dillustration — về phòng tranh'}
+                aria-label={isVie ? 'dillustration — về phòng tranh' : 'dillustration — back to gallery'}
               >
                 <span className="wordmark__text">dillustration</span>
                 <span className="wordmark-dot" aria-hidden="true" />
@@ -416,7 +417,7 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
                 type="button"
                 className="iconbtn"
                 id="menuBtn"
-                aria-label={isEng ? 'Toggle navigation menu' : 'Mở/đóng menu'}
+                aria-label={isVie ? 'Mở/đóng menu' : 'Toggle menu'}
                 onClick={() => {
                   if (typeof window !== 'undefined' && window.innerWidth <= 860) {
                     setMobileOpen((v) => !v);
@@ -437,29 +438,28 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
             id="nav"
             aria-label={
               mode === 'creator'
-                ? isEng
-                  ? 'Creator Studio'
-                  : 'Xưởng vẽ họa sĩ'
-                : isEng
-                  ? 'Client Workspace'
-                  : 'Không gian khách hàng'
+                ? isVie
+                  ? 'Xưởng vẽ họa sĩ'
+                  : 'Creator Studio'
+                : isVie
+                  ? 'Không gian khách hàng'
+                  : 'Client Workspace'
             }
           >
             {navGroups.map((g) => (
               <React.Fragment key={g.title}>
-                <div className="group">{isEng ? g.titleEn : g.title}</div>
+                <div className="group">{g.title}</div>
                 {g.items.map((n) => {
                   const active = isNavActive(n.href);
-                  const displayLabel = isEng ? n.labelEn : n.label;
                   return (
                     <Link
                       key={n.href}
                       href={n.href}
                       className={`nav${active ? ' on' : ''}`}
-                      title={displayLabel}
+                      title={n.label}
                     >
                       <NavIcon name={n.icon} />
-                      <span>{displayLabel}</span>
+                      <span>{n.label}</span>
                     </Link>
                   );
                 })}
@@ -520,39 +520,39 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
               </div>
               <Link href="/wallet">
                 <NavIcon name="wallet" />
-                {isEng ? 'My Wallet' : 'Ví của tôi'}
+                {isVie ? 'Ví của tôi' : 'My Wallet'}
               </Link>
               {isCreator ? (
                 <Link href="/creator/commissions">
                   <NavIcon name="grid" />
-                  {isEng ? 'My Studio' : 'Xưởng vẽ của tôi'}
+                  {isVie ? 'Xưởng vẽ của tôi' : 'My Studio'}
                 </Link>
               ) : (
                 <Link href="/become-creator" className="hi">
                   <NavIcon name="bolt" />
-                  {isEng ? 'Become a Creator' : 'Trở thành họa sĩ'}
+                  {isVie ? 'Trở thành họa sĩ' : 'Become a Creator'}
                 </Link>
               )}
               <Link href="/profile">
                 <NavIcon name="users" />
-                {isEng ? 'My Profile' : 'Hồ sơ của tôi'}
+                {isVie ? 'Hồ sơ của tôi' : 'My Profile'}
               </Link>
               <Link href="/settings">
                 <NavIcon name="cog" />
-                {isEng ? 'Settings' : 'Cài đặt'}
+                {isVie ? 'Cài đặt' : 'Settings'}
               </Link>
               <div className="sep" />
               <button type="button" onClick={handleLogout}>
                 <svg className="ico" viewBox="0 0 24 24">
                   <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
                 </svg>
-                {isEng ? 'Sign Out' : 'Đăng xuất'}
+                {isVie ? 'Đăng xuất' : 'Sign out'}
               </button>
               <Link href="/">
                 <svg className="ico" viewBox="0 0 24 24">
                   <path d="M15 18l-6-6 6-6" />
                 </svg>
-                {isEng ? 'Back to Gallery' : 'Về phòng tranh'}
+                {isVie ? 'Về phòng tranh' : 'Back to gallery'}
               </Link>
             </div>
           </div>
@@ -573,25 +573,21 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
                 <>
                   <span className="muted" style={{ fontSize: 12.5, fontWeight: 500 }}>
                     {mode === 'creator'
-                      ? isEng
-                        ? 'Creator Studio'
-                        : 'Xưởng vẽ họa sĩ'
-                      : isEng
-                        ? 'Client Workspace'
-                        : 'Không gian khách hàng'}
+                      ? isVie
+                        ? 'Xưởng vẽ họa sĩ'
+                        : 'Creator Studio'
+                      : isVie
+                        ? 'Không gian khách hàng'
+                        : 'Client Workspace'}
                   </span>
-                  <div
-                    className="modesw"
-                    role="tablist"
-                    aria-label={isEng ? 'Switch mode' : 'Chuyển chế độ'}
-                  >
+                  <div className="modesw" role="tablist" aria-label={isVie ? 'Chuyển chế độ' : 'Switch mode'}>
                     <button
                       type="button"
                       role="tab"
                       aria-selected={mode === 'client'}
                       className={mode === 'client' ? 'on' : ''}
-                      title={isEng ? 'Client Workspace' : 'Không gian khách hàng'}
-                      aria-label={isEng ? 'Client Workspace' : 'Không gian khách hàng'}
+                      title={isVie ? 'Không gian khách hàng' : 'Client Workspace'}
+                      aria-label={isVie ? 'Không gian khách hàng' : 'Client Workspace'}
                       onClick={() => switchMode('client')}
                     >
                       <NavIcon name="briefcase" />
@@ -601,8 +597,8 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
                       role="tab"
                       aria-selected={mode === 'creator'}
                       className={mode === 'creator' ? 'on' : ''}
-                      title={isEng ? 'Creator Studio' : 'Xưởng vẽ họa sĩ'}
-                      aria-label={isEng ? 'Creator Studio' : 'Xưởng vẽ họa sĩ'}
+                      title={isVie ? 'Xưởng vẽ họa sĩ' : 'Creator Studio'}
+                      aria-label={isVie ? 'Xưởng vẽ họa sĩ' : 'Creator Studio'}
                       onClick={() => switchMode('creator')}
                     >
                       <NavIcon name="palette" />
@@ -621,6 +617,7 @@ export function ArtoraAccountShell({ children }: { children: React.ReactNode }) 
           </div>
         </main>
       </div>
+      <WorkroomPopupHost />
     </div>
   );
 }

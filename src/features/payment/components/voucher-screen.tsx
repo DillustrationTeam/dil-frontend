@@ -54,7 +54,13 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
       const res = await paymentService.vouchers(statusFilter);
       setVouchers(res.items);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tải được danh sách mã giảm giá.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không tải được danh sách mã giảm giá.'
+            : 'Failed to load vouchers.',
+      );
     } finally {
       setLoading(false);
     }
@@ -78,7 +84,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
   async function handleCreateVoucher(e: React.FormEvent) {
     e.preventDefault();
     if (!createForm.voucherCode.trim()) {
-      setError('Vui lòng nhập mã giảm giá.');
+      setError(isVie ? 'Vui lòng nhập mã giảm giá.' : 'Please enter a voucher code.');
       return;
     }
     setSubmitting(true);
@@ -100,7 +106,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
         startDate: toDateOnly(createForm.startDate),
         endDate: toDateOnly(createForm.endDate),
       });
-      setSuccess('Tạo mã giảm giá thành công!');
+      setSuccess(isVie ? 'Tạo mã giảm giá thành công!' : 'Voucher created successfully!');
       setShowCreate(false);
       setCreateForm({
         voucherCode: '',
@@ -117,20 +123,40 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
       });
       await loadVouchers();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể tạo mã giảm giá.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không thể tạo mã giảm giá.'
+            : 'Unable to create voucher.',
+      );
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Bạn chắc chắn muốn xóa mã giảm giá này?')) return;
+    if (
+      !confirm(
+        isVie
+          ? 'Bạn chắc chắn muốn xóa mã giảm giá này?'
+          : 'Are you sure you want to delete this voucher?',
+      )
+    ) {
+      return;
+    }
     try {
       await paymentService.deleteVoucher(id);
-      setSuccess('Đã xóa mã giảm giá.');
+      setSuccess(isVie ? 'Đã xóa mã giảm giá.' : 'Voucher deleted.');
       await loadVouchers();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không thể xóa mã giảm giá.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không thể xóa mã giảm giá.'
+            : 'Unable to delete voucher.',
+      );
     }
   }
 
@@ -149,7 +175,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
 
   const handleCopyCode = (code: string) => {
     navigator.clipboard?.writeText(code);
-    toast.success(`Đã sao chép mã ${code}`);
+    toast.success(isVie ? `Đã sao chép mã ${code}` : `Copied code ${code}`);
   };
 
   return (
@@ -181,7 +207,13 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
               className="btn primary"
             >
               <Plus size={15} />
-              {showCreate ? 'Đóng biểu mẫu' : 'Tạo mã giảm giá mới'}
+              {showCreate
+                ? isVie
+                  ? 'Đóng biểu mẫu'
+                  : 'Close Form'
+                : isVie
+                  ? 'Tạo mã giảm giá mới'
+                  : 'Create New Voucher'}
             </button>
           )}
         </div>
@@ -189,8 +221,12 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
 
       <p className="muted" style={{ margin: '-6px 0 0' }}>
         {mode === 'creator'
-          ? 'Tạo mã ưu đãi áp dụng cho đơn đặt vẽ và các phiên đấu giá độc quyền của bạn.'
-          : 'Kiểm tra và áp dụng mã ưu đãi cho đơn đặt vẽ và thanh toán đấu giá.'}
+          ? isVie
+            ? 'Tạo mã ưu đãi áp dụng cho đơn đặt vẽ và các phiên đấu giá độc quyền của bạn.'
+            : 'Create discount codes for your commissions and exclusive auctions.'
+          : isVie
+            ? 'Kiểm tra và áp dụng mã ưu đãi cho đơn đặt vẽ và thanh toán đấu giá.'
+            : 'Check and apply promo codes for commissions and auction checkouts.'}
       </p>
 
       {error && (
@@ -211,27 +247,31 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
         <div className="stats">
           <div className="stat">
             <div className="top">
-              <span>Mã đang hiệu lực</span>
+              <span>{isVie ? 'Mã đang hiệu lực' : 'Active Vouchers'}</span>
               <Ticket size={16} />
             </div>
             <div className="val">{liveCount}</div>
-            <div className="sub">Trên tổng số {safeVouchers.length} mã</div>
+            <div className="sub">
+              {isVie ? `Trên tổng số ${safeVouchers.length} mã` : `Out of ${safeVouchers.length} total`}
+            </div>
           </div>
           <div className="stat">
             <div className="top">
-              <span>Lượt đã dùng</span>
+              <span>{isVie ? 'Lượt đã dùng' : 'Times Redeemed'}</span>
               <CheckCircle2 size={16} />
             </div>
             <div className="val">{totalUsed.toLocaleString('vi-VN')}</div>
-            <div className="sub">Lượt áp dụng thành công</div>
+            <div className="sub">{isVie ? 'Lượt áp dụng thành công' : 'Successful redemptions'}</div>
           </div>
           <div className="stat">
             <div className="top">
-              <span>Giá trị đơn tối thiểu qua mã</span>
+              <span>{isVie ? 'Giá trị đơn tối thiểu qua mã' : 'Min Order Volume'}</span>
               <DollarSign size={16} />
             </div>
             <div className="val">{formatVnd(estimatedValue)}</div>
-            <div className="sub">Ước tính từ điều kiện tối thiểu</div>
+            <div className="sub">
+              {isVie ? 'Ước tính từ điều kiện tối thiểu' : 'Estimated from minimum order rules'}
+            </div>
           </div>
         </div>
       )}
@@ -240,32 +280,38 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
         <section className="card panel">
           <div className="sechd" style={{ marginBottom: '14px' }}>
             <div>
-              <h3>Tạo mã ưu đãi mới</h3>
-              <small className="muted">Thiết lập điều kiện áp dụng và thời hạn sử dụng.</small>
+              <h3>{isVie ? 'Tạo mã ưu đãi mới' : 'Create New Voucher'}</h3>
+              <small className="muted">
+                {isVie
+                  ? 'Thiết lập điều kiện áp dụng và thời hạn sử dụng.'
+                  : 'Configure eligibility rules and validity dates.'}
+              </small>
             </div>
           </div>
 
           <form onSubmit={handleCreateVoucher} className="form">
             <div className="frow">
               <div className="field">
-                <label>Mã giảm giá (viết hoa liền nhau) *</label>
+                <label>
+                  {isVie ? 'Mã giảm giá (viết hoa liền nhau) *' : 'Voucher Code (uppercase, no spaces) *'}
+                </label>
                 <input
                   type="text"
                   required
                   value={createForm.voucherCode}
                   onChange={(e) => setCreateForm({ ...createForm, voucherCode: e.target.value })}
-                  placeholder="VD: DILCHAOHAY"
+                  placeholder={isVie ? 'VD: DILCHAOHAY' : 'e.g. WELCOME10'}
                   className="inp mono"
                   style={{ textTransform: 'uppercase' }}
                 />
               </div>
               <div className="field">
-                <label>Tên chương trình ưu đãi</label>
+                <label>{isVie ? 'Tên chương trình ưu đãi' : 'Promotion Name'}</label>
                 <input
                   type="text"
                   value={createForm.name || ''}
                   onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                  placeholder="VD: Chào bạn mới giảm 10%"
+                  placeholder={isVie ? 'VD: Chào bạn mới giảm 10%' : 'e.g. 10% off welcome promo'}
                   className="inp"
                 />
               </div>
@@ -273,7 +319,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
 
             <div className="frow">
               <div className="field">
-                <label>Hình thức giảm</label>
+                <label>{isVie ? 'Hình thức giảm' : 'Discount Type'}</label>
                 <select
                   value={createForm.discountType}
                   onChange={(e) =>
@@ -286,7 +332,9 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                 </select>
               </div>
               <div className="field">
-                <label>Mức giảm ({createForm.discountType === 'Percent' ? '%' : '₫'}) *</label>
+                <label>
+                  {isVie ? 'Mức giảm' : 'Discount Value'} ({createForm.discountType === 'Percent' ? '%' : '₫'}) *
+                </label>
                 <div className="unit">
                   <input
                     type="number"
@@ -305,7 +353,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
 
             <div className="frow">
               <div className="field">
-                <label>Đơn hàng tối thiểu (₫)</label>
+                <label>{isVie ? 'Đơn hàng tối thiểu (₫)' : 'Minimum Order Amount (₫)'}</label>
                 <div className="unit">
                   <input
                     type="number"
@@ -321,7 +369,11 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                 </div>
               </div>
               <div className="field">
-                <label>Giảm tối đa (trống = không giới hạn)</label>
+                <label>
+                  {isVie
+                    ? 'Giảm tối đa (trống = không giới hạn)'
+                    : 'Max Discount (blank = unlimited)'}
+                </label>
                 <div className="unit">
                   <input
                     type="number"
@@ -334,7 +386,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                         maxDiscountAmount: e.target.value ? Number(e.target.value) : null,
                       })
                     }
-                    placeholder="VD: 100000"
+                    placeholder={isVie ? 'VD: 100000' : 'e.g. 100000'}
                     className="inp"
                   />
                   <span>₫</span>
@@ -344,7 +396,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
 
             <div className="frow">
               <div className="field">
-                <label>Ngày bắt đầu *</label>
+                <label>{isVie ? 'Ngày bắt đầu *' : 'Start Date *'}</label>
                 <input
                   type="date"
                   required
@@ -354,7 +406,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                 />
               </div>
               <div className="field">
-                <label>Ngày kết thúc *</label>
+                <label>{isVie ? 'Ngày kết thúc *' : 'End Date *'}</label>
                 <input
                   type="date"
                   required
@@ -366,7 +418,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
             </div>
 
             <div className="field" style={{ maxWidth: '280px' }}>
-              <label>Tổng lượt sử dụng</label>
+              <label>{isVie ? 'Tổng lượt sử dụng' : 'Total Usage Limit'}</label>
               <input
                 type="number"
                 min="1"
@@ -380,10 +432,16 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button type="button" onClick={() => setShowCreate(false)} className="btn">
-                Hủy
+                {isVie ? 'Hủy' : 'Cancel'}
               </button>
               <button type="submit" disabled={submitting} className="btn primary">
-                {submitting ? 'Đang lưu…' : 'Lưu mã giảm giá'}
+                {submitting
+                  ? isVie
+                    ? 'Đang lưu…'
+                    : 'Saving…'
+                  : isVie
+                    ? 'Lưu mã giảm giá'
+                    : 'Save Voucher'}
               </button>
             </div>
           </form>
@@ -398,9 +456,9 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
             <div className="tabs">
               {(
                 [
-                  ['', 'Tất cả'],
-                  ['Active', 'Đang hiệu lực'],
-                  ['Expired', 'Hết hạn'],
+                  ['', isVie ? 'Tất cả' : 'All'],
+                  ['Active', isVie ? 'Đang hiệu lực' : 'Active'],
+                  ['Expired', isVie ? 'Hết hạn' : 'Expired'],
                 ] as const
               ).map(([k, label]) => (
                 <button
@@ -418,15 +476,21 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
 
         {loading ? (
           <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--muted)', fontSize: '13.5px' }}>
-            Đang tải danh sách mã giảm giá…
+            {isVie ? 'Đang tải danh sách mã giảm giá…' : 'Loading vouchers…'}
           </div>
         ) : safeVouchers.length === 0 ? (
           <div className="empty" style={{ padding: '48px 20px' }}>
             <div className="ico">
               <Tag size={22} />
             </div>
-            <b>Hiện chưa có mã giảm giá nào phù hợp với bộ lọc.</b>
-            <small>Thử chọn tab khác hoặc làm mới danh sách.</small>
+            <b>
+              {isVie
+                ? 'Hiện chưa có mã giảm giá nào phù hợp với bộ lọc.'
+                : 'No vouchers match the current filter.'}
+            </b>
+            <small>
+              {isVie ? 'Thử chọn tab khác hoặc làm mới danh sách.' : 'Try another tab or refresh the list.'}
+            </small>
           </div>
         ) : mode === 'creator' ? (
           <div className="vgrid">
@@ -440,7 +504,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                 <article key={v.voucherId} className={`vcard ${live ? '' : 'off'}`}>
                   <div className="vl">
                     <b>{isPercent ? `${v.discountValue}%` : `${Math.round(v.discountValue / 1000)}k`}</b>
-                    <small>GIẢM</small>
+                    <small>{isVie ? 'GIẢM' : 'OFF'}</small>
                   </div>
                   <div className="vr">
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'center' }}>
@@ -448,14 +512,33 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                         {v.voucherCode}
                       </span>
                       <span className={`st ${live ? 'g' : 'n'}`}>
-                        {live ? 'Đang hiệu lực' : limitExceeded ? 'Hết lượt' : 'Hết hạn'}
+                        {live
+                          ? isVie
+                            ? 'Đang hiệu lực'
+                            : 'Active'
+                          : limitExceeded
+                            ? isVie
+                              ? 'Hết lượt'
+                              : 'Limit reached'
+                            : isVie
+                              ? 'Hết hạn'
+                              : 'Expired'}
                       </span>
                     </div>
 
                     <small>
-                      {v.name || (isPercent ? `Giảm ${v.discountValue}%` : `Giảm ${formatVnd(v.discountValue)}`)} · đơn từ{' '}
-                      {formatVnd(v.minOrderAmount)}
-                      {v.maxDiscountAmount ? ` · tối đa ${formatVnd(v.maxDiscountAmount)}` : ''}
+                      {v.name ||
+                        (isPercent
+                          ? isVie
+                            ? `Giảm ${v.discountValue}%`
+                            : `${v.discountValue}% off`
+                          : isVie
+                            ? `Giảm ${formatVnd(v.discountValue)}`
+                            : `${formatVnd(v.discountValue)} off`)}{' '}
+                      · {isVie ? 'đơn từ' : 'min order'} {formatVnd(v.minOrderAmount)}
+                      {v.maxDiscountAmount
+                        ? ` · ${isVie ? 'tối đa' : 'max'} ${formatVnd(v.maxDiscountAmount)}`
+                        : ''}
                     </small>
 
                     {v.usageLimit ? (
@@ -468,10 +551,15 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                         </span>
                       </div>
                     ) : (
-                      <small>Đã dùng: {v.usedCount} lượt</small>
+                      <small>
+                        {isVie ? `Đã dùng: ${v.usedCount} lượt` : `Used: ${v.usedCount} times`}
+                      </small>
                     )}
 
-                    <small>HSD: {v.endDate ? formatUniformDate(v.endDate) : 'Không thời hạn'}</small>
+                    <small>
+                      {isVie ? 'HSD:' : 'Expires:'}{' '}
+                      {v.endDate ? formatUniformDate(v.endDate) : isVie ? 'Không thời hạn' : 'No expiry'}
+                    </small>
 
                     <div style={{ display: 'flex', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
                       <button
@@ -480,7 +568,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                         onClick={() => handleCopyCode(v.voucherCode)}
                       >
                         <Copy size={13} />
-                        Sao chép
+                        {isVie ? 'Sao chép' : 'Copy'}
                       </button>
                       {v.isMine && (
                         <button
@@ -489,7 +577,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                           className="btn sm ghost danger"
                         >
                           <Trash2 size={13} />
-                          Xóa mã
+                          {isVie ? 'Xóa mã' : 'Delete'}
                         </button>
                       )}
                     </div>
@@ -519,18 +607,21 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                       {v.voucherCode}
                     </b>
                     <span className={`st ${active ? 'g' : 'n'}`}>
-                      {active ? 'Đang hiệu lực' : 'Hết hạn'}
+                      {active ? (isVie ? 'Đang hiệu lực' : 'Active') : isVie ? 'Hết hạn' : 'Expired'}
                     </span>
                   </div>
                   <b style={{ fontSize: '21px', color: 'var(--accent)' }}>
                     −{isPct ? `${v.discountValue}%` : formatVnd(v.discountValue)}
                   </b>
                   <small className="muted">
-                    Áp dụng: {(v.scope || []).join(', ') || 'Tất cả'} · đơn tối thiểu{' '}
+                    {isVie ? 'Áp dụng:' : 'Applies to:'}{' '}
+                    {(v.scope || []).join(', ') || (isVie ? 'Tất cả' : 'All')} ·{' '}
+                    {isVie ? 'đơn tối thiểu' : 'min order'}{' '}
                     {v.minOrderAmount ? formatVnd(v.minOrderAmount) : '0 ₫'}
                   </small>
                   <small className="muted">
-                    Hạn: {v.endDate ? formatUniformDate(v.endDate) : 'Không thời hạn'}
+                    {isVie ? 'Hạn:' : 'Expires:'}{' '}
+                    {v.endDate ? formatUniformDate(v.endDate) : isVie ? 'Không thời hạn' : 'No expiry'}
                   </small>
                   {active && (
                     <button
@@ -540,7 +631,7 @@ export function VoucherScreen({ userId, mode = 'client' }: { userId: string | nu
                       onClick={() => handleCopyCode(v.voucherCode)}
                     >
                       <Copy size={13} />
-                      Sao chép mã
+                      {isVie ? 'Sao chép mã' : 'Copy Code'}
                     </button>
                   )}
                 </div>

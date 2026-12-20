@@ -70,15 +70,19 @@ export function getDisputeSource(dispute: DisputeSourceInput): DisputeSource {
  * True when the dispute must be handled by the score arbitration workflow
  * (median score / re-evaluation / tie-breaker) instead of the compliance one.
  *
- * - System-generated variance cases are always score related.
- * - User-raised disputes are score related only when the user explicitly
- *   appealed the scoring result (`ScoreAppeal`).
- * - Every other user category (including `Other`) is a compliance case.
+ * - Explicit compliance categories (`AiArt`, `Copyright`, `VoteFraud`,
+ *   `RuleViolation`) always use the compliance workflow, even when
+ *   auto-detected by the system (e.g., AI-flagged `AiArt`).
+ * - `ScoreAppeal` always uses the score arbitration workflow.
+ * - Uncategorized / `Other` cases fall back to score arbitration only when
+ *   system-generated (legacy score-variance alerts).
  */
 export function isScoreRelatedDispute(dispute: DisputeSourceInput): boolean {
-  if (isSystemGeneratedDispute(dispute)) return true;
   const category = (dispute.category ?? '').trim().toLowerCase();
-  return SCORE_DISPUTE_CATEGORIES.includes(category as (typeof SCORE_DISPUTE_CATEGORIES)[number]);
+  if (category && category !== 'other') {
+    return SCORE_DISPUTE_CATEGORIES.includes(category as (typeof SCORE_DISPUTE_CATEGORIES)[number]);
+  }
+  return isSystemGeneratedDispute(dispute);
 }
 
 /**

@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { formatUniformDate } from '@/lib/date-utils';
+import { useLanguage } from '@/context/language-context';
 import { commissionService } from '@/services/commission.service';
 import type { Commission, CommissionStatus } from '@/types/commission.types';
 import { chatService } from '../services/chat.service';
+import { useWorkroomTabsStore } from '../store/use-workroom-tabs-store';
 import type { WorkroomUnreadCountDto } from '../types/chat.types';
 
 const NO_WORKROOM_STATUSES: CommissionStatus[] = ['PendingAcceptance', 'Negotiating'];
@@ -54,40 +56,50 @@ function getWorkroomThumbnail(c: Commission): string | null {
 function getMilestoneHint(
   c: Commission,
   group: 'doing' | 'complaint' | 'done' | 'cancelled',
+  isVie: boolean,
 ): string {
-  if (group === 'done') return 'Đã duyệt toàn bộ mốc';
-  if (group === 'cancelled') return 'Đơn đã dừng';
-  if (group === 'complaint') return 'Đang chờ xử lý khiếu nại';
+  if (group === 'done') return isVie ? 'Đã duyệt toàn bộ mốc' : 'All milestones approved';
+  if (group === 'cancelled') return isVie ? 'Đơn đã dừng' : 'Order stopped';
+  if (group === 'complaint') return isVie ? 'Đang chờ xử lý khiếu nại' : 'Dispute pending resolution';
   const activeMs = c.milestones?.find((m) => m.status !== 'Approved');
-  if (!activeMs) return 'Đang thực hiện';
-  const msName = activeMs.title || `Mốc ${activeMs.sequence}`;
-  if (activeMs.status === 'Submitted') return `${msName}: Chờ khách duyệt`;
-  if (activeMs.status === 'RevisionRequested') return `${msName}: Cần chỉnh sửa`;
-  return `${msName}: Đang thực hiện`;
+  if (!activeMs) return isVie ? 'Đang thực hiện' : 'In progress';
+  const msName = activeMs.title || (isVie ? `Mốc ${activeMs.sequence}` : `Milestone ${activeMs.sequence}`);
+  if (activeMs.status === 'Submitted') {
+    return `${msName}: ${isVie ? 'Chờ khách duyệt' : 'Awaiting client review'}`;
+  }
+  if (activeMs.status === 'RevisionRequested') {
+    return `${msName}: ${isVie ? 'Cần chỉnh sửa' : 'Revision requested'}`;
+  }
+  return `${msName}: ${isVie ? 'Đang thực hiện' : 'In progress'}`;
 }
 
 function getDeadlineBadge(
   c: Commission,
   group: 'doing' | 'complaint' | 'done' | 'cancelled',
+  isVie: boolean,
 ): { text: string; tone: 'over' | 'soon' } | null {
   if (group !== 'doing' || !c.deadlineAt) return null;
   const dl = new Date(c.deadlineAt).getTime();
   if (Number.isNaN(dl)) return null;
   const now = Date.now();
-  if (c.isOverdue || dl < now) return { text: 'Quá hạn', tone: 'over' };
-  if ((dl - now) / 864e5 <= 3) return { text: 'Sắp đến hạn', tone: 'soon' };
+  if (c.isOverdue || dl < now) return { text: isVie ? 'Quá hạn' : 'Overdue', tone: 'over' };
+  if ((dl - now) / 864e5 <= 3) return { text: isVie ? 'Sắp đến hạn' : 'Due soon', tone: 'soon' };
   return null;
 }
 
-const GROUP_META: Record<'doing' | 'complaint' | 'done' | 'cancelled', { label: string; cls: string }> = {
-  doing: { label: 'Đang làm', cls: 'st b' },
-  complaint: { label: 'Khiếu nại', cls: 'st r' },
-  done: { label: 'Hoàn tất', cls: 'st g' },
-  cancelled: { label: 'Đã huỷ', cls: 'st n' },
+const GROUP_META: Record<'doing' | 'complaint' | 'done' | 'cancelled', { vi: string; en: string; cls: string }> = {
+  doing: { vi: 'Đang làm', en: 'In Progress', cls: 'st b' },
+  complaint: { vi: 'Khiếu nại', en: 'Disputed', cls: 'st r' },
+  done: { vi: 'Hoàn tất', en: 'Completed', cls: 'st g' },
+  cancelled: { vi: 'Đã huỷ', en: 'Cancelled', cls: 'st n' },
 };
 
 export function WorkroomListScreen({ userId }: { userId?: string | null }) {
   const router = useRouter();
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+  const openTabs = useWorkroomTabsStore((s) => s.openTabs);
+  const openRoomTab = useWorkroomTabsStore((s) => s.openRoomTab);
   const [rows, setRows] = useState<WorkroomRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'all' | 'doing' | 'complaint' | 'done' | 'cancelled'>('all');
@@ -141,11 +153,13 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
 
       setRows(Array.from(collected.values()));
     } catch {
-      toast.error('Không tải được danh sách phòng làm việc.');
+      toast.error(
+        isVie ? 'Không tải được danh sách phòng làm việc.' : 'Failed to load workrooms.',
+      );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isVie]);
 
   useEffect(() => {
     if (!userId) return;
@@ -197,29 +211,31 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
     <>
       <div className="pagehead">
         <div>
-          <h1>Phòng làm việc</h1>
+          <h1>{isVie ? 'Phòng làm việc' : 'Workroom Chat'}</h1>
           <p className="muted" style={{ margin: '6px 0 0', fontSize: 13.5 }}>
-            Trao đổi trực tiếp, duyệt tiến độ từng mốc (WIP) và bàn giao file gốc cho từng đơn đặt vẽ.
+            {isVie
+              ? 'Trao đổi trực tiếp, duyệt tiến độ từng mốc (WIP) và bàn giao file gốc cho từng đơn đặt vẽ.'
+              : 'Chat directly, review milestone WIP progress, and deliver final files for each commission.'}
           </p>
         </div>
         <div className="tools">
           <button type="button" className="btn" onClick={() => void loadData()} disabled={loading}>
-            Làm mới
+            {isVie ? 'Làm mới' : 'Refresh'}
           </button>
         </div>
       </div>
 
       <div className="stats">
         <div className="card stat">
-          <div className="l">Phòng đang hoạt động</div>
+          <div className="l">{isVie ? 'Phòng đang hoạt động' : 'Active Workrooms'}</div>
           <div className="v">{countOf('doing')}</div>
         </div>
         <div className="card stat">
-          <div className="l">Tổng tiền đang ký quỹ</div>
+          <div className="l">{isVie ? 'Tổng tiền đang ký quỹ' : 'Total Escrow Held'}</div>
           <div className="v">{totalEscrow > 0 ? fmtVnd(totalEscrow) : '0 ₫'}</div>
         </div>
         <div className="card stat">
-          <div className="l">Đơn đã hoàn tất</div>
+          <div className="l">{isVie ? 'Đơn đã hoàn tất' : 'Completed Orders'}</div>
           <div className="v">{countOf('done')}</div>
         </div>
       </div>
@@ -230,11 +246,11 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
             <div className="tabs">
               {(
                 [
-                  ['all', 'Tất cả'],
-                  ['doing', 'Đang làm'],
-                  ['complaint', 'Khiếu nại'],
-                  ['done', 'Hoàn tất'],
-                  ['cancelled', 'Đã huỷ'],
+                  ['all', isVie ? 'Tất cả' : 'All'],
+                  ['doing', isVie ? 'Đang làm' : 'In Progress'],
+                  ['complaint', isVie ? 'Khiếu nại' : 'Disputed'],
+                  ['done', isVie ? 'Hoàn tất' : 'Completed'],
+                  ['cancelled', isVie ? 'Đã huỷ' : 'Cancelled'],
                 ] as const
               ).map(([k, label]) => (
                 <button
@@ -256,9 +272,9 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value as '' | 'Client' | 'Creator')}
               >
-                <option value="">Tất cả vai trò</option>
-                <option value="Client">Bạn là Khách hàng</option>
-                <option value="Creator">Bạn là Họa sĩ</option>
+                <option value="">{isVie ? 'Tất cả vai trò' : 'All roles'}</option>
+                <option value="Client">{isVie ? 'Bạn là Khách hàng' : 'As Client'}</option>
+                <option value="Creator">{isVie ? 'Bạn là Họa sĩ' : 'As Creator'}</option>
               </select>
               <select
                 className="inp"
@@ -266,10 +282,10 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                 value={dueFilter}
                 onChange={(e) => setDueFilter(e.target.value as '' | 'over' | 'soon' | 'esc')}
               >
-                <option value="">Mọi hạn chót</option>
-                <option value="over">Quá hạn</option>
-                <option value="soon">Sắp đến hạn (≤ 3 ngày)</option>
-                <option value="esc">Đang có ký quỹ</option>
+                <option value="">{isVie ? 'Mọi hạn chót' : 'Any deadline'}</option>
+                <option value="over">{isVie ? 'Quá hạn' : 'Overdue'}</option>
+                <option value="soon">{isVie ? 'Sắp đến hạn (≤ 3 ngày)' : 'Due soon (≤ 3 days)'}</option>
+                <option value="esc">{isVie ? 'Đang có ký quỹ' : 'Has escrow'}</option>
               </select>
               <select
                 className="inp"
@@ -277,9 +293,9 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                 value={sort}
                 onChange={(e) => setSort(e.target.value as 'new' | 'due' | 'esc')}
               >
-                <option value="new">Mới nhất</option>
-                <option value="due">Hạn chót gần nhất</option>
-                <option value="esc">Ký quỹ cao nhất</option>
+                <option value="new">{isVie ? 'Mới nhất' : 'Newest'}</option>
+                <option value="due">{isVie ? 'Hạn chót gần nhất' : 'Nearest deadline'}</option>
+                <option value="esc">{isVie ? 'Ký quỹ cao nhất' : 'Highest escrow'}</option>
               </select>
             </div>
           </div>
@@ -287,16 +303,16 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
 
         {loading ? (
           <div className="empty sm">
-            <b>Đang tải phòng làm việc…</b>
+            <b>{isVie ? 'Đang tải phòng làm việc…' : 'Loading workrooms…'}</b>
           </div>
         ) : filtered.length > 0 ? (
           <>
             <div className="wr-head" aria-hidden="true">
-              <span>Đơn đặt vẽ &amp; đối tác</span>
-              <span>Tiến độ mốc</span>
-              <span className="num">Ký quỹ / Giá trị</span>
-              <span className="num">Trạng thái</span>
-              <span className="num">Hành động</span>
+              <span>{isVie ? 'Đơn đặt vẽ & đối tác' : 'Commission & Partner'}</span>
+              <span>{isVie ? 'Tiến độ mốc' : 'Milestone Progress'}</span>
+              <span className="num">{isVie ? 'Ký quỹ / Giá trị' : 'Escrow / Value'}</span>
+              <span className="num">{isVie ? 'Trạng thái' : 'Status'}</span>
+              <span className="num">{isVie ? 'Hành động' : 'Action'}</span>
             </div>
             <div className="rows">
               {filtered.map(({ commission: c, viewerRole, partnerName, unreadCount }) => {
@@ -307,8 +323,8 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                 const pct = Math.round((doneMs / totalMs) * 100);
                 const thumbUrl = getWorkroomThumbnail(c);
                 const deadlineText = formatUniformDate(c.deadlineAt);
-                const dueBadge = getDeadlineBadge(c, g);
-                const milestoneHint = getMilestoneHint(c, g);
+                const dueBadge = getDeadlineBadge(c, g, isVie);
+                const milestoneHint = getMilestoneHint(c, g, isVie);
                 const escrow = c.escrowHeldAmount ?? 0;
                 const orderTotal = c.finalPrice ?? c.totalPrice ?? c.price ?? 0;
 
@@ -317,25 +333,52 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                 const amountSub =
                   escrow > 0
                     ? orderTotal > 0 && Math.round(orderTotal) !== Math.round(escrow)
-                      ? `Đang ký quỹ · Tổng ${fmtVnd(orderTotal)}`
-                      : 'Đang ký quỹ'
+                      ? isVie
+                        ? `Đang ký quỹ · Tổng ${fmtVnd(orderTotal)}`
+                        : `In escrow · Total ${fmtVnd(orderTotal)}`
+                      : isVie
+                        ? 'Đang ký quỹ'
+                        : 'In escrow'
                     : orderTotal > 0
                       ? g === 'done'
-                        ? 'Đã thanh toán'
-                        : 'Tổng giá trị đơn'
-                      : 'Chưa chốt giá';
+                        ? isVie
+                          ? 'Đã thanh toán'
+                          : 'Paid'
+                        : isVie
+                          ? 'Tổng giá trị đơn'
+                          : 'Total order value'
+                      : isVie
+                        ? 'Chưa chốt giá'
+                        : 'Price not finalized';
+
+                const isOpenInTabs = openTabs.includes(c.id);
+                const handleOpenRoom = (e?: React.MouseEvent) => {
+                  if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1)) {
+                    router.push(`/workroom/${c.id}`);
+                    return;
+                  }
+                  openRoomTab(c.id, {
+                    title: c.title,
+                    code: `#CMD-${c.id.slice(0, 6).toUpperCase()}`,
+                    partnerName,
+                    isCreator: viewerRole === 'Creator',
+                    status: c.status,
+                    milestoneLabel: milestoneHint,
+                    unreadCount,
+                  });
+                };
 
                 return (
                   <div
                     key={c.id}
-                    className="wr-row"
+                    className={`wr-row ${isOpenInTabs ? 'is-open' : ''}`}
                     role="button"
                     tabIndex={0}
-                    onClick={() => router.push(`/workroom/${c.id}`)}
+                    onClick={handleOpenRoom}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        router.push(`/workroom/${c.id}`);
+                        handleOpenRoom();
                       }
                     }}
                   >
@@ -354,20 +397,44 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                           <span
                             className={`wr-role ${viewerRole === 'Creator' ? 'creator' : 'client'}`}
                           >
-                            {viewerRole === 'Creator' ? 'Bạn là Họa sĩ' : 'Bạn là Khách hàng'}
+                            {viewerRole === 'Creator'
+                              ? isVie
+                                ? 'Bạn là Họa sĩ'
+                                : 'You are Creator'
+                              : isVie
+                                ? 'Bạn là Khách hàng'
+                                : 'You are Client'}
                           </span>
+                          {isOpenInTabs && (
+                            <span className="open-pill">{isVie ? 'Đang mở' : 'Open'}</span>
+                          )}
                           {unreadCount > 0 && (
-                            <span className="badge red">{unreadCount} tin mới</span>
+                            <span className="badge red">
+                              {unreadCount} {isVie ? 'tin mới' : 'unread'}
+                            </span>
                           )}
                         </div>
                         <div className="wr-meta">
                           <span className="mono">#{c.id.slice(0, 8).toUpperCase()}</span>
                           <span>·</span>
                           <span>
-                            {viewerRole === 'Client' ? 'Họa sĩ' : 'Khách hàng'}: {partnerName}
+                            {viewerRole === 'Client'
+                              ? isVie
+                                ? 'Họa sĩ'
+                                : 'Creator'
+                              : isVie
+                                ? 'Khách hàng'
+                                : 'Client'}
+                            : {partnerName}
                           </span>
                           <span>·</span>
-                          <span>{deadlineText ? `Hạn: ${deadlineText}` : 'Chưa đặt hạn'}</span>
+                          <span>
+                            {deadlineText
+                              ? `${isVie ? 'Hạn' : 'Due'}: ${deadlineText}`
+                              : isVie
+                                ? 'Chưa đặt hạn'
+                                : 'No deadline'}
+                          </span>
                           {dueBadge && (
                             <span className={`wr-due ${dueBadge.tone}`}>{dueBadge.text}</span>
                           )}
@@ -381,7 +448,7 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                           <i style={{ width: `${pct}%` }} />
                         </div>
                         <span>
-                          Mốc {doneMs}/{totalMs}
+                          {isVie ? 'Mốc' : 'MS'} {doneMs}/{totalMs}
                         </span>
                       </div>
                       <small title={milestoneHint}>{milestoneHint}</small>
@@ -393,12 +460,12 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
                     </div>
 
                     <div className="wr-st-col">
-                      <span className={meta.cls}>{meta.label}</span>
+                      <span className={meta.cls}>{isVie ? meta.vi : meta.en}</span>
                     </div>
 
                     <div className="wr-act-col">
                       <span className="wr-open">
-                        Vào phòng
+                        {isVie ? 'Vào phòng' : 'Enter Room'}
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8">
                           <path d="m6 4 4 4-4 4" />
                         </svg>
@@ -411,16 +478,18 @@ export function WorkroomListScreen({ userId }: { userId?: string | null }) {
           </>
         ) : (
           <div className="empty">
-            <b>Chưa có phòng làm việc nào</b>
+            <b>{isVie ? 'Chưa có phòng làm việc nào' : 'No workrooms yet'}</b>
             <span>
-              Phòng làm việc được mở tự động khi họa sĩ nhận đơn đặt vẽ. Bạn cũng có thể mở phòng từ một phiên đấu giá đã thắng.
+              {isVie
+                ? 'Phòng làm việc được mở tự động khi họa sĩ nhận đơn đặt vẽ. Bạn cũng có thể mở phòng từ một phiên đấu giá đã thắng.'
+                : 'A workroom opens automatically when a creator accepts your commission or when you win an auction.'}
             </span>
             <div className="eb">
               <Link className="btn" href="/auctions">
-                Mở từ sàn đấu giá
+                {isVie ? 'Mở từ sàn đấu giá' : 'Open from Auctions'}
               </Link>
               <Link className="btn primary" href="/client/commissions">
-                Xem đơn đặt vẽ
+                {isVie ? 'Xem đơn đặt vẽ' : 'View Commissions'}
               </Link>
             </div>
           </div>

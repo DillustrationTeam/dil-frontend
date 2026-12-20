@@ -516,7 +516,7 @@ function ArtworkDetailContent({
                 <div className="rv-grid">
                   {reviews.map((r, idx) => {
                     const sourceLabel =
-                      r.commissionTitle === 'Phiên đấu giá'
+                      r.source?.toLowerCase() === 'auction' || r.commissionTitle === 'Phiên đấu giá'
                         ? isEng
                           ? 'Auction'
                           : 'Phiên đấu giá'

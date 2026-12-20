@@ -59,6 +59,15 @@ const titles: Record<WorkstationView, [string, string]> = {
   assets: ['Thư viện asset & presets', 'Tổ chức pose mẫu, palette và preset cá nhân.'],
 };
 
+const titlesEn: Record<WorkstationView, [string, string]> = {
+  artworks: ['Upload & manage artworks', 'Build your artwork portfolio with AI-assisted metadata.'],
+  services: ['Rate card & services', 'Set up commission packages and available slots.'],
+  terms: ['Terms & licensing', 'Configure commercial multipliers, drawing scope, and custom clauses.'],
+  'ai-rules': ['Auto-reply & FAQ', 'Automatically reply to messages and frequently asked questions in chat.'],
+  waitlist: ['Waitlist management', 'Track every commission across each production stage.'],
+  assets: ['Assets & presets library', 'Organize reference poses, color palettes, and personal presets.'],
+};
+
 const defaultState: CreatorWorkstationState = {
   terms: { commercialLicenseMultiplier: 1.5, revisionPolicy: '02 lần chỉnh sửa miễn phí trong giai đoạn sketch.', cancellationPolicy: 'Hoàn tiền theo tiến độ hoàn thành. Phí hủy có thể áp dụng sau khi duyệt sketch.' },
   autoReply: { isEnabled: true, briefTemplate: 'Cảm ơn bạn đã gửi đề bài! Mình đã nhận được thông tin và sẽ phản hồi trong vòng 24 giờ.' },
@@ -71,7 +80,8 @@ const defaultState: CreatorWorkstationState = {
 };
 
 function Shell({ view, actions, children }: { view: WorkstationView; actions?: React.ReactNode; children: React.ReactNode }) {
-  const [title, subtitle] = titles[view];
+  const { lang } = useLanguage();
+  const [title, subtitle] = lang === 'ENG' ? titlesEn[view] : titles[view];
 
   return (
     <>
@@ -159,22 +169,22 @@ function Artworks() {
         await creatorProfileService.getMyProfile();
         setProfileReady(true);
       } catch {
-        setError('Không thể tải hồ sơ họa sĩ. Vui lòng hoàn tất hồ sơ và tải lại trang.');
+        setError(isVie ? 'Không thể tải hồ sơ họa sĩ. Vui lòng hoàn tất hồ sơ và tải lại trang.' : 'Could not load creator profile. Please complete your profile and reload.');
       }
     };
 
     void loadProfile();
     categoriesService.getCategories().then(setCategories).catch(() => undefined);
-  }, []);
+  }, [isVie]);
 
   useEffect(() => {
     let active = true;
     creatorProfileService.getMyArtworks(artworkSearch, artworkStatus === 'All' ? undefined : artworkStatus)
       .then((items) => { if (active) setArtworks(items); })
-      .catch((cause) => { if (active) toast.error(cause instanceof Error ? cause.message : 'Không thể tải hồ sơ tác phẩm.'); })
+      .catch((cause) => { if (active) toast.error(cause instanceof Error ? cause.message : (isVie ? 'Không thể tải hồ sơ tác phẩm.' : 'Could not load artwork portfolio.')); })
       .finally(() => { if (active) setLoadingArtworks(false); });
     return () => { active = false; };
-  }, [artworkSearch, artworkStatus]);
+  }, [artworkSearch, artworkStatus, isVie]);
 
   useEffect(() => () => {
     if (preview?.startsWith('blob:')) URL.revokeObjectURL(preview);
@@ -192,14 +202,14 @@ function Artworks() {
       setPreview(URL.createObjectURL(file));
       setSaved(false);
     } else if (file) {
-      setError('Ảnh phải là JPEG, PNG, WEBP hoặc GIF và không vượt quá 25 MB.');
+      setError(isVie ? 'Ảnh phải là JPEG, PNG, WEBP hoặc GIF và không vượt quá 25 MB.' : 'Image must be JPEG, PNG, WEBP, or GIF and no larger than 25 MB.');
     }
   };
 
   const addTag = () => {
     const value = tag.trim().replace(/^#+/, '');
     if (value.length > 50 || tags.length >= 10) {
-      setError('Tối đa 10 tag, mỗi tag không quá 50 ký tự.');
+      setError(isVie ? 'Tối đa 10 tag, mỗi tag không quá 50 ký tự.' : 'Maximum 10 tags, each up to 50 characters.');
       return;
     }
     if (value && !tags.some((item) => item.toLocaleLowerCase() === value.toLocaleLowerCase())) {
@@ -213,12 +223,12 @@ function Artworks() {
     if (uploading || !profileReady) return;
 
     if (!title.trim() || !imageFile) {
-      setError('Vui lòng chọn ảnh và nhập tiêu đề tác phẩm.');
+      setError(isVie ? 'Vui lòng chọn ảnh và nhập tiêu đề tác phẩm.' : 'Please choose an image and enter an artwork title.');
       return;
     }
 
     if (!categoryId) {
-      setError('Vui lòng chọn Danh mục lớn cho tác phẩm.');
+      setError(isVie ? 'Vui lòng chọn Danh mục lớn cho tác phẩm.' : 'Please select a main category for the artwork.');
       return;
     }
 
@@ -246,10 +256,14 @@ function Artworks() {
       setDescription('');
       setCategoryId('');
       setTags([]);
-      toast.success(`Đã lưu ${uploaded.title}. Theo dõi kiểm tra AI trong portfolio bên dưới.`);
+      toast.success(
+        isVie
+          ? `Đã lưu ${uploaded.title}. Theo dõi kiểm tra AI trong portfolio bên dưới.`
+          : `Saved ${uploaded.title}. Track the AI scan in your portfolio below.`,
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể lưu tác phẩm.');
-      toast.error(err instanceof Error ? err.message : 'Không thể lưu tác phẩm.');
+      setError(err instanceof Error ? err.message : (isVie ? 'Không thể lưu tác phẩm.' : 'Could not save artwork.'));
+      toast.error(err instanceof Error ? err.message : (isVie ? 'Không thể lưu tác phẩm.' : 'Could not save artwork.'));
     } finally {
       setUploading(false);
     }
@@ -269,7 +283,7 @@ function Artworks() {
     const file = event.target.files?.[0];
     if (!file) return;
     if (file.size > 25 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
-      toast.error('Ảnh phải là JPEG, PNG, WEBP hoặc GIF và không vượt quá 25 MB.');
+      toast.error(isVie ? 'Ảnh phải là JPEG, PNG, WEBP hoặc GIF và không vượt quá 25 MB.' : 'Image must be JPEG, PNG, WEBP, or GIF and no larger than 25 MB.');
       event.target.value = '';
       return;
     }
@@ -298,9 +312,9 @@ function Artworks() {
       setEditingArtwork(null);
       setEditingImageFile(null);
       setEditingImagePreview(null);
-      toast.success('Đã cập nhật tác phẩm.');
+      toast.success(isVie ? 'Đã cập nhật tác phẩm.' : 'Artwork updated.');
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'Không thể cập nhật tác phẩm.');
+      toast.error(cause instanceof Error ? cause.message : (isVie ? 'Không thể cập nhật tác phẩm.' : 'Could not update artwork.'));
     } finally {
       setSavingEdit(false);
     }
@@ -314,9 +328,9 @@ function Artworks() {
       setArtworks((current) => current.filter((artwork) => artwork.id !== deletingArtwork.id));
       if (editingArtwork?.id === deletingArtwork.id) setEditingArtwork(null);
       setDeletingArtwork(null);
-      toast.success('Đã xóa tác phẩm khỏi hồ sơ tác phẩm.');
+      toast.success(isVie ? 'Đã xóa tác phẩm khỏi hồ sơ tác phẩm.' : 'Artwork removed from portfolio.');
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'Không thể xóa tác phẩm.');
+      toast.error(cause instanceof Error ? cause.message : (isVie ? 'Không thể xóa tác phẩm.' : 'Could not delete artwork.'));
     } finally {
       setDeleteBusy(false);
     }
@@ -337,28 +351,28 @@ function Artworks() {
                   <Image src={preview} alt="Artwork preview" fill unoptimized className="object-contain" />
                 </div>
                 <b>{imageFile?.name || 'tac-pham-moi.png'}</b>
-                <small>Bấm để chọn tệp khác</small>
+                <small>{isVie ? 'Bấm để chọn tệp khác' : 'Click to choose another file'}</small>
               </>
             ) : (
               <>
                 <span className="chipico" style={{ width: '52px', height: '52px', borderRadius: '14px' }}>
                   <Upload className="w-5 h-5" />
                 </span>
-                <b>Tải tệp tác phẩm gốc</b>
-                <small>PNG, JPG, WEBP, GIF · tối đa 25 MB</small>
+                <b>{isVie ? 'Tải tệp tác phẩm gốc' : 'Upload original artwork file'}</b>
+                <small>{isVie ? 'PNG, JPG, WEBP, GIF · tối đa 25 MB' : 'PNG, JPG, WEBP, GIF · max 25 MB'}</small>
               </>
             )}
             <input ref={inputRef} onChange={chooseFile} type="file" accept="image/*" className="hidden" />
           </button>
 
           <div className="field">
-            <label>Tiêu đề tác phẩm</label>
+            <label>{isVie ? 'Tiêu đề tác phẩm' : 'Artwork title'}</label>
             <input
               maxLength={200}
               required
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="Ví dụ: Violet afternoon"
+              placeholder={isVie ? 'Ví dụ: Violet afternoon' : 'Example: Violet afternoon'}
               className="inp"
             />
           </div>
@@ -384,7 +398,7 @@ function Artworks() {
           </div>
 
           <div className="field">
-            <label>Danh mục lớn *</label>
+            <label>{isVie ? 'Danh mục lớn *' : 'Main category *'}</label>
             <select
               required
               value={categoryId}
@@ -401,18 +415,18 @@ function Artworks() {
           </div>
 
           <div className="field">
-            <label>Mô tả</label>
+            <label>{isVie ? 'Mô tả' : 'Description'}</label>
             <textarea
               rows={3}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Chia sẻ cảm hứng hoặc câu chuyện phía sau tác phẩm…"
+              placeholder={isVie ? 'Chia sẻ cảm hứng hoặc câu chuyện phía sau tác phẩm…' : 'Share the inspiration or story behind this artwork…'}
               className="inp"
             />
           </div>
 
           <div className="field">
-            <label>Thẻ tag</label>
+            <label>{isVie ? 'Thẻ tag' : 'Tags'}</label>
             <div style={{ display: 'flex', gap: '8px' }}>
               <input
                 value={tag}
@@ -423,11 +437,11 @@ function Artworks() {
                     addTag();
                   }
                 }}
-                placeholder="Nhập tag và Enter"
+                placeholder={isVie ? 'Nhập tag và Enter' : 'Type a tag and press Enter'}
                 className="inp"
                 style={{ flex: 1, minWidth: 0 }}
               />
-              <button type="button" onClick={addTag} className="btn icon" aria-label="Thêm tag">
+              <button type="button" onClick={addTag} className="btn icon" aria-label={isVie ? 'Thêm tag' : 'Add tag'}>
                 <Plus className="w-4 h-4" />
               </button>
             </div>
@@ -449,15 +463,17 @@ function Artworks() {
 
           <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: '4px' }}>
             <Toggle
-              label="Tác phẩm tạo bằng AI"
-              description="Bật nếu bạn dùng AI để tạo hình ảnh này."
+              label={isVie ? 'Tác phẩm tạo bằng AI' : 'AI-generated artwork'}
+              description={isVie ? 'Bật nếu bạn dùng AI để tạo hình ảnh này.' : 'Enable if you used AI to generate this image.'}
               checked={isAiGenerated}
               onChange={setIsAiGenerated}
             />
           </div>
 
           <div className="box soft" style={{ fontSize: '13px' }}>
-            Sau khi bấm Lưu tác phẩm, hệ thống tự động kiểm tra ảnh AI. Tiến trình và điểm nghi ngờ sẽ hiện trên tác phẩm trong hồ sơ; chọn file thôi chưa bắt đầu quét. Tác phẩm được kiểm duyệt trước khi xuất hiện công khai.
+            {isVie
+              ? 'Sau khi bấm Lưu tác phẩm, hệ thống tự động kiểm tra ảnh AI. Tiến trình và điểm nghi ngờ sẽ hiện trên tác phẩm trong hồ sơ; chọn file thôi chưa bắt đầu quét. Tác phẩm được kiểm duyệt trước khi xuất hiện công khai.'
+              : 'After clicking Save artwork, the system automatically runs an AI image check. Progress and suspicion score appear on the artwork card in your portfolio; selecting a file alone does not start a scan. Artworks are reviewed before appearing publicly.'}
           </div>
 
           <button
@@ -466,12 +482,13 @@ function Artworks() {
             className="btn primary"
             style={{ height: '44px', justifyContent: 'center' }}
           >
-            {uploading ? 'Đang tải lên…' : 'Lưu tác phẩm'}
+            {uploading ? (isVie ? 'Đang tải lên…' : 'Uploading…') : (isVie ? 'Lưu tác phẩm' : 'Save artwork')}
           </button>
 
           {saved && (
             <p role="status" style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: 0, fontSize: '13px', color: 'var(--ok)', fontWeight: 600 }}>
-              <Check className="h-4 w-4 shrink-0" /> Đã lưu. Xem trạng thái kiểm tra AI trong hồ sơ tác phẩm bên dưới.
+              <Check className="h-4 w-4 shrink-0" />{' '}
+              {isVie ? 'Đã lưu. Xem trạng thái kiểm tra AI trong hồ sơ tác phẩm bên dưới.' : 'Saved. View AI scan status in your artwork portfolio below.'}
             </p>
           )}
           {error && <p role="alert" style={{ margin: 0, fontSize: '13px', color: 'var(--err)' }}>{error}</p>}
@@ -488,18 +505,19 @@ function Artworks() {
               {isVie ? 'lượt xem' : 'views'}
             </small>
           </div>
-          <div className="tools">
+          <div className="tools" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               value={artworkSearch}
               onChange={(event) => setArtworkSearch(event.target.value)}
               placeholder={isVie ? 'Tìm tên, mô tả hoặc tag' : 'Search title, description, or tag'}
               className="inp"
-              style={{ minWidth: '210px' }}
+              style={{ width: '210px', minWidth: '180px' }}
             />
             <select
               value={artworkStatus}
               onChange={(event) => setArtworkStatus(event.target.value)}
               className="inp"
+              style={{ width: 'auto', minWidth: '150px' }}
             >
               <option value="All">{isVie ? 'Mọi trạng thái' : 'All statuses'}</option>
               <option value="Pending">{isVie ? 'Đang duyệt' : 'Pending review'}</option>
@@ -534,16 +552,32 @@ function Artworks() {
                     : 'var(--warn)';
               return (
                 <article key={artwork.id} className="pfc">
-                  <div className="pfimg" style={{ position: 'relative' }}>
-                    <Image
-                      src={artwork.thumbnailUrl || artwork.imageUrl}
-                      alt={artwork.title}
-                      fill
-                      unoptimized
-                      className="object-contain"
-                    />
+                  <div
+                    className="pfimg"
+                    style={{
+                      position: 'relative',
+                      width: '100%',
+                      aspectRatio: '4 / 3',
+                      background: '#F9FAFB',
+                      overflow: 'hidden',
+                      borderBottom: '1px solid var(--line)',
+                    }}
+                  >
+                    {artwork.thumbnailUrl || artwork.imageUrl ? (
+                      <Image
+                        src={artwork.thumbnailUrl || artwork.imageUrl}
+                        alt={artwork.title}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs text-[#98A2B3]">
+                        {isVie ? 'Chưa có ảnh' : 'No preview'}
+                      </div>
+                    )}
                   </div>
-                  <div className="pfb">
+                  <div className="pfb" style={{ flex: 1 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'flex-start' }}>
                       <div style={{ minWidth: 0 }}>
                         <b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{artwork.title}</b>
@@ -556,8 +590,8 @@ function Artworks() {
                         <button
                           type="button"
                           onClick={() => openEdit(artwork)}
-                          title="Chỉnh sửa tác phẩm"
-                          aria-label={`Chỉnh sửa ${artwork.title}`}
+                          title={isVie ? 'Chỉnh sửa tác phẩm' : 'Edit artwork'}
+                          aria-label={isVie ? `Chỉnh sửa ${artwork.title}` : `Edit ${artwork.title}`}
                           className="btn sm icon"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -565,8 +599,8 @@ function Artworks() {
                         <button
                           type="button"
                           onClick={() => setDeletingArtwork(artwork)}
-                          title="Xóa tác phẩm"
-                          aria-label={`Xóa ${artwork.title}`}
+                          title={isVie ? 'Xóa tác phẩm' : 'Delete artwork'}
+                          aria-label={isVie ? `Xóa ${artwork.title}` : `Delete ${artwork.title}`}
                           className="btn sm icon ghost danger"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -582,15 +616,20 @@ function Artworks() {
 
                     {artwork.tags.length > 0 && (
                       <div className="tagrow">
-                        {artwork.tags.map((item) => (
+                        {artwork.tags.slice(0, 4).map((item) => (
                           <span key={item} className="htag">
                             #{item}
                           </span>
                         ))}
+                        {artwork.tags.length > 4 && (
+                          <span className="htag" title={artwork.tags.slice(4).map((t) => `#${t}`).join(', ')}>
+                            +{artwork.tags.length - 4}
+                          </span>
+                        )}
                       </div>
                     )}
 
-                    <div className="box aichk">
+                    <div className="box aichk" style={{ marginTop: 'auto' }}>
                       <ArtworkScanPanel
                         key={`${artwork.id}:${artwork.imageUrl}`}
                         artworkId={artwork.id}
@@ -622,12 +661,12 @@ function Artworks() {
           className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Chỉnh sửa tác phẩm"
+          aria-label={isVie ? 'Chỉnh sửa tác phẩm' : 'Edit artwork'}
         >
           <form onSubmit={saveEdit} className="card panel w-full max-w-xl space-y-4 bg-white">
             <div className="sechd">
-              <h3>Chỉnh sửa tác phẩm</h3>
-              <button type="button" onClick={() => setEditingArtwork(null)} className="btn sm icon" aria-label="Đóng">
+              <h3>{isVie ? 'Chỉnh sửa tác phẩm' : 'Edit artwork'}</h3>
+              <button type="button" onClick={() => setEditingArtwork(null)} className="btn sm icon" aria-label={isVie ? 'Đóng' : 'Close'}>
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -639,12 +678,12 @@ function Artworks() {
             >
               {editingImagePreview ? (
                 <div style={{ position: 'relative', width: '100%', height: '140px' }}>
-                  <Image src={editingImagePreview} alt="Ảnh artwork mới" fill unoptimized className="object-contain" />
+                  <Image src={editingImagePreview} alt={isVie ? 'Ảnh artwork mới' : 'New artwork preview'} fill unoptimized className="object-contain" />
                 </div>
               ) : (
-                <span>Chọn ảnh thay thế</span>
+                <span>{isVie ? 'Chọn ảnh thay thế' : 'Choose replacement image'}</span>
               )}
-              <small>Bấm để thay ảnh khác</small>
+              <small>{isVie ? 'Bấm để thay ảnh khác' : 'Click to replace image'}</small>
             </button>
             <input
               ref={editImageInputRef}
@@ -654,7 +693,7 @@ function Artworks() {
               className="hidden"
             />
             <div className="field">
-              <label>Tiêu đề</label>
+              <label>{isVie ? 'Tiêu đề' : 'Title'}</label>
               <input
                 value={editTitle}
                 onChange={(event) => setEditTitle(event.target.value)}
@@ -679,7 +718,7 @@ function Artworks() {
               </select>
             </div>
             <div className="field">
-              <label>Mô tả</label>
+              <label>{isVie ? 'Mô tả' : 'Description'}</label>
               <textarea
                 rows={3}
                 value={editDescription}
@@ -688,7 +727,7 @@ function Artworks() {
               />
             </div>
             <div className="field">
-              <label>Tags, phân cách bằng dấu phẩy</label>
+              <label>{isVie ? 'Tags, phân cách bằng dấu phẩy' : 'Tags, comma-separated'}</label>
               <input
                 value={editTags}
                 onChange={(event) => setEditTags(event.target.value)}
@@ -697,10 +736,10 @@ function Artworks() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
               <button type="button" onClick={() => setEditingArtwork(null)} className="btn">
-                Hủy
+                {isVie ? 'Hủy' : 'Cancel'}
               </button>
               <button type="submit" disabled={savingEdit} className="btn primary">
-                {savingEdit ? 'Đang lưu…' : 'Lưu thay đổi'}
+                {savingEdit ? (isVie ? 'Đang lưu…' : 'Saving…') : (isVie ? 'Lưu thay đổi' : 'Save changes')}
               </button>
             </div>
           </form>
@@ -715,16 +754,18 @@ function Artworks() {
           aria-labelledby="delete-artwork-title"
         >
           <div className="card panel w-full max-w-sm bg-white">
-            <h3 id="delete-artwork-title">Xóa tác phẩm?</h3>
+            <h3 id="delete-artwork-title">{isVie ? 'Xóa tác phẩm?' : 'Delete artwork?'}</h3>
             <p className="muted" style={{ marginTop: '8px', fontSize: '13.5px' }}>
-              “{deletingArtwork.title}” sẽ bị gỡ khỏi hồ sơ tác phẩm và marketplace.
+              {isVie
+                ? `“${deletingArtwork.title}” sẽ bị gỡ khỏi hồ sơ tác phẩm và marketplace.`
+                : `“${deletingArtwork.title}” will be removed from your portfolio and the marketplace.`}
             </p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
               <button type="button" disabled={deleteBusy} onClick={() => setDeletingArtwork(null)} className="btn">
-                Hủy
+                {isVie ? 'Hủy' : 'Cancel'}
               </button>
               <button type="button" disabled={deleteBusy} onClick={confirmDeleteArtwork} className="btn danger">
-                {deleteBusy ? 'Đang xóa…' : 'Xóa tác phẩm'}
+                {deleteBusy ? (isVie ? 'Đang xóa…' : 'Deleting…') : (isVie ? 'Xóa tác phẩm' : 'Delete artwork')}
               </button>
             </div>
           </div>
@@ -811,15 +852,32 @@ function Services() {
 
 type DraftClause = { id: string; title: string; content: string };
 
-const CLAUSE_SNIPPETS: Array<{ title: string; content: string }> = [
-  { title: "Phí làm gấp", content: "Đơn cần hoàn thành gấp hơn thời hạn tiêu chuẩn sẽ áp dụng phụ phí thỏa thuận theo mức độ ưu tiên." },
-  { title: "Giữ kín (NDA)", content: "Nếu cần bảo mật tuyệt đối và không đăng mẫu công khai trong mọi thời điểm, vui lòng thỏa thuận NDA trước khi ký quỹ." },
-  { title: "Tệp nguồn (.PSD /.CLIP)", content: "Sản phẩm mặc định giao định dạng ảnh/PDF phẳng độ phân giải cao; tệp nguồn tách lớp cần thỏa thuận riêng." },
+const CLAUSE_SNIPPETS: Array<{ title: string; titleEn: string; content: string; contentEn: string }> = [
+  {
+    title: "Phí làm gấp",
+    titleEn: "Rush fee",
+    content: "Đơn cần hoàn thành gấp hơn thời hạn tiêu chuẩn sẽ áp dụng phụ phí thỏa thuận theo mức độ ưu tiên.",
+    contentEn: "Orders needed faster than the standard turnaround will incur an agreed rush fee based on priority.",
+  },
+  {
+    title: "Giữ kín (NDA)",
+    titleEn: "Confidentiality (NDA)",
+    content: "Nếu cần bảo mật tuyệt đối và không đăng mẫu công khai trong mọi thời điểm, vui lòng thỏa thuận NDA trước khi ký quỹ.",
+    contentEn: "If strict confidentiality is required and the artwork must never be published, please agree on an NDA before escrow.",
+  },
+  {
+    title: "Tệp nguồn (.PSD /.CLIP)",
+    titleEn: "Source files (.PSD / .CLIP)",
+    content: "Sản phẩm mặc định giao định dạng ảnh/PDF phẳng độ phân giải cao; tệp nguồn tách lớp cần thỏa thuận riêng.",
+    contentEn: "Default delivery is a high-resolution flattened image/PDF; layered source files require a separate agreement.",
+  },
 ];
 
 const makeClauseId = () => (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `clause-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 
 function Terms() {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -872,12 +930,12 @@ function Terms() {
       const state = await creatorProfileService.getWorkstationState();
       applyNormalized(normalizeCreatorTerms(state.terms));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Không thể tải cấu hình điều khoản hiện tại.";
+      const message = error instanceof Error ? error.message : (isVie ? "Không thể tải cấu hình điều khoản hiện tại." : "Could not load current terms configuration.");
       setLoadError(message);
     } finally {
       setLoading(false);
     }
-  }, [applyNormalized]);
+  }, [applyNormalized, isVie]);
 
   useEffect(() => {
     let active = true;
@@ -888,7 +946,7 @@ function Terms() {
       })
       .catch((error) => {
         if (!active) return;
-        const message = error instanceof Error ? error.message : "Không thể tải cấu hình điều khoản hiện tại.";
+        const message = error instanceof Error ? error.message : (isVie ? "Không thể tải cấu hình điều khoản hiện tại." : "Could not load current terms configuration.");
         setLoadError(message);
       })
       .finally(() => {
@@ -897,7 +955,7 @@ function Terms() {
     return () => {
       active = false;
     };
-  }, [loadState, applyNormalized]);
+  }, [loadState, applyNormalized, isVie]);
 
   const canEdit = !loading && !loadError;
   const parsedMultiplier = Number(commercial);
@@ -906,10 +964,10 @@ function Terms() {
   const isDirty = Boolean(savedSnapshot && currentSnapshot !== savedSnapshot);
 
   const clauseErrorAt = (c: DraftClause): string | null => {
-    if (!c.title.trim() && !c.content.trim()) return "Nhập tiêu đề và nội dung hoặc xóa mục trống.";
-    if (!c.title.trim()) return "Vui lòng nhập tiêu đề cho điều khoản này.";
-    if (c.title.trim().length > 150) return "Tiêu đề tối đa 150 ký tự.";
-    if (c.content.trim().length > 1500) return "Nội dung tối đa 1.500 ký tự.";
+    if (!c.title.trim() && !c.content.trim()) return isVie ? "Nhập tiêu đề và nội dung hoặc xóa mục trống." : "Enter a title and content, or delete the empty clause.";
+    if (!c.title.trim()) return isVie ? "Vui lòng nhập tiêu đề cho điều khoản này." : "Please enter a title for this clause.";
+    if (c.title.trim().length > 150) return isVie ? "Tiêu đề tối đa 150 ký tự." : "Title must be at most 150 characters.";
+    if (c.content.trim().length > 1500) return isVie ? "Nội dung tối đa 1.500 ký tự." : "Content must be at most 1,500 characters.";
     return null;
   };
   const hasInvalidClause = draftClauses.some((c) => clauseErrorAt(c) !== null);
@@ -943,7 +1001,7 @@ function Terms() {
     setExtended((prev) => ({ ...norm.extended, version: prev.version }));
     setDraftClauses(nextClauses);
     setPendingPresetIdx(null);
-    toast.success(`Đã áp dụng "${preset.label}" (chưa lưu lên hệ thống).`);
+    toast.success(isVie ? `Đã áp dụng "${preset.label}" (chưa lưu lên hệ thống).` : `Applied "${preset.label}" (not saved yet).`);
   };
 
   const requestApplyPreset = (presetIndex: number) => {
@@ -966,13 +1024,15 @@ function Terms() {
     setSaveError(null);
   };
 
-  const addCustomClause = (preset?: { title: string; content: string }) => {
+  const addCustomClause = (preset?: { title: string; titleEn?: string; content: string; contentEn?: string }) => {
     if (!canEdit) return;
     if (draftClauses.length >= 10) {
-      toast.error("Tối đa 10 điều khoản bổ sung.");
+      toast.error(isVie ? "Tối đa 10 điều khoản bổ sung." : "Maximum 10 custom clauses.");
       return;
     }
-    setDraftClauses((prev) => [...prev, { id: makeClauseId(), title: preset?.title ?? "", content: preset?.content ?? "" }]);
+    const title = preset ? (isVie ? preset.title : preset.titleEn ?? preset.title) : "";
+    const content = preset ? (isVie ? preset.content : preset.contentEn ?? preset.content) : "";
+    setDraftClauses((prev) => [...prev, { id: makeClauseId(), title, content }]);
   };
 
   const updateCustomClause = (id: string, field: "title" | "content", value: string) => {
@@ -986,11 +1046,11 @@ function Terms() {
   const save = useCallback(async () => {
     if (!canEdit || saving) return;
     if (!multiplierValid) {
-      setSaveError("Hệ số thương mại phải nằm trong khoảng 1.0 đến 10.0.");
+      setSaveError(isVie ? "Hệ số thương mại phải nằm trong khoảng 1.0 đến 10.0." : "Commercial multiplier must be between 1.0 and 10.0.");
       return;
     }
     if (hasInvalidClause) {
-      setSaveError("Vui lòng hoàn thiện hoặc xóa điều khoản bổ sung đang bị lỗi.");
+      setSaveError(isVie ? "Vui lòng hoàn thiện hoặc xóa điều khoản bổ sung đang bị lỗi." : "Please complete or remove invalid custom clauses.");
       return;
     }
     setSaving(true);
@@ -1008,15 +1068,19 @@ function Terms() {
         allowAiReferenceSketch,
       });
       applyNormalized(normalizeCreatorTerms(saved));
-      toast.success(`Đã lưu điều khoản & bản quyền (v${saved.extended?.version ?? extended.version}).`);
+      toast.success(
+        isVie
+          ? `Đã lưu điều khoản & bản quyền (v${saved.extended?.version ?? extended.version}).`
+          : `Saved terms & licensing (v${saved.extended?.version ?? extended.version}).`,
+      );
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Không thể lưu điều khoản.";
+      const message = error instanceof Error ? error.message : (isVie ? "Không thể lưu điều khoản." : "Could not save terms.");
       setSaveError(message);
       toast.error(message);
     } finally {
       setSaving(false);
     }
-  }, [canEdit, saving, multiplierValid, hasInvalidClause, extended, draftClauses, parsedMultiplier, allowAiReferenceSketch, applyNormalized]);
+  }, [canEdit, saving, multiplierValid, hasInvalidClause, extended, draftClauses, parsedMultiplier, allowAiReferenceSketch, applyNormalized, isVie]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1035,7 +1099,7 @@ function Terms() {
       ...extended,
       customClauses: draftClauses
         .filter((c) => Boolean(c.title.trim() || c.content.trim()))
-        .map((c) => ({ title: c.title.trim() || "Điều khoản bổ sung", content: c.content.trim() })),
+        .map((c) => ({ title: c.title.trim() || (isVie ? "Điều khoản bổ sung" : "Custom clause"), content: c.content.trim() })),
     },
     updatedAt,
   };
@@ -1044,12 +1108,12 @@ function Terms() {
     <>
       <span className="chipt">
         {loading
-          ? 'Đang tải…'
+          ? (isVie ? 'Đang tải…' : 'Loading…')
           : isDirty
-            ? 'Chưa lưu thay đổi'
+            ? (isVie ? 'Chưa lưu thay đổi' : 'Unsaved changes')
             : updatedAt
-              ? `v${extended.version} · Đã lưu ${formatUniformDate(updatedAt)}`
-              : `Phiên bản v${extended.version}`}
+              ? `v${extended.version} · ${isVie ? 'Đã lưu' : 'Saved'} ${formatUniformDate(updatedAt)}`
+              : `${isVie ? 'Phiên bản' : 'Version'} v${extended.version}`}
       </span>
       {isDirty && (
         <button
@@ -1058,7 +1122,7 @@ function Terms() {
           onClick={revertChanges}
           className="btn"
         >
-          <RotateCcw className="h-3.5 w-3.5" /> Hoàn tác
+          <RotateCcw className="h-3.5 w-3.5" /> {isVie ? 'Hoàn tác' : 'Revert'}
         </button>
       )}
       <button
@@ -1067,7 +1131,7 @@ function Terms() {
         onClick={() => setShowPreview(true)}
         className="btn"
       >
-        <Eye className="h-3.5 w-3.5" /> Xem trước
+        <Eye className="h-3.5 w-3.5" /> {isVie ? 'Xem trước' : 'Preview'}
       </button>
       <button
         type="button"
@@ -1075,7 +1139,7 @@ function Terms() {
         onClick={() => void save()}
         className="btn primary"
       >
-        {saving ? 'Đang lưu…' : 'Lưu điều khoản'}
+        {saving ? (isVie ? 'Đang lưu…' : 'Saving…') : (isVie ? 'Lưu điều khoản' : 'Save terms')}
       </button>
     </>
   );
@@ -1089,7 +1153,7 @@ function Terms() {
             {loadError}
           </span>
           <button type="button" onClick={() => void loadState()} className="btn sm">
-            Thử tải lại
+            {isVie ? 'Thử tải lại' : 'Retry'}
           </button>
         </div>
       )}
@@ -1104,8 +1168,8 @@ function Terms() {
       <section className="card panel">
         <div className="sechd">
           <div>
-            <h3>Bản quyền sử dụng</h3>
-            <small className="muted">Phụ phí thương mại và quyền khai thác tác phẩm.</small>
+            <h3>{isVie ? 'Bản quyền sử dụng' : 'Usage & licensing'}</h3>
+            <small className="muted">{isVie ? 'Phụ phí thương mại và quyền khai thác tác phẩm.' : 'Commercial multiplier and artwork usage rights.'}</small>
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {CREATOR_TERMS_PRESETS.map((preset, idx) => (
@@ -1126,29 +1190,35 @@ function Terms() {
         {pendingPresetIdx !== null && (
           <div className="box soft" style={{ marginBottom: '12px' }}>
             <b style={{ fontSize: '13px' }}>
-              Áp dụng “{CREATOR_TERMS_PRESETS[pendingPresetIdx]?.label}” sẽ thay đổi nội dung hiện tại.
+              {isVie
+                ? `Áp dụng “${CREATOR_TERMS_PRESETS[pendingPresetIdx]?.label}” sẽ thay đổi nội dung hiện tại.`
+                : `Applying “${CREATOR_TERMS_PRESETS[pendingPresetIdx]?.label}” will update your current terms.`}
             </b>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
               <button type="button" onClick={() => commitPreset(pendingPresetIdx, true)} className="btn primary sm">
-                Áp dụng &amp; giữ điều khoản riêng
+                {isVie ? 'Áp dụng & giữ điều khoản riêng' : 'Apply & keep custom clauses'}
               </button>
               <button type="button" onClick={() => commitPreset(pendingPresetIdx, false)} className="btn sm">
-                Ghi đè toàn bộ
+                {isVie ? 'Ghi đè toàn bộ' : 'Overwrite all'}
               </button>
               <button type="button" onClick={() => setPendingPresetIdx(null)} className="btn ghost sm">
-                Hủy
+                {isVie ? 'Hủy' : 'Cancel'}
               </button>
             </div>
           </div>
         )}
 
-        <LicenseRow title="Cá nhân" detail="Dùng cá nhân, phi thương mại" value="1.0× giá gốc" />
+        <LicenseRow
+          title={isVie ? 'Cá nhân' : 'Personal'}
+          detail={isVie ? 'Dùng cá nhân, phi thương mại' : 'Personal, non-commercial use'}
+          value={isVie ? '1.0× giá gốc' : '1.0× base price'}
+        />
 
         <div className="tier on" style={{ marginTop: '10px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <div>
-              <b>Thương mại</b>
-              <small>Branding / livestream / kinh doanh</small>
+              <b>{isVie ? 'Thương mại' : 'Commercial'}</b>
+              <small>{isVie ? 'Branding / livestream / kinh doanh' : 'Branding / livestream / business'}</small>
             </div>
             <div style={{ display: 'flex', gap: '6px' }}>
               {[1.5, 2, 2.5].map((presetMult) => (
@@ -1173,19 +1243,19 @@ function Terms() {
               disabled={!canEdit}
               value={commercial}
               onChange={(event) => setCommercial(event.target.value)}
-              aria-label="Hệ số thương mại"
+              aria-label={isVie ? 'Hệ số thương mại' : 'Commercial multiplier'}
               className="inp"
               style={{ width: '90px' }}
             />
-            <span className="muted">× giá gốc</span>
+            <span className="muted">{isVie ? '× giá gốc' : '× base price'}</span>
           </div>
           {!multiplierValid && (
             <p role="alert" style={{ margin: '0 0 8px', fontSize: '12px', color: 'var(--err)' }}>
-              Nhập hệ số từ 1.0 đến 10.0.
+              {isVie ? 'Nhập hệ số từ 1.0 đến 10.0.' : 'Enter a multiplier from 1.0 to 10.0.'}
             </p>
           )}
           <div className="field">
-            <label>Phạm vi thương mại được phép</label>
+            <label>{isVie ? 'Phạm vi thương mại được phép' : 'Allowed commercial scope'}</label>
             <textarea
               rows={2}
               disabled={!canEdit}
@@ -1198,29 +1268,29 @@ function Terms() {
 
         <div style={{ marginTop: '10px' }}>
           <Toggle
-            label="Cho phép họa sĩ đăng hồ sơ tác phẩm"
-            description="Đăng mẫu có dấu chìm lên hồ sơ/MXH sau khi bàn giao."
+            label={isVie ? 'Cho phép họa sĩ đăng hồ sơ tác phẩm' : 'Allow creator portfolio display'}
+            description={isVie ? 'Đăng mẫu có dấu chìm lên hồ sơ/MXH sau khi bàn giao.' : 'Showcase watermarked samples on portfolio/social media after delivery.'}
             checked={Boolean(extended.allowPortfolioDisplay)}
             disabled={!canEdit}
             onChange={(value) => setExtended((prev) => ({ ...prev, allowPortfolioDisplay: value }))}
           />
           <Toggle
-            label="Yêu cầu ghi nguồn"
-            description="Khách hàng cần ghi tên/tài khoản họa sĩ khi đăng tải tác phẩm."
+            label={isVie ? 'Yêu cầu ghi nguồn' : 'Require attribution'}
+            description={isVie ? 'Khách hàng cần ghi tên/tài khoản họa sĩ khi đăng tải tác phẩm.' : 'Client must credit the creator name/handle when publishing the artwork.'}
             checked={Boolean(extended.requireCredit)}
             disabled={!canEdit}
             onChange={(value) => setExtended((prev) => ({ ...prev, requireCredit: value }))}
           />
           <Toggle
-            label="Cấm AI training / NFT"
-            description="Nghiêm cấm nạp tranh vào mô hình AI hoặc đúc NFT/Crypto."
+            label={isVie ? 'Cấm AI training / NFT' : 'Prohibit AI training / NFT'}
+            description={isVie ? 'Nghiêm cấm nạp tranh vào mô hình AI hoặc đúc NFT/Crypto.' : 'Strictly prohibits feeding artwork into AI models or minting NFTs/Crypto.'}
             checked={Boolean(extended.prohibitAiTraining)}
             disabled={!canEdit}
             onChange={(value) => setExtended((prev) => ({ ...prev, prohibitAiTraining: value }))}
           />
           <Toggle
-            label="Chống bán lại tệp gốc (gói Cá nhân)"
-            description="Không chuyển nhượng hoặc bán lại tệp khi đặt gói Cá nhân."
+            label={isVie ? 'Chống bán lại tệp gốc (gói Cá nhân)' : 'No resale of original files (Personal tier)'}
+            description={isVie ? 'Không chuyển nhượng hoặc bán lại tệp khi đặt gói Cá nhân.' : 'No transfer or resale of files when commissioned under the Personal tier.'}
             checked={Boolean(extended.prohibitResale)}
             disabled={!canEdit}
             onChange={(value) => setExtended((prev) => ({ ...prev, prohibitResale: value }))}
@@ -1229,19 +1299,22 @@ function Terms() {
       </section>
 
       <section className="card panel">
-        <h3>Phạm vi vẽ &amp; điều khoản riêng</h3>
+        <h3>{isVie ? 'Phạm vi vẽ & điều khoản riêng' : 'Drawing scope & custom terms'}</h3>
         <p className="muted" style={{ margin: '4px 0 14px', fontSize: '13px' }}>
-          Nội dung nhận vẽ, giới hạn và các quy định bổ sung của bạn.
+          {isVie ? 'Nội dung nhận vẽ, giới hạn và các quy định bổ sung của bạn.' : 'What you will draw, restrictions, and your additional policies.'}
         </p>
 
         <div className="box soft" style={{ fontSize: '13px' }}>
-          <b>Quy chế chung của sàn:</b> Ký quỹ theo mốc, số lần sửa theo Rate Card, hủy đơn 48h và tự động nghiệm thu 72h áp dụng thống nhất.
+          <b>{isVie ? 'Quy chế chung của sàn:' : 'Platform policy:'}</b>{' '}
+          {isVie
+            ? 'Ký quỹ theo mốc, số lần sửa theo Rate Card, hủy đơn 48h và tự động nghiệm thu 72h áp dụng thống nhất.'
+            : 'Milestone escrow, revision counts per Rate Card, 48h cancellation, and 72h auto-acceptance apply uniformly.'}
         </div>
 
         <div className="form" style={{ marginTop: '16px' }}>
           <div className="field">
             <label style={{ color: 'var(--green)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <ShieldCheck className="h-4 w-4" /> Nhận vẽ (Will Draw)
+              <ShieldCheck className="h-4 w-4" /> {isVie ? 'Nhận vẽ (Will Draw)' : 'Will Draw'}
             </label>
             <textarea
               rows={2}
@@ -1254,7 +1327,7 @@ function Terms() {
 
           <div className="field">
             <label style={{ color: '#D92D20', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Ban className="h-4 w-4" /> Từ chối vẽ (Won&apos;t Draw)
+              <Ban className="h-4 w-4" /> {isVie ? "Từ chối vẽ (Won't Draw)" : "Won't Draw"}
             </label>
             <textarea
               rows={2}
@@ -1267,8 +1340,8 @@ function Terms() {
 
           <div style={{ borderTop: '1px solid var(--line-soft)', paddingTop: '4px' }}>
             <Toggle
-              label="Cho phép khách dùng AI phác thảo reference"
-              description="Khách có thể bấm nút AI để sinh ảnh phác thảo bố cục dựa trên brief, trước khi gửi đơn."
+              label={isVie ? 'Cho phép khách dùng AI phác thảo reference' : 'Allow clients to generate AI reference sketches'}
+              description={isVie ? 'Khách có thể bấm nút AI để sinh ảnh phác thảo bố cục dựa trên brief, trước khi gửi đơn.' : 'Clients can use AI to generate a layout reference sketch from their brief before submitting.'}
               checked={allowAiReferenceSketch}
               disabled={!canEdit}
               onChange={setAllowAiReferenceSketch}
@@ -1276,7 +1349,7 @@ function Terms() {
           </div>
 
           <div className="field">
-            <label>Lưu ý &amp; hạn chế sử dụng</label>
+            <label>{isVie ? 'Lưu ý & hạn chế sử dụng' : 'Usage notes & restrictions'}</label>
             <textarea
               rows={3}
               disabled={!canEdit}
@@ -1288,9 +1361,9 @@ function Terms() {
 
           <div className="sechd" style={{ margin: '6px 0 0' }}>
             <div>
-              <b style={{ fontSize: '14px' }}>Điều khoản bổ sung riêng</b>
+              <b style={{ fontSize: '14px' }}>{isVie ? 'Điều khoản bổ sung riêng' : 'Custom clauses'}</b>
               <small className="muted" style={{ display: 'block' }}>
-                Thêm tối đa 10 điều khoản theo cách làm việc của bạn.
+                {isVie ? 'Thêm tối đa 10 điều khoản theo cách làm việc của bạn.' : 'Add up to 10 clauses tailored to your workflow.'}
               </small>
             </div>
             <button
@@ -1299,7 +1372,7 @@ function Terms() {
               onClick={() => addCustomClause()}
               className="chipt on"
             >
-              <Plus className="h-3.5 w-3.5" /> Thêm điều khoản
+              <Plus className="h-3.5 w-3.5" /> {isVie ? 'Thêm điều khoản' : 'Add clause'}
             </button>
           </div>
 
@@ -1312,7 +1385,7 @@ function Terms() {
                 onClick={() => addCustomClause(snippet)}
                 className="htag"
               >
-                + {snippet.title}
+                + {isVie ? snippet.title : snippet.titleEn}
               </button>
             ))}
           </div>
@@ -1329,7 +1402,7 @@ function Terms() {
                         maxLength={150}
                         value={clause.title}
                         onChange={(event) => updateCustomClause(clause.id, 'title', event.target.value)}
-                        placeholder={`Tiêu đề điều khoản #${index + 1}`}
+                        placeholder={isVie ? `Tiêu đề điều khoản #${index + 1}` : `Clause title #${index + 1}`}
                         className="inp"
                         style={{ fontWeight: 600, border: 0, padding: 0, height: 'auto', boxShadow: 'none' }}
                       />
@@ -1337,7 +1410,7 @@ function Terms() {
                         type="button"
                         disabled={!canEdit}
                         onClick={() => removeCustomClause(clause.id)}
-                        aria-label={`Xóa điều khoản ${index + 1}`}
+                        aria-label={isVie ? `Xóa điều khoản ${index + 1}` : `Delete clause ${index + 1}`}
                         className="btn sm icon ghost danger"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -1349,7 +1422,7 @@ function Terms() {
                       maxLength={1500}
                       value={clause.content}
                       onChange={(event) => updateCustomClause(clause.id, 'content', event.target.value)}
-                      placeholder="Nội dung chi tiết…"
+                      placeholder={isVie ? 'Nội dung chi tiết…' : 'Detailed content…'}
                       className="inp"
                       style={{ marginTop: '8px' }}
                     />
@@ -1376,15 +1449,15 @@ function Terms() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Xem trước điều khoản dịch vụ"
+            aria-label={isVie ? 'Xem trước điều khoản dịch vụ' : 'Preview terms of service'}
             className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-[#D0D5DD] bg-white shadow-2xl"
           >
             <header className="flex items-center justify-between border-b border-[#EAECF0] px-6 py-4">
-              <h3 style={{ margin: 0 }}>Xem trước hiển thị với khách hàng</h3>
+              <h3 style={{ margin: 0 }}>{isVie ? 'Xem trước hiển thị với khách hàng' : 'Client-facing preview'}</h3>
               <button
                 type="button"
                 onClick={() => setShowPreview(false)}
-                aria-label="Đóng xem trước"
+                aria-label={isVie ? 'Đóng xem trước' : 'Close preview'}
                 className="btn sm icon"
               >
                 <X className="h-4 w-4" />

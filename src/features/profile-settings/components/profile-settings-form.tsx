@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { Loader2, Pencil, Trash2, Upload, X } from 'lucide-react';
 import type { Point } from 'react-easy-crop';
 import toast from 'react-hot-toast';
+import { useLanguage } from '@/context/language-context';
 import { useAuthStore } from '@/store/use-auth-store';
 import { useCloudinaryUpload } from '@/features/creator-studio/hooks/use-cloudinary-upload';
 import { creatorProfileService } from '@/features/creator-studio/services/creator-profile.service';
@@ -21,23 +22,27 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_TRANSFORMATION = 'c_fill,w_400,h_400,q_auto,f_auto';
 const COVER_TRANSFORMATION = 'c_fill,w_1600,h_533,q_auto,f_auto';
 
-const profileSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(2, 'Tên hiển thị phải từ 2-50 ký tự.')
-    .max(50, 'Tên hiển thị phải từ 2-50 ký tự.'),
-  bio: z.string().max(1000, 'Giới thiệu bản thân tối đa 1000 ký tự.'),
-  avatarUrl: z.string(),
-  coverUrl: z.string(),
-  socialLinks: z.array(z.string()),
-  interestTags: z.array(z.string()),
-  country: z.string(),
-  timezone: z.string(),
-  preferredLanguages: z.array(z.string()),
-});
+function buildProfileSchema(isVie: boolean) {
+  return z.object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, isVie ? 'Tên hiển thị phải từ 2-50 ký tự.' : 'Display name must be 2-50 characters.')
+      .max(50, isVie ? 'Tên hiển thị phải từ 2-50 ký tự.' : 'Display name must be 2-50 characters.'),
+    bio: z
+      .string()
+      .max(1000, isVie ? 'Giới thiệu bản thân tối đa 1000 ký tự.' : 'Bio must be at most 1000 characters.'),
+    avatarUrl: z.string(),
+    coverUrl: z.string(),
+    socialLinks: z.array(z.string()),
+    interestTags: z.array(z.string()),
+    country: z.string(),
+    timezone: z.string(),
+    preferredLanguages: z.array(z.string()),
+  });
+}
 
-type ProfileFormValues = z.infer<typeof profileSchema>;
+type ProfileFormValues = z.infer<ReturnType<typeof buildProfileSchema>>;
 
 const inputClass =
   'w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-3 text-[#241F1A] outline-none focus:border-[#B24A26]';
@@ -123,6 +128,7 @@ function ImageUploadSlot({
   isUploading,
   sizeClassName,
   rounded = 'rounded-xl',
+  isVie,
   onSelectNewFile,
   onEditExisting,
   onRemove,
@@ -133,6 +139,7 @@ function ImageUploadSlot({
   isUploading: boolean;
   sizeClassName: string;
   rounded?: string;
+  isVie: boolean;
   onSelectNewFile: (file: File) => void;
   onEditExisting: () => void;
   onRemove: () => void;
@@ -152,7 +159,15 @@ function ImageUploadSlot({
         ) : (
           <label htmlFor={inputId} className="flex h-full w-full cursor-pointer flex-col items-center justify-center gap-2 text-[#6E6459]">
             {isUploading ? <Loader2 className="animate-spin" size={28} aria-hidden /> : <Upload size={28} aria-hidden />}
-            <span className="text-xs">{isUploading ? 'Đang tải lên...' : 'Bấm để tải ảnh lên'}</span>
+            <span className="text-xs">
+              {isUploading
+                ? isVie
+                  ? 'Đang tải lên...'
+                  : 'Uploading...'
+                : isVie
+                  ? 'Bấm để tải ảnh lên'
+                  : 'Click to upload image'}
+            </span>
           </label>
         )}
         {value && !isUploading && (
@@ -161,8 +176,8 @@ function ImageUploadSlot({
             <div aria-hidden className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/20 ${REVEAL_ON_COVER_HOVER}`} />
             <button
               type="button"
-              title="Xóa ảnh, quay về mặc định"
-              aria-label="Xóa ảnh bìa"
+              title={isVie ? 'Xóa ảnh, quay về mặc định' : 'Remove image and reset to default'}
+              aria-label={isVie ? 'Xóa ảnh bìa' : 'Remove cover image'}
               onClick={onRemove}
               className={`absolute right-2 top-2 h-8 w-8 ${imageActionButton} hover:text-[#A8321C] ${REVEAL_ON_COVER_HOVER}`}
             >
@@ -170,17 +185,22 @@ function ImageUploadSlot({
             </button>
             {/* Góc dưới-trái bị avatar che nên gom "đổi ảnh" và "chỉnh sửa" về góc dưới-phải. */}
             <div className={`absolute bottom-2 right-2 flex items-center gap-2 ${REVEAL_ON_COVER_HOVER}`}>
-              <label htmlFor={inputId} title="Chọn ảnh khác" aria-label="Chọn ảnh bìa khác" className={`h-8 w-8 ${imageActionButton}`}>
+              <label
+                htmlFor={inputId}
+                title={isVie ? 'Chọn ảnh khác' : 'Choose another image'}
+                aria-label={isVie ? 'Chọn ảnh bìa khác' : 'Choose another cover image'}
+                className={`h-8 w-8 ${imageActionButton}`}
+              >
                 <Upload className="h-4 w-4" />
               </label>
               <button
                 type="button"
-                title="Chỉnh sửa vùng cắt"
+                title={isVie ? 'Chỉnh sửa vùng cắt' : 'Edit crop'}
                 onClick={onEditExisting}
                 className={`h-8 gap-1.5 px-3 ${imageActionButton}`}
               >
                 <Pencil className="h-4 w-4" />
-                <span className="text-xs font-medium">Chỉnh sửa</span>
+                <span className="text-xs font-medium">{isVie ? 'Chỉnh sửa' : 'Edit'}</span>
               </button>
             </div>
           </>
@@ -205,12 +225,14 @@ function ImageUploadSlot({
 function AvatarUploadSlot({
   value,
   isUploading,
+  isVie,
   onSelectNewFile,
   onEditExisting,
   onRemove,
 }: {
   value: string;
   isUploading: boolean;
+  isVie: boolean;
   onSelectNewFile: (file: File) => void;
   onEditExisting: () => void;
   onRemove: () => void;
@@ -225,7 +247,7 @@ function AvatarUploadSlot({
         }`}
       >
         {value ? (
-          <Image src={value} alt="Ảnh đại diện" fill unoptimized className="object-cover" />
+          <Image src={value} alt={isVie ? 'Ảnh đại diện' : 'Avatar'} fill unoptimized className="object-cover" />
         ) : (
           <label
             htmlFor={inputId}
@@ -249,13 +271,18 @@ function AvatarUploadSlot({
         {value && !isUploading && (
           // Nút nằm gọn TRONG vòng tròn ảnh, trên lớp tối, chỉ hiện khi hover/focus.
           <div className={`absolute inset-0 flex items-center justify-center gap-1 bg-black/40 sm:gap-1.5 ${REVEAL_ON_AVATAR_HOVER}`}>
-            <label htmlFor={inputId} title="Chọn ảnh khác" aria-label="Chọn ảnh đại diện khác" className={`h-7 w-7 sm:h-8 sm:w-8 ${imageActionButton}`}>
+            <label
+              htmlFor={inputId}
+              title={isVie ? 'Chọn ảnh khác' : 'Choose another image'}
+              aria-label={isVie ? 'Chọn ảnh đại diện khác' : 'Choose another avatar'}
+              className={`h-7 w-7 sm:h-8 sm:w-8 ${imageActionButton}`}
+            >
               <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </label>
             <button
               type="button"
-              title="Chỉnh sửa vùng cắt"
-              aria-label="Chỉnh sửa vùng cắt ảnh đại diện"
+              title={isVie ? 'Chỉnh sửa vùng cắt' : 'Edit crop'}
+              aria-label={isVie ? 'Chỉnh sửa vùng cắt ảnh đại diện' : 'Edit avatar crop'}
               onClick={onEditExisting}
               className={`h-7 w-7 sm:h-8 sm:w-8 ${imageActionButton}`}
             >
@@ -263,8 +290,8 @@ function AvatarUploadSlot({
             </button>
             <button
               type="button"
-              title="Xóa ảnh, quay về mặc định"
-              aria-label="Xóa ảnh đại diện"
+              title={isVie ? 'Xóa ảnh, quay về mặc định' : 'Remove image and reset to default'}
+              aria-label={isVie ? 'Xóa ảnh đại diện' : 'Remove avatar'}
               onClick={onRemove}
               className={`h-7 w-7 sm:h-8 sm:w-8 ${imageActionButton} hover:text-[#A8321C]`}
             >
@@ -278,6 +305,9 @@ function AvatarUploadSlot({
 }
 
 export function ProfileSettingsForm() {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+  const profileSchema = useMemo(() => buildProfileSchema(isVie), [isVie]);
   const user = useAuthStore((state) => state.user);
   const roles = useAuthStore((state) => state.roles);
   const setUser = useAuthStore((state) => state.setUser);
@@ -427,11 +457,11 @@ export function ProfileSettingsForm() {
 
   const handleSelectNewFile = (kind: 'avatar' | 'cover', file: File) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      toast.error('Chỉ nhận tệp JPG, PNG hoặc WebP.');
+      toast.error(isVie ? 'Chỉ nhận tệp JPG, PNG hoặc WebP.' : 'Only JPG, PNG, or WebP files are allowed.');
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      toast.error('Dung lượng ảnh tối đa 5MB.');
+      toast.error(isVie ? 'Dung lượng ảnh tối đa 5MB.' : 'Maximum image size is 5MB.');
       return;
     }
 
@@ -469,7 +499,7 @@ export function ProfileSettingsForm() {
     if (url) {
       setValue(kind === 'avatar' ? 'avatarUrl' : 'coverUrl', url, { shouldDirty: true });
     } else {
-      toast.error(upload.error ?? 'Không thể tải ảnh lên.');
+      toast.error(upload.error ?? (isVie ? 'Không thể tải ảnh lên.' : 'Failed to upload image.'));
     }
   };
 
@@ -564,7 +594,11 @@ export function ProfileSettingsForm() {
             specialties: values.interestTags.join(', ') || undefined,
           });
         } catch {
-          toast.error('Đã lưu tài khoản, nhưng chưa cập nhật được hồ sơ nghệ sĩ công khai.');
+          toast.error(
+            isVie
+              ? 'Đã lưu tài khoản, nhưng chưa cập nhật được hồ sơ nghệ sĩ công khai.'
+              : 'Account saved, but failed to update public creator profile.',
+          );
         }
       }
 
@@ -581,10 +615,12 @@ export function ProfileSettingsForm() {
         // bỏ qua
       }
 
-      toast.success('Đã lưu thay đổi hồ sơ.');
+      toast.success(isVie ? 'Đã lưu thay đổi hồ sơ.' : 'Profile changes saved.');
       reset({ ...values, socialLinks: cleanedSocialLinks.length > 0 ? cleanedSocialLinks : [''] });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Không thể lưu hồ sơ.');
+      toast.error(
+        error instanceof Error ? error.message : isVie ? 'Không thể lưu hồ sơ.' : 'Failed to save profile.',
+      );
     }
   };
 
@@ -600,7 +636,9 @@ export function ProfileSettingsForm() {
           <div className="skeleton h-3 w-40" />
           <div className="skeleton h-28 w-full rounded-xl" />
         </div>
-        <p className="text-xs text-[var(--ash-dim)]">Đang tải hồ sơ của bạn…</p>
+        <p className="text-xs text-[var(--ash-dim)]">
+          {isVie ? 'Đang tải hồ sơ của bạn…' : 'Loading your profile…'}
+        </p>
       </div>
     );
   }
@@ -609,15 +647,18 @@ export function ProfileSettingsForm() {
     <>
       <form onSubmit={handleSubmit(onSubmit)} className="glass-container rounded-[32px] p-6 md:p-8 max-w-3xl mx-auto space-y-8">
         <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-[#6E6459]">Ảnh đại diện & ảnh bìa</label>
+          <label className="text-xs uppercase tracking-wider text-[#6E6459]">
+            {isVie ? 'Ảnh đại diện & ảnh bìa' : 'Avatar & Cover Image'}
+          </label>
           <div className="relative mb-12 sm:mb-16">
             <ImageUploadSlot
-              label="Ảnh bìa"
+              label={isVie ? 'Ảnh bìa' : 'Cover Image'}
               hideLabel
               rounded="rounded-2xl"
               value={coverUrl}
               isUploading={coverUpload.isUploading}
               sizeClassName="h-40 sm:h-56"
+              isVie={isVie}
               onSelectNewFile={(file) => handleSelectNewFile('cover', file)}
               onEditExisting={() => handleEditExisting('cover')}
               onRemove={() => {
@@ -629,6 +670,7 @@ export function ProfileSettingsForm() {
               <AvatarUploadSlot
                 value={avatarUrl}
                 isUploading={avatarUpload.isUploading}
+                isVie={isVie}
                 onSelectNewFile={(file) => handleSelectNewFile('avatar', file)}
                 onEditExisting={() => handleEditExisting('avatar')}
                 onRemove={() => {
@@ -641,26 +683,36 @@ export function ProfileSettingsForm() {
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-[#6E6459]">Tên hiển thị</label>
-          <input {...register('fullName')} className={inputClass} placeholder="Tên hiển thị của bạn" />
+          <label className="text-xs uppercase tracking-wider text-[#6E6459]">
+            {isVie ? 'Tên hiển thị' : 'Display Name'}
+          </label>
+          <input
+            {...register('fullName')}
+            className={inputClass}
+            placeholder={isVie ? 'Tên hiển thị của bạn' : 'Your display name'}
+          />
           {errors.fullName && <p className="text-[#A8321C] text-xs">{errors.fullName.message}</p>}
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs uppercase tracking-wider text-[#6E6459]">Giới thiệu bản thân (Bio)</label>
+            <label className="text-xs uppercase tracking-wider text-[#6E6459]">
+              {isVie ? 'Giới thiệu bản thân (Bio)' : 'Bio'}
+            </label>
             <span className="text-[10px] text-[var(--ash-dim)]">{bio.length}/1000</span>
           </div>
           <textarea
             {...register('bio')}
             className={`${inputClass} min-h-[120px] resize-y`}
-            placeholder="Vài dòng giới thiệu về bạn..."
+            placeholder={isVie ? 'Vài dòng giới thiệu về bạn...' : 'A few lines about yourself...'}
           />
           {errors.bio && <p className="text-[#A8321C] text-xs">{errors.bio.message}</p>}
         </div>
 
         <div className="space-y-3">
-          <label className="text-xs uppercase tracking-wider text-[#6E6459]">Social Links</label>
+          <label className="text-xs uppercase tracking-wider text-[#6E6459]">
+            {isVie ? 'Liên kết mạng xã hội' : 'Social Links'}
+          </label>
           {socialLinks.map((link, index) => (
             <div key={index} className="flex gap-2">
               <input
@@ -674,21 +726,27 @@ export function ProfileSettingsForm() {
                   type="button"
                   onClick={() => removeSocialLink(index)}
                   className="rounded-xl border border-[#221E1A]/10 px-3 text-[#6E6459] hover:border-[#A8321C]/30 hover:text-[#A8321C]"
-                  aria-label="Remove link"
+                  aria-label={isVie ? 'Xóa liên kết' : 'Remove link'}
                 >
                   <X size={18} aria-hidden />
                 </button>
               )}
             </div>
           ))}
-          <button type="button" onClick={addSocialLink} className="text-xs font-semibold text-[#B24A26] hover:underline"> + Thêm link khác </button>
+          <button type="button" onClick={addSocialLink} className="text-xs font-semibold text-[#B24A26] hover:underline">
+            {isVie ? '+ Thêm link khác' : '+ Add another link'}
+          </button>
         </div>
 
         <div className="space-y-6 border-t border-[#221E1A]/10 pt-8">
-          <p className="text-xs uppercase tracking-wider text-[#B24A26]">Hồ sơ công khai (hiện trên trang profile)</p>
+          <p className="text-xs uppercase tracking-wider text-[#B24A26]">
+            {isVie ? 'Hồ sơ công khai (hiện trên trang profile)' : 'Public Profile (shown on your profile page)'}
+          </p>
 
           <div className="space-y-2">
-            <label className="text-xs uppercase tracking-wider text-[#6E6459]">Phong cách / Thể loại quan tâm</label>
+            <label className="text-xs uppercase tracking-wider text-[#6E6459]">
+              {isVie ? 'Phong cách / Thể loại quan tâm' : 'Interested Styles / Genres'}
+            </label>
             <ChipToggleGroup options={interestTagOptions} selected={interestTags} onToggle={toggleInterestTag} />
             {interestTags.filter((tag) => !interestTagOptions.includes(tag)).length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">
@@ -700,7 +758,11 @@ export function ProfileSettingsForm() {
                       className="flex items-center gap-1.5 rounded-full border border-[#B24A26] bg-[#B24A26]/15 px-3 py-1.5 text-xs font-medium text-[#241F1A]"
                     >
                       {tag}
-                      <button type="button" onClick={() => removeInterestTag(tag)} aria-label={`Xóa tag ${tag}`}>
+                      <button
+                        type="button"
+                        onClick={() => removeInterestTag(tag)}
+                        aria-label={isVie ? `Xóa tag ${tag}` : `Remove tag ${tag}`}
+                      >
                         <X className="h-3 w-3" />
                       </button>
                     </span>
@@ -718,21 +780,32 @@ export function ProfileSettingsForm() {
                   }
                 }}
                 className={inputClass}
-                placeholder="Tự thêm phong cách khác..."
+                placeholder={isVie ? 'Tự thêm phong cách khác...' : 'Add a custom style...'}
               />
               <button
                 type="button"
                 onClick={addCustomTag}
                 className="shrink-0 rounded-xl border border-[#221E1A]/10 px-4 text-xs font-semibold text-[#B24A26] hover:border-[#B24A26]"
-              > Thêm </button>
+              >
+                {isVie ? 'Thêm' : 'Add'}
+              </button>
             </div>
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-[#6E6459]"> Quốc gia <span className="normal-case text-[var(--ash-dim)]">(để trống nếu không muốn hiển thị)</span>
+              <label className="text-xs uppercase tracking-wider text-[#6E6459]">
+                {isVie ? 'Quốc gia' : 'Country'}{' '}
+                <span className="normal-case text-[var(--ash-dim)]">
+                  {isVie ? '(để trống nếu không muốn hiển thị)' : '(leave blank to hide)'}
+                </span>
               </label>
-              <input {...register('country')} list="country-suggestions" className={inputClass} placeholder="vd: Việt Nam" />
+              <input
+                {...register('country')}
+                list="country-suggestions"
+                className={inputClass}
+                placeholder={isVie ? 'vd: Việt Nam' : 'e.g. Viet Nam'}
+              />
               <datalist id="country-suggestions">
                 {countryOptions.map((option) => (
                   <option key={option} value={option} />
@@ -740,9 +813,18 @@ export function ProfileSettingsForm() {
               </datalist>
             </div>
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wider text-[#6E6459]"> Múi giờ <span className="normal-case text-[var(--ash-dim)]">(để trống nếu không muốn hiển thị)</span>
+              <label className="text-xs uppercase tracking-wider text-[#6E6459]">
+                {isVie ? 'Múi giờ' : 'Timezone'}{' '}
+                <span className="normal-case text-[var(--ash-dim)]">
+                  {isVie ? '(để trống nếu không muốn hiển thị)' : '(leave blank to hide)'}
+                </span>
               </label>
-              <input {...register('timezone')} list="timezone-suggestions" className={inputClass} placeholder="vd: GMT+7" />
+              <input
+                {...register('timezone')}
+                list="timezone-suggestions"
+                className={inputClass}
+                placeholder={isVie ? 'vd: GMT+7' : 'e.g. GMT+7'}
+              />
               <datalist id="timezone-suggestions">
                 {timezoneOptions.map((option) => (
                   <option key={option} value={option} />
@@ -752,7 +834,11 @@ export function ProfileSettingsForm() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs uppercase tracking-wider text-[#6E6459]"> Ngôn ngữ giao tiếp <span className="normal-case text-[var(--ash-dim)]">(để trống nếu không muốn hiển thị)</span>
+            <label className="text-xs uppercase tracking-wider text-[#6E6459]">
+              {isVie ? 'Ngôn ngữ giao tiếp' : 'Preferred Languages'}{' '}
+              <span className="normal-case text-[var(--ash-dim)]">
+                {isVie ? '(để trống nếu không muốn hiển thị)' : '(leave blank to hide)'}
+              </span>
             </label>
             <ChipToggleGroup options={languageOptions} selected={preferredLanguages} onToggle={toggleLanguage} />
             {preferredLanguages.filter((lang) => !languageOptions.includes(lang)).length > 0 && (
@@ -765,7 +851,11 @@ export function ProfileSettingsForm() {
                       className="flex items-center gap-1.5 rounded-full border border-[#B24A26] bg-[#B24A26]/15 px-3 py-1.5 text-xs font-medium text-[#241F1A]"
                     >
                       {lang}
-                      <button type="button" onClick={() => toggleLanguage(lang)} aria-label={`Xóa ngôn ngữ ${lang}`}>
+                      <button
+                        type="button"
+                        onClick={() => toggleLanguage(lang)}
+                        aria-label={isVie ? `Xóa ngôn ngữ ${lang}` : `Remove language ${lang}`}
+                      >
                         <X className="h-3 w-3" />
                       </button>
                     </span>
@@ -783,13 +873,15 @@ export function ProfileSettingsForm() {
                   }
                 }}
                 className={inputClass}
-                placeholder="Tự thêm ngôn ngữ khác..."
+                placeholder={isVie ? 'Tự thêm ngôn ngữ khác...' : 'Add another language...'}
               />
               <button
                 type="button"
                 onClick={addCustomLanguage}
                 className="shrink-0 rounded-xl border border-[#221E1A]/10 px-4 text-xs font-semibold text-[#B24A26] hover:border-[#B24A26]"
-              > Thêm </button>
+              >
+                {isVie ? 'Thêm' : 'Add'}
+              </button>
             </div>
           </div>
         </div>
@@ -799,7 +891,7 @@ export function ProfileSettingsForm() {
           disabled={isSubmitting || !isDirty}
           className="w-full rounded-xl bg-[#B24A26] py-3.5 text-sm font-bold text-[#F7F2E9] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
+          {isSubmitting ? (isVie ? 'Đang lưu...' : 'Saving...') : isVie ? 'Lưu thay đổi' : 'Save Changes'}
         </button>
       </form>
 

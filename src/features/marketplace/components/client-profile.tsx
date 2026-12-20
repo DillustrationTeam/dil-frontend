@@ -190,7 +190,15 @@ export function ClientProfile({ id }: { id: string }) {
 
             {tab === 'reputation' && (
               <div className="rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-5">
-                <div className="grid grid-cols-3 gap-4 text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                  <div>
+                    <p className="font-h1 text-xl font-bold text-[#241F1A]">
+                      {profile.trustScore ?? 100}/100
+                    </p>
+                    <p className="text-[10px] uppercase tracking-wider text-[#746A5F]">
+                      Uy tín · {profile.trustTierLabel || 'Tốt'}
+                    </p>
+                  </div>
                   <div>
                     <p className="font-h1 text-xl font-bold text-[#241F1A]">{statistics?.completedCommissionCount ?? 0}</p>
                     <p className="text-[10px] uppercase tracking-wider text-[#746A5F]">Đơn hoàn thành</p>

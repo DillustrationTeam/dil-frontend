@@ -16,14 +16,14 @@ export function SubmissionModalNav({ mode, setMode }: SubmissionModalNavProps) {
   const isVie = lang === 'VIE';
 
   return (
-    <div className="flex border-b border-[#221E1A]/10 px-6 bg-[#FFFCF6]">
+    <div className="flex border-b border-[#E7E9EE] px-6 bg-[#F9FAFB]">
       <button
         type="button"
         onClick={() => setMode('existing')}
-        className={`flex items-center gap-2 border-b-2 py-3.5 px-4 text-xs font-bold transition cursor-pointer ${
+        className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold transition cursor-pointer ${
           mode === 'existing'
-            ? 'border-brand-periwinkle text-brand-periwinkle'
-            : 'border-transparent text-[#6E6459] hover:text-[#241F1A]'
+            ? 'border-[#882221] text-[#882221]'
+            : 'border-transparent text-[#667085] hover:text-[#0B0D12]'
         }`}
       >
         <FolderHeart size={15} />
@@ -33,10 +33,10 @@ export function SubmissionModalNav({ mode, setMode }: SubmissionModalNavProps) {
       <button
         type="button"
         onClick={() => setMode('upload')}
-        className={`flex items-center gap-2 border-b-2 py-3.5 px-4 text-xs font-bold transition cursor-pointer ${
+        className={`flex items-center gap-2 border-b-2 py-3 px-4 text-xs font-semibold transition cursor-pointer ${
           mode === 'upload'
-            ? 'border-brand-periwinkle text-brand-periwinkle'
-            : 'border-transparent text-[#6E6459] hover:text-[#241F1A]'
+            ? 'border-[#882221] text-[#882221]'
+            : 'border-transparent text-[#667085] hover:text-[#0B0D12]'
         }`}
       >
         <MonitorUp size={15} />

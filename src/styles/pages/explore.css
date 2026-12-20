@@ -52,7 +52,7 @@
 }
 }
 .artora-public .pg-explore .tools {
-  position:sticky;top:88px;z-index:20;background:var(--bg);padding:16px 0;margin-top:40px;border-bottom:1px solid var(--line);transition:box-shadow .3s
+  background:var(--bg);padding:16px 0;margin-top:40px;border-bottom:1px solid var(--line)
 }
 .artora-public .pg-explore .tools .row {
   display:flex;gap:12px;align-items:center;flex-wrap:wrap
@@ -67,10 +67,10 @@
   display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:28px 0 24px
 }
 .artora-public .pg-explore .res h3 {
-  font-size:28px
+  font-size:28px;margin:0
 }
 .artora-public .pg-explore .res p {
-  color:var(--muted);font-size:15px
+  color:var(--muted);font-size:15px;margin:8px 0 0
 }
 .artora-public .pg-explore .grid-wrap {
   min-height:400px;transition:opacity .4s

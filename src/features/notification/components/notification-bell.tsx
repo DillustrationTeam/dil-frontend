@@ -243,6 +243,34 @@ export function NotificationBell({
       if (prev.some((n) => n.notificationId === incoming.notificationId)) return prev;
       return [incoming, ...prev].slice(0, previewLimit);
     });
+
+    // Chuông chỉ đổi số nếu panel đang đóng — thêm toast để người dùng biết ngay có tin mới,
+    // không phải mở hộp thư ra mới thấy.
+    const target = getRefLink(incoming);
+    toast(
+      (toastInstance) => (
+        <span
+          role="button"
+          tabIndex={0}
+          onClick={() => {
+            toast.dismiss(toastInstance.id);
+            if (target) router.push(target);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toast.dismiss(toastInstance.id);
+              if (target) router.push(target);
+            }
+          }}
+          className="block cursor-pointer text-left"
+        >
+          <span className="block text-sm font-bold">{t(incoming.notificationTitle)}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed opacity-80 line-clamp-2">{t(incoming.body)}</span>
+        </span>
+      ),
+      { icon: getIcon(incoming.notificationType, 18), duration: 5000 }
+    );
   });
 
   // Badge làm mới mỗi 60 giây (lưới an toàn khi WebSocket bị chặn), và mỗi lần mở panel.
@@ -358,18 +386,18 @@ export function NotificationBell({
         <div
           role="dialog"
           aria-label={isEng ? 'Notification list' : 'Danh sách thông báo'}
-          className={`notif-panel absolute z-[100] mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-3xl border border-[#221E1A]/10 bg-[#F7F2E9] shadow-2xl ${align === 'right' ? 'right-0' : 'left-0'
+          className={`notif-panel absolute z-[100] mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-[#E7E9EE] bg-white shadow-xl ${align === 'right' ? 'right-0' : 'left-0'
             }`}
         >
           {/* Tiêu đề + hành động nhanh */}
-          <div className="flex items-center justify-between border-b border-[#221E1A]/10 px-4 py-3">
-            <h2 className="font-h1 text-sm font-bold text-on-surface">{isEng ? 'Notifications' : 'Thông báo'}</h2>
+          <div className="flex items-center justify-between border-b border-[#E7E9EE] bg-[#F9FAFB] px-4 py-3">
+            <h2 className="text-sm font-bold text-[#0B0D12]">{isEng ? 'Notifications' : 'Thông báo'}</h2>
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
                 disabled={markingAll}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-periwinkle hover:underline disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#882221] hover:text-[#721C1B] hover:underline disabled:opacity-50"
               >
                 {markingAll ? <RefreshCw size={12} className="animate-spin" /> : <CheckCheck size={12} />}
                 {isEng ? 'Mark all as read' : 'Đánh dấu tất cả đã đọc'}
@@ -380,33 +408,33 @@ export function NotificationBell({
           {/* Nội dung */}
           <div className="max-h-[22rem] overflow-y-auto">
             {!userId ? (
-              <div className="px-4 py-8 text-center text-xs text-outline">
+              <div className="px-4 py-8 text-center text-xs text-[#5C6578]">
                 {isEng ? 'Please sign in to view notifications.' : 'Vui lòng đăng nhập để xem thông báo.'}
               </div>
             ) : loading ? (
               <div className="space-y-2 p-3">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 animate-pulse rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6]" />
+                  <div key={i} className="h-16 animate-pulse rounded-lg border border-[#E7E9EE] bg-[#F9FAFB]" />
                 ))}
               </div>
             ) : error ? (
-              <div className="flex items-start gap-2 px-4 py-6 text-xs text-[#A8321C]">
+              <div className="flex items-start gap-2 px-4 py-6 text-xs text-[#B42318]">
                 <CircleAlert size={14} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </div>
             ) : items.length === 0 ? (
               <div className="px-4 py-10 text-center">
-                <Bell size={28} className="mx-auto mb-2 text-outline" />
-                <p className="text-xs text-on-surface-variant">{isEng ? 'You have no notifications yet.' : 'Bạn chưa có thông báo nào.'}</p>
+                <Bell size={28} className="mx-auto mb-2 text-[#98A2B3]" />
+                <p className="text-xs text-[#5C6578]">{isEng ? 'You have no notifications yet.' : 'Bạn chưa có thông báo nào.'}</p>
               </div>
             ) : (
-              <ul className="divide-y divide-[#221E1A]/10">
+              <ul className="divide-y divide-[#E7E9EE]">
                 {items.map((item) => {
                   const isInv = item.refType?.toLowerCase() === 'invitation' && !!item.refId;
                   const isInvReceived = item.notificationType === 'InvitationReceived';
 
                   return (
-                    <li key={item.notificationId} className="group transition hover:bg-[#FFFCF6]">
+                    <li key={item.notificationId} className="group transition hover:bg-[#F9FAFB]">
                       <div
                         role="button"
                         tabIndex={0}
@@ -424,12 +452,12 @@ export function NotificationBell({
 
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-2">
-                            <span className={`truncate text-xs ${item.isRead ? 'font-medium text-on-surface-variant' : 'font-bold text-on-surface'}`}>
+                            <span className={`truncate text-xs ${item.isRead ? 'font-medium text-[#475467]' : 'font-bold text-[#0B0D12]'}`}>
                               {t(item.notificationTitle)}
                             </span>
-                            {!item.isRead && <span className="size-1.5 shrink-0 rounded-full bg-brand-periwinkle" />}
+                            {!item.isRead && <span className="size-1.5 shrink-0 rounded-full bg-[#882221]" />}
                           </span>
-                          <span className="mt-0.5 line-clamp-2 block text-[11px] leading-relaxed text-outline">
+                          <span className="mt-0.5 line-clamp-2 block text-[11px] leading-relaxed text-[#475467]">
                             {t(item.body)}
                           </span>
 
@@ -440,7 +468,7 @@ export function NotificationBell({
                                 type="button"
                                 disabled={replyingInvId === item.refId}
                                 onClick={(e) => handleQuickAccept(e, item)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-[#2F6B63]/40 bg-[#2F6B63]/20 px-2.5 py-1 text-[11px] font-semibold text-[#2F6B63] transition hover:bg-[#2F6B63]/20 active:scale-95 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#ABEFC6] bg-[#ECFDF3] px-2.5 py-1 text-[11px] font-semibold text-[#067647] transition hover:bg-[#D1FADF] active:scale-95 disabled:opacity-50"
                               >
                                 {replyingInvId === item.refId ? (
                                   <RefreshCw size={10} className="animate-spin" />
@@ -453,7 +481,7 @@ export function NotificationBell({
                                 type="button"
                                 disabled={replyingInvId === item.refId}
                                 onClick={(e) => handleQuickDecline(e, item)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-[#A8321C]/40 bg-[#A8321C]/10 px-2 py-1 text-[11px] text-[#A8321C] transition hover:bg-[#A8321C]/20 active:scale-95 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#FECDCA] bg-[#FEF3F2] px-2 py-1 text-[11px] font-semibold text-[#B42318] transition hover:bg-[#FEE4E2] active:scale-95 disabled:opacity-50"
                               >
                                 <X size={11} />
                                 {isEng ? 'Decline' : 'Từ chối'}
@@ -462,19 +490,19 @@ export function NotificationBell({
                           )}
 
                           {isInv && item.notificationType === 'InvitationAccepted' && (
-                            <span className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[10px] text-[#2F6B63]">
+                            <span className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[10px] text-[#067647]">
                               <Check size={11} /> {isEng ? 'Invitation accepted' : 'Đã chấp nhận lời mời'}
                             </span>
                           )}
 
                           {isInv && item.notificationType === 'InvitationDeclined' && (
-                            <span className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[10px] text-[#A8321C]">
+                            <span className="mt-1.5 inline-flex items-center gap-1 font-semibold text-[10px] text-[#B42318]">
                               <X size={11} /> {isEng ? 'Invitation declined' : 'Đã từ chối lời mời'}
                             </span>
                           )}
 
-                          <span className="mt-1.5 flex items-center gap-2 text-[10px] text-outline">
-                            <span className="rounded-full border border-[#221E1A]/10 px-1.5 py-px">
+                          <span className="mt-1.5 flex items-center gap-2 text-[10px] text-[#5C6578]">
+                            <span className="rounded-full border border-[#E7E9EE] bg-[#F9FAFB] px-1.5 py-px">
                               {typeLabels[item.notificationType] ?? item.notificationType}
                             </span>
                             <span>{formatRelativeTime(item.createdAt, isEng)}</span>
@@ -492,7 +520,7 @@ export function NotificationBell({
           <Link
             href="/notifications"
             onClick={() => setOpen(false)}
-            className="flex items-center justify-center gap-1.5 border-t border-[#221E1A]/10 px-4 py-3 text-xs font-semibold text-brand-periwinkle transition hover:bg-brand-periwinkle/10"
+            className="flex items-center justify-center gap-1.5 border-t border-[#E7E9EE] bg-[#F9FAFB] px-4 py-3 text-xs font-semibold text-[#882221] transition hover:bg-[#F7ECEC] hover:text-[#721C1B]"
           >
             {isEng ? 'View all notifications' : 'Xem tất cả thông báo'} <ArrowRight size={14} />
           </Link>

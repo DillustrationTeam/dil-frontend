@@ -21,6 +21,7 @@ import { eventService } from '../../../services/event.service';
 import { eventCriteriaService } from '../../../services/event-criteria.service';
 import { creatorProfileService } from '@/features/creator-studio/services/creator-profile.service';
 import { useLanguage } from '@/context/language-context';
+import { StatusBadge } from '@/features/admin/components/shared';
 
 function formatDateForInput(dateStr?: string | null): string {
   if (!dateStr) return '';
@@ -349,83 +350,179 @@ export function EventCreateForm({
     if (isEditing && selectedEvent) {
       // 1. Milestones that have already started or passed cannot be modified
       if (origSubmissionStart <= nowTime && isFieldChanged(submissionStartAt, selectedEvent.submissionStartAt)) {
-        errors.push('Submission start time has already started or passed and cannot be modified.');
+        errors.push(
+          isVie
+            ? 'Thời gian bắt đầu nộp bài đã bắt đầu hoặc trôi qua nên không thể chỉnh sửa.'
+            : 'Submission start time has already started or passed and cannot be modified.'
+        );
       }
       if (origSubmissionEnd <= nowTime && isFieldChanged(submissionEndAt, selectedEvent.submissionEndAt)) {
-        errors.push('Submission end time has already passed and cannot be modified.');
+        errors.push(
+          isVie
+            ? 'Hạn nộp bài đã trôi qua nên không thể chỉnh sửa.'
+            : 'Submission end time has already passed and cannot be modified.'
+        );
       }
       if (origJudgingStart <= nowTime && isFieldChanged(judgingStartAt, selectedEvent.judgingStartAt)) {
-        errors.push('Judging start time has already started or passed and cannot be modified.');
+        errors.push(
+          isVie
+            ? 'Thời gian bắt đầu chấm điểm đã bắt đầu hoặc trôi qua nên không thể chỉnh sửa.'
+            : 'Judging start time has already started or passed and cannot be modified.'
+        );
       }
       if (origJudgingEnd <= nowTime && isFieldChanged(judgingEndAt, selectedEvent.judgingEndAt)) {
-        errors.push('Judging end time has already passed and cannot be modified.');
+        errors.push(
+          isVie
+            ? 'Hạn chấm điểm đã trôi qua nên không thể chỉnh sửa.'
+            : 'Judging end time has already passed and cannot be modified.'
+        );
       }
       if (origVotingStart <= nowTime && isFieldChanged(votingStartAt, selectedEvent.votingStartAt)) {
-        errors.push('Voting start time has already started or passed and cannot be modified.');
+        errors.push(
+          isVie
+            ? 'Thời gian bắt đầu bình chọn đã bắt đầu hoặc trôi qua nên không thể chỉnh sửa.'
+            : 'Voting start time has already started or passed and cannot be modified.'
+        );
       }
       if (origVotingEnd <= nowTime && isFieldChanged(votingEndAt, selectedEvent.votingEndAt)) {
-        errors.push('Voting end time has already passed and cannot be modified.');
+        errors.push(
+          isVie
+            ? 'Hạn bình chọn đã trôi qua nên không thể chỉnh sửa.'
+            : 'Voting end time has already passed and cannot be modified.'
+        );
       }
       if (origResultAnnouncement <= nowTime && isFieldChanged(resultAnnouncementAt, selectedEvent.resultAnnouncementAt)) {
-        errors.push('Result announcement time has already passed and cannot be modified.');
+        errors.push(
+          isVie
+            ? 'Thời gian công bố kết quả đã trôi qua nên không thể chỉnh sửa.'
+            : 'Result announcement time has already passed and cannot be modified.'
+        );
       }
 
       // 2. Active phase end times can only be extended, not shortened
       if (isSubmissionActive && isFieldChanged(submissionEndAt, selectedEvent.submissionEndAt) && subEnd < origSubmissionEnd) {
-        errors.push('The submission phase is currently active; its end time can only be extended, not shortened.');
+        errors.push(
+          isVie
+            ? 'Giai đoạn nộp bài đang diễn ra; chỉ có thể gia hạn thêm thời gian kết thúc, không thể rút ngắn.'
+            : 'The submission phase is currently active; its end time can only be extended, not shortened.'
+        );
       }
       if (isJudgingActive && isFieldChanged(judgingEndAt, selectedEvent.judgingEndAt) && judgEnd < origJudgingEnd) {
-        errors.push('The judging phase is currently active; its end time can only be extended, not shortened.');
+        errors.push(
+          isVie
+            ? 'Giai đoạn chấm điểm đang diễn ra; chỉ có thể gia hạn thêm thời gian kết thúc, không thể rút ngắn.'
+            : 'The judging phase is currently active; its end time can only be extended, not shortened.'
+        );
       }
       if (isVotingActive && isFieldChanged(votingEndAt, selectedEvent.votingEndAt) && votEnd < origVotingEnd) {
-        errors.push('The voting phase is currently active; its end time can only be extended, not shortened.');
+        errors.push(
+          isVie
+            ? 'Giai đoạn bình chọn đang diễn ra; chỉ có thể gia hạn thêm thời gian kết thúc, không thể rút ngắn.'
+            : 'The voting phase is currently active; its end time can only be extended, not shortened.'
+        );
       }
       if (isResultAnnouncementPending && isFieldChanged(resultAnnouncementAt, selectedEvent.resultAnnouncementAt) && resAnn < origResultAnnouncement) {
-        errors.push('The result announcement phase is currently pending; announcement time can only be extended or postponed, not shortened.');
+        errors.push(
+          isVie
+            ? 'Giai đoạn công bố kết quả đang chờ; chỉ có thể dời lùi thời gian công bố, không thể rút ngắn.'
+            : 'The result announcement phase is currently pending; announcement time can only be extended or postponed, not shortened.'
+        );
       }
 
       // 3. Future stage dates must stay in the future
       if (origSubmissionStart > nowTime && subStart <= nowTime) {
-        errors.push('The new submission start time must be in the future.');
+        errors.push(
+          isVie
+            ? 'Thời gian bắt đầu nộp bài mới phải nằm ở tương lai.'
+            : 'The new submission start time must be in the future.'
+        );
       }
       if (origSubmissionEnd > nowTime && subEnd <= nowTime) {
-        errors.push('The new submission end time must be in the future.');
+        errors.push(
+          isVie
+            ? 'Hạn nộp bài mới phải nằm ở tương lai.'
+            : 'The new submission end time must be in the future.'
+        );
       }
       if (origJudgingStart > nowTime && judgStart <= nowTime) {
-        errors.push('The new judging start time must be in the future.');
+        errors.push(
+          isVie
+            ? 'Thời gian bắt đầu chấm điểm mới phải nằm ở tương lai.'
+            : 'The new judging start time must be in the future.'
+        );
       }
       if (origJudgingEnd > nowTime && judgEnd <= nowTime) {
-        errors.push('The new judging end time must be in the future.');
+        errors.push(
+          isVie
+            ? 'Hạn chấm điểm mới phải nằm ở tương lai.'
+            : 'The new judging end time must be in the future.'
+        );
       }
       if (origVotingStart > nowTime && votStart <= nowTime) {
-        errors.push('The new voting start time must be in the future.');
+        errors.push(
+          isVie
+            ? 'Thời gian bắt đầu bình chọn mới phải nằm ở tương lai.'
+            : 'The new voting start time must be in the future.'
+        );
       }
       if (origVotingEnd > nowTime && votEnd <= nowTime) {
-        errors.push('The new voting end time must be in the future.');
+        errors.push(
+          isVie
+            ? 'Hạn bình chọn mới phải nằm ở tương lai.'
+            : 'The new voting end time must be in the future.'
+        );
       }
       if (origResultAnnouncement > nowTime && resAnn <= nowTime) {
-        errors.push('The new result announcement time must be in the future.');
+        errors.push(
+          isVie
+            ? 'Thời gian công bố kết quả mới phải nằm ở tương lai.'
+            : 'The new result announcement time must be in the future.'
+        );
       }
     }
 
     // 4. Strict sequential ordering (Create & Update)
     if (subEnd <= subStart) {
-      errors.push('Submission end time must be after submission start time.');
+      errors.push(
+        isVie
+          ? 'Hạn nộp bài phải diễn ra sau thời gian bắt đầu nộp bài.'
+          : 'Submission end time must be after submission start time.'
+      );
     }
     if (judgStart <= subEnd) {
-      errors.push('Judging start time must be after submission end time.');
+      errors.push(
+        isVie
+          ? 'Thời gian bắt đầu chấm điểm phải diễn ra sau hạn nộp bài.'
+          : 'Judging start time must be after submission end time.'
+      );
     }
     if (judgEnd <= judgStart) {
-      errors.push('Judging end time must be after judging start time.');
+      errors.push(
+        isVie
+          ? 'Hạn chấm điểm phải diễn ra sau thời gian bắt đầu chấm điểm.'
+          : 'Judging end time must be after judging start time.'
+      );
     }
     if (votStart <= judgEnd) {
-      errors.push('Voting start time must be after judging end time.');
+      errors.push(
+        isVie
+          ? 'Thời gian bắt đầu bình chọn phải diễn ra sau hạn chấm điểm.'
+          : 'Voting start time must be after judging end time.'
+      );
     }
     if (votEnd <= votStart) {
-      errors.push('Voting end time must be after voting start time.');
+      errors.push(
+        isVie
+          ? 'Hạn bình chọn phải diễn ra sau thời gian bắt đầu bình chọn.'
+          : 'Voting end time must be after voting start time.'
+      );
     }
     if (resAnn <= votEnd) {
-      errors.push('Result announcement time must be after voting end time.');
+      errors.push(
+        isVie
+          ? 'Thời gian công bố kết quả phải diễn ra sau hạn bình chọn.'
+          : 'Result announcement time must be after voting end time.'
+      );
     }
 
     return errors;
@@ -457,7 +554,10 @@ export function EventCreateForm({
       let finalBannerUrl = bannerPreviewUrl;
       if (bannerFile) {
         try {
-          finalBannerUrl = await creatorProfileService.uploadArtworkImage(bannerFile, 'Đang tải ảnh bìa sự kiện lên');
+          finalBannerUrl = await creatorProfileService.uploadArtworkImage(
+            bannerFile,
+            isVie ? 'Đang tải ảnh bìa sự kiện lên' : 'Uploading event banner image'
+          );
         } catch {
           // Keep bannerPreviewUrl if upload endpoint fails in dev
         }
@@ -599,116 +699,249 @@ export function EventCreateForm({
     await performSave(false);
   };
 
+  const timelineFields = [
+    {
+      key: 'submissionStartAt',
+      label: isVie ? 'Bắt đầu nộp bài' : 'Submission Start',
+      value: submissionStartAt,
+      onChange: setSubmissionStartAt,
+      passed: isSubmissionStartPassed,
+      active: isSubmissionActive,
+      extendable: false,
+      extendLabel: '',
+      disabled: isSubmissionStartPassed || isEventEnded,
+      min: undefined,
+      fullWidth: false,
+    },
+    {
+      key: 'submissionEndAt',
+      label: isVie ? 'Hạn nộp bài' : 'Submission Deadline',
+      value: submissionEndAt,
+      onChange: setSubmissionEndAt,
+      passed: isSubmissionEndPassed,
+      active: isSubmissionActive,
+      extendable: isSubmissionActive,
+      extendLabel: isVie ? 'Chỉ gia hạn thêm' : 'Extendable Only',
+      disabled: isSubmissionEndPassed || isEventEnded,
+      min: isSubmissionActive ? formatDateForInput(selectedEvent?.submissionEndAt) : undefined,
+      fullWidth: false,
+    },
+    {
+      key: 'judgingStartAt',
+      label: isVie ? 'Bắt đầu chấm điểm' : 'Judging Start',
+      value: judgingStartAt,
+      onChange: setJudgingStartAt,
+      passed: isJudgingStartPassed,
+      active: isJudgingActive,
+      extendable: false,
+      extendLabel: '',
+      disabled: isJudgingStartPassed || isEventEnded,
+      min: undefined,
+      fullWidth: false,
+    },
+    {
+      key: 'judgingEndAt',
+      label: isVie ? 'Hạn chấm điểm' : 'Judging Deadline',
+      value: judgingEndAt,
+      onChange: setJudgingEndAt,
+      passed: isJudgingEndPassed,
+      active: isJudgingActive,
+      extendable: isJudgingActive,
+      extendLabel: isVie ? 'Chỉ gia hạn thêm' : 'Extendable Only',
+      disabled: isJudgingEndPassed || isEventEnded,
+      min: isJudgingActive ? formatDateForInput(selectedEvent?.judgingEndAt) : undefined,
+      fullWidth: false,
+    },
+    {
+      key: 'votingStartAt',
+      label: isVie ? 'Bắt đầu bình chọn' : 'Public Voting Start',
+      value: votingStartAt,
+      onChange: setVotingStartAt,
+      passed: isVotingStartPassed,
+      active: isVotingActive,
+      extendable: false,
+      extendLabel: '',
+      disabled: isVotingStartPassed || isEventEnded,
+      min: undefined,
+      fullWidth: false,
+    },
+    {
+      key: 'votingEndAt',
+      label: isVie ? 'Kết thúc bình chọn' : 'Public Voting End',
+      value: votingEndAt,
+      onChange: setVotingEndAt,
+      passed: isVotingEndPassed,
+      active: isVotingActive,
+      extendable: isVotingActive,
+      extendLabel: isVie ? 'Chỉ gia hạn thêm' : 'Extendable Only',
+      disabled: isVotingEndPassed || isEventEnded,
+      min: isVotingActive ? formatDateForInput(selectedEvent?.votingEndAt) : undefined,
+      fullWidth: false,
+    },
+    {
+      key: 'resultAnnouncementAt',
+      label: isVie ? 'Ngày công bố kết quả' : 'Result Announcement Date',
+      value: resultAnnouncementAt,
+      onChange: setResultAnnouncementAt,
+      passed: isResultAnnouncementPassed || isEventEnded,
+      active: false,
+      extendable: isResultAnnouncementPending,
+      extendLabel: isVie ? 'Chỉ dời lùi lịch' : 'Postponable Only',
+      disabled: isResultAnnouncementPassed || isEventEnded,
+      min: isResultAnnouncementPending ? formatDateForInput(selectedEvent?.resultAnnouncementAt) : undefined,
+      fullWidth: true,
+    },
+  ];
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="event-create-form w-full max-w-4xl mx-auto rounded-3xl border border-[#221E1A]/10 bg-[#FFFCF6] p-6 sm:p-8 shadow-2xl space-y-6 text-[#241F1A]"
-    >
-      {/* Form Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#221E1A]/10">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-bold font-h1 text-[#241F1A]">
-              {isEditing
-                ? isVie
-                  ? 'Cập nhật chi tiết cuộc thi'
-                  : 'Update Contest Details'
-                : isVie
-                  ? 'Tạo cuộc thi minh họa mới'
-                  : 'Create New Illustration Contest'}
-            </h2>
-            {isEditing && (
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-brand-periwinkle/20 text-brand-periwinkle border border-brand-periwinkle/30 font-mono">
-                ID: {selectedEvent?.id}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-[#6E6459] mt-1">
-            {isVie
-              ? 'Thiết lập thông tin cuộc thi, cơ cấu giải thưởng, thời hạn nộp bài và ảnh bìa.'
-              : 'Configure contest overview, prize structure, submission deadlines, and banner image.'}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onCancelEdit}
-          className="rounded-xl border border-[#221E1A]/10 px-3.5 py-2 text-xs font-semibold text-[#B24A26] hover:bg-[#FFFCF6] hover:text-[#241F1A] transition cursor-pointer flex items-center gap-1.5"
-        >
-          <ArrowLeft size={14} />
-          <span>{isVie ? 'Quay lại' : 'Back'}</span>
-        </button>
-      </div>
-
-      {/* Stage / Ended Warning Banner */}
-      {isEventEnded && (
-        <div className="rounded-2xl border border-[#8A6A1F]/40 bg-[#8A6A1F]/10 p-4 flex items-start gap-3 text-xs text-[#8A6A1F]">
-          <Lock size={18} className="text-[#8A6A1F] shrink-0 mt-0.5" />
+    <form onSubmit={handleSubmit} className="w-full max-w-4xl mx-auto space-y-5">
+      {/* Form Header Card */}
+      <div className="card panel space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <strong className="text-[#8A6A1F] font-bold block mb-0.5">Contest Completed / Ended</strong>
-            This contest has ended or reached the result announcement phase. Past stage dates are locked in accordance with backend constraints.
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="m-0 text-xl font-semibold tracking-tight" style={{ color: 'var(--ink)' }}>
+                {isEditing
+                  ? isVie
+                    ? 'Cập nhật chi tiết cuộc thi'
+                    : 'Update Contest Details'
+                  : isVie
+                    ? 'Tạo cuộc thi minh họa mới'
+                    : 'Create New Illustration Contest'}
+              </h2>
+              {isEditing && (
+                <StatusBadge
+                  tone="n"
+                  label={<span className="font-mono text-[11px]">ID: {selectedEvent?.id}</span>}
+                />
+              )}
+            </div>
+            <p className="mt-1 mb-0 text-[13px]" style={{ color: 'var(--muted)' }}>
+              {isVie
+                ? 'Thiết lập thông tin cuộc thi, cơ cấu giải thưởng, thời hạn nộp bài và ảnh bìa.'
+                : 'Configure contest overview, prize structure, submission deadlines, and banner image.'}
+            </p>
           </div>
+
+          <button type="button" onClick={onCancelEdit} className="btn sm">
+            <ArrowLeft size={14} />
+            <span>{isVie ? 'Quay lại' : 'Back'}</span>
+          </button>
         </div>
-      )}
 
-      {/* 1. Contest Banner Image (Dropzone & Live Preview) */}
-      <div className="space-y-2">
-        <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
-          Contest Banner Image <span className="text-[#A8321C]">*</span>
-        </label>
-
-        <input
-          type="file"
-          ref={bannerInputRef}
-          onChange={handleBannerFileChange}
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          className="hidden"
-        />
-
-        {bannerPreviewUrl ? (
-          <div className="relative aspect-[21/9] sm:aspect-[24/9] w-full rounded-2xl overflow-hidden border border-[#221E1A]/10 bg-[#F0E7D8] group">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={bannerPreviewUrl} alt="Contest Banner Preview" className="size-full object-cover" />
-            <div className="absolute inset-0 bg-[#E5D8C2] opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-3 backdrop-blur-xs">
-              <button
-                type="button"
-                onClick={() => bannerInputRef.current?.click()}
-                className="rounded-xl bg-brand-periwinkle px-4 py-2 text-xs font-bold text-[#FFFCF6] shadow-md cursor-pointer hover:brightness-110 transition flex items-center gap-1.5"
-              >
-                <ImageIcon size={14} />
-                <span>Change Banner</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setBannerFile(null);
-                  setBannerPreviewUrl('');
-                }}
-                className="rounded-xl bg-[#A8321C]/20 px-4 py-2 text-xs font-bold text-[#241F1A] shadow-md cursor-pointer hover:bg-[#A8321C]/12 transition"
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ) : (
+        {/* Stage / Ended Warning Banner */}
+        {isEventEnded && (
           <div
-            onClick={() => bannerInputRef.current?.click()}
-            className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-[#221E1A]/20 bg-[#FFFCF6] hover:border-brand-periwinkle/60 hover:bg-[#FFFCF6] transition cursor-pointer"
+            className="box flex items-start gap-3 text-xs"
+            style={{
+              background: 'var(--orange-soft)',
+              borderColor: 'rgba(247, 144, 9, 0.35)',
+              color: '#B54708',
+            }}
           >
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-periwinkle/15 text-brand-periwinkle mb-3">
-              <MonitorUp size={28} />
+            <Lock size={16} className="shrink-0 mt-0.5" />
+            <div>
+              <strong className="font-semibold block mb-0.5">
+                {isVie ? 'Cuộc thi đã hoàn thành / kết thúc' : 'Contest Completed / Ended'}
+              </strong>
+              <span style={{ color: '#7A2E0E' }}>
+                {isVie
+                  ? 'Cuộc thi này đã kết thúc hoặc đến giai đoạn công bố kết quả. Các mốc thời gian đã qua được khóa theo quy định hệ thống.'
+                  : 'This contest has ended or reached the result announcement phase. Past stage dates are locked in accordance with backend constraints.'}
+              </span>
             </div>
-            <p className="font-h1 text-sm font-bold text-[#241F1A]">Click or drag & drop contest banner from your PC</p>
-            <p className="text-xs text-[#6E6459] mt-1">Recommended size: 1920x800px (PNG, JPG, WEBP up to 25MB)</p>
           </div>
         )}
       </div>
 
-      {/* 2. Core Contest Fields */}
-      <div className="space-y-4 pt-2">
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26] mb-1.5">
-            Event Title <span className="text-[#A8321C]">*</span>
+      {/* Section 1: Contest Banner & Core Fields */}
+      <div className="card panel form">
+        <div className="ph">
+          <div>
+            <h2 className="strong">{isVie ? 'Thông tin cơ bản & Ảnh bìa' : 'Basic Details & Banner'}</h2>
+            <p className="sub m-0 mt-0.5">
+              {isVie
+                ? 'Tải ảnh bìa, nhập tiêu đề, mô tả, thể lệ và giải thưởng.'
+                : 'Upload the contest banner, title, overview, rules, and prize structure.'}
+            </p>
+          </div>
+        </div>
+
+        {/* 1. Contest Banner Image */}
+        <div className="field">
+          <label>
+            {isVie ? 'Ảnh bìa cuộc thi' : 'Contest Banner Image'} <span style={{ color: 'var(--red)' }}>*</span>
+          </label>
+          <input
+            type="file"
+            ref={bannerInputRef}
+            onChange={handleBannerFileChange}
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="hidden"
+          />
+
+          {bannerPreviewUrl ? (
+            <div
+              className="relative aspect-[21/9] sm:aspect-[24/9] w-full rounded-xl overflow-hidden group"
+              style={{ border: '1px solid var(--line)', background: '#F9FAFB' }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={bannerPreviewUrl}
+                alt={isVie ? 'Xem trước ảnh bìa cuộc thi' : 'Contest Banner Preview'}
+                className="size-full object-cover"
+              />
+              <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => bannerInputRef.current?.click()}
+                  className="btn primary sm"
+                >
+                  <ImageIcon size={14} />
+                  <span>{isVie ? 'Đổi ảnh bìa' : 'Change Banner'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBannerFile(null);
+                    setBannerPreviewUrl('');
+                  }}
+                  className="btn sm dangerfill"
+                >
+                  {isVie ? 'Xóa' : 'Remove'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              onClick={() => bannerInputRef.current?.click()}
+              className="flex flex-col items-center justify-center py-9 px-6 rounded-xl border-2 border-dashed transition cursor-pointer hover:border-[var(--accent)]"
+              style={{ borderColor: 'var(--line)', background: '#F9FAFB' }}
+            >
+              <div
+                className="flex size-12 items-center justify-center rounded-full mb-3"
+                style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+              >
+                <MonitorUp size={22} />
+              </div>
+              <p className="m-0 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+                {isVie
+                  ? 'Nhấn hoặc kéo thả ảnh bìa cuộc thi từ máy tính'
+                  : 'Click or drag & drop contest banner from your PC'}
+              </p>
+              <p className="m-0 text-xs mt-1" style={{ color: 'var(--muted)' }}>
+                {isVie
+                  ? 'Kích thước khuyên dùng: 1920x800px (PNG, JPG, WEBP tối đa 25MB)'
+                  : 'Recommended size: 1920x800px (PNG, JPG, WEBP up to 25MB)'}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* 2. Core Contest Fields */}
+        <div className="field">
+          <label>
+            {isVie ? 'Tiêu đề sự kiện' : 'Event Title'} <span style={{ color: 'var(--red)' }}>*</span>
           </label>
           <input
             type="text"
@@ -716,353 +949,266 @@ export function EventCreateForm({
             maxLength={200}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. AURA 2026: Beyond the Visible"
-            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none"
+            placeholder={isVie ? 'VD: AURA 2026: Vượt qua giới hạn thị giác' : 'e.g. AURA 2026: Beyond the Visible'}
+            className="inp"
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26] mb-1.5">
-            Event Overview & Description <span className="text-[#A8321C]">*</span>
+        <div className="field">
+          <label>
+            {isVie ? 'Tổng quan & Mô tả sự kiện' : 'Event Overview & Description'}{' '}
+            <span style={{ color: 'var(--red)' }}>*</span>
           </label>
           <textarea
             rows={4}
             required
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe the contest theme, creative guidelines, and overview..."
-            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none leading-relaxed"
+            placeholder={
+              isVie
+                ? 'Mô tả chủ đề cuộc thi, định hướng sáng tạo và thông tin tổng quan…'
+                : 'Describe the contest theme, creative guidelines, and overview…'
+            }
+            className="inp"
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26] mb-1.5">
-            Contest Rules & Submission Guidelines
-          </label>
+        <div className="field">
+          <label>{isVie ? 'Thể lệ & Hướng dẫn nộp bài' : 'Contest Rules & Submission Guidelines'}</label>
           <textarea
             rows={4}
             value={rules}
             onChange={(e) => setRules(e.target.value)}
-            placeholder="Specify eligibility criteria, submission limits, and copyright rules..."
-            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none leading-relaxed"
+            placeholder={
+              isVie
+                ? 'Nêu rõ điều kiện tham gia, giới hạn bài dự thi và quy định bản quyền…'
+                : 'Specify eligibility criteria, submission limits, and copyright rules…'
+            }
+            className="inp"
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26] mb-1.5">
-            Prize Pool & Honors Structure
-          </label>
+        <div className="field">
+          <label>{isVie ? 'Cơ cấu giải thưởng & Vinh danh' : 'Prize Pool & Honors Structure'}</label>
           <input
             type="text"
             maxLength={1000}
             value={prize}
             onChange={(e) => setPrize(e.target.value)}
-            placeholder="e.g. 120,000,000 VND · 6 Categories"
-            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* 3. Configuration Settings */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 items-center">
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26] mb-1.5">
-            Max Votes Per User
-          </label>
-          <input
-            type="number"
-            min={1}
-            max={100}
-            value={maxVote}
-            onChange={(e) => setMaxVote(Number(e.target.value))}
-            className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-sm text-[#241F1A] focus:border-brand-periwinkle focus:outline-none"
+            placeholder={isVie ? 'VD: 120.000.000 VND · 6 Hạng mục' : 'e.g. 120,000,000 VND · 6 Categories'}
+            className="inp"
           />
         </div>
 
-        <div className="pt-2 md:pt-5">
-          <label className="flex items-center gap-2.5 cursor-pointer select-none">
+        {/* 3. Configuration Settings */}
+        <div className="frow items-end">
+          <div className="field">
+            <label>{isVie ? 'Số lượt bình chọn tối đa / người' : 'Max Votes Per User'}</label>
+            <input
+              type="number"
+              min={1}
+              max={100}
+              value={maxVote}
+              onChange={(e) => setMaxVote(Number(e.target.value))}
+              className="inp"
+            />
+          </div>
+
+          <label
+            className="box soft flex items-center gap-2.5 cursor-pointer select-none mb-0"
+            style={{ minHeight: 38, padding: '8px 12px' }}
+          >
             <input
               type="checkbox"
               checked={isFeatured}
               onChange={(e) => setIsFeatured(e.target.checked)}
-              className="size-4 rounded border-[#221E1A]/20 bg-[#FFFCF6] text-brand-periwinkle focus:ring-0 cursor-pointer"
+              className="size-4 rounded cursor-pointer"
+              style={{ accentColor: 'var(--accent)' }}
             />
-            <Sparkles size={16} className="text-[#8A6A1F]" />
-            <span className="text-xs font-semibold text-[#241F1A]">Mark as Featured Contest on Homepage Carousel</span>
+            <Sparkles size={15} style={{ color: 'var(--accent)' }} />
+            <span className="text-[13px] font-medium" style={{ color: 'var(--ink)' }}>
+              {isVie ? 'Ghim sự kiện nổi bật trên trang chủ' : 'Mark as Featured Contest on Homepage Carousel'}
+            </span>
           </label>
         </div>
       </div>
 
-      {/* 4. Event Stages & Timeline Schedules */}
-      <div className="space-y-4 pt-4 border-t border-[#221E1A]/10">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-brand-periwinkle uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar size={15} /> Event Stages & Timeline Schedules
-          </h3>
+      {/* Section 2: Event Stages & Timeline Schedules */}
+      <div className="card panel space-y-4">
+        <div className="ph">
+          <div>
+            <h2 className="strong flex items-center gap-2">
+              <Calendar size={16} style={{ color: 'var(--accent)' }} />
+              <span>{isVie ? 'Các giai đoạn & Lịch trình sự kiện' : 'Event Stages & Timeline Schedules'}</span>
+            </h2>
+            <p className="sub m-0 mt-0.5">
+              {isVie
+                ? 'Thứ tự bắt buộc: Bắt đầu nộp < Hạn nộp < Bắt đầu chấm < Hạn chấm < Bắt đầu bình chọn < Kết thúc bình chọn < Công bố kết quả.'
+                : 'Sequential ordering enforced: Submission Start < Submission End < Judging Start < Judging End < Voting Start < Voting End < Result Announcement.'}
+            </p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Submission Start */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
-                Submission Start
-              </label>
-              {isSubmissionStartPassed ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 flex items-center gap-1">
-                  <Lock size={10} /> Passed (Locked)
-                </span>
-              ) : isSubmissionActive ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2F6B63]/20 text-[#2F6B63] border border-[#2F6B63]/40 flex items-center gap-1">
-                  <Clock size={10} /> Active Phase
-                </span>
-              ) : null}
+          {timelineFields.map((tf) => (
+            <div key={tf.key} className={`field${tf.fullWidth ? ' sm:col-span-2' : ''}`}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label className="m-0">{tf.label}</label>
+                {tf.passed ? (
+                  <StatusBadge
+                    tone="o"
+                    label={
+                      <span className="inline-flex items-center gap-1">
+                        <Lock size={10} />
+                        {isVie ? 'Đã qua (Khóa)' : 'Passed (Locked)'}
+                      </span>
+                    }
+                  />
+                ) : tf.extendable ? (
+                  <StatusBadge
+                    tone="b"
+                    label={
+                      <span className="inline-flex items-center gap-1">
+                        <Clock size={10} />
+                        {tf.extendLabel}
+                      </span>
+                    }
+                  />
+                ) : tf.active ? (
+                  <StatusBadge
+                    tone="g"
+                    label={
+                      <span className="inline-flex items-center gap-1">
+                        <Clock size={10} />
+                        {isVie ? 'Đang diễn ra' : 'Active Phase'}
+                      </span>
+                    }
+                  />
+                ) : null}
+              </div>
+              <input
+                type="datetime-local"
+                disabled={tf.disabled}
+                min={tf.min}
+                value={tf.value}
+                onChange={(e) => tf.onChange(e.target.value)}
+                className="inp"
+              />
             </div>
-            <input
-              type="datetime-local"
-              disabled={isSubmissionStartPassed || isEventEnded}
-              value={submissionStartAt}
-              onChange={(e) => setSubmissionStartAt(e.target.value)}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          {/* Submission Deadline */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
-                Submission Deadline
-              </label>
-              {isSubmissionEndPassed ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 flex items-center gap-1">
-                  <Lock size={10} /> Passed (Locked)
-                </span>
-              ) : isSubmissionActive ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2C5A86]/20 text-[#2C5A86] border border-[#2C5A86]/40 flex items-center gap-1">
-                  Extendable Only
-                </span>
-              ) : null}
-            </div>
-            <input
-              type="datetime-local"
-              disabled={isSubmissionEndPassed || isEventEnded}
-              min={isSubmissionActive ? formatDateForInput(selectedEvent?.submissionEndAt) : undefined}
-              value={submissionEndAt}
-              onChange={(e) => setSubmissionEndAt(e.target.value)}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          {/* Judging Start */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
-                Judging Start
-              </label>
-              {isJudgingStartPassed ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 flex items-center gap-1">
-                  <Lock size={10} /> Passed (Locked)
-                </span>
-              ) : isJudgingActive ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2F6B63]/20 text-[#2F6B63] border border-[#2F6B63]/40 flex items-center gap-1">
-                  <Clock size={10} /> Active Phase
-                </span>
-              ) : null}
-            </div>
-            <input
-              type="datetime-local"
-              disabled={isJudgingStartPassed || isEventEnded}
-              value={judgingStartAt}
-              onChange={(e) => setJudgingStartAt(e.target.value)}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          {/* Judging Deadline */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
-                Judging Deadline
-              </label>
-              {isJudgingEndPassed ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 flex items-center gap-1">
-                  <Lock size={10} /> Passed (Locked)
-                </span>
-              ) : isJudgingActive ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2C5A86]/20 text-[#2C5A86] border border-[#2C5A86]/40 flex items-center gap-1">
-                  Extendable Only
-                </span>
-              ) : null}
-            </div>
-            <input
-              type="datetime-local"
-              disabled={isJudgingEndPassed || isEventEnded}
-              min={isJudgingActive ? formatDateForInput(selectedEvent?.judgingEndAt) : undefined}
-              value={judgingEndAt}
-              onChange={(e) => setJudgingEndAt(e.target.value)}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          {/* Public Voting Start */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
-                Public Voting Start
-              </label>
-              {isVotingStartPassed ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 flex items-center gap-1">
-                  <Lock size={10} /> Passed (Locked)
-                </span>
-              ) : isVotingActive ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2F6B63]/20 text-[#2F6B63] border border-[#2F6B63]/40 flex items-center gap-1">
-                  <Clock size={10} /> Active Phase
-                </span>
-              ) : null}
-            </div>
-            <input
-              type="datetime-local"
-              disabled={isVotingStartPassed || isEventEnded}
-              value={votingStartAt}
-              onChange={(e) => setVotingStartAt(e.target.value)}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          {/* Public Voting End */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
-                Public Voting End
-              </label>
-              {isVotingEndPassed ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 flex items-center gap-1">
-                  <Lock size={10} /> Passed (Locked)
-                </span>
-              ) : isVotingActive ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2C5A86]/20 text-[#2C5A86] border border-[#2C5A86]/40 flex items-center gap-1">
-                  Extendable Only
-                </span>
-              ) : null}
-            </div>
-            <input
-              type="datetime-local"
-              disabled={isVotingEndPassed || isEventEnded}
-              min={isVotingActive ? formatDateForInput(selectedEvent?.votingEndAt) : undefined}
-              value={votingEndAt}
-              onChange={(e) => setVotingEndAt(e.target.value)}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          {/* Result Announcement */}
-          <div className="sm:col-span-2">
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#B24A26]">
-                Result Announcement Date
-              </label>
-              {isResultAnnouncementPassed || isEventEnded ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#8A6A1F]/20 text-[#8A6A1F] border border-[#8A6A1F]/40 flex items-center gap-1">
-                  <Lock size={10} /> Passed (Locked)
-                </span>
-              ) : isResultAnnouncementPending ? (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2C5A86]/20 text-[#2C5A86] border border-[#2C5A86]/40 flex items-center gap-1">
-                  Postponable Only
-                </span>
-              ) : null}
-            </div>
-            <input
-              type="datetime-local"
-              disabled={isResultAnnouncementPassed || isEventEnded}
-              min={isResultAnnouncementPending ? formatDateForInput(selectedEvent?.resultAnnouncementAt) : undefined}
-              value={resultAnnouncementAt}
-              onChange={(e) => setResultAnnouncementAt(e.target.value)}
-              className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-4 py-2.5 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
+          ))}
         </div>
       </div>
 
-      {/* 5. Scoring Criteria & Rubrics */}
-      <div className="space-y-4 pt-4 border-t border-[#221E1A]/10">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Section 3: Scoring Criteria & Rubrics */}
+      <div className="card panel space-y-4">
+        <div className="ph">
           <div>
-            <h3 className="text-xs font-bold text-brand-periwinkle uppercase tracking-wider flex items-center gap-1.5">
-              <ListChecks size={15} /> 5. Event Scoring Criteria & Rubrics
-            </h3>
-            <p className="text-[11px] text-[#6E6459] mt-0.5">
-              Configure evaluation criteria and rubrics for the Jury during the judging stage.
+            <h2 className="strong flex items-center gap-2">
+              <ListChecks size={16} style={{ color: 'var(--accent)' }} />
+              <span>{isVie ? 'Tiêu chí chấm điểm & Thang đánh giá' : 'Event Scoring Criteria & Rubrics'}</span>
+            </h2>
+            <p className="sub m-0 mt-0.5">
+              {isVie
+                ? 'Thiết lập tiêu chí đánh giá và thang điểm cho Ban Giám Khảo trong giai đoạn chấm điểm.'
+                : 'Configure evaluation criteria and rubrics for the Jury during the judging stage.'}
             </p>
           </div>
+
           {isCriteriaLocked ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#8A6A1F]/10 border border-[#8A6A1F]/40 text-[#8A6A1F] text-xs font-semibold">
-              <Lock size={13} />
-              <span>Criteria Locked</span>
-            </span>
+            <StatusBadge
+              tone="o"
+              label={
+                <span className="inline-flex items-center gap-1">
+                  <Lock size={11} />
+                  {isVie ? 'Đã khóa tiêu chí' : 'Criteria Locked'}
+                </span>
+              }
+            />
           ) : (
-            <button
-              type="button"
-              onClick={handleAddCriterion}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-brand-periwinkle/30 bg-brand-periwinkle/10 hover:bg-brand-periwinkle/20 text-brand-periwinkle text-xs font-semibold transition cursor-pointer"
-            >
+            <button type="button" onClick={handleAddCriterion} className="btn sm">
               <Plus size={14} />
-              <span>Add Criterion</span>
+              <span>{isVie ? 'Thêm tiêu chí' : 'Add Criterion'}</span>
             </button>
           )}
         </div>
 
         {/* Warning if criteria is locked */}
         {isCriteriaLocked && (
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#8A6A1F]/10 border border-[#8A6A1F]/30 text-[#8A6A1F] text-xs">
-            <Lock size={15} className="text-[#8A6A1F] shrink-0 mt-0.5" />
+          <div
+            className="box flex items-start gap-2.5 text-xs"
+            style={{
+              background: 'var(--orange-soft)',
+              borderColor: 'rgba(247, 144, 9, 0.35)',
+              color: '#B54708',
+            }}
+          >
+            <Lock size={15} className="shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-[#8A6A1F]">Criteria editing is locked</p>
-              <p className="text-[11px] text-[#8A6A1F] mt-0.5">
-                Evaluation criteria can only be modified before the judging stage begins. Once judging is active or has concluded, scoring criteria are read-only to ensure grading consistency.
+              <p className="m-0 font-semibold">
+                {isVie ? 'Đã khóa chỉnh sửa tiêu chí' : 'Criteria editing is locked'}
+              </p>
+              <p className="m-0 mt-0.5 text-[11px]" style={{ color: '#7A2E0E' }}>
+                {isVie
+                  ? 'Tiêu chí chấm điểm chỉ có thể chỉnh sửa trước khi giai đoạn chấm điểm bắt đầu để đảm bảo tính nhất quán khi chấm bài.'
+                  : 'Evaluation criteria can only be modified before the judging stage begins. Once judging is active or has concluded, scoring criteria are read-only to ensure grading consistency.'}
               </p>
             </div>
           </div>
         )}
 
         {/* Summary pill */}
-        <div className="flex flex-wrap items-center gap-3 text-xs bg-[#FFFCF6] border border-[#221E1A]/10 rounded-xl px-4 py-2">
-          <span className="text-[#6E6459]">Total Criteria: <strong className="text-[#241F1A]">{criteriaList.length}</strong></span>
-          <span className="text-[#6E6459]">·</span>
-          <span className="text-[#6E6459]">Max Score Total: <strong className="text-[#8A6A1F]">{criteriaList.reduce((sum, c) => sum + (Number(c.maxScore) || 0), 0)}</strong></span>
-          <span className="text-[#6E6459]">·</span>
-          <span className="text-[#6E6459]">Total Weight: <strong className="text-[#2F6B63]">{criteriaList.reduce((sum, c) => sum + (Number(c.weight) || 0), 0).toFixed(2)}</strong></span>
+        <div className="box soft flex flex-wrap items-center gap-3 text-xs" style={{ padding: '10px 14px', color: 'var(--muted)' }}>
+          <span>
+            {isVie ? 'Tổng số tiêu chí:' : 'Total Criteria:'}{' '}
+            <strong style={{ color: 'var(--ink)' }}>{criteriaList.length}</strong>
+          </span>
+          <span>·</span>
+          <span>
+            {isVie ? 'Tổng điểm tối đa:' : 'Max Score Total:'}{' '}
+            <strong style={{ color: 'var(--ink)' }}>
+              {criteriaList.reduce((sum, c) => sum + (Number(c.maxScore) || 0), 0)}
+            </strong>
+          </span>
+          <span>·</span>
+          <span>
+            {isVie ? 'Tổng trọng số:' : 'Total Weight:'}{' '}
+            <strong style={{ color: 'var(--accent)' }}>
+              {criteriaList.reduce((sum, c) => sum + (Number(c.weight) || 0), 0).toFixed(2)}
+            </strong>
+          </span>
         </div>
 
         {/* Criteria items list */}
         <div className="space-y-3">
           {criteriaList.map((crit, idx) => (
-            <div
-              key={crit.id || `crit-${idx}`}
-              className="p-3.5 rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6]/80 hover:border-[#221E1A]/20 transition space-y-3"
-            >
+            <div key={crit.id || `crit-${idx}`} className="box soft space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#241F1A] flex items-center gap-1.5">
-                  <span className="size-5 rounded-full bg-brand-periwinkle/20 text-brand-periwinkle text-[11px] flex items-center justify-center font-mono">
+                <span className="text-xs font-semibold flex items-center gap-2" style={{ color: 'var(--ink)' }}>
+                  <span
+                    className="size-5 rounded-full text-[11px] flex items-center justify-center font-mono font-semibold"
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                  >
                     {idx + 1}
                   </span>
-                  Criterion #{idx + 1}
+                  {isVie ? `Tiêu chí #${idx + 1}` : `Criterion #${idx + 1}`}
                 </span>
                 {criteriaList.length > 1 && !isCriteriaLocked && (
                   <button
                     type="button"
                     onClick={() => handleRemoveCriterion(idx)}
-                    className="p-1 rounded-lg text-[#A8321C] hover:bg-[#A8321C]/10 hover:text-[#A8321C] transition cursor-pointer"
-                    title="Remove this criterion"
+                    className="btn sm danger"
+                    title={isVie ? 'Xóa tiêu chí này' : 'Remove this criterion'}
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
+                    <span>{isVie ? 'Xóa' : 'Remove'}</span>
                   </button>
                 )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                <div className="sm:col-span-6">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#B24A26] mb-1">
-                    Criterion Name <span className="text-[#A8321C]">*</span>
+                <div className="field sm:col-span-6">
+                  <label>
+                    {isVie ? 'Tên tiêu chí' : 'Criterion Name'} <span style={{ color: 'var(--red)' }}>*</span>
                   </label>
                   <input
                     type="text"
@@ -1070,15 +1216,13 @@ export function EventCreateForm({
                     disabled={isCriteriaLocked}
                     value={crit.name}
                     onChange={(e) => handleCriterionChange(idx, 'name', e.target.value)}
-                    placeholder="e.g. Creativity & Concept"
-                    className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-xs text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                    placeholder={isVie ? 'VD: Sáng tạo & Ý tưởng' : 'e.g. Creativity & Concept'}
+                    className="inp"
                   />
                 </div>
 
-                <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#B24A26] mb-1">
-                    Max Score
-                  </label>
+                <div className="field sm:col-span-3">
+                  <label>{isVie ? 'Điểm tối đa' : 'Max Score'}</label>
                   <input
                     type="number"
                     min={1}
@@ -1087,14 +1231,12 @@ export function EventCreateForm({
                     disabled={isCriteriaLocked}
                     value={crit.maxScore}
                     onChange={(e) => handleCriterionChange(idx, 'maxScore', e.target.value)}
-                    className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="inp"
                   />
                 </div>
 
-                <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#B24A26] mb-1">
-                    Weight
-                  </label>
+                <div className="field sm:col-span-3">
+                  <label>{isVie ? 'Trọng số' : 'Weight'}</label>
                   <input
                     type="number"
                     min={0.01}
@@ -1103,21 +1245,23 @@ export function EventCreateForm({
                     disabled={isCriteriaLocked}
                     value={crit.weight}
                     onChange={(e) => handleCriterionChange(idx, 'weight', e.target.value)}
-                    className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-xs text-[#241F1A] focus:border-brand-periwinkle focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="inp"
                   />
                 </div>
 
-                <div className="sm:col-span-12">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#B24A26] mb-1">
-                    Scoring Guide & Description
-                  </label>
+                <div className="field sm:col-span-12">
+                  <label>{isVie ? 'Hướng dẫn chấm điểm & Mô tả' : 'Scoring Guide & Description'}</label>
                   <input
                     type="text"
                     disabled={isCriteriaLocked}
                     value={crit.description}
                     onChange={(e) => handleCriterionChange(idx, 'description', e.target.value)}
-                    placeholder="e.g. Originality, visual storytelling, and adherence to the contest theme..."
-                    className="w-full rounded-xl border border-[#221E1A]/10 bg-[#FFFCF6] px-3 py-2 text-xs text-[#241F1A] placeholder-[#6E6459] focus:border-brand-periwinkle focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                    placeholder={
+                      isVie
+                        ? 'VD: Tính nguyên bản, kể chuyện bằng hình ảnh và mức độ bám sát chủ đề cuộc thi…'
+                        : 'e.g. Originality, visual storytelling, and adherence to the contest theme…'
+                    }
+                    className="inp"
                   />
                 </div>
               </div>
@@ -1127,15 +1271,15 @@ export function EventCreateForm({
       </div>
 
       {/* Footer Actions */}
-      <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-[#221E1A]/10">
+      <div className="card panel flex flex-wrap items-center justify-end gap-2.5">
         {(!isEditing || String(status).toLowerCase() === 'draft' || String(status) === '1') && (
           <button
             type="button"
             onClick={handleSaveDraft}
             disabled={submitting}
-            className="rounded-xl border border-[#221E1A]/10 px-5 py-2.5 text-xs font-semibold text-[#B24A26] hover:bg-[#FFFCF6] hover:text-[#241F1A] transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+            className="btn"
           >
-            <Save size={14} className="text-brand-periwinkle" />
+            <Save size={14} />
             <span>{isVie ? 'Lưu bản nháp' : 'Save Draft'}</span>
           </button>
         )}
@@ -1143,14 +1287,14 @@ export function EventCreateForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-periwinkle to-[#8C3718] px-6 py-2.5 text-xs font-bold text-[#FFFCF6] shadow-lg transition hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+          className="btn primary"
         >
-          <CheckCircle size={16} />
+          <CheckCircle size={15} />
           <span>
             {submitting
               ? isVie
-                ? 'Đang lưu...'
-                : 'Saving...'
+                ? 'Đang lưu…'
+                : 'Saving…'
               : isEditing
                 ? String(status).toLowerCase() === 'draft' || String(status) === '1'
                   ? isVie

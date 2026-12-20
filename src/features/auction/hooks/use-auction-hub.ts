@@ -10,6 +10,7 @@ import type {
   AuctionExtendedPayload,
   AuctionStatusChangedPayload,
   BidPlacedPayload,
+  DeliveryUpdatedPayload,
 } from '../types/auction.types';
 
 export type AuctionHubStatus = 'connecting' | 'connected' | 'disconnected';
@@ -21,6 +22,8 @@ export interface AuctionHubCallbacks {
   onAuctionStarted?: (payload: AuctionStatusChangedPayload) => void;
   onAuctionEnded?: (payload: AuctionStatusChangedPayload) => void;
   onAuctionSettled?: (payload: AuctionStatusChangedPayload) => void;
+  /** Giao nhận tranh vật lý vừa đổi (địa chỉ nhận, vận đơn, xác nhận, khiếu nại...). */
+  onDeliveryUpdated?: (payload: DeliveryUpdatedPayload) => void;
   /** Gọi đúng 1 lần sau khi reconnect thành công để refetch dữ liệu mới nhất */
   onReconnectedRefetch?: () => void;
 }
@@ -29,6 +32,18 @@ interface InternalHubState {
   auctionId: string;
   status: AuctionHubStatus;
 }
+
+/**
+ * SignalR mặc định chỉ thử reconnect 4 lần (~1 phút) rồi bỏ hẳn. Mất mạng lâu hơn
+ * (hoặc server deploy ngủ/thức) là trang đứng im đến khi người dùng F5, nên giãn dần
+ * tối đa 30 giây và thử tiếp trong 5 phút; sau đó hook tự dựng lại kết nối mới.
+ */
+const auctionHubRetryPolicy = {
+  nextRetryDelayInMilliseconds: (ctx: { previousRetryCount: number; elapsedMilliseconds: number }) => {
+    if (ctx.elapsedMilliseconds > 5 * 60 * 1000) return null;
+    return Math.min(30_000, 1_000 * 2 ** Math.min(ctx.previousRetryCount, 5));
+  },
+};
 
 export function useAuctionHub(
   auctionId: string | null | undefined,
@@ -41,6 +56,7 @@ export function useAuctionHub(
     auctionId: auctionId ?? '',
     status: 'connecting',
   });
+  const [reconnectTick, setReconnectTick] = useState(0);
 
   const callbacksRef = useRef(callbacks);
   const processedBidIdsRef = useRef(new Set<string>());
@@ -63,8 +79,17 @@ export function useAuctionHub(
 
     let active = true;
     let connection: HubConnection | null = null;
+    let retryTimer: number | null = null;
     const updateStatus = (next: AuctionHubStatus) => {
       if (active) setHubState({ auctionId, status: next });
+    };
+    const scheduleRebuild = () => {
+      if (!active || typeof window === 'undefined') return;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
+      retryTimer = window.setTimeout(() => {
+        retryTimer = null;
+        if (active) setReconnectTick((n) => n + 1);
+      }, 5000);
     };
 
     const startConnection = async () => {
@@ -80,7 +105,7 @@ export function useAuctionHub(
 
     const hubConnection: HubConnection = new HubConnectionBuilder()
           .withUrl(hubUrl, { accessTokenFactory: getSignalRAccessToken })
-          .withAutomaticReconnect()
+          .withAutomaticReconnect(auctionHubRetryPolicy)
           .configureLogging(signalRLogger)
           .build();
         connection = hubConnection;
@@ -114,6 +139,11 @@ export function useAuctionHub(
           }
         });
 
+        // 4. Lắng nghe DeliveryUpdated (giao nhận vật lý đổi từ phía đối phương)
+        hubConnection.on('DeliveryUpdated', (payload: DeliveryUpdatedPayload) => {
+          callbacksRef.current.onDeliveryUpdated?.(payload);
+        });
+
         // Handle reconnect logic
         hubConnection.onreconnecting(() => updateStatus('connecting'));
         hubConnection.onreconnected(() => {
@@ -123,7 +153,11 @@ export function useAuctionHub(
             .then(() => callbacksRef.current.onReconnectedRefetch?.())
             .catch(() => undefined);
         });
-        hubConnection.onclose(() => updateStatus('disconnected'));
+        hubConnection.onclose(() => {
+          updateStatus('disconnected');
+          // Hết lượt tự reconnect của SignalR → dựng kết nối mới thay vì bỏ hẳn.
+          scheduleRebuild();
+        });
 
         await hubConnection.start();
         if (!active) return;
@@ -131,6 +165,7 @@ export function useAuctionHub(
         updateStatus('connected');
       } catch {
         updateStatus('disconnected');
+        scheduleRebuild();
       }
     };
 
@@ -138,6 +173,7 @@ export function useAuctionHub(
 
     return () => {
       active = false;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
       // Đợi kết nối khởi động xong trước khi đóng để giữ cách xử lý StrictMode của develop.
       void startPromise.finally(async () => {
         if (connection?.state === HubConnectionState.Connected) {
@@ -146,7 +182,7 @@ export function useAuctionHub(
         if (connection) await connection.stop().catch(() => undefined);
       });
     };
-  }, [auctionId, userId, hasSession]);
+  }, [auctionId, userId, hasSession, reconnectTick]);
 
   return { status };
 }

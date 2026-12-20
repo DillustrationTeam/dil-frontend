@@ -28,10 +28,18 @@ export interface EventSubmissionChangedEvent {
   action: string;
 }
 
+/** Giao nhận tranh vật lý của một phiên vừa đổi (địa chỉ nhận, vận đơn, xác nhận...). */
+export interface DeliveryUpdatedEvent {
+  auctionId: string;
+  auctionStatus?: string | null;
+  delivery?: unknown;
+}
+
 export function useNotificationHub(
   onNotification: (notification: NotificationDto) => void,
   onWorkroomMessage?: (event: WorkroomMessageEvent) => void,
   onEventSubmissionChanged?: (event: EventSubmissionChangedEvent) => void,
+  onDeliveryUpdated?: (event: DeliveryUpdatedEvent) => void,
 ): { connected: boolean } {
   const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.user?.id ?? null);
@@ -40,6 +48,7 @@ export function useNotificationHub(
   const handlerRef = useRef(onNotification);
   const workroomHandlerRef = useRef(onWorkroomMessage);
   const submissionHandlerRef = useRef(onEventSubmissionChanged);
+  const deliveryHandlerRef = useRef(onDeliveryUpdated);
 
   // Trạng thái suy ra: chưa đăng nhập thì chắc chắn không có kết nối hub.
   const connected = Boolean(userId && accessToken) && hubConnected;
@@ -55,6 +64,10 @@ export function useNotificationHub(
   useEffect(() => {
     submissionHandlerRef.current = onEventSubmissionChanged;
   }, [onEventSubmissionChanged]);
+
+  useEffect(() => {
+    deliveryHandlerRef.current = onDeliveryUpdated;
+  }, [onDeliveryUpdated]);
 
   useEffect(() => {
     if (!userId || !accessToken) {
@@ -84,6 +97,10 @@ export function useNotificationHub(
 
     connection.on('EventSubmissionChanged', (payload: EventSubmissionChangedEvent) => {
       submissionHandlerRef.current?.(payload);
+    });
+
+    connection.on('DeliveryUpdated', (payload: DeliveryUpdatedEvent) => {
+      deliveryHandlerRef.current?.(payload);
     });
 
     // Cùng group user-{userId} còn nhận cả sự kiện AiReferenceSketchProgress (xử lý bởi

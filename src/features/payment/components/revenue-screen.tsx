@@ -10,6 +10,7 @@ import type {
   RevenueSummaryDto,
 } from '../types/payment.types';
 import { RevenueChart } from './revenue-chart';
+import { useLanguage } from '@/context/language-context';
 import { formatUniformDate } from '@/lib/date-utils';
 import toast from 'react-hot-toast';
 
@@ -18,6 +19,8 @@ function formatVnd(value: number) {
 }
 
 export function RevenueScreen({ userId }: { userId: string | null }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const [rangeDays, setRangeDays] = useState<number>(30);
   const [summary, setSummary] = useState<RevenueSummaryDto | null>(null);
   const [timeseries, setTimeseries] = useState<RevenuePointDto[]>([]);
@@ -47,7 +50,13 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
       setBreakdown(bRes);
       setSnapshots(snRes.items);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tải được báo cáo doanh thu.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : isVie
+            ? 'Không tải được báo cáo doanh thu.'
+            : 'Failed to load revenue report.',
+      );
     } finally {
       setLoading(false);
     }
@@ -67,17 +76,19 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
 
   const handleExportCsv = () => {
     const csv =
-      'Ngày,Thu nhập ròng,Doanh thu gộp,Phí nền tảng\n' +
+      (isVie
+        ? 'Ngày,Thu nhập ròng,Doanh thu gộp,Phí nền tảng\n'
+        : 'Date,Net Income,Gross Revenue,Platform Fee\n') +
       timeseries
         .map((p) => `${p.periodLabel},${p.netAmount},${p.grossAmount},${p.feeAmount}`)
         .join('\n');
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `doanh-thu-${rangeDays}-ngay.csv`;
+    link.download = isVie ? `doanh-thu-${rangeDays}-ngay.csv` : `revenue-${rangeDays}-days.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
-    toast.success('Đã xuất CSV');
+    toast.success(isVie ? 'Đã xuất CSV' : 'CSV exported');
   };
 
   const totalSourceNet = Math.max(
@@ -89,23 +100,25 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
     <>
       <div className="pagehead">
         <div>
-          <h1>Thống kê doanh thu</h1>
+          <h1>{isVie ? 'Thống kê doanh thu' : 'Revenue Overview'}</h1>
           <p className="desc">
-            Theo dõi thu nhập từ nhận vẽ tranh kỹ thuật số và bán tranh qua các phiên đấu giá.
+            {isVie
+              ? 'Theo dõi thu nhập từ nhận vẽ tranh kỹ thuật số và bán tranh qua các phiên đấu giá.'
+              : 'Track your earnings from digital art commissions and auction sales.'}
           </p>
         </div>
         <div className="tools">
           <button type="button" className="btn" onClick={handleExportCsv} disabled={timeseries.length === 0}>
             <Download className="ico" />
-            Xuất CSV
+            {isVie ? 'Xuất CSV' : 'Export CSV'}
           </button>
           <button
             type="button"
             className="btn icon"
             onClick={() => void loadData()}
             disabled={loading}
-            title="Làm mới dữ liệu"
-            aria-label="Làm mới dữ liệu"
+            title={isVie ? 'Làm mới dữ liệu' : 'Refresh data'}
+            aria-label={isVie ? 'Làm mới dữ liệu' : 'Refresh data'}
           >
             <RefreshCw className={`ico${loading ? ' animate-spin' : ''}`} />
           </button>
@@ -135,34 +148,34 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
       <div className="stats" style={{ gridTemplateColumns: 'repeat(5,minmax(0,1fr))' }}>
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Thu nhập thực nhận</span>
+            <span>{isVie ? 'Thu nhập thực nhận' : 'Net Income'}</span>
             <span style={{ color: 'var(--accent)' }}>
               <DollarSign className="ico" />
             </span>
           </div>
           <div className="v">{formatVnd(summary?.netAmount ?? 0)}</div>
-          <div className="s">Đã khấu trừ phí nền tảng</div>
+          <div className="s">{isVie ? 'Đã khấu trừ phí nền tảng' : 'After platform fees'}</div>
         </div>
 
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Tổng doanh thu gộp</span>
+            <span>{isVie ? 'Tổng doanh thu gộp' : 'Gross Revenue'}</span>
             <span style={{ color: 'var(--accent)' }}>
               <TrendingUp className="ico" />
             </span>
           </div>
           <div className="v">{formatVnd(summary?.grossAmount ?? 0)}</div>
           <div className="s">
-            Tổng giá trị đơn hàng
+            {isVie ? 'Tổng giá trị đơn hàng' : 'Total order value'}
             {(summary?.penaltyFeeAmount ?? 0) > 0
-              ? ` · phụ phí vi phạm ${formatVnd(summary!.penaltyFeeAmount!)}`
+              ? ` · ${isVie ? 'phụ phí vi phạm' : 'penalty fee'} ${formatVnd(summary!.penaltyFeeAmount!)}`
               : ''}
           </div>
         </div>
 
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Đang giữ ở sàn</span>
+            <span>{isVie ? 'Đang giữ ở sàn' : 'Held in Escrow'}</span>
             <span style={{ color: 'var(--accent)' }}>
               <ShieldCheck className="ico" />
             </span>
@@ -170,40 +183,44 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
           <div className="v">{formatVnd(summary?.escrowHeldAmount ?? 0)}</div>
           <div className="s">
             {(summary?.escrowDisputedAmount ?? 0) > 0
-              ? `Đóng băng khiếu nại: ${formatVnd(summary!.escrowDisputedAmount!)}`
-              : 'Chờ giao hàng / hết khiếu nại'}
+              ? `${isVie ? 'Đóng băng khiếu nại:' : 'Frozen in dispute:'} ${formatVnd(summary!.escrowDisputedAmount!)}`
+              : isVie
+                ? 'Chờ giao hàng / hết khiếu nại'
+                : 'Awaiting delivery / dispute clearance'}
           </div>
         </div>
 
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Đơn hoàn tất</span>
+            <span>{isVie ? 'Đơn hoàn tất' : 'Completed Orders'}</span>
             <span style={{ color: 'var(--accent)' }}>
               <BarChart3 className="ico" />
             </span>
           </div>
           <div className="v">{summary?.completedOrderCount ?? 0}</div>
-          <div className="s">Hợp đồng và phiên đấu giá</div>
+          <div className="s">{isVie ? 'Hợp đồng và phiên đấu giá' : 'Commissions & auctions'}</div>
         </div>
 
         <div className="card stat">
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            <span>Giá trị trung bình mỗi đơn</span>
+            <span>{isVie ? 'Giá trị trung bình mỗi đơn' : 'Average Order Value'}</span>
             <span style={{ color: 'var(--accent)' }}>
               <Layers className="ico" />
             </span>
           </div>
           <div className="v">{formatVnd(summary?.averageOrderValue ?? 0)}</div>
-          <div className="s">Trung bình trên đơn hàng</div>
+          <div className="s">{isVie ? 'Trung bình trên đơn hàng' : 'Average per order'}</div>
         </div>
       </div>
 
       {/* Biểu đồ + Cơ cấu nguồn thu */}
       <div className="cols2">
         <section className="card panel">
-          <h3>Biến động doanh thu theo thời gian</h3>
+          <h3>{isVie ? 'Biến động doanh thu theo thời gian' : 'Revenue Over Time'}</h3>
           <p className="muted" style={{ margin: '4px 0 12px', fontSize: 13 }}>
-            Thu nhập ròng · rê chuột lên điểm để xem gộp/phí
+            {isVie
+              ? 'Thu nhập ròng · rê chuột lên điểm để xem gộp/phí'
+              : 'Net income · hover over points for gross/fee details'}
           </p>
           <div className="cpills">
             {[7, 30, 90].map((d) => (
@@ -213,7 +230,7 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
                 onClick={() => setRangeDays(d)}
                 className={rangeDays === d ? 'on' : ''}
               >
-                {d} ngày
+                {d} {isVie ? 'ngày' : 'days'}
               </button>
             ))}
           </div>
@@ -223,30 +240,36 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
         </section>
 
         <section className="card panel">
-          <h3>Cơ cấu nguồn thu</h3>
+          <h3>{isVie ? 'Cơ cấu nguồn thu' : 'Revenue Breakdown'}</h3>
           {breakdown.length === 0 ? (
             <div className="muted" style={{ padding: '48px 0', textAlign: 'center', fontSize: 13 }}>
-              Chưa có phân loại nguồn thu.
+              {isVie ? 'Chưa có phân loại nguồn thu.' : 'No revenue breakdown available.'}
             </div>
           ) : (
             <div className="rsrc">
               {breakdown.map((b) => {
                 const label =
                   b.label === 'Commission'
-                    ? 'Đơn đặt vẽ'
+                    ? isVie
+                      ? 'Đơn đặt vẽ'
+                      : 'Commissions'
                     : b.label === 'Auction'
-                      ? 'Đấu giá'
+                      ? isVie
+                        ? 'Đấu giá'
+                        : 'Auctions'
                       : b.label;
                 const pct = Math.min(100, Math.round((Math.max(0, b.netAmount) / totalSourceNet) * 100));
                 return (
                   <div key={b.key} className="box">
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                       <b>{label}</b>
-                      <span className="muted">{b.orderCount} đơn</span>
+                      <span className="muted">
+                        {b.orderCount} {isVie ? 'đơn' : b.orderCount === 1 ? 'order' : 'orders'}
+                      </span>
                     </div>
                     <div className="rv">{formatVnd(b.netAmount)}</div>
                     <div className="muted" style={{ fontSize: 12.5 }}>
-                      Doanh thu gộp: {formatVnd(b.grossAmount)}
+                      {isVie ? 'Doanh thu gộp:' : 'Gross:'} {formatVnd(b.grossAmount)}
                     </div>
                     <div className="bar">
                       <i style={{ width: `${pct}%` }} />
@@ -263,27 +286,31 @@ export function RevenueScreen({ userId }: { userId: string | null }) {
       <section className="card tcard">
         <div className="thead">
           <div className="r">
-            <h2>Lịch sử kết toán doanh thu định kỳ</h2>
+            <h2>{isVie ? 'Lịch sử kết toán doanh thu định kỳ' : 'Periodic Settlement History'}</h2>
           </div>
         </div>
         {snapshots.length === 0 ? (
           <div className="empty sm">
-            <b>Chưa có bản ghi kết toán nào.</b>
-            <span>Các kỳ kết toán doanh thu định kỳ sẽ hiển thị tại đây.</span>
+            <b>{isVie ? 'Chưa có bản ghi kết toán nào.' : 'No settlement records yet.'}</b>
+            <span>
+              {isVie
+                ? 'Các kỳ kết toán doanh thu định kỳ sẽ hiển thị tại đây.'
+                : 'Periodic revenue settlement snapshots will appear here.'}
+            </span>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table className="ctable">
               <thead>
                 <tr>
-                  <th>Ngày kết toán</th>
-                  <th>Phạm vi</th>
-                  <th>Doanh thu gộp</th>
-                  <th>Từ đấu giá</th>
-                  <th>Từ đơn đặt vẽ</th>
-                  <th>Phí sàn</th>
-                  <th>Thực nhận</th>
-                  <th>Số đơn</th>
+                  <th>{isVie ? 'Ngày kết toán' : 'Settlement Date'}</th>
+                  <th>{isVie ? 'Phạm vi' : 'Scope'}</th>
+                  <th>{isVie ? 'Doanh thu gộp' : 'Gross'}</th>
+                  <th>{isVie ? 'Từ đấu giá' : 'From Auctions'}</th>
+                  <th>{isVie ? 'Từ đơn đặt vẽ' : 'From Commissions'}</th>
+                  <th>{isVie ? 'Phí sàn' : 'Platform Fee'}</th>
+                  <th>{isVie ? 'Thực nhận' : 'Net'}</th>
+                  <th>{isVie ? 'Số đơn' : 'Orders'}</th>
                 </tr>
               </thead>
               <tbody>

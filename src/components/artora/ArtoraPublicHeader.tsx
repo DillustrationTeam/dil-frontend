@@ -21,10 +21,11 @@ function initialsOf(name?: string | null) {
 export function ArtoraPublicHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [floating, setFloating] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const lastScrollYRef = useRef(0);
 
   const { lang } = useLanguage();
   const language = lang === 'ENG' ? 'en' : 'vi';
@@ -34,33 +35,54 @@ export function ArtoraPublicHeader() {
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const clearAuth = useAuthStore((s) => s.clearAuth);
 
-  const isAdmin = roles.some((r) => ['admin', 'administrator', 'moderator', 'staff'].includes(r.toLowerCase()));
+  const isAdminOnly = roles.some((r) => ['admin', 'administrator'].includes(r.toLowerCase()));
+  const isModerator = roles.some((r) => ['moderator', 'staff'].includes(r.toLowerCase()));
+  const isAdmin = isAdminOnly || isModerator;
   const isCreator = roles.some((r) => r.toLowerCase() === 'creator');
   const studioHref = isAdmin ? '/admin' : isCreator ? '/creator/commissions' : '/client/commissions';
-  const roleLabel = isAdmin
+  const roleLabel = isAdminOnly
     ? language === 'en'
       ? 'Administrator'
       : 'Quản trị viên'
-    : isCreator
+    : isModerator
       ? language === 'en'
-        ? 'Artist'
-        : 'Họa sĩ'
-      : language === 'en'
-        ? 'Client'
-        : 'Khách hàng';
+        ? 'Moderator'
+        : 'Kiểm duyệt viên'
+      : isCreator
+        ? language === 'en'
+          ? 'Creator'
+          : 'Họa sĩ'
+        : language === 'en'
+          ? 'Client'
+          : 'Khách hàng';
   const displayName = user?.fullName || user?.email || (language === 'en' ? 'Member' : 'Thành viên');
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
     setUserMenuOpen(false);
   }, [pathname]);
+
+  // Header trôi theo trang bình thường khi cuộn xuống (position: static, không JS).
+  // Chỉ khi cuộn LÊN giữa trang mới nổi lại thành thanh cố định ở đầu màn hình.
+  useEffect(() => {
+    lastScrollYRef.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (menuOpen) {
+        // giữ nguyên trạng thái khi menu mobile đang mở
+      } else if (y <= 0) {
+        setFloating(false);
+      } else if (y < lastScrollYRef.current) {
+        setFloating(true);
+      } else if (y > lastScrollYRef.current) {
+        setFloating(false);
+      }
+      lastScrollYRef.current = y;
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -77,6 +99,7 @@ export function ArtoraPublicHeader() {
     { href: '/explore', label: language === 'en' ? 'Collections' : 'Bộ sưu tập' },
     { href: '/creators', label: language === 'en' ? 'Artists' : 'Họa sĩ' },
     { href: '/auctions', label: language === 'en' ? 'Auctions' : 'Đấu giá' },
+    { href: '/art-trades', label: language === 'en' ? 'Art Trade' : 'Trao đổi tranh' },
     { href: '/events', label: language === 'en' ? 'Events' : 'Sự kiện' },
     { href: '/guide', label: language === 'en' ? 'Guide' : 'Hướng dẫn' },
   ];
@@ -89,51 +112,7 @@ export function ArtoraPublicHeader() {
 
   return (
     <>
-      <div className="topbar">
-        <div className="container">
-          <span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d="m3 16 5-5 4 4 3-3 6 6" />
-              <circle cx="15.5" cy="8.5" r="1.5" />
-            </svg>
-            Digital Gallery &amp; Art Marketplace
-          </span>
-          <div className="r">
-            <Link href="/auctions">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="m14 4 6 6M10 8l6 6M12 6l-8 8 4 4 8-8M3 21h10" />
-              </svg>
-              {language === 'en' ? 'Live auctions' : 'Phiên đấu giá đang mở'}
-            </Link>
-            {hasHydrated && isAuthenticated ? (
-              <Link href={isAdmin ? '/admin' : '/client/commissions'}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21a8 8 0 0 1 16 0" />
-                </svg>
-                {isAdmin
-                  ? language === 'en'
-                    ? 'Admin Console'
-                    : 'Trang quản trị'
-                  : language === 'en'
-                    ? 'My Workspace'
-                    : 'Xưởng vẽ của tôi'}
-              </Link>
-            ) : (
-              <Link href="/login">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21a8 8 0 0 1 16 0" />
-                </svg>
-                {language === 'en' ? 'Log in' : 'Đăng nhập'}
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <nav className={`nav${scrolled ? ' scrolled' : ''}`} id="nav">
+      <nav className={`nav${floating ? ' nav-floating' : ''}`} id="nav">
         <div className="container">
           <Link className="logo" href="/">
             <em>dillustration</em>
@@ -269,7 +248,7 @@ export function ArtoraPublicHeader() {
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
                       </svg>
-                      {language === 'en' ? 'Sign Out' : 'Đăng xuất'}
+                      {language === 'en' ? 'Sign out' : 'Đăng xuất'}
                     </button>
                   </div>
                 </div>
@@ -305,6 +284,7 @@ export function ArtoraPublicHeader() {
           </button>
         </div>
       </nav>
+      <div className={`nav-spacer${floating ? ' show' : ''}`} aria-hidden="true" />
     </>
   );
 }

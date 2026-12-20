@@ -1,16 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { isAxiosError } from 'axios';
-import { ExternalLink, FileText, Maximize2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { ExternalLink, FileText, Maximize2, Wallet } from 'lucide-react';
 import ReferenceLightboxModal from '@/components/modals/ReferenceLightboxModal';
 import { useLanguage } from '@/context/language-context';
 import { formatUniformDate, formatUniformDateTime } from '@/lib/date-utils';
 import { commissionService } from '@/services/commission.service';
 import { Commission } from '@/types/commission.types';
 import { useAuthStore } from '@/store/use-auth-store';
+import { useNotificationHub } from '@/features/notification/hooks/use-notification-hub';
+import type { NotificationDto } from '@/features/notification/types/notification.types';
 
 const money = (value?: number) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value ?? 0);
@@ -73,6 +76,32 @@ export default function ClientRequestPage() {
       .catch(() => setError(isEng ? 'Unable to load this request.' : 'Không tải được yêu cầu này.'))
       .finally(() => setLoading(false));
   }, [id, hasHydrated, isEng]);
+
+  const handleNotification = useCallback(
+    (notification: NotificationDto) => {
+      if (notification.notificationType !== 'CommissionStatusChanged' || notification.refId !== id) return;
+      commissionService
+        .getById(id)
+        .then((updated) => {
+          setCommission(updated);
+          if (updated.status === 'InProgress' && updated.escrowStatus === 'Pending') {
+            toast.success(
+              isEng
+                ? 'The creator accepted your request!'
+                : 'Họa sĩ đã chấp nhận yêu cầu của bạn!'
+            );
+          } else if (updated.status === 'Negotiating') {
+            toast.success(isEng ? 'The creator sent a counter-offer.' : 'Họa sĩ đã gửi đề xuất giá mới.');
+          } else if (updated.status === 'Cancelled') {
+            toast.error(isEng ? 'This request was declined/cancelled.' : 'Yêu cầu đã bị từ chối/hủy.');
+          }
+        })
+        .catch(() => undefined);
+    },
+    [id, isEng]
+  );
+
+  useNotificationHub(handleNotification);
 
   const respond = async (accept: boolean) => {
     setBusy(true);
@@ -378,7 +407,7 @@ export default function ClientRequestPage() {
               <button
                 disabled={busy}
                 onClick={() => void respond(true)}
-                className="commission-primary rounded-xl px-5 py-2.5 text-sm disabled:opacity-50"
+                className="btn primary disabled:opacity-50"
               >
                 {isEng ? 'Accept price' : 'Chấp nhận giá'}
               </button>
@@ -402,8 +431,10 @@ export default function ClientRequestPage() {
             </p>
             <Link
               href={`/payment/checkout/${id}`}
-              className="commission-primary mt-4 inline-block rounded-xl px-5 py-2.5 text-sm font-bold"
+              className="btn primary block mt-4"
+              style={{ height: 50, fontSize: 15, boxShadow: '0 16px 28px -16px rgba(136,34,33,0.55)' }}
             >
+              <Wallet className="ico" />
               {commission.isStagedEscrow && (commission.nextEscrowDepositAmount ?? 0) > 0
                 ? isEng
                   ? `Deposit Stage #${commission.currentStage ?? 1} (${money(commission.nextEscrowDepositAmount)}) to open Workroom`
@@ -430,7 +461,7 @@ export default function ClientRequestPage() {
         )}
 
         {!awaitingCreator && !negotiating && !awaitingEscrow && !['Cancelled'].includes(commission.status) && (
-          <Link href={`/workroom/${id}`} className="commission-primary mt-6 inline-block rounded-xl px-5 py-2.5 text-sm">
+          <Link href={`/workroom/${id}`} className="btn primary mt-6">
             {isEng ? 'Open Workroom' : 'Mở phòng làm việc'}
           </Link>
         )}

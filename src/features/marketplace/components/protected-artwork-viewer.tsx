@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { ShieldCheck, RefreshCw, AlertTriangle, X, EyeOff } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { apiClient } from '@/lib/api-client';
 import { formatUniformDate } from '@/lib/date-utils';
 import { ApiResponse } from '@/types/api.types';
@@ -37,6 +38,8 @@ interface ProtectedArtworkViewerProps {
   onOpenLightbox?: () => void;
   skipViewSession?: boolean;
   showWatermarkBadge?: boolean;
+  /** Chữ watermark chìm (mờ, rải chéo) vẽ đè lên ảnh; bỏ trống = chỉ có thuỷ vân vô hình. */
+  overlayWatermark?: string | null;
 }
 
 export function ProtectedArtworkViewer({
@@ -48,15 +51,22 @@ export function ProtectedArtworkViewer({
   onOpenLightbox,
   skipViewSession = false,
   showWatermarkBadge = true,
+  overlayWatermark = null,
 }: ProtectedArtworkViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
+  const lastSecurityReportRef = useRef<Record<string, number>>({});
 
   const [receipt, setReceipt] = useState<ViewReceipt | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [imageLoading, setImageLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [copyWarning, setCopyWarning] = useState<boolean>(false);
+  const [warningText, setWarningText] = useState(
+    'Tác phẩm được bảo vệ bản quyền số. Không thể tải hoặc sao chép trực tiếp.',
+  );
+  const attemptCountRef = useRef(0);
   const [screenshotBlocked, setScreenshotBlocked] = useState<boolean>(false);
 
   // 1. Tạo phiên xem bảo mật & nhận Biên lai số từ Backend API (hoặc dùng bảo vệ cục bộ cho WIP Workroom)
@@ -96,7 +106,18 @@ export function ProtectedArtworkViewer({
         if (isMounted && res.data?.data) {
           setReceipt(res.data.data);
         }
-      } catch (err) {
+      } catch (err: unknown) {
+        const axiosLike = err as { response?: { status?: number; data?: { error?: { title?: string } } } };
+        if (axiosLike?.response?.status === 403) {
+          if (isMounted) {
+            setReceipt(null);
+            setError(
+              axiosLike.response.data?.error?.title ||
+                'Bạn tạm thời bị hạn chế quyền xem tác phẩm bảo vệ do vi phạm bảo mật.',
+            );
+          }
+          return;
+        }
         console.warn('Không thể kết nối lấy view-session, sử dụng fallback bảo vệ cục bộ:', err);
         if (isMounted) {
           setReceipt({
@@ -104,7 +125,7 @@ export function ProtectedArtworkViewer({
             receiptToken: `WR-${artworkId.replace(/-/g, "").slice(0, 12).toUpperCase()}`,
             watermarkedImageUrl: validFallback,
             displayTitle: alt,
-            creatorName: 'DIL Verified',
+            creatorName: '',
             createdAt: new Date().toISOString(),
             overlayMaskText: `DIL Protected • WR-${artworkId.slice(0, 8).toUpperCase()} • ${formatUniformDate(new Date())}`,
           });
@@ -120,12 +141,19 @@ export function ProtectedArtworkViewer({
     };
   }, [artworkId, fallbackImageUrl, alt, skipViewSession]);
 
-  const rawUrl = receipt?.watermarkedImageUrl || fallbackImageUrl;
+  // Không nạp ảnh fallback sạch trong lúc đang chờ /view-session để tránh:
+  // (1) hiện ảnh chưa có watermark rồi mới nhảy sang ảnh có watermark, và
+  // (2) gửi thêm request ảnh chưa watermark trong Network Tab.
+  const awaitingSession = !skipViewSession && loading && !receipt && !error;
+  const rawUrl = receipt?.watermarkedImageUrl || (awaitingSession ? '' : fallbackImageUrl);
   const isFallbackGif = Boolean(fallbackImageUrl && /\.gif(\?|#|$)/i.test(fallbackImageUrl));
   const isRawGif = Boolean(rawUrl && /\.gif(\?|#|$)/i.test(rawUrl));
   const isAnimatedGif = isRawGif || isFallbackGif;
 
   const effectiveUrl = React.useMemo(() => {
+    if (awaitingSession) {
+      return NO_IMAGE;
+    }
     if (isFallbackGif && !isRawGif && fallbackImageUrl) {
       return fallbackImageUrl;
     }
@@ -136,17 +164,14 @@ export function ProtectedArtworkViewer({
       return `${API_ORIGIN}${rawUrl}`;
     }
     return rawUrl;
-  }, [rawUrl, fallbackImageUrl, isFallbackGif, isRawGif]);
+  }, [awaitingSession, rawUrl, fallbackImageUrl, isFallbackGif, isRawGif]);
 
   // 2. Hàm vẽ ảnh SẠCH 100% với mắt thường + Nhúng thuỷ vân VÔ HÌNH cấp độ vi mô (Micro-Steganography)
   const paintCanvas = useCallback(
     (img: HTMLImageElement) => {
-      if (!img || !img.complete || img.naturalWidth === 0 || img.naturalHeight === 0) {
-        return;
-      }
       const canvas = canvasRef.current;
       const container = containerRef.current;
-      if (!canvas || !container) return;
+      if (!canvas || !container || !img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
 
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
@@ -202,23 +227,24 @@ export function ProtectedArtworkViewer({
           ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
         } catch {
           ctx.restore();
-          setError('Không tải được ảnh tác phẩm.');
+          setError('Không thể hiển thị ảnh tác phẩm.');
           return;
         }
       }
 
-      // Nhúng Thuỷ vân VÔ HÌNH (Micro-Steganography, alpha = 0.008 ~ lệch chỉ 2/255 đơn vị RGB):
-      // Mắt người hoàn toàn KHÔNG THỂ nhìn thấy (tranh sạch 100% nguyên bản),
-      // nhưng khi đưa ảnh chụp màn hình vào bộ lọc khuếch đại tương phản (Equalize/Levels) sẽ hiện rõ mã biên lai!
       ctx.save();
       ctx.beginPath();
       ctx.rect(offsetX, offsetY, drawW, drawH);
       ctx.clip();
 
+      // Nhúng Thuỷ vân VÔ HÌNH (Micro-Steganography, alpha = 0.008 ~ lệch chỉ 2/255 đơn vị RGB):
+      // Mắt người hoàn toàn KHÔNG THỂ nhìn thấy (tranh sạch 100% nguyên bản),
+      // nhưng khi đưa ảnh chụp màn hình vào bộ lọc khuếch đại tương phản (Equalize/Levels) sẽ hiện rõ mã biên lai!
       const overlayText =
         receipt?.overlayMaskText ||
         `DIL • ${receipt?.receiptToken || 'PROTECTED'} • ${formatUniformDate(new Date())}`;
 
+      ctx.save();
       ctx.rotate((-22 * Math.PI) / 180);
       ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
       ctx.fillStyle = 'rgba(128, 128, 255, 0.008)'; // Vô hình với mắt người (0.8% alpha trên kênh Blue)
@@ -230,90 +256,118 @@ export function ProtectedArtworkViewer({
           ctx.fillText(overlayText, x, y);
         }
       }
+      ctx.restore();
+
+      // Watermark CHÌM (nhìn thấy nhưng mờ): chữ rải chéo lặp lại, chỉ vẽ trong vùng ảnh
+      // (đã clip theo drawW/drawH) nên chế độ contain không bị lem ra nền. Chỉ bật khi
+      // màn hình truyền `overlayWatermark` (trang đấu giá), màn hình khác giữ tranh sạch.
+      const faintLabel = overlayWatermark?.trim();
+      if (faintLabel) {
+        const diag = Math.hypot(drawW, drawH);
+        const maxSide = Math.max(drawW, drawH);
+        // Watermark trang đấu giá: chữ to & rõ hơn hẳn để khó cắt/che khi chụp màn hình.
+        let fontSize = Math.max(16, Math.round(Math.min(drawW, drawH) / 14));
+        ctx.save();
+        ctx.translate(offsetX + drawW / 2, offsetY + drawH / 2);
+        ctx.rotate((-24 * Math.PI) / 180);
+        ctx.font = `700 ${fontSize}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        // Chuỗi watermark dài (tên tác giả + chủ sở hữu) thì thu nhỏ cỡ chữ để vẫn nằm gọn trong ảnh.
+        const widthAtBase = ctx.measureText(faintLabel).width;
+        if (widthAtBase > maxSide * 0.8) {
+          fontSize = Math.max(12, Math.floor((fontSize * maxSide * 0.8) / widthAtBase));
+          ctx.font = `700 ${fontSize}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`;
+        }
+        const labelWidth = ctx.measureText(faintLabel).width || fontSize * 8;
+        const gapX = labelWidth + fontSize * 3;
+        const gapY = fontSize * 4.2;
+        // Bóng tối mờ để chữ vẫn đọc được trên cả nền sáng lẫn nền tối.
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = Math.max(1, fontSize * 0.25);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+        let row = 0;
+        for (let y = -diag; y <= diag; y += gapY, row++) {
+          const shift = row % 2 === 0 ? 0 : gapX / 2;
+          for (let x = -diag - shift; x <= diag + gapX; x += gapX) {
+            ctx.fillText(faintLabel, x, y);
+          }
+        }
+        ctx.restore();
+      }
 
       ctx.restore();
       ctx.restore();
     },
-    [receipt, fitMode, isAnimatedGif]
+    [receipt, fitMode, isAnimatedGif, overlayWatermark]
   );
 
   // 3. Nạp ảnh
   useEffect(() => {
     let isCancelled = false;
     let retriedWithoutCors = false;
-    const candidates: HTMLImageElement[] = [];
 
     if (!effectiveUrl) {
       loadedImageRef.current = null;
-      setLoading(false);
-      setError('');
+      if (!awaitingSession) {
+        setImageLoading(false);
+        setLoading(false);
+        setError('');
+      }
       return;
     }
 
-    const handleLoaded = (targetImg: HTMLImageElement) => {
+    setImageLoading(true);
+    const img = new window.Image();
+    if (effectiveUrl.startsWith(API_ORIGIN)) {
+      img.crossOrigin = 'anonymous';
+    }
+
+    const handleImageLoaded = (loadedImg: HTMLImageElement) => {
       if (isCancelled) return;
-      if (!targetImg.complete || targetImg.naturalWidth === 0 || targetImg.naturalHeight === 0) {
-        loadedImageRef.current = null;
+      setImageLoading(false);
+      if (loadedImg.naturalWidth <= 0 || loadedImg.naturalHeight <= 0) {
         setError('Không tải được ảnh tác phẩm.');
         return;
       }
-      loadedImageRef.current = targetImg;
+      loadedImageRef.current = loadedImg;
       setError(null);
-      paintCanvas(targetImg);
+      paintCanvas(loadedImg);
     };
 
-    const failWithBrokenState = () => {
+    img.onload = () => handleImageLoaded(img);
+
+    // Ảnh lỗi thì báo lỗi — KHÔNG thay bằng ảnh mẫu của người khác.
+    img.onerror = () => {
       if (isCancelled) return;
-      loadedImageRef.current = null;
+      if (img.crossOrigin && !retriedWithoutCors) {
+        retriedWithoutCors = true;
+        const retryImg = new window.Image();
+        retryImg.onload = () => handleImageLoaded(retryImg);
+        retryImg.onerror = () => {
+          if (isCancelled) return;
+          setImageLoading(false);
+          setError('Không tải được ảnh tác phẩm.');
+        };
+        retryImg.src = effectiveUrl;
+        return;
+      }
+      setImageLoading(false);
       setError('Không tải được ảnh tác phẩm.');
     };
 
-    const loadImage = (src: string, useCors: boolean, onFail: () => void) => {
-      const candidate = new window.Image();
-      candidates.push(candidate);
-      if (useCors) {
-        candidate.crossOrigin = 'anonymous';
-      }
-      candidate.onload = () => handleLoaded(candidate);
-      candidate.onerror = () => {
-        if (!isCancelled) onFail();
-      };
-      candidate.src = src;
-    };
-
-    const tryFallbackOrFail = () => {
-      if (fallbackImageUrl && fallbackImageUrl !== effectiveUrl) {
-        loadImage(fallbackImageUrl, false, failWithBrokenState);
-        return;
-      }
-      failWithBrokenState();
-    };
-
-    const initialUseCors = effectiveUrl.startsWith(API_ORIGIN);
-    loadImage(effectiveUrl, initialUseCors, () => {
-      if (initialUseCors && !retriedWithoutCors) {
-        retriedWithoutCors = true;
-        loadImage(effectiveUrl, false, tryFallbackOrFail);
-        return;
-      }
-      tryFallbackOrFail();
-    });
+    img.src = effectiveUrl;
 
     return () => {
       isCancelled = true;
-      for (const candidate of candidates) {
-        candidate.onload = null;
-        candidate.onerror = null;
-      }
     };
-  }, [effectiveUrl, fallbackImageUrl, paintCanvas]);
+  }, [effectiveUrl, awaitingSession, paintCanvas]);
 
   // Vẽ lại khi thay đổi kích thước khung nhìn
   useEffect(() => {
     const handleResize = () => {
-      const currentImg = loadedImageRef.current;
-      if (currentImg && currentImg.complete && currentImg.naturalWidth > 0) {
-        paintCanvas(currentImg);
+      if (loadedImageRef.current) {
+        paintCanvas(loadedImageRef.current);
       }
     };
     window.addEventListener('resize', handleResize);
@@ -321,10 +375,88 @@ export function ProtectedArtworkViewer({
   }, [paintCanvas]);
 
   // 4. Chặn hành vi sao chép & BẪY PHẢN XẠ CHỐNG CHỤP MÀN HÌNH (Reactive Anti-Screenshot)
-  const triggerWarning = useCallback(() => {
+  const triggerWarning = useCallback((customMsg?: string) => {
+    if (customMsg) setWarningText(customMsg);
     setCopyWarning(true);
-    setTimeout(() => setCopyWarning(false), 3000);
+    setTimeout(() => setCopyWarning(false), 4500);
   }, []);
+
+  const reportSecurityEvent = useCallback(
+    (
+      eventType:
+        | 'print_screen'
+        | 'snipping_shortcut'
+        | 'context_menu'
+        | 'save_or_inspect'
+        | 'window_blur'
+        | 'drag_attempt',
+      details?: string,
+    ) => {
+      if (!artworkId) return;
+      const now = Date.now();
+      const prev = lastSecurityReportRef.current[eventType] ?? 0;
+      if (now - prev < 4000) return;
+      lastSecurityReportRef.current[eventType] = now;
+
+      attemptCountRef.current += 1;
+      const attempt = attemptCountRef.current;
+      const localMsg =
+        attempt === 1
+          ? 'Cảnh báo lần 1: Hành vi chụp/lưu tác phẩm đã bị chặn và đang được ghi nhận.'
+          : attempt === 2
+            ? 'Cảnh báo lần 2: Tái phạm có thể bị trừ điểm uy tín và hạn chế quyền xem tranh!'
+            : `Cảnh báo lần ${attempt}: Vui lòng dừng thao tác chụp/lưu tác phẩm để tránh bị đình chỉ tài khoản!`;
+
+      triggerWarning(localMsg);
+
+      void apiClient
+        .post<
+          ApiResponse<{
+            trustScore?: {
+              warningMessage?: string | null;
+              autoPenaltyAction?: string | null;
+            } | null;
+            guestRestriction?: {
+              violationCount: number;
+              blocked: boolean;
+              warningMessage?: string | null;
+            } | null;
+          }>
+        >(`/artworks/${artworkId}/security-events`, {
+          eventType,
+          receiptToken: receipt?.receiptToken ?? null,
+          source: skipViewSession ? 'workroom_wip' : 'marketplace',
+          details: details ?? null,
+        })
+        .then((res) => {
+          const ts = res.data?.data?.trustScore;
+          const guest = res.data?.data?.guestRestriction;
+          const serverMsg = ts?.warningMessage || guest?.warningMessage;
+          if (serverMsg) {
+            triggerWarning(serverMsg);
+            toast.error(serverMsg, { duration: 5000 });
+          } else {
+            toast.error(localMsg, { duration: 4000 });
+          }
+
+          if (
+            guest?.blocked ||
+            ts?.autoPenaltyAction === 'RestrictView' ||
+            ts?.autoPenaltyAction === 'AutoSuspend7Days'
+          ) {
+            setReceipt(null);
+            setError(
+              serverMsg ||
+                'Quyền xem tác phẩm đã bị tạm khóa do vi phạm bảo mật nhiều lần.',
+            );
+          }
+        })
+        .catch(() => {
+          toast.error(localMsg, { duration: 4000 });
+        });
+    },
+    [artworkId, receipt?.receiptToken, skipViewSession, triggerWarning],
+  );
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -334,7 +466,9 @@ export function ProtectedArtworkViewer({
       timer = setTimeout(() => setScreenshotBlocked(false), ms);
     };
 
-    const onWindowBlur = () => setScreenshotBlocked(true);
+    const onWindowBlur = () => {
+      setScreenshotBlocked(true);
+    };
     const onWindowFocus = () => setScreenshotBlocked(false);
     const onVisibilityChange = () => {
       setScreenshotBlocked(document.hidden);
@@ -355,6 +489,11 @@ export function ProtectedArtworkViewer({
         triggerWarning();
         if (isPrintScreen) {
           clearClipboard();
+          reportSecurityEvent('print_screen', 'Nhấn phím PrintScreen');
+        } else if (isSnipShortcut) {
+          reportSecurityEvent('snipping_shortcut', `Tổ hợp phím chụp màn hình (${e.key})`);
+        } else {
+          reportSecurityEvent('save_or_inspect', `Phím tắt lưu/kiểm tra (${e.key})`);
         }
       }
     };
@@ -364,6 +503,7 @@ export function ProtectedArtworkViewer({
         lockTemporarily(3000);
         triggerWarning();
         clearClipboard();
+        reportSecurityEvent('print_screen', 'Nhả phím PrintScreen');
       }
     };
 
@@ -381,17 +521,19 @@ export function ProtectedArtworkViewer({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [triggerWarning]);
+  }, [triggerWarning, reportSecurityEvent]);
 
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     triggerWarning();
+    reportSecurityEvent('context_menu', 'Chuột phải vào vùng tác phẩm');
   };
 
   const handleDragStart = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    reportSecurityEvent('drag_attempt', 'Kéo thả ảnh tác phẩm');
   };
 
 
@@ -452,7 +594,7 @@ export function ProtectedArtworkViewer({
         <div className="pointer-events-none absolute inset-x-4 top-14 z-50 flex items-center justify-center animate-fade-in">
           <div className="flex items-center gap-2 rounded-xl bg-[#A8321C]/20 border border-[#A8321C]/40 px-4 py-2.5 text-xs font-medium text-[#A8321C] shadow-2xl backdrop-blur-md">
             <AlertTriangle className="h-4 w-4 text-[#A8321C] shrink-0" />
-            <span> Tác phẩm được bảo vệ bản quyền số. Không thể tải hoặc sao chép trực tiếp. </span>
+            <span>{warningText}</span>
           </div>
         </div>
       )}
@@ -470,7 +612,7 @@ export function ProtectedArtworkViewer({
       )}
 
       {/* Trạng thái đang tải */}
-      {loading && (
+      {(loading || imageLoading) && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#FFFCF6]/70 backdrop-blur-sm text-[#6E6459] gap-2">
           <RefreshCw className="h-6 w-6 animate-spin text-[#B24A26]" />
           <span className="text-xs">Đang khởi tạo biên lai thuỷ vân ẩn...</span>
@@ -506,11 +648,15 @@ export function ProtectedArtworkLightbox({
   imageUrl,
   alt,
   onClose,
+  overlayWatermark,
+  showWatermarkBadge = true,
 }: {
   artworkId: string;
   imageUrl?: string | null;
   alt: string;
   onClose: () => void;
+  overlayWatermark?: string | null;
+  showWatermarkBadge?: boolean;
 }) {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -548,6 +694,8 @@ export function ProtectedArtworkLightbox({
           alt={alt}
           fitMode="contain"
           className="h-full w-full"
+          overlayWatermark={overlayWatermark}
+          showWatermarkBadge={showWatermarkBadge}
         />
       </div>
     </div>

@@ -28,9 +28,9 @@ interface StateScreenProps {
 }
 
 const PRIMARY =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#B24A26] px-6 text-sm font-semibold text-[#FFFCF6] transition-colors hover:bg-[#8C3718] active:scale-[0.98]';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#882221] px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#701B1A] active:scale-[0.99]';
 const GHOST =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#221E1A]/15 px-6 text-sm font-medium text-[#241F1A] transition-colors hover:border-[#B24A26]/45 hover:text-[#8C3718]';
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#E7E9EE] bg-white px-5 text-sm font-medium text-[#0B0D12] shadow-xs transition-colors hover:bg-[#F9FAFB] hover:border-[#D0D5DD]';
 
 /**
  * Khung báo trạng thái dùng chung: 404, 403, lỗi runtime, "cần đăng nhập", "chưa có dữ liệu".
@@ -52,7 +52,11 @@ export function StateScreen({
   return (
     <div
       className={`flex w-full flex-col items-center justify-center px-4 py-16 ${
-        fullPage ? 'min-h-[calc(100vh-var(--nav-h,4.5rem))]' : ''
+        fullPage
+          ? showBrand
+            ? 'min-h-[100dvh] bg-[#FFFCF1]'
+            : 'min-h-[calc(100vh-var(--nav-h,4.5rem))] bg-[#FFFCF1]'
+          : ''
       }`}
     >
       {showBrand ? (
@@ -61,19 +65,23 @@ export function StateScreen({
         </div>
       ) : null}
 
-      <div className="w-full max-w-lg rounded-2xl border border-[#221E1A]/10 bg-[#FFFCF6] px-6 py-10 text-center shadow-[0_30px_70px_-52px_rgba(74,52,30,0.9)] sm:px-10">
-        <span className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-[#B24A26]/10 text-[#B24A26]">
-          <Icon size={30} aria-hidden="true" />
+      <div className="w-full max-w-lg rounded-2xl border border-[#E7E9EE] bg-white px-6 py-10 text-center shadow-[0_12px_36px_-20px_rgba(16,24,40,0.18)] sm:px-10">
+        <span className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-[#F7ECEC] text-[#882221]">
+          <Icon size={26} aria-hidden="true" />
         </span>
 
         {code ? (
-          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.22em] text-[#8C7A63]">{code}</p>
+          <p className="inline-flex items-center rounded-full border border-[#882221]/20 bg-[#F7ECEC] px-3 py-0.5 text-[11px] font-semibold tracking-wide text-[#882221]">
+            {code}
+          </p>
         ) : null}
 
-        <h1 className="mt-2 font-h1 text-2xl leading-tight text-[#241F1A] sm:text-[1.75rem]">{title}</h1>
+        <h1 className="mt-3 text-xl font-semibold tracking-tight leading-snug text-[#0B0D12] sm:text-2xl">
+          {title}
+        </h1>
 
         {description ? (
-          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#6E6459]">{description}</p>
+          <p className="mx-auto mt-2.5 max-w-md text-sm leading-6 text-[#667085]">{description}</p>
         ) : null}
 
         {children}
@@ -103,7 +111,7 @@ export function StateScreen({
           </div>
         ) : null}
 
-        {footnote ? <p className="mt-6 text-xs leading-5 text-[#8C7A63]">{footnote}</p> : null}
+        {footnote ? <p className="mt-6 text-xs leading-5 text-[#667085]">{footnote}</p> : null}
       </div>
     </div>
   );

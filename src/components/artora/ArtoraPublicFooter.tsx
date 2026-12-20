@@ -1,13 +1,27 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { categoriesService, type CategoryDto } from '@/features/marketplace/services/categories.service';
 import { useLanguage } from '@/context/language-context';
 
 export function ArtoraPublicFooter() {
   const { lang } = useLanguage();
-  const isEng = lang === 'ENG';
+  const isVie = lang === 'VIE';
+  const [categories, setCategories] = useState<CategoryDto[]>([]);
 
+  useEffect(() => {
+    let active = true;
+    categoriesService
+      .getCategories()
+      .then((items) => {
+        if (active) setCategories(items.slice(0, 4));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <footer id="contact">
       <div className="container">
@@ -18,43 +32,50 @@ export function ArtoraPublicFooter() {
               <sup>®</sup>
             </Link>
             <p>
-              {isEng
-                ? 'Where art connects souls — admire, commission, and collect the works that move you.'
-                : 'Nơi nghệ thuật kết nối những tâm hồn — ngắm, đặt vẽ và lưu giữ những tác phẩm chạm tới bạn.'}
+              {isVie
+                ? 'Nơi nghệ thuật kết nối những tâm hồn — ngắm, đặt vẽ và lưu giữ những tác phẩm chạm tới bạn.'
+                : 'Where art connects kindred spirits — discover, commission, and collect works that move you.'}
             </p>
           </div>
           <div>
-            <h4>{isEng ? 'Explore' : 'Khám phá'}</h4>
+            <h4>{isVie ? 'Khám phá' : 'Explore'}</h4>
             <ul>
-              <li><Link href="/explore">{isEng ? 'Collections' : 'Bộ sưu tập'}</Link></li>
-              <li><Link href="/creators">{isEng ? 'Artists' : 'Họa sĩ trên sàn'}</Link></li>
-              <li><Link href="/auctions">{isEng ? 'Auctions' : 'Đấu giá'}</Link></li>
-              <li><Link href="/events">{isEng ? 'Events' : 'Sự kiện'}</Link></li>
+              <li><Link href="/explore">{isVie ? 'Bộ sưu tập' : 'Collections'}</Link></li>
+              <li><Link href="/creators">{isVie ? 'Họa sĩ trên sàn' : 'Artists'}</Link></li>
+              <li><Link href="/auctions">{isVie ? 'Đấu giá' : 'Auctions'}</Link></li>
+              <li><Link href="/events">{isVie ? 'Sự kiện' : 'Events'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>{isEng ? 'Marketplace' : 'Sàn tranh'}</h4>
+            <h4>{isVie ? 'Sàn tranh' : 'Gallery'}</h4>
             <ul>
-              <li><Link href="/explore">{isEng ? 'All Artworks' : 'Tất cả tác phẩm'}</Link></li>
-              <li><Link href="/#ranking">{isEng ? 'Ranking' : 'Xếp hạng'}</Link></li>
-              <li><Link href="/creators">{isEng ? 'All Artists' : 'Tất cả họa sĩ'}</Link></li>
+              <li><Link href="/explore">{isVie ? 'Tất cả tác phẩm' : 'All artworks'}</Link></li>
+              <li><Link href="/#ranking">{isVie ? 'Xếp hạng' : 'Rankings'}</Link></li>
+              <li><Link href="/creators">{isVie ? 'Tất cả họa sĩ' : 'All artists'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>{isEng ? 'Account' : 'Tài khoản'}</h4>
+            <h4>{isVie ? 'Tài khoản' : 'Account'}</h4>
             <ul>
-              <li><Link href="/login">{isEng ? 'Sign In' : 'Đăng nhập'}</Link></li>
-              <li><Link href="/register">{isEng ? 'Join the Collective' : 'Tham gia Collective'}</Link></li>
-              <li><Link href="/guide">{isEng ? 'Guide' : 'Hướng dẫn'}</Link></li>
+              <li><Link href="/login">{isVie ? 'Đăng nhập' : 'Sign in'}</Link></li>
+              <li><Link href="/register">{isVie ? 'Tham gia Collective' : 'Join Collective'}</Link></li>
+              <li><Link href="/guide">{isVie ? 'Hướng dẫn' : 'Guide'}</Link></li>
             </ul>
           </div>
           <div>
-            <h4>{isEng ? 'Art Styles' : 'Dòng tranh'}</h4>
+            <h4>{isVie ? 'Dòng tranh' : 'Genres'}</h4>
             <ul>
-              <li><Link href="/explore?category=Landscape">Landscape / Background</Link></li>
-              <li><Link href="/explore?category=Anime">Anime / Manga</Link></li>
-              <li><Link href="/explore?category=Semi-Realistic">Semi-Realistic</Link></li>
-              <li><Link href="/explore?category=Mecha">Mecha / Sci-Fi</Link></li>
+              {categories.length > 0 ? (
+                categories.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/explore?category=${encodeURIComponent(c.id)}`}>{c.name}</Link>
+                  </li>
+                ))
+              ) : (
+                <li>
+                  <Link href="/explore">{isVie ? 'Tất cả dòng tranh' : 'All genres'}</Link>
+                </li>
+              )}
             </ul>
           </div>
         </div>
@@ -64,9 +85,7 @@ export function ArtoraPublicFooter() {
             <h5>dillustration</h5>
             <div className="h">Digital Gallery &amp; Art Marketplace</div>
             <div className="cp">
-              {isEng
-                ? '© 2026 dillustration. All rights reserved.'
-                : '© 2026 dillustration. Bảo lưu mọi quyền.'}
+              {isVie ? '© 2026 dillustration. Bảo lưu mọi quyền.' : '© 2026 dillustration. All rights reserved.'}
             </div>
           </div>
           <div className="social">

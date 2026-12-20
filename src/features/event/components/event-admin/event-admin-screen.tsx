@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import {
@@ -469,29 +468,32 @@ export function EventAdminScreen() {
                     <div className="ga" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn sm text-xs gap-1"
+                        style={{ fontSize: 11.5, padding: '0 8px' }}
                         onClick={() => router.push(`/admin/events/edit/${evt.id}`)}
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil size={12} />
                         {isVie ? 'Sửa' : 'Edit'}
                       </button>
                       {canAdvance && (
                         <button
                           type="button"
-                          className="btn"
+                          className="btn sm text-xs gap-1"
+                          style={{ fontSize: 11.5, padding: '0 8px' }}
                           onClick={() => setEventToAdvance(evt)}
                           title={isVie ? 'Chuyển giai đoạn' : 'Advance period'}
                         >
-                          <FastForward className="w-3.5 h-3.5" />
+                          <FastForward size={12} />
                           {isVie ? 'Chuyển kỳ' : 'Advance'}
                         </button>
                       )}
                       <button
                         type="button"
-                        className="btn danger"
+                        className="btn sm danger text-xs gap-1"
+                        style={{ fontSize: 11.5, padding: '0 8px' }}
                         onClick={() => setEventToDelete(evt)}
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 size={12} />
                         {isVie ? 'Xóa' : 'Delete'}
                       </button>
                     </div>
@@ -537,38 +539,36 @@ export function EventAdminScreen() {
       {activeTab === 'disputes' && <DisputesTab key={`disp-${tabRefreshKey}`} />}
       {activeTab === 'publish' && <PublishTab key={`pub-${tabRefreshKey}`} />}
 
-      {mounted &&
-        createPortal(
-          <AdminModal
-            open={!!eventToDelete}
-            onClose={() => setEventToDelete(null)}
-            title={isVie ? 'Xóa sự kiện' : 'Delete Event'}
-            description={isVie ? 'Hành động không thể hoàn tác' : 'Irreversible Action'}
-            cancelLabel={isVie ? 'Hủy' : 'Cancel'}
-            confirmLabel={isVie ? 'Xóa sự kiện' : 'Delete Event'}
-            confirmTone="dangerfill"
-            confirmLoading={isDeleting}
-            loadingLabel={isVie ? 'Đang xóa…' : 'Deleting…'}
-            onConfirm={handleConfirmDeleteEvent}
-          >
-            {eventToDelete ? (
-              <p>
-                {isVie ? (
-                  <>
-                    Bạn có chắc chắn muốn xóa <b>&ldquo;{eventToDelete.title}&rdquo;</b>? Toàn bộ
-                    bài dự thi, lượt bình chọn và phân công giám khảo liên quan sẽ bị xóa vĩnh viễn.
-                  </>
-                ) : (
-                  <>
-                    Are you sure you want to delete <b>&ldquo;{eventToDelete.title}&rdquo;</b>? All
-                    associated submissions, votes, and panel assignments will be permanently removed.
-                  </>
-                )}
-              </p>
-            ) : null}
-          </AdminModal>,
-          document.body,
-        )}
+      {mounted && (
+        <AdminModal
+          open={!!eventToDelete}
+          onClose={() => setEventToDelete(null)}
+          title={isVie ? 'Xóa sự kiện' : 'Delete Event'}
+          description={isVie ? 'Hành động không thể hoàn tác' : 'Irreversible Action'}
+          cancelLabel={isVie ? 'Hủy' : 'Cancel'}
+          confirmLabel={isVie ? 'Xóa sự kiện' : 'Delete Event'}
+          confirmTone="dangerfill"
+          confirmLoading={isDeleting}
+          loadingLabel={isVie ? 'Đang xóa…' : 'Deleting…'}
+          onConfirm={handleConfirmDeleteEvent}
+        >
+          {eventToDelete ? (
+            <p>
+              {isVie ? (
+                <>
+                  Bạn có chắc chắn muốn xóa <b>&ldquo;{eventToDelete.title}&rdquo;</b>? Toàn bộ
+                  bài dự thi, lượt bình chọn và phân công giám khảo liên quan sẽ bị xóa vĩnh viễn.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to delete <b>&ldquo;{eventToDelete.title}&rdquo;</b>? All
+                  associated submissions, votes, and panel assignments will be permanently removed.
+                </>
+              )}
+            </p>
+          ) : null}
+        </AdminModal>
+      )}
 
       {mounted && eventToAdvance && (
         <AdvancePeriodModal

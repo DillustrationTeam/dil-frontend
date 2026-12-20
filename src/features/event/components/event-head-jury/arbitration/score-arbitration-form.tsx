@@ -221,7 +221,7 @@ export function ScoreArbitrationForm({
                     className="flex items-center justify-between p-2.5 rounded-lg bg-[#F0E7D8] border border-[#221E1A]/10 text-[#241F1A]"
                   >
                     <span className="font-semibold">
-                      {jury.name}
+                      {jury.name.replace(/\s*\((?:Head Jury|Trưởng ban GK)\)\s*$/i, '')}
                       {jury.isHeadJury ? (isVie ? ' (Trưởng ban GK)' : ' (Head Jury)') : ''}
                     </span>
                     <span className="font-mono text-[11px] text-[#8A6A1F] font-bold">

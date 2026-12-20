@@ -101,26 +101,68 @@ export function ArtworkScanPanel({ artworkId, canRetry = false, compact = false,
   const isScanning = Boolean(scan && ['Queued', 'Processing', 'Retrying'].includes(scan.status));
   const rescanDisabled = busy || (!error && (!scan || scan.status === 'NotConfigured' || isScanning));
 
-  return <section className="ai-scan-panel space-y-3 rounded-2xl border border-[#221E1A]/20 p-4 text-sm text-[#746A5F]" aria-label={isVie ? 'Trạng thái kiểm tra ảnh AI' : 'AI image inspection status'}>
+  if (compact) {
+    const pct = scan?.status === 'Succeeded' && scan.score !== null ? scan.score * 100 : null;
+    const isHighRisk = pct !== null && pct >= 50;
+    return (
+      <section className="space-y-1 text-xs text-[#5C6578]" aria-label={isVie ? 'Trạng thái kiểm tra ảnh AI' : 'AI image inspection status'}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-[#0B0D12]">{isVie ? 'Kiểm tra ảnh AI' : 'AI Image Check'}</span>
+          {pct !== null ? (
+            <span
+              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold tnum ${
+                isHighRisk
+                  ? 'border-[#FECDCA] bg-[#FEF3F2] text-[#B42318]'
+                  : 'border-[#ABEFC6] bg-[#ECFDF3] text-[#067647]'
+              }`}
+            >
+              {isVie ? `Nghi ngờ ${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`}
+            </span>
+          ) : (
+            <span className="text-[11px] font-medium text-[#5C6578]">
+              {scan ? labels[scan.status] : (isVie ? 'Đang tải…' : 'Loading…')}
+            </span>
+          )}
+        </div>
+        {error ? (
+          <div role="alert" className="text-[11px] text-[#B42318]">
+            {error}{' '}
+            <button type="button" className="font-semibold underline" onClick={() => setAttempt((v) => v + 1)}>
+              {isVie ? 'Tải lại' : 'Retry'}
+            </button>
+          </div>
+        ) : scan?.status === 'Succeeded' ? (
+          <p className="truncate text-[11px] text-[#5C6578]">
+            {scan.provider} · {scan.model}
+            {scan.checkedAt ? ` · ${formatUniformDateTime(scan.checkedAt)}` : ''}
+          </p>
+        ) : scan?.error ? (
+          <p className="text-[11px] text-[#B54708]">{formatScanError(scan.error, isVie)}</p>
+        ) : null}
+      </section>
+    );
+  }
+
+  return <section className="ai-scan-panel space-y-3 rounded-xl border border-[#E7E9EE] bg-white p-4 text-sm text-[#5C6578]" aria-label={isVie ? 'Trạng thái kiểm tra ảnh AI' : 'AI image inspection status'}>
     <div className="flex items-center justify-between gap-2">
-      <h3 className="font-semibold text-[#241F1A]">{compact ? (isVie ? 'Kiểm tra ảnh AI' : 'AI Image Check') : (isVie ? 'Phát hiện ảnh AI · Sightengine' : 'AI Image Detection · Sightengine')}</h3>
+      <h3 className="font-semibold text-[#0B0D12]">{isVie ? 'Phát hiện ảnh AI · Sightengine' : 'AI Image Detection · Sightengine'}</h3>
       {canRetry && (
         <button
           type="button"
           onClick={handleRescan}
           disabled={rescanDisabled}
-          className="mod-rescan-btn inline-flex items-center gap-1.5 rounded-lg border border-[#221E1A]/15 bg-[#F0E7D8] px-3 py-1.5 text-[11px] font-semibold text-[#241F1A] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#E5D8C2] active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="mod-rescan-btn inline-flex items-center gap-1.5 rounded-lg border border-[#E7E9EE] bg-[#F9FAFB] px-3 py-1.5 text-[11px] font-semibold text-[#0B0D12] transition-all duration-200 hover:bg-[#E7E9EE]/60 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <RefreshCw className={`h-3 w-3 ${busy || isScanning ? 'animate-spin' : ''}`} />
           <span>{busy ? (isVie ? 'Đang gửi…' : 'Sending…') : (isVie ? 'Quét lại' : 'Re-scan')}</span>
         </button>
       )}
     </div>
-    {error ? <div role="alert" className="text-[#A8321C]">{error} <button type="button" className="underline" onClick={() => setAttempt(v => v + 1)}>{isVie ? 'Tải lại' : 'Retry'}</button></div> : <>
+    {error ? <div role="alert" className="text-[#B42318]">{error} <button type="button" className="underline" onClick={() => setAttempt(v => v + 1)}>{isVie ? 'Tải lại' : 'Retry'}</button></div> : <>
       <p role="status" aria-live="polite">{scan ? labels[scan.status] : (isVie ? 'Đang tải trạng thái…' : 'Loading status…')}</p>
-      {scan?.status === 'Succeeded' && scan.score !== null && <><p className="text-xl font-bold text-[#B24A26]">{isVie ? 'Điểm nghi ngờ:' : 'AI Suspicion Score:'} {(scan.score * 100).toFixed(1)}%</p><p className="text-xs text-[#746A5F]">{scan.provider} · {scan.model} · {scan.checkedAt && formatUniformDateTime(scan.checkedAt)}</p></>}
-      {scan?.error && <p className="text-[#8A6A1F]">{formatScanError(scan.error, isVie)}</p>}
-      <p className="text-xs leading-5 text-[#746A5F]">{compact ? (isVie ? 'Điểm nghi ngờ AI chỉ hỗ trợ kiểm duyệt, không phải kết luận cuối cùng.' : 'The AI suspicion score is an advisory moderation signal, not a final verdict.') : (isVie ? 'Kết quả là tín hiệu hỗ trợ, có thể nhận nhầm. Moderator quyết định kiểm duyệt; điểm này không phải tỷ lệ phần trăm bức tranh do AI vẽ.' : 'This score is an advisory signal and may produce false positives. Moderators make the final decision; this is not the percentage of the artwork drawn by AI.')}</p>
+      {scan?.status === 'Succeeded' && scan.score !== null && <><p className="text-xl font-bold text-[#882221]">{isVie ? 'Điểm nghi ngờ:' : 'AI Suspicion Score:'} {(scan.score * 100).toFixed(1)}%</p><p className="text-xs text-[#5C6578]">{scan.provider} · {scan.model} · {scan.checkedAt && formatUniformDateTime(scan.checkedAt)}</p></>}
+      {scan?.error && <p className="text-[#B54708]">{formatScanError(scan.error, isVie)}</p>}
+      <p className="text-xs leading-5 text-[#5C6578]">{isVie ? 'Kết quả là tín hiệu hỗ trợ, có thể nhận nhầm. Moderator quyết định kiểm duyệt; điểm này không phải tỷ lệ phần trăm bức tranh do AI vẽ.' : 'This score is an advisory signal and may produce false positives. Moderators make the final decision; this is not the percentage of the artwork drawn by AI.'}</p>
     </>}
   </section>;
 }

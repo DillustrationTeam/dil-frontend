@@ -1,15 +1,14 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ArbitrationCase, CombinedScoreItem, JuryProgressItem } from '../../types/jury.types';
-import { EventSearchFilterBar } from '../event/event-search-filter-bar';
 import { useLanguage } from '@/context/language-context';
+import { AdminDrawer, SearchIcon, StatusBadge } from '@/features/admin/components/shared';
 import { ComplianceArbitrationForm } from './arbitration/compliance-arbitration-form';
 import { ScoreArbitrationForm } from './arbitration/score-arbitration-form';
 import {
   getDisputeCategoryLabel,
   getDisputeSource,
-  getDisputeSourceBadgeClass,
   getDisputeSourceLabel,
   isScoreRelatedDispute,
 } from '../../utils/dispute-source';
@@ -59,8 +58,14 @@ export function HeadJuryArbitrationTab({
 }: HeadJuryArbitrationTabProps) {
   const { lang } = useLanguage();
   const isVie = lang === 'VIE';
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const currentCases = arbitrationCasesState.length > 0 ? arbitrationCasesState : arbitrationCasesList;
+  const pendingCount = currentCases.filter(
+    (c) => c.status.toLowerCase() !== 'resolved' && c.status.toLowerCase() !== 'rejected'
+  ).length;
+  const resolvedCount = currentCases.length - pendingCount;
+  const progressPct = currentCases.length > 0 ? Math.round((resolvedCount / currentCases.length) * 100) : 0;
 
   // Extract the primitive fields of the selected case so the effect below can depend on
   // stable values instead of the object identity (the parent re-creates it on each render).
@@ -125,273 +130,314 @@ export function HeadJuryArbitrationTab({
     }
   }, [selectedCaseId, selectedCaseDecision, isScoreRelated, arbitrationDecision, setArbitrationDecision]);
 
+  const handleInspectCase = (caseId: string) => {
+    setSelectedArbitrationId(caseId);
+    setIsDrawerOpen(true);
+  };
+
+  const selectedClosed =
+    selectedArbitrationCase != null &&
+    (selectedArbitrationCase.status.toLowerCase() === 'resolved' ||
+      selectedArbitrationCase.status.toLowerCase() === 'rejected');
+  const selectedDismissed = selectedArbitrationCase?.status.toLowerCase() === 'rejected';
+
+  const getPriorityMeta = (c: ArbitrationCase) => {
+    const raw =
+      c.priority ||
+      (c.deviationPercent > 25 ||
+      c.category === 'AiArt' ||
+      c.category === 'Copyright' ||
+      c.category === 'VoteFraud'
+        ? 'High'
+        : c.category === 'RuleViolation' || c.category === 'ScoreAppeal'
+          ? 'Medium'
+          : 'Low');
+    const normalized = raw.toLowerCase();
+    if (normalized === 'high') {
+      return { tone: 'r' as const, label: isVie ? 'Cao' : 'High' };
+    }
+    if (normalized === 'medium') {
+      return { tone: 'o' as const, label: isVie ? 'Trung bình' : 'Medium' };
+    }
+    return { tone: 'n' as const, label: isVie ? 'Thấp' : 'Low' };
+  };
+
   return (
-    <section className="space-y-6">
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold font-sora text-[#241F1A]">
-            {isVie ? 'Các bài dự thi cần Tái thẩm định' : 'Submissions Requiring Arbitration'}
-          </h2>
-          <span className="w-fit rounded-full border border-[#8A6A1F]/40 bg-[#8A6A1F]/15 px-3 py-1 text-xs font-bold text-[#8A6A1F]">
-            {currentCases.filter((c) => c.status.toLowerCase() !== 'resolved' && c.status.toLowerCase() !== 'rejected').length} / {currentCases.length}{' '}
-            {isVie ? 'Tranh chấp chờ giải quyết' : 'Disputes Pending'}
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="m-0 text-xl font-semibold" style={{ color: 'var(--ink)' }}>
+          {isVie ? 'Các bài dự thi cần Tái thẩm định' : 'Submissions Requiring Arbitration'}
+        </h2>
+        <StatusBadge
+          tone={pendingCount > 0 ? 'o' : 'g'}
+          label={
+            <>
+              {pendingCount} / {currentCases.length}{' '}
+              {isVie ? 'Tranh chấp chờ giải quyết' : 'Disputes Pending'}
+            </>
+          }
+        />
+      </div>
+
+      {/* Resolution Progress Bar */}
+      <div className="card panel space-y-2" style={{ padding: '14px 18px' }}>
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-semibold" style={{ color: 'var(--ink)' }}>
+            {isVie ? 'Tiến độ xử lý tranh chấp' : 'Dispute Resolution Progress'}
+          </span>
+          <span className="font-mono" style={{ color: 'var(--muted)' }}>
+            {resolvedCount} / {currentCases.length} ·{' '}
+            <strong style={{ color: 'var(--accent)' }}>{progressPct}%</strong>
           </span>
         </div>
+        <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: 'var(--line-soft)' }}>
+          <div
+            className="h-full rounded-full transition-all"
+            style={{ width: `${progressPct}%`, background: 'var(--accent)' }}
+          />
+        </div>
+      </div>
 
-        <div className="grid gap-6 lg:grid-cols-12 items-start">
-          {/* Left: Arbitration Cases table + overall resolution progress */}
-          <div className="glass-container rounded-2xl p-4 lg:col-span-5 flex flex-col space-y-3">
-            {/* Searchbar & Status Filter for Arbitration Cases */}
-            <EventSearchFilterBar
-              variant="inline"
-              searchQuery={arbitrationSearch}
-              onSearchChange={setArbitrationSearch}
-              searchPlaceholder={isVie ? 'Tìm mã hoặc tiêu đề bài thi...' : 'Search entry code or title...'}
-              statusValue={arbitrationStatusFilter}
-              onStatusChange={(val: string) => setArbitrationStatusFilter(val as 'all' | 'pending' | 'resolved')}
-              statusOptions={[
-                { value: 'all', label: isVie ? `Tất cả (${currentCases.length})` : `All (${currentCases.length})` },
-                {
-                  value: 'pending',
-                  label: isVie
-                    ? `Chờ xử lý (${currentCases.filter((c) => c.status.toLowerCase() !== 'resolved' && c.status.toLowerCase() !== 'rejected').length})`
-                    : `Pending (${currentCases.filter((c) => c.status.toLowerCase() !== 'resolved' && c.status.toLowerCase() !== 'rejected').length})`,
-                },
-                {
-                  value: 'resolved',
-                  label: isVie
-                    ? `Đã giải quyết (${currentCases.filter((c) => c.status.toLowerCase() === 'resolved' || c.status.toLowerCase() === 'rejected').length})`
-                    : `Resolved (${currentCases.filter((c) => c.status.toLowerCase() === 'resolved' || c.status.toLowerCase() === 'rejected').length})`,
-                },
-              ]}
-            />
-
-            <div className="overflow-y-auto max-h-[380px] sm:max-h-[410px] pr-1 custom-scrollbar">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 z-10 bg-[#FFFCF6] shadow-sm">
-                  <tr className="border-b border-[#221E1A]/10 text-[#746A5F] uppercase font-semibold text-[10px]">
-                    <th className="py-2.5 px-3">{isVie ? 'Bài dự thi' : 'Entry'}</th>
-                    <th className="py-2.5 px-3">{isVie ? 'Loại tranh chấp' : 'Dispute Type'}</th>
-                    <th className="py-2.5 px-3 text-right">{isVie ? 'Trạng thái' : 'Status'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#221E1A]/10">
-                  {filteredArbitrationCases.length === 0 ? (
-                    <tr>
-                      <td colSpan={3} className="py-8 text-center text-[#746A5F]">
-                        {isVie ? 'Không có trường hợp tái thẩm định nào phù hợp.' : 'No arbitration cases match criteria.'}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredArbitrationCases.map((c) => {
-                      const isActive = selectedArbitrationCase?.id === c.id;
-                      const isClosed = c.status.toLowerCase() === 'resolved' || c.status.toLowerCase() === 'rejected';
-                      const isDismissed = c.status.toLowerCase() === 'rejected';
-                      const caseSource = getDisputeSource({ id: c.id, submissionId: c.submissionId, category: c.category, notes: c.notes, source: c.source });
-                      return (
-                        <tr
-                          key={c.id}
-                          onClick={() => setSelectedArbitrationId(c.id)}
-                          className={`cursor-pointer transition-colors ${
-                            isActive ? 'bg-[#B24A26]/15' : 'hover:bg-[#FFFCF6]'
-                          }`}
-                        >
-                          <td className={`py-3 px-3 ${isActive ? 'border-l-2 border-[#B24A26]' : 'border-l-2 border-transparent'}`}>
-                            <span className="block font-semibold text-[#241F1A] truncate">{c.title}</span>
-                            <span className="block text-[10px] text-[#746A5F] font-mono mt-0.5">{c.code}</span>
-                          </td>
-                          <td className="py-3 px-3">
-                            <span className="block text-[10px] font-semibold text-[#241F1A]">
-                              {getDisputeCategoryLabel(c.category, isVie)}
-                            </span>
-                            <span
-                              className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[9px] font-bold border ${getDisputeSourceBadgeClass(caseSource)}`}
-                            >
-                              {getDisputeSourceLabel(caseSource, isVie)}
-                            </span>
-                          </td>
-                          <td className="py-3 px-3 text-right">
-                            <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                                isClosed
-                                  ? 'bg-[#2F6B63]/15 border-[#2F6B63]/40 text-[#2F6B63]'
-                                  : 'bg-[#8A6A1F]/15 border-[#8A6A1F]/40 text-[#8A6A1F]'
-                              }`}
-                            >
-                              {isClosed
-                                ? (isDismissed
-                                    ? (isVie ? 'Đã bác bỏ' : 'Dismissed')
-                                    : (isVie ? 'Đã giải quyết' : 'Resolved'))
-                                : (isVie ? 'Chờ xử lý' : 'Pending')}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Resolution Progress Bar */}
-            <div className="mt-4 pt-4 border-t border-[#221E1A]/10 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-sora font-semibold text-[#241F1A]">
-                  {isVie ? 'Tiến độ xử lý tranh chấp' : 'Dispute Resolution Progress'}
-                </span>
-                <span className="font-mono text-[#746A5F]">
-                  {currentCases.filter((c) => c.status.toLowerCase() === 'resolved' || c.status.toLowerCase() === 'rejected').length} / {currentCases.length} ·{' '}
-                  <strong className="text-[#B24A26]">
-                    {currentCases.length > 0
-                      ? Math.round(
-                          (currentCases.filter((c) => c.status.toLowerCase() === 'resolved' || c.status.toLowerCase() === 'rejected').length /
-                            currentCases.length) *
-                            100
-                        )
-                      : 0}
-                    %
-                  </strong>
-                </span>
-              </div>
-              <div className="w-full bg-[#F0E7D8] h-2.5 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#8A6A1F] via-[#B24A26] to-[#2F6B63] transition-all"
-                  style={{
-                    width: `${
-                      currentCases.length > 0
-                        ? Math.round(
-                            (currentCases.filter((c) => c.status.toLowerCase() === 'resolved' || c.status.toLowerCase() === 'rejected').length /
-                              currentCases.length) *
-                              100
-                          )
-                        : 0
-                    }%`,
-                  }}
+      {/* Full-Width Arbitration Cases Table (matching Admin Disputes Queue) */}
+      <section className="card tcard">
+        <div className="thead">
+          <div className="r">
+            <h2>
+              {isVie ? 'Danh sách tái thẩm định' : 'Arbitration Queue'}
+              <span>
+                {filteredArbitrationCases.length} {isVie ? 'kết quả' : 'results'}
+              </span>
+            </h2>
+            <div className="tools">
+              <label className="search" style={{ width: 250 }}>
+                <SearchIcon />
+                <input
+                  type="search"
+                  value={arbitrationSearch}
+                  onChange={(e) => setArbitrationSearch(e.target.value)}
+                  placeholder={isVie ? 'Tìm mã hoặc tiêu đề bài thi…' : 'Search entry code or title…'}
+                  aria-label={isVie ? 'Tìm kiếm hồ sơ tái thẩm định' : 'Search arbitration cases'}
                 />
-              </div>
+              </label>
             </div>
           </div>
 
-          {/* Right: Detailed Master View & Arbitration Action Panel */}
-          <div className="glass-container rounded-2xl p-5 lg:col-span-7">
-            {!selectedArbitrationCase ? (
-              <p className="py-16 text-center text-sm text-[#746A5F]">
-                {isVie ? 'Chọn một bài dự thi để xem chi tiết tái thẩm định.' : 'Select an entry to view arbitration details.'}
-              </p>
-            ) : (
-              <div className="space-y-5">
-                {/* Header info */}
-                <div className="flex flex-col gap-2 border-b border-[#221E1A]/10 pb-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-sora text-xl font-bold text-[#241F1A]">{selectedArbitrationCase.title}</h3>
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#FFFCF6] border border-[#221E1A]/10 text-[#B24A26]">
-                        {selectedArbitrationCase.code}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#746A5F] mt-1">{selectedArbitrationCase.notes}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-[#221E1A]/10 bg-[#FFFCF6] text-[#241F1A]">
-                        {getDisputeCategoryLabel(selectedArbitrationCase.category, isVie)}
-                      </span>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getDisputeSourceBadgeClass(selectedCaseSource)}`}
-                      >
-                        {getDisputeSourceLabel(selectedCaseSource, isVie)}
-                      </span>
-                    </div>
-                  </div>
-                  {(() => {
-                    const isClosed = selectedArbitrationCase.status.toLowerCase() === 'resolved' || selectedArbitrationCase.status.toLowerCase() === 'rejected';
-                    const isDismissed = selectedArbitrationCase.status.toLowerCase() === 'rejected';
-                    return (
-                      <span
-                        className={`w-fit shrink-0 rounded-full border px-3 py-1 text-xs font-bold ${
-                          isClosed
-                            ? 'bg-[#2F6B63]/15 text-[#2F6B63] border-[#2F6B63]/40'
-                            : 'bg-[#8A6A1F]/15 text-[#8A6A1F] border-[#8A6A1F]/40'
-                        }`}
-                      >
-                        {isClosed
-                          ? (isDismissed
-                              ? (isVie ? 'Đã bác bỏ' : 'Dismissed')
-                              : (isVie ? 'Đã giải quyết' : 'Resolved'))
-                          : (isVie ? 'Chờ xử lý' : 'Pending')}
-                      </span>
-                    );
-                  })()}
-                </div>
-
-                {/* Select Resolution Action Form (Separated into specialized forms) */}
-                {(() => {
-                  const isClosed =
-                    selectedArbitrationCase.status.toLowerCase() === 'resolved' ||
-                    selectedArbitrationCase.status.toLowerCase() === 'rejected';
-                  return (
-                    <>
-                      <div className={`space-y-3 ${isClosed ? 'opacity-75 pointer-events-none select-none' : ''}`}>
-                        <label className="text-xs font-semibold text-[#B24A26] block uppercase tracking-wider">
-                          {isVie ? 'Chọn hành động tái thẩm định:' : 'Select Arbitration Action:'}
-                        </label>
-
-                        {isScoreRelated ? (
-                          <ScoreArbitrationForm
-                            decision={arbitrationDecision}
-                            onDecisionChange={setArbitrationDecision}
-                            selectedCase={selectedArbitrationCase}
-                            combinedScores={combinedScores}
-                            juryProgressList={juryProgressList}
-                            maxTotalScore={maxTotalScore}
-                            tieBreakerWinnerId={tieBreakerWinnerId}
-                            onTieBreakerWinnerChange={setTieBreakerWinnerId}
-                          />
-                        ) : (
-                          <ComplianceArbitrationForm
-                            decision={arbitrationDecision}
-                            onDecisionChange={setArbitrationDecision}
-                          />
-                        )}
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-xs font-semibold text-[#B24A26] block">
-                          {isVie ? 'Ghi chú lý do kiểm toán của Trưởng ban GK:' : 'Head Jury Audit Rationale Notes:'}
-                        </label>
-                        <textarea
-                          value={arbitrationNotes}
-                          onChange={(e) => setArbitrationNotes(e.target.value)}
-                          disabled={isClosed}
-                          placeholder={isVie ? 'Nêu rõ căn cứ và lý do quyết định kiểm toán...' : 'Provide formal audit rationale for this decision...'}
-                          className={`w-full min-h-[88px] p-3 rounded-xl bg-[#E5D8C2]/80 border border-[#221E1A]/10 text-xs text-[#241F1A] placeholder-[#746A5F] focus:outline-none focus:border-[#B24A26] ${
-                            isClosed ? 'opacity-60 cursor-not-allowed' : ''
-                          }`}
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handleConfirmArbitration}
-                        disabled={isClosed}
-                        className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#B24A26] to-[#2F6B63] text-[#F7F2E9] font-sora font-extrabold text-xs shadow-lg hover:brightness-110 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100"
-                      >
-                        {isClosed
-                          ? (isVie ? 'Đã xác nhận Quyết định Tái thẩm định' : 'Arbitration Decision Confirmed')
-                          : (isVie ? 'Xác nhận Quyết định Tái thẩm định' : 'Confirm Arbitration Decision')}
-                      </button>
-                    </>
-                  );
-                })()}
-
-                <div className="p-3 rounded-xl border-l-4 border-[#B24A26] bg-[#B24A26]/10 text-xs text-[#6E6459] leading-relaxed">
-                  {isVie
-                    ? 'Tất cả các hành động tái thẩm định được ghi nhận vĩnh viễn vào nhật ký kiểm toán. Trưởng ban GK không thể trực tiếp ghi đè điểm số thô của từng giám khảo.'
-                    : 'All arbitration actions are permanently logged in the audit trail. Head Jury cannot directly override raw individual jury scores.'}
-                </div>
-              </div>
-            )}
+          <div className="tabs" role="tablist">
+            {(
+              [
+                ['all', isVie ? 'Tất cả' : 'All', currentCases.length],
+                ['pending', isVie ? 'Chờ xử lý' : 'Pending', pendingCount],
+                ['resolved', isVie ? 'Đã giải quyết' : 'Resolved', resolvedCount],
+              ] as const
+            ).map(([key, label, count]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                className={arbitrationStatusFilter === key ? 'on' : undefined}
+                onClick={() => setArbitrationStatusFilter(key)}
+              >
+                {label}
+                <span>{count}</span>
+              </button>
+            ))}
           </div>
         </div>
+
+        {filteredArbitrationCases.length === 0 ? (
+          <div className="empty" style={{ borderTop: '1px solid var(--line)' }}>
+            <b>{isVie ? 'Không có trường hợp tái thẩm định nào' : 'No arbitration cases'}</b>
+            {isVie
+              ? 'Không có trường hợp tái thẩm định nào phù hợp bộ lọc hiện tại.'
+              : 'No arbitration cases match the current filter criteria.'}
+          </div>
+        ) : (
+          <div className="tscroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>{isVie ? 'ID (Mã bài thi)' : 'ID (Submission ID)'}</th>
+                  <th>{isVie ? 'Tiêu đề bài thi' : 'Submission Title'}</th>
+                  <th>{isVie ? 'Độ ưu tiên' : 'Priority'}</th>
+                  <th>{isVie ? 'Danh mục' : 'Categories'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredArbitrationCases.map((c) => {
+                  const isActive = isDrawerOpen && selectedArbitrationCase?.id === c.id;
+                  const caseSource = getDisputeSource({
+                    id: c.id,
+                    submissionId: c.submissionId,
+                    category: c.category,
+                    notes: c.notes,
+                    source: c.source,
+                  });
+                  const priorityMeta = getPriorityMeta(c);
+
+                  return (
+                    <tr
+                      key={c.id}
+                      onClick={() => handleInspectCase(c.id)}
+                      style={{
+                        cursor: 'pointer',
+                        ...(isActive ? { background: 'var(--accent-soft)' } : {}),
+                      }}
+                    >
+                      <td>
+                        <div className="font-mono" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink)' }}>
+                          {c.code || c.submissionId}
+                        </div>
+                        {c.submissionId && (
+                          <div className="font-mono" style={{ fontSize: 11, color: 'var(--muted)' }}>
+                            {c.submissionId.slice(0, 8).toUpperCase()}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600, color: 'var(--ink)' }}>{c.title}</div>
+                      </td>
+                      <td>
+                        <StatusBadge tone={priorityMeta.tone} label={priorityMeta.label} />
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 500, color: 'var(--ink)', marginBottom: 4 }}>
+                          {getDisputeCategoryLabel(c.category, isVie)}
+                        </div>
+                        <StatusBadge
+                          tone={caseSource === 'system' ? 'o' : 'b'}
+                          label={getDisputeSourceLabel(caseSource, isVie)}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
+
+      {/* Right-Side Inspection & Arbitration Ruling Subpanel (matching AdminDrawer) */}
+      <AdminDrawer
+        open={isDrawerOpen && Boolean(selectedArbitrationCase)}
+        onClose={() => setIsDrawerOpen(false)}
+        title={selectedArbitrationCase?.title || (isVie ? 'Chi tiết tái thẩm định' : 'Arbitration Details')}
+        subtitle={
+          selectedArbitrationCase
+            ? `${selectedArbitrationCase.code} · ${getDisputeCategoryLabel(selectedArbitrationCase.category, isVie)}`
+            : undefined
+        }
+        badge={
+          selectedArbitrationCase ? (
+            <StatusBadge
+              tone={selectedClosed ? (selectedDismissed ? 'n' : 'g') : 'o'}
+              label={
+                selectedClosed
+                  ? selectedDismissed
+                    ? isVie
+                      ? 'Đã bác bỏ'
+                      : 'Dismissed'
+                    : isVie
+                      ? 'Đã giải quyết'
+                      : 'Resolved'
+                  : isVie
+                    ? 'Chờ xử lý'
+                    : 'Pending'
+              }
+            />
+          ) : undefined
+        }
+        wide
+        closeLabel={isVie ? 'Đóng' : 'Close'}
+      >
+        {selectedArbitrationCase && (
+          <div className="space-y-5">
+            {/* Case Summary */}
+            <div className="box soft space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge
+                  tone="n"
+                  label={getDisputeCategoryLabel(selectedArbitrationCase.category, isVie)}
+                />
+                <StatusBadge
+                  tone={selectedCaseSource === 'system' ? 'o' : 'b'}
+                  label={getDisputeSourceLabel(selectedCaseSource, isVie)}
+                />
+              </div>
+              {selectedArbitrationCase.notes && (
+                <p className="m-0 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+                  {selectedArbitrationCase.notes}
+                </p>
+              )}
+            </div>
+
+            {/* Select Resolution Action Form */}
+            <div className={`space-y-3 ${selectedClosed ? 'opacity-75 pointer-events-none select-none' : ''}`}>
+              <label className="flabel block">
+                {isVie ? 'Chọn hành động tái thẩm định:' : 'Select Arbitration Action:'}
+              </label>
+
+              {isScoreRelated ? (
+                <ScoreArbitrationForm
+                  decision={arbitrationDecision}
+                  onDecisionChange={setArbitrationDecision}
+                  selectedCase={selectedArbitrationCase}
+                  combinedScores={combinedScores}
+                  juryProgressList={juryProgressList}
+                  maxTotalScore={maxTotalScore}
+                  tieBreakerWinnerId={tieBreakerWinnerId}
+                  onTieBreakerWinnerChange={setTieBreakerWinnerId}
+                />
+              ) : (
+                <ComplianceArbitrationForm
+                  decision={arbitrationDecision}
+                  onDecisionChange={setArbitrationDecision}
+                />
+              )}
+            </div>
+
+            <div className="field">
+              <label>
+                {isVie ? 'Ghi chú lý do kiểm toán của Trưởng ban GK:' : 'Head Jury Audit Rationale Notes:'}
+              </label>
+              <textarea
+                value={arbitrationNotes}
+                onChange={(e) => setArbitrationNotes(e.target.value)}
+                disabled={selectedClosed}
+                placeholder={
+                  isVie
+                    ? 'Nêu rõ căn cứ và lý do quyết định kiểm toán…'
+                    : 'Provide formal audit rationale for this decision…'
+                }
+                className="inp"
+                rows={3}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleConfirmArbitration}
+              disabled={selectedClosed}
+              className="btn primary block"
+              style={{ height: 42, justifyContent: 'center' }}
+            >
+              {selectedClosed
+                ? isVie
+                  ? 'Đã xác nhận Quyết định Tái thẩm định'
+                  : 'Arbitration Decision Confirmed'
+                : isVie
+                  ? 'Xác nhận Quyết định Tái thẩm định'
+                  : 'Confirm Arbitration Decision'}
+            </button>
+
+            <div className="box soft text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+              {isVie
+                ? 'Tất cả các hành động tái thẩm định được ghi nhận vĩnh viễn vào nhật ký kiểm toán. Trưởng ban GK không thể trực tiếp ghi đè điểm số thô của từng giám khảo.'
+                : 'All arbitration actions are permanently logged in the audit trail. Head Jury cannot directly override raw individual jury scores.'}
+            </div>
+          </div>
+        )}
+      </AdminDrawer>
     </section>
   );
 }

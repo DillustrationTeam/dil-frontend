@@ -3,22 +3,42 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { formatUniformTime } from '@/lib/date-utils';
+import { formatUniformDateTime } from '@/lib/date-utils';
+import { useLanguage } from '@/context/language-context';
 import { auctionService, auctionError } from '../services/auction.service';
 import type { AuctionListItemDto, MyActiveBidDto } from '../types/auction.types';
 import { useAuthStore } from '@/store/use-auth-store';
 
 type DashboardTab = 'all' | 'leading' | 'outbid' | 'watching';
 
+type DashboardRow =
+  | { key: string; kind: 'bid'; bid: MyActiveBidDto }
+  | { key: string; kind: 'watch'; watched: AuctionListItemDto };
+
 function fmtVnd(value: number) {
   return `${new Intl.NumberFormat('vi-VN').format(Math.round(value))} ₫`;
 }
+
+const WATCHED_STATUS: Record<string, { vi: string; en: string; tone: string }> = {
+  Scheduled: { vi: 'Sắp diễn ra', en: 'Scheduled', tone: 'b' },
+  Active: { vi: 'Đang diễn ra', en: 'Active', tone: 'g' },
+  Ended: { vi: 'Đã kết thúc', en: 'Ended', tone: 'o' },
+  Settled: { vi: 'Đã chốt', en: 'Settled', tone: 'g' },
+  Cancelled: { vi: 'Đã hủy', en: 'Cancelled', tone: 'r' },
+  Expired: { vi: 'Hết hạn thanh toán', en: 'Payment Expired', tone: 'r' },
+  AwaitingPhysical: { vi: 'Chờ xác nhận tranh vật lý', en: 'Awaiting Physical Confirmation', tone: 'o' },
+  InTransit: { vi: 'Đang giao tranh vật lý', en: 'In Transit', tone: 'b' },
+  Completed: { vi: 'Hoàn tất giao dịch', en: 'Completed', tone: 'g' },
+  Disputed: { vi: 'Đang khiếu nại', en: 'Disputed', tone: 'r' },
+};
 
 export function BiddingDashboardScreen({
   initialTab = 'all',
 }: {
   initialTab?: DashboardTab;
 }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
   const accessToken = useAuthStore((s) => s.accessToken);
   const [bids, setBids] = useState<MyActiveBidDto[]>([]);
   const [watched, setWatched] = useState<AuctionListItemDto[]>([]);
@@ -37,11 +57,13 @@ export function BiddingDashboardScreen({
       setBids(bidsRes.items);
       setWatched(watchRes.items);
     } catch (err) {
-      toast.error(auctionError(err) || 'Không tải được danh sách đấu giá.');
+      toast.error(
+        auctionError(err) || (isVie ? 'Không tải được danh sách đấu giá.' : 'Failed to load auctions.'),
+      );
     } finally {
       setLoading(false);
     }
-  }, [accessToken]);
+  }, [accessToken, isVie]);
 
   useEffect(() => {
     void loadData();
@@ -52,9 +74,9 @@ export function BiddingDashboardScreen({
     try {
       await auctionService.watch(auctionId, false);
       setWatched((prev) => prev.filter((w) => w.auctionId !== auctionId));
-      toast.success('Đã bỏ theo dõi phiên');
+      toast.success(isVie ? 'Đã bỏ theo dõi phiên' : 'Removed from watchlist');
     } catch (err) {
-      toast.error(auctionError(err) || 'Không thể bỏ theo dõi.');
+      toast.error(auctionError(err) || (isVie ? 'Không thể bỏ theo dõi.' : 'Unable to unwatch.'));
     } finally {
       setUnwatchingId(null);
     }
@@ -73,43 +95,97 @@ export function BiddingDashboardScreen({
     [bids],
   );
 
-  const visibleBids = useMemo(() => {
-    if (tab === 'leading') return bids.filter((b) => b.participationStatus === 'Leading');
-    if (tab === 'outbid') return bids.filter((b) => b.participationStatus !== 'Leading');
-    return bids;
-  }, [bids, tab]);
+  // "Tất cả" = phiên tôi có đặt giá + phiên tôi đang theo dõi (không trùng nhau).
+  const rows = useMemo<DashboardRow[]>(() => {
+    const picked =
+      tab === 'leading'
+        ? bids.filter((b) => b.participationStatus === 'Leading')
+        : tab === 'outbid'
+          ? bids.filter((b) => b.participationStatus !== 'Leading')
+          : bids;
+    const bidRows: DashboardRow[] = picked.map((b) => ({
+      key: `bid:${b.auctionId}`,
+      kind: 'bid',
+      bid: b,
+    }));
+    if (tab !== 'all') return bidRows;
+    const seen = new Set(picked.map((b) => b.auctionId));
+    return [
+      ...bidRows,
+      ...watched
+        .filter((w) => !seen.has(w.auctionId))
+        .map((w) => ({ key: `watch:${w.auctionId}`, kind: 'watch' as const, watched: w })),
+    ];
+  }, [bids, watched, tab]);
+
+  const watchedOnlyCount = useMemo(() => {
+    const bidIds = new Set(bids.map((b) => b.auctionId));
+    return watched.filter((w) => !bidIds.has(w.auctionId)).length;
+  }, [bids, watched]);
+
+  const statusPill = (status: string) => {
+    const st = WATCHED_STATUS[status];
+    return (
+      <span className={`st ${st?.tone ?? 'n'}`}>
+        {st ? (isVie ? st.vi : st.en) : status}
+      </span>
+    );
+  };
+
+  const watchActions = (auctionId: string) => (
+    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+      <button
+        type="button"
+        className="btn sm"
+        disabled={unwatchingId === auctionId}
+        onClick={() => void handleUnwatch(auctionId)}
+      >
+        {isVie ? 'Bỏ theo dõi' : 'Unwatch'}
+      </button>
+      <Link className="btn sm primary" href={`/auctions/${auctionId}`}>
+        {isVie ? 'Xem phiên' : 'View Auction'}
+      </Link>
+    </div>
+  );
 
   return (
     <>
       <div className="pagehead">
         <div>
-          <h1>Phiên Đấu Giá Của Tôi</h1>
+          <h1>{isVie ? 'Phiên Đấu Giá Của Tôi' : 'My Auctions'}</h1>
         </div>
         <div className="tools">
+          <Link className="btn" href="/my-auctions/statistics">
+            {isVie ? 'Thống kê' : 'Statistics'}
+          </Link>
           <Link className="btn" href="/my-auctions/deliveries">
-            Đơn giao tranh vật lý
+            {isVie ? 'Đơn giao tranh vật lý' : 'Physical Deliveries'}
           </Link>
           <Link className="btn" href="/my-auctions/penalties">
-            Tôi bị báo cáo
+            {isVie ? 'Tôi bị báo cáo' : 'My Penalties'}
           </Link>
           <button type="button" className="btn" onClick={() => void loadData()} disabled={loading}>
-            Cập nhật
+            {isVie ? 'Cập nhật' : 'Refresh'}
           </button>
         </div>
       </div>
 
       <div className="stats">
         <div className="card stat">
-          <div className="l">Tổng tiền đang khóa cọc</div>
+          <div className="l">{isVie ? 'Tổng tiền đang khóa cọc' : 'Total Locked Deposit'}</div>
           <div className="v">{fmtVnd(totalLocked)}</div>
         </div>
         <div className="card stat">
-          <div className="l">Đang dẫn đầu</div>
-          <div className="v">{leadCount} phiên</div>
+          <div className="l">{isVie ? 'Đang dẫn đầu' : 'Leading'}</div>
+          <div className="v">
+            {leadCount} {isVie ? 'phiên' : leadCount === 1 ? 'auction' : 'auctions'}
+          </div>
         </div>
         <div className="card stat">
-          <div className="l">Bị đè giá</div>
-          <div className="v">{outbidCount} phiên</div>
+          <div className="l">{isVie ? 'Bị đè giá' : 'Outbid'}</div>
+          <div className="v">
+            {outbidCount} {isVie ? 'phiên' : outbidCount === 1 ? 'auction' : 'auctions'}
+          </div>
         </div>
       </div>
 
@@ -119,10 +195,10 @@ export function BiddingDashboardScreen({
             <div className="tabs">
               {(
                 [
-                  ['all', 'Tất cả', bids.length],
-                  ['leading', 'Đang dẫn đầu', leadCount],
-                  ['outbid', 'Bị đè giá', outbidCount],
-                  ['watching', 'Phiên tôi đang theo dõi', watched.length],
+                  ['all', isVie ? 'Tất cả' : 'All', bids.length + watchedOnlyCount],
+                  ['leading', isVie ? 'Đang dẫn đầu' : 'Leading', leadCount],
+                  ['outbid', isVie ? 'Bị đè giá' : 'Outbid', outbidCount],
+                  ['watching', isVie ? 'Phiên tôi đang theo dõi' : 'Watching', watched.length],
                 ] as const
               ).map(([k, label, cnt]) => (
                 <button
@@ -136,13 +212,13 @@ export function BiddingDashboardScreen({
                 </button>
               ))}
             </div>
-            <span className="live">Cập nhật thời gian thực</span>
+            <span className="live">{isVie ? 'Cập nhật thời gian thực' : 'Live updates'}</span>
           </div>
         </div>
 
         {loading ? (
           <div className="empty sm">
-            <b>Đang tải phiên đấu giá…</b>
+            <b>{isVie ? 'Đang tải phiên đấu giá…' : 'Loading auctions…'}</b>
           </div>
         ) : tab === 'watching' ? (
           watched.length > 0 ? (
@@ -150,18 +226,18 @@ export function BiddingDashboardScreen({
               <table>
                 <thead>
                   <tr>
-                    <th>Tác phẩm</th>
-                    <th className="num">Giá hiện tại</th>
-                    <th>Kết thúc</th>
-                    <th>Trạng thái</th>
-                    <th></th>
+                    <th>{isVie ? 'Tác phẩm' : 'Artwork'}</th>
+                    <th className="num">{isVie ? 'Giá hiện tại' : 'Current Bid'}</th>
+                    <th>{isVie ? 'Kết thúc' : 'Ends At'}</th>
+                    <th>{isVie ? 'Trạng thái' : 'Status'}</th>
+                    <th style={{ width: '1%' }}></th>
                   </tr>
                 </thead>
                 <tbody>
                   {watched.map((w) => (
                     <tr key={w.auctionId}>
                       <td>
-                        <b>{w.artwork?.artworkTitle || 'Phiên đấu giá'}</b>
+                        <b>{w.artwork?.artworkTitle || (isVie ? 'Phiên đấu giá' : 'Auction')}</b>
                         <div className="muted mono" style={{ fontSize: 12 }}>
                           #{w.auctionId.slice(0, 8).toUpperCase()}
                         </div>
@@ -169,22 +245,10 @@ export function BiddingDashboardScreen({
                       <td className="num" style={{ fontWeight: 600 }}>
                         {fmtVnd(w.currentPrice)}
                       </td>
-                      <td>{formatUniformTime(w.endAt)}</td>
-                      <td>
-                        <span className="st b">{w.auctionStatus}</span>
-                      </td>
-                      <td className="num" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                        <button
-                          type="button"
-                          className="btn sm"
-                          disabled={unwatchingId === w.auctionId}
-                          onClick={() => void handleUnwatch(w.auctionId)}
-                        >
-                          Bỏ theo dõi
-                        </button>
-                        <Link className="btn sm primary" href={`/auctions/${w.auctionId}`}>
-                          Xem phiên
-                        </Link>
+                      <td>{formatUniformDateTime(w.endAt)}</td>
+                      <td>{statusPill(w.auctionStatus)}</td>
+                      <td style={{ width: '1%', whiteSpace: 'nowrap' }}>
+                        {watchActions(w.auctionId)}
                       </td>
                     </tr>
                   ))}
@@ -193,32 +257,57 @@ export function BiddingDashboardScreen({
             </div>
           ) : (
             <div className="empty">
-              <b>Chưa theo dõi phiên đấu giá nào</b>
+              <b>{isVie ? 'Chưa theo dõi phiên đấu giá nào' : 'Not watching any auctions yet'}</b>
               <div className="eb">
                 <Link className="btn primary" href="/auctions">
-                  Khám phá các phiên đấu giá đang diễn ra
+                  {isVie ? 'Khám phá các phiên đấu giá đang diễn ra' : 'Explore Live Auctions'}
                 </Link>
               </div>
             </div>
           )
-        ) : visibleBids.length > 0 ? (
+        ) : rows.length > 0 ? (
           <div className="tscroll">
             <table>
               <thead>
                 <tr>
-                  <th>Tác phẩm</th>
-                  <th className="num">Giá hiện tại</th>
-                  <th className="num">Cọc đang khoá</th>
-                  <th>Kết thúc</th>
-                  <th>Trạng thái</th>
-                  <th></th>
+                  <th>{isVie ? 'Tác phẩm' : 'Artwork'}</th>
+                  <th className="num">{isVie ? 'Giá hiện tại' : 'Current Bid'}</th>
+                  <th className="num">{isVie ? 'Cọc đang khoá' : 'Locked Deposit'}</th>
+                  <th>{isVie ? 'Kết thúc' : 'Ends At'}</th>
+                  <th>{isVie ? 'Trạng thái' : 'Status'}</th>
+                  <th style={{ width: '1%' }}></th>
                 </tr>
               </thead>
               <tbody>
-                {visibleBids.map((a) => {
+                {rows.map((row) => {
+                  if (row.kind === 'watch') {
+                    const w = row.watched;
+                    return (
+                      <tr key={row.key}>
+                        <td>
+                          <b>{w.artwork?.artworkTitle || (isVie ? 'Phiên đấu giá' : 'Auction')}</b>
+                          <div className="muted mono" style={{ fontSize: 12 }}>
+                            #{w.auctionId.slice(0, 8).toUpperCase()}
+                          </div>
+                        </td>
+                        <td className="num" style={{ fontWeight: 600 }}>
+                          {fmtVnd(w.currentPrice)}
+                        </td>
+                        <td className="num">
+                          <span className="muted">—</span>
+                        </td>
+                        <td>{formatUniformDateTime(w.endAt)}</td>
+                        <td>{statusPill(w.auctionStatus)}</td>
+                        <td style={{ width: '1%', whiteSpace: 'nowrap' }}>
+                          {watchActions(w.auctionId)}
+                        </td>
+                      </tr>
+                    );
+                  }
+                  const a = row.bid;
                   const isLead = a.participationStatus === 'Leading';
                   return (
-                    <tr key={a.auctionId}>
+                    <tr key={row.key}>
                       <td>
                         <b>{a.artworkTitle}</b>
                         <div className="muted mono" style={{ fontSize: 12 }}>
@@ -232,21 +321,21 @@ export function BiddingDashboardScreen({
                         {a.lockedAmount > 0 ? (
                           fmtVnd(a.lockedAmount)
                         ) : (
-                          <span className="muted">Đã hoàn</span>
+                          <span className="muted">{isVie ? 'Đã hoàn' : 'Refunded'}</span>
                         )}
                       </td>
-                      <td>{formatUniformTime(a.endAt)}</td>
+                      <td>{formatUniformDateTime(a.endAt)}</td>
                       <td>
                         <span className={`st ${isLead ? 'g' : 'r'}`}>
-                          {isLead ? 'Đang dẫn đầu' : 'Bị đè giá'}
+                          {isLead ? (isVie ? 'Đang dẫn đầu' : 'Leading') : isVie ? 'Bị đè giá' : 'Outbid'}
                         </span>
                       </td>
-                      <td className="num">
+                      <td style={{ width: '1%', whiteSpace: 'nowrap' }}>
                         <Link
                           className={`btn sm${isLead ? '' : ' primary'}`}
                           href={`/auctions/${a.auctionId}`}
                         >
-                          {isLead ? 'Xem phiên' : 'Đặt giá lại'}
+                          {isLead ? (isVie ? 'Xem phiên' : 'View Auction') : isVie ? 'Đặt giá lại' : 'Bid Again'}
                         </Link>
                       </td>
                     </tr>
@@ -257,10 +346,10 @@ export function BiddingDashboardScreen({
           </div>
         ) : (
           <div className="empty">
-            <b>Không có phiên đấu giá nào trong mục này.</b>
+            <b>{isVie ? 'Không có phiên đấu giá nào trong mục này.' : 'No auctions in this tab.'}</b>
             <div className="eb">
               <Link className="btn primary" href="/auctions">
-                Khám phá các phiên đấu giá đang diễn ra
+                {isVie ? 'Khám phá các phiên đấu giá đang diễn ra' : 'Explore Live Auctions'}
               </Link>
             </div>
           </div>

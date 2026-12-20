@@ -1,3 +1,7 @@
+'use client';
+
+import { useLanguage } from '@/context/language-context';
+
 /**
  * From Uiverse.io by gustavofusco - https://uiverse.io/gustavofusco/rare-pug-90
  * MIT License, Copyright (c) gustavofusco (Gustavo Sperandio)
@@ -8,6 +12,8 @@
  * Hình dạng, màu, timing và keyframes giữ nguyên như bản gốc.
  */
 export function PencilLoader({ label = 'Đang tải…', size = 56 }: { label?: string; size?: number }) {
+  const { t } = useLanguage();
+  const translatedLabel = t(label);
   return (
     <span className="dil-pencil-wrap" role="status" aria-live="polite" style={{ fontSize: `${size / 10}px` }}>
       <svg
@@ -82,7 +88,7 @@ export function PencilLoader({ label = 'Đang tải…', size = 56 }: { label?: 
           </g>
         </g>
       </svg>
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{translatedLabel}</span>
     </span>
   );
 }

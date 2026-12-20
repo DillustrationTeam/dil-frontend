@@ -408,6 +408,7 @@ export default function BecomeCreatorPage() {
               <div className="card panel">
                 <CreatorApplicationWizard
                   mode="edit"
+                  embedded
                   initialValues={(() => {
                     const { manualLinks, uploadedImages } = splitPortfolioLinks(application.portfolioLinks);
                     return {
@@ -431,6 +432,7 @@ export default function BecomeCreatorPage() {
             {canResubmit && (
               <div className="card panel">
                 <CreatorApplicationWizard
+                  embedded
                   onDone={() => {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     setReloadKey((k) => k + 1);

@@ -3,14 +3,22 @@
 import React from 'react';
 import Link from 'next/link';
 import { formatUniformDateTime } from '@/lib/date-utils';
+import { useLanguage } from '@/context/language-context';
 import { useWallet } from '../hooks/use-wallet';
-import { walletTransactionLabels, type WalletTransactionType } from '../types/wallet.types';
+import {
+  walletTransactionLabels,
+  walletTransactionLabelsEn,
+  type WalletTransactionType,
+} from '../types/wallet.types';
 
 function fmtVnd(value?: number | null) {
   return `${new Intl.NumberFormat('vi-VN').format(Math.round(value ?? 0))} ₫`;
 }
 
 export function WalletScreen({ ready, userId }: { ready: boolean; userId: string | null }) {
+  const { lang } = useLanguage();
+  const isVie = lang === 'VIE';
+  const txLabels = isVie ? walletTransactionLabels : walletTransactionLabelsEn;
   const {
     overview,
     transactions,
@@ -28,35 +36,43 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
   const busy = !ready || overview.loading || transactions.loading;
   const w = overview.data?.wallet;
   const sum = overview.data?.summary;
-  const statusLabels: Record<string, string> = {
-    Active: 'Đang hoạt động',
-    Frozen: 'Đang tạm khóa',
-    Suspended: 'Đang tạm khóa',
-    Closed: 'Đã đóng',
-    Locked: 'Đang khóa',
-  };
+  const statusLabels: Record<string, string> = isVie
+    ? {
+        Active: 'Đang hoạt động',
+        Frozen: 'Đang tạm khóa',
+        Suspended: 'Đang tạm khóa',
+        Closed: 'Đã đóng',
+        Locked: 'Đang khóa',
+      }
+    : {
+        Active: 'Active',
+        Frozen: 'Frozen',
+        Suspended: 'Suspended',
+        Closed: 'Closed',
+        Locked: 'Locked',
+      };
 
   return (
     <>
       <div className="pagehead">
         <div>
-          <h1>Ví của tôi</h1>
+          <h1>{isVie ? 'Ví của tôi' : 'My Wallet'}</h1>
         </div>
         <div className="tools">
           <Link className="btn primary" href="/deposit">
-            Nạp tiền
+            {isVie ? 'Nạp tiền' : 'Deposit'}
           </Link>
           <Link className="btn" href="/payout">
-            Rút tiền
+            {isVie ? 'Rút tiền' : 'Payout'}
           </Link>
           <button
             type="button"
             className="btn"
-            aria-label="Làm mới"
+            aria-label={isVie ? 'Làm mới' : 'Refresh'}
             disabled={busy}
             onClick={refresh}
           >
-            Làm mới
+            {isVie ? 'Làm mới' : 'Refresh'}
           </button>
         </div>
       </div>
@@ -64,10 +80,10 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
       <div className="stats" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))' }}>
         <div className="card stat" style={{ borderColor: '#E9CDCC' }}>
           <div className="l" style={{ justifyContent: 'space-between' }}>
-            Số dư khả dụng
+            {isVie ? 'Số dư khả dụng' : 'Available Balance'}
           </div>
           <div className="v">{w ? fmtVnd(w.balance) : '—'}</div>
-          <div className="s">Sẵn sàng cho giao dịch của bạn</div>
+          <div className="s">{isVie ? 'Sẵn sàng cho giao dịch của bạn' : 'Ready for your transactions'}</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <Link
               className="btn sm"
@@ -78,30 +94,32 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
               }}
               href="/deposit"
             >
-              Nạp tiền
+              {isVie ? 'Nạp tiền' : 'Deposit'}
             </Link>
             <Link className="btn sm" href="/payout">
-              Rút tiền
+              {isVie ? 'Rút tiền' : 'Payout'}
             </Link>
           </div>
         </div>
 
         <div className="card stat">
-          <div className="l">Tiền đang tạm giữ</div>
+          <div className="l">{isVie ? 'Tiền đang tạm giữ' : 'Locked Balance'}</div>
           <div className="v">{w ? fmtVnd(w.lockedBalance) : '—'}</div>
-          <div className="s">Đang giữ cho các giao dịch</div>
+          <div className="s">{isVie ? 'Đang giữ cho các giao dịch' : 'Held for active transactions'}</div>
         </div>
 
         <div className="card stat">
-          <div className="l">Đang chờ rút</div>
+          <div className="l">{isVie ? 'Đang chờ rút' : 'Pending Payout'}</div>
           <div className="v">{sum ? fmtVnd(sum.pendingPayoutAmount) : '—'}</div>
-          <div className="s">Đã gửi yêu cầu, chờ quản trị viên xử lý</div>
+          <div className="s">
+            {isVie ? 'Đã gửi yêu cầu, chờ quản trị viên xử lý' : 'Requested, awaiting admin processing'}
+          </div>
         </div>
 
         <div className="card stat">
-          <div className="l">Tổng tiền đã rút</div>
+          <div className="l">{isVie ? 'Tổng tiền đã rút' : 'Total Withdrawn'}</div>
           <div className="v">{sum ? fmtVnd(sum.totalWithdrawn) : '—'}</div>
-          <div className="s">Các yêu cầu rút đã được xử lý</div>
+          <div className="s">{isVie ? 'Các yêu cầu rút đã được xử lý' : 'Processed payout requests'}</div>
         </div>
       </div>
 
@@ -116,21 +134,29 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
         }}
       >
         <span>
-          Trạng thái ví:{' '}
+          {isVie ? 'Trạng thái ví:' : 'Wallet status:'}{' '}
           <b style={{ color: 'var(--green)' }}>
-            {w?.walletStatus ? statusLabels[w.walletStatus] || w.walletStatus : 'Đang hoạt động'}
+            {w?.walletStatus
+              ? statusLabels[w.walletStatus] || w.walletStatus
+              : isVie
+                ? 'Đang hoạt động'
+                : 'Active'}
           </b>
         </span>
-        <span>Đơn vị tiền tệ: {w?.currency ?? 'VND'}</span>
+        <span>
+          {isVie ? 'Đơn vị tiền tệ:' : 'Currency:'} {w?.currency ?? 'VND'}
+        </span>
       </div>
 
       <section className="card tcard" id="history">
         <div className="thead">
           <div className="r">
             <div>
-              <h2>Lịch sử giao dịch</h2>
+              <h2>{isVie ? 'Lịch sử giao dịch' : 'Transaction History'}</h2>
               <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>
-                Tra cứu và đối chiếu biến động số dư.
+                {isVie
+                  ? 'Tra cứu và đối chiếu biến động số dư.'
+                  : 'Review and reconcile your balance movements.'}
               </div>
             </div>
           </div>
@@ -140,7 +166,7 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
             style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', alignItems: 'end' }}
           >
             <div className="field">
-              <label>Loại giao dịch</label>
+              <label>{isVie ? 'Loại giao dịch' : 'Transaction Type'}</label>
               <select
                 className="inp"
                 style={{ height: 34, fontSize: 13 }}
@@ -152,8 +178,8 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
                   })
                 }
               >
-                <option value="">Tất cả giao dịch</option>
-                {Object.entries(walletTransactionLabels).map(([k, label]) => (
+                <option value="">{isVie ? 'Tất cả giao dịch' : 'All transactions'}</option>
+                {Object.entries(txLabels).map(([k, label]) => (
                   <option key={k} value={k}>
                     {label}
                   </option>
@@ -162,7 +188,7 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
             </div>
 
             <div className="field">
-              <label>Chiều giao dịch</label>
+              <label>{isVie ? 'Chiều giao dịch' : 'Direction'}</label>
               <select
                 className="inp"
                 style={{ height: 34, fontSize: 13 }}
@@ -174,14 +200,14 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
                   })
                 }
               >
-                <option value="">Tiền vào &amp; tiền ra</option>
-                <option value="In">Tiền vào</option>
-                <option value="Out">Tiền ra</option>
+                <option value="">{isVie ? 'Tiền vào & tiền ra' : 'In & Out'}</option>
+                <option value="In">{isVie ? 'Tiền vào' : 'Money In'}</option>
+                <option value="Out">{isVie ? 'Tiền ra' : 'Money Out'}</option>
               </select>
             </div>
 
             <div className="field">
-              <label>Từ ngày</label>
+              <label>{isVie ? 'Từ ngày' : 'From Date'}</label>
               <input
                 className="inp"
                 type="date"
@@ -192,7 +218,7 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
             </div>
 
             <div className="field">
-              <label>Đến ngày</label>
+              <label>{isVie ? 'Đến ngày' : 'To Date'}</label>
               <input
                 className="inp"
                 type="date"
@@ -203,25 +229,27 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
             </div>
           </div>
           <div className="muted" style={{ fontSize: 12 }}>
-            Ngày giao dịch theo giờ Việt Nam (GMT+7).
+            {isVie
+              ? 'Ngày giao dịch theo giờ Việt Nam (GMT+7).'
+              : 'Transaction timestamps are in Vietnam Time (GMT+7).'}
           </div>
         </div>
 
         {transactions.loading && txItems.length === 0 ? (
           <div className="empty sm">
-            <b>Đang tải lịch sử giao dịch…</b>
+            <b>{isVie ? 'Đang tải lịch sử giao dịch…' : 'Loading transaction history…'}</b>
           </div>
         ) : txItems.length > 0 ? (
           <div className="tscroll">
             <table>
               <thead>
                 <tr>
-                  <th>Mã</th>
-                  <th>Loại</th>
-                  <th>Nội dung</th>
-                  <th>Thời điểm</th>
-                  <th className="num">Số tiền</th>
-                  <th>Trạng thái</th>
+                  <th>{isVie ? 'Mã' : 'ID'}</th>
+                  <th>{isVie ? 'Loại' : 'Type'}</th>
+                  <th>{isVie ? 'Nội dung' : 'Details'}</th>
+                  <th>{isVie ? 'Thời điểm' : 'Timestamp'}</th>
+                  <th className="num">{isVie ? 'Số tiền' : 'Amount'}</th>
+                  <th>{isVie ? 'Trạng thái' : 'Status'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -232,11 +260,11 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
                       <td className="mono">{t.walletTransactionId.slice(0, 8).toUpperCase()}</td>
                       <td>
                         <span className="tag">
-                          {walletTransactionLabels[t.walletTxType as WalletTransactionType] || t.walletTxType}
+                          {txLabels[t.walletTxType as WalletTransactionType] || t.walletTxType}
                         </span>
                       </td>
                       <td className="muted" style={{ whiteSpace: 'normal' }}>
-                        {t.note || t.refType || 'Giao dịch ví'}
+                        {t.note || t.refType || (isVie ? 'Giao dịch ví' : 'Wallet transaction')}
                       </td>
                       <td>{formatUniformDateTime(t.createdAt)}</td>
                       <td className={`num ${isIn ? 'plus' : 'minus'}`}>
@@ -244,7 +272,7 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
                         {fmtVnd(Math.abs(t.amount))}
                       </td>
                       <td>
-                        <span className="st g">Thành công</span>
+                        <span className="st g">{isVie ? 'Thành công' : 'Succeeded'}</span>
                       </td>
                     </tr>
                   );
@@ -254,13 +282,24 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
           </div>
         ) : (
           <div className="empty">
-            <b>Ví của bạn chưa có giao dịch</b>
-            <span>Các khoản tiền vào và tiền ra sẽ xuất hiện tại đây khi bạn bắt đầu giao dịch.</span>
+            <b>{isVie ? 'Ví của bạn chưa có giao dịch' : 'No transactions yet'}</b>
+            <span>
+              {isVie
+                ? 'Các khoản tiền vào và tiền ra sẽ xuất hiện tại đây khi bạn bắt đầu giao dịch.'
+                : 'Incoming and outgoing transactions will appear here once you start transacting.'}
+            </span>
           </div>
         )}
 
         <div className="tfoot">
-          <span>{txItems.length} giao dịch đang hiển thị</span>
+          <span>
+            {txItems.length}{' '}
+            {isVie
+              ? 'giao dịch đang hiển thị'
+              : txItems.length === 1
+                ? 'transaction shown'
+                : 'transactions shown'}
+          </span>
           <div className="pg">
             <button
               type="button"
@@ -268,7 +307,7 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
               disabled={!hasPrevious || transactions.loading}
               onClick={previous}
             >
-              Mới hơn
+              {isVie ? 'Mới hơn' : 'Newer'}
             </button>
             <button
               type="button"
@@ -276,7 +315,7 @@ export function WalletScreen({ ready, userId }: { ready: boolean; userId: string
               disabled={!nextCursor || transactions.loading}
               onClick={next}
             >
-              Cũ hơn
+              {isVie ? 'Cũ hơn' : 'Older'}
             </button>
           </div>
         </div>

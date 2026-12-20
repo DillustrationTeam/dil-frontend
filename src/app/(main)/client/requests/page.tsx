@@ -4,8 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { useLanguage } from '@/context/language-context';
 import { formatUniformDate } from '@/lib/date-utils';
+import { useLanguage } from '@/context/language-context';
 import { commissionService } from '@/services/commission.service';
 import type { Commission } from '@/types/commission.types';
 
@@ -28,8 +28,8 @@ const isSentRequestItem = (item: Commission) => {
   );
 };
 
-function fmtVnd(value?: number, isEng = false) {
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value ?? 0))} ${isEng ? 'VND' : '₫'}`;
+function fmtVnd(value?: number) {
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(value ?? 0))} ₫`;
 }
 
 function initialsOf(name?: string | null) {
@@ -47,7 +47,7 @@ function initialsOf(name?: string | null) {
 export default function ClientRequestsPage() {
   const router = useRouter();
   const { lang } = useLanguage();
-  const isEng = lang === 'ENG';
+  const isVie = lang === 'VIE';
   const [requests, setRequests] = useState<Commission[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<RequestFilter>('All');
@@ -64,11 +64,11 @@ export default function ClientRequestsPage() {
           .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
       );
     } catch {
-      toast.error(isEng ? 'Unable to load sent requests.' : 'Không thể tải danh sách yêu cầu đã gửi.');
+      toast.error(isVie ? 'Không thể tải danh sách yêu cầu đã gửi.' : 'Failed to load sent requests.');
     } finally {
       setLoading(false);
     }
-  }, [isEng]);
+  }, [isVie]);
 
   useEffect(() => {
     void loadRequests();
@@ -94,14 +94,16 @@ export default function ClientRequestsPage() {
       setRequests((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
       if (accept) {
         toast.success(
-          isEng ? 'Offer accepted · proceeding to escrow' : 'Đã chấp nhận giá · chuyển tới ký quỹ',
+          isVie ? 'Đã chấp nhận giá · chuyển tới ký quỹ' : 'Offer accepted · redirecting to escrow',
         );
         router.push(`/payment/checkout/${id}`);
       } else {
-        toast.success(isEng ? 'Price offer declined' : 'Đã từ chối đề xuất giá');
+        toast.success(isVie ? 'Đã từ chối đề xuất giá' : 'Counter-offer declined');
       }
     } catch {
-      toast.error(isEng ? 'Unable to respond to price offer.' : 'Không thể phản hồi đề xuất giá.');
+      toast.error(
+        isVie ? 'Không thể phản hồi đề xuất giá.' : 'Failed to respond to counter-offer.',
+      );
     } finally {
       setBusyId(null);
     }
@@ -112,26 +114,26 @@ export default function ClientRequestsPage() {
     setBusyId(cancelTarget.id);
     try {
       const updated = await commissionService.cancelWithPolicy(cancelTarget.id, {
-        cancellationReason: isEng
-          ? 'Client withdrew the commission request'
-          : 'Khách hàng rút lại yêu cầu đặt vẽ',
+        cancellationReason: isVie
+          ? 'Khách hàng rút lại yêu cầu đặt vẽ'
+          : 'Client withdrew commission request',
       });
       setRequests((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
-      toast.success(isEng ? 'Request cancelled' : 'Đã hủy yêu cầu');
+      toast.success(isVie ? 'Đã hủy yêu cầu' : 'Request cancelled');
       setCancelTarget(null);
     } catch {
-      toast.error(isEng ? 'Unable to cancel this request.' : 'Không thể hủy yêu cầu này.');
+      toast.error(isVie ? 'Không thể hủy yêu cầu này.' : 'Unable to cancel this request.');
     } finally {
       setBusyId(null);
     }
   };
 
   return (
-    <div data-no-translate="true" style={{ display: 'contents' }}>
+    <>
       <div className="pagehead">
         <div>
           <h1>
-            {isEng ? 'Sent Commission Requests' : 'Yêu cầu đặt vẽ đã gửi'}{' '}
+            {isVie ? 'Yêu cầu đặt vẽ đã gửi' : 'Sent Commission Requests'}{' '}
             <span className="muted" style={{ fontWeight: 500 }}>
               ({requests.length})
             </span>
@@ -139,7 +141,7 @@ export default function ClientRequestsPage() {
         </div>
         <div className="tools">
           <Link className="btn primary" href="/creators">
-            {isEng ? '+ New Commission' : '+ Đặt vẽ mới'}
+            {isVie ? '+ Đặt vẽ mới' : '+ New Request'}
           </Link>
         </div>
       </div>
@@ -149,11 +151,11 @@ export default function ClientRequestsPage() {
           <div className="tabs">
             {(
               [
-                ['All', isEng ? 'All' : 'Tất cả'],
-                ['PendingAcceptance', isEng ? 'Pending Response' : 'Chờ phản hồi'],
-                ['Negotiating', isEng ? 'Price Offer' : 'Đề xuất giá'],
-                ['AwaitingEscrow', isEng ? 'Awaiting Escrow' : 'Chờ ký quỹ'],
-                ['Cancelled', isEng ? 'Cancelled' : 'Đã hủy'],
+                ['All', isVie ? 'Tất cả' : 'All'],
+                ['PendingAcceptance', isVie ? 'Chờ phản hồi' : 'Pending'],
+                ['Negotiating', isVie ? 'Đề xuất giá' : 'Counter-offer'],
+                ['AwaitingEscrow', isVie ? 'Chờ ký quỹ' : 'Awaiting Escrow'],
+                ['Cancelled', isVie ? 'Đã hủy' : 'Cancelled'],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -171,7 +173,7 @@ export default function ClientRequestsPage() {
 
         {loading ? (
           <div className="empty sm">
-            <b>{isEng ? 'Loading requests…' : 'Đang tải yêu cầu…'}</b>
+            <b>{isVie ? 'Đang tải yêu cầu…' : 'Loading requests…'}</b>
           </div>
         ) : filtered.length > 0 ? (
           <div className="rows">
@@ -179,13 +181,13 @@ export default function ClientRequestsPage() {
               const awaiting = isAwaitingEscrow(q);
               const statusBadge =
                 q.status === 'PendingAcceptance' ? (
-                  <span className="st n">{isEng ? 'Pending Response' : 'Chờ phản hồi'}</span>
+                  <span className="st n">{isVie ? 'Chờ phản hồi' : 'Pending'}</span>
                 ) : q.status === 'Negotiating' ? (
-                  <span className="st o">{isEng ? 'Price Offer' : 'Đề xuất giá'}</span>
+                  <span className="st o">{isVie ? 'Đề xuất giá' : 'Counter-offer'}</span>
                 ) : awaiting ? (
-                  <span className="st b">{isEng ? 'Awaiting Escrow' : 'Chờ ký quỹ'}</span>
+                  <span className="st b">{isVie ? 'Chờ ký quỹ' : 'Awaiting Escrow'}</span>
                 ) : (
-                  <span className="st n">{isEng ? 'Cancelled' : 'Đã hủy'}</span>
+                  <span className="st n">{isVie ? 'Đã hủy' : 'Cancelled'}</span>
                 );
               const priceVal = q.finalPrice ?? q.totalPrice ?? q.price ?? 0;
 
@@ -215,10 +217,10 @@ export default function ClientRequestsPage() {
                     <div style={{ minWidth: 0 }}>
                       <b>{q.title}</b>
                       <small>
-                        {q.creatorName || (isEng ? 'Artist' : 'Họa sĩ')} ·{' '}
+                        {q.creatorName || (isVie ? 'Họa sĩ' : 'Creator')} ·{' '}
                         <span className="mono">REQ-{q.id.slice(0, 6).toUpperCase()}</span> ·{' '}
-                        {isEng ? 'sent' : 'gửi'} {formatUniformDate(q.createdAt)} ·{' '}
-                        {isEng ? 'budget' : 'ngân sách'} {fmtVnd(priceVal, isEng)}
+                        {isVie ? 'gửi' : 'sent'} {formatUniformDate(q.createdAt)} ·{' '}
+                        {isVie ? 'ngân sách' : 'budget'} {fmtVnd(priceVal)}
                       </small>
                     </div>
                   </div>
@@ -240,7 +242,7 @@ export default function ClientRequestsPage() {
                         disabled={busyId === q.id}
                         onClick={() => setCancelTarget(q)}
                       >
-                        {isEng ? 'Cancel Request' : 'Hủy yêu cầu'}
+                        {isVie ? 'Hủy yêu cầu' : 'Cancel'}
                       </button>
                     )}
                     {q.status === 'Negotiating' && (
@@ -251,7 +253,7 @@ export default function ClientRequestsPage() {
                           disabled={busyId === q.id}
                           onClick={() => void handleCounteroffer(q.id, false)}
                         >
-                          {isEng ? 'Decline' : 'Từ chối'}
+                          {isVie ? 'Từ chối' : 'Decline'}
                         </button>
                         <button
                           type="button"
@@ -259,14 +261,13 @@ export default function ClientRequestsPage() {
                           disabled={busyId === q.id}
                           onClick={() => void handleCounteroffer(q.id, true)}
                         >
-                          {isEng ? 'Accept Offer' : 'Chấp nhận giá'}
+                          {isVie ? 'Chấp nhận giá' : 'Accept Offer'}
                         </button>
                       </>
                     )}
                     {awaiting && (
                       <Link className="btn sm primary" href={`/payment/checkout/${q.id}`}>
-                        {isEng ? 'Fund Escrow' : 'Ký quỹ'}{' '}
-                        {fmtVnd(q.nextEscrowDepositAmount ?? priceVal, isEng)}
+                        {isVie ? 'Ký quỹ' : 'Pay Escrow'} {fmtVnd(q.nextEscrowDepositAmount ?? priceVal)}
                       </Link>
                     )}
                   </div>
@@ -276,17 +277,15 @@ export default function ClientRequestsPage() {
           </div>
         ) : (
           <div className="empty">
-            <b>
-              {isEng ? 'You have not sent any commission requests yet' : 'Bạn chưa gửi yêu cầu đặt vẽ nào'}
-            </b>
+            <b>{isVie ? 'Bạn chưa gửi yêu cầu đặt vẽ nào' : 'No sent requests yet'}</b>
             <span>
-              {isEng
-                ? 'Explore artists to send your first commission request.'
-                : 'Khám phá họa sĩ để gửi yêu cầu đặt vẽ đầu tiên.'}
+              {isVie
+                ? 'Khám phá họa sĩ để gửi yêu cầu đặt vẽ đầu tiên.'
+                : 'Explore creators to send your first commission request.'}
             </span>
             <div className="eb">
               <Link className="btn primary" href="/creators">
-                {isEng ? 'Explore Artists' : 'Khám phá họa sĩ'}
+                {isVie ? 'Khám phá họa sĩ' : 'Explore Creators'}
               </Link>
             </div>
           </div>
@@ -301,24 +300,24 @@ export default function ClientRequestsPage() {
           }}
         >
           <div className="modal" role="dialog" aria-modal="true">
-            <div className="mhd">
+            <div className="mh" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
               <div>
                 <h3>
-                  {isEng ? `Cancel request ${cancelTarget.title}?` : `Hủy yêu cầu ${cancelTarget.title}?`}
+                  {isVie ? `Hủy yêu cầu ${cancelTarget.title}?` : `Cancel request ${cancelTarget.title}?`}
                 </h3>
                 <p className="muted" style={{ fontSize: 13 }}>
-                  {isEng
-                    ? 'The artist will be notified that the request was cancelled.'
-                    : 'Họa sĩ sẽ nhận thông báo yêu cầu đã bị hủy.'}
+                  {isVie
+                    ? 'Họa sĩ sẽ nhận thông báo yêu cầu đã bị hủy.'
+                    : 'The creator will be notified that the request was cancelled.'}
                 </p>
               </div>
               <button type="button" className="iconbtn" onClick={() => setCancelTarget(null)}>
                 ✕
               </button>
             </div>
-            <div className="mft">
+            <div className="mf">
               <button type="button" className="btn" onClick={() => setCancelTarget(null)}>
-                {isEng ? 'Keep Request' : 'Giữ lại'}
+                {isVie ? 'Giữ lại' : 'Keep'}
               </button>
               <button
                 type="button"
@@ -327,17 +326,17 @@ export default function ClientRequestsPage() {
                 onClick={() => void handleConfirmCancel()}
               >
                 {busyId === cancelTarget.id
-                  ? isEng
-                    ? 'Cancelling…'
-                    : 'Đang hủy…'
-                  : isEng
-                    ? 'Cancel Request'
-                    : 'Hủy yêu cầu'}
+                  ? isVie
+                    ? 'Đang hủy…'
+                    : 'Cancelling…'
+                  : isVie
+                    ? 'Hủy yêu cầu'
+                    : 'Cancel Request'}
               </button>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

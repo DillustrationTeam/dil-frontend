@@ -1,5 +1,7 @@
 'use client';
 
+import { useLanguage } from '@/context/language-context';
+
 /**
  * Bộ loader động dùng chung (kiểu uiverse.io/loaders) cho các trạng thái chờ.
  *
@@ -91,10 +93,11 @@ export { PencilLoader } from './pencil-loader';
 
 /** Khối chờ giữa khung: loader + chữ, dùng thay cho "Đang tải…". */
 export function LoadingBlock({ label = 'Đang tải…', variant = 'bars' }: { label?: string; variant?: LoaderVariant }) {
+  const { t } = useLanguage();
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
       <Loader variant={variant} size="lg" />
-      <p className="text-sm text-[#6E6459]">{label}</p>
+      <p className="text-sm text-[#6E6459]">{t(label)}</p>
     </div>
   );
 }

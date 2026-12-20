@@ -13,6 +13,7 @@ import {
 
 const FALLBACK_ART =
   'https://i.pinimg.com/736x/5f/5a/7d/5f5a7dbb5e6ff15a99de43c6a2476c00.jpg';
+const PER_PAGE = 12;
 
 function ArrowIcon() {
   return (
@@ -24,7 +25,7 @@ function ArrowIcon() {
 
 function WaveText({ text }: { text: string }) {
   return (
-    <em className="wave" data-no-translate="true">
+    <em className="wave">
       {[...text].map((ch, i) =>
         ch === ' ' ? (
           ' '
@@ -53,14 +54,17 @@ function initialsOf(name?: string | null) {
 
 export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: string }) {
   const { lang } = useLanguage();
-  const isEng = lang === 'ENG';
+  const isVie = lang === 'VIE';
   const [creators, setCreators] = useState<RelatedCreatorDto[]>([]);
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [cat, setCat] = useState(initialCategory || 'all');
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<'slots' | 'rating' | 'followers' | 'works'>('slots');
   const [onlyOpen, setOnlyOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let active = true;
@@ -96,6 +100,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
   }, [artworks]);
 
   const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return creators
       .filter((c) => {
         if (onlyOpen && c.availableSlots <= 0) return false;
@@ -105,33 +110,59 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
             (c.specialties || '').toLowerCase().includes(cat.toLowerCase());
           if (!matchesCat) return false;
         }
+        if (q) {
+          const hay = [
+            c.displayName,
+            c.headline,
+            c.specialties,
+            ...(c.categories ?? []).map((x) => x.name),
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
         return true;
       })
-      .sort((a, b) => b.availableSlots - a.availableSlots || b.ratingCount - a.ratingCount);
-  }, [creators, cat, onlyOpen]);
+      .sort((a, b) => {
+        if (sort === 'rating') return b.ratingAverage - a.ratingAverage || b.ratingCount - a.ratingCount;
+        if (sort === 'followers') return b.followerCount - a.followerCount;
+        if (sort === 'works') return (worksByCreator.get(b.id)?.length ?? 0) - (worksByCreator.get(a.id)?.length ?? 0);
+        return b.availableSlots - a.availableSlots || b.ratingCount - a.ratingCount;
+      });
+  }, [creators, cat, onlyOpen, query, sort, worksByCreator]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
+  const goPage = (p: number) => {
+    setPage(p);
+    document.getElementById('tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div className="pg-creators">
       <header className="phero">
         <div className="container">
           <span className="tag plain intro" style={{ ['--d' as string]: 80 }}>
-            {isEng ? 'Commission Artists' : 'Họa sĩ nhận đặt vẽ'}
+            {isVie ? 'Họa sĩ nhận đặt vẽ' : 'Commission Creators'}
           </span>
           <h1 className="intro" style={{ ['--d' as string]: 200 }}>
-            {isEng ? (
+            {isVie ? (
               <>
-                Find the <WaveText text="right artist" /> for your commission
+                Tìm họa sĩ <WaveText text="phù hợp" /> yêu cầu đặt vẽ
               </>
             ) : (
               <>
-                Tìm họa sĩ <WaveText text="phù hợp" /> yêu cầu đặt vẽ
+                Find an illustrator <WaveText text="tailored" /> to your brief
               </>
             )}
           </h1>
           <p className="sub intro" style={{ ['--d' as string]: 340 }}>
-            {isEng
-              ? 'Filter by specialty from rate cards and artwork portfolios to pick the right artist for your project.'
-              : 'Lọc theo danh mục chuyên môn từ bảng giá dịch vụ và hồ sơ tác phẩm để chọn đúng họa sĩ cho dự án của bạn.'}
+            {isVie
+              ? 'Lọc theo danh mục chuyên môn từ bảng giá dịch vụ và hồ sơ tác phẩm để chọn đúng họa sĩ cho dự án của bạn.'
+              : 'Filter by specialty from service rate cards and portfolios to find the right artist for your project.'}
           </p>
           <div className="faces intro" style={{ ['--d' as string]: 460 }} id="faces">
             <div className="st">
@@ -147,13 +178,11 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                 />
               ))}
             </div>
-            <span>
-              {isEng ? `${creators.length} verified artists` : `${creators.length} họa sĩ đã xác thực`}
-            </span>
+            <span>{creators.length} {isVie ? 'họa sĩ đã xác thực' : 'verified creators'}</span>
           </div>
           <div className="acts intro" style={{ ['--d' as string]: 560 }}>
             <Link className="btn outline" href="/explore">
-              {isEng ? 'Explore artworks' : 'Khám phá tác phẩm'}
+              {isVie ? 'Khám phá tác phẩm' : 'Explore artworks'}
             </Link>
           </div>
         </div>
@@ -164,46 +193,98 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
           <button
             type="button"
             className={`chip${cat === 'all' ? ' on' : ''}`}
-            onClick={() => setCat('all')}
+            onClick={() => {
+              setCat('all');
+              setPage(1);
+            }}
           >
-            {isEng ? 'All artists' : 'Tất cả họa sĩ'}
+            {isVie ? 'Tất cả họa sĩ' : 'All creators'}
           </button>
           {categories.map((c) => (
             <button
               key={c.id}
               type="button"
               className={`chip${cat.toLowerCase() === c.name.toLowerCase() ? ' on' : ''}`}
-              onClick={() => setCat(c.name)}
+              onClick={() => {
+                setCat(c.name);
+                setPage(1);
+              }}
             >
               {c.name}
             </button>
           ))}
         </div>
 
-        <div className="bar reveal">
-          <p className="muted" id="info">
-            {loading
-              ? isEng
-                ? 'Loading artists…'
-                : 'Đang tải danh sách họa sĩ…'
-              : isEng
-                ? `${filtered.length} verified artists on the marketplace`
-                : `${filtered.length} họa sĩ đã xác thực trên sàn`}
-          </p>
-          <label className="switch">
-            <input
-              type="checkbox"
-              id="open"
-              checked={onlyOpen}
-              onChange={(e) => setOnlyOpen(e.target.checked)}
-            />
-            <span>{isEng ? 'Only show artists with open slots' : 'Chỉ hiện họa sĩ còn lượt nhận đơn'}</span>
-          </label>
+        <div className="tools" id="tools">
+          <div className="row">
+            <label className="input-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                className="input"
+                id="q"
+                placeholder={isVie ? 'Tìm tên họa sĩ, phong cách, chuyên môn…' : 'Search creators, styles, specialties…'}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <select
+              className="select"
+              id="sort"
+              aria-label={isVie ? 'Sắp xếp' : 'Sort by'}
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value as 'slots' | 'rating' | 'followers' | 'works');
+                setPage(1);
+              }}
+            >
+              <option value="slots">{isVie ? 'Còn lượt nhận đơn' : 'Available slots'}</option>
+              <option value="rating">{isVie ? 'Đánh giá cao nhất' : 'Highest rated'}</option>
+              <option value="followers">{isVie ? 'Nhiều người theo dõi' : 'Most followed'}</option>
+              <option value="works">{isVie ? 'Nhiều tác phẩm nhất' : 'Most artworks'}</option>
+            </select>
+            <label className="switch">
+              <input
+                type="checkbox"
+                id="open"
+                checked={onlyOpen}
+                onChange={(e) => {
+                  setOnlyOpen(e.target.checked);
+                  setPage(1);
+                }}
+              />
+              <span>{isVie ? 'Chỉ hiện họa sĩ còn lượt nhận đơn' : 'Only show creators with open slots'}</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="res">
+          <div>
+            <h3 id="resTitle">
+              {cat !== 'all'
+                ? cat
+                : isVie
+                  ? 'Danh sách họa sĩ'
+                  : 'Creators Directory'}
+            </h3>
+            <p id="info">
+              {loading
+                ? (isVie ? 'Đang tải danh sách họa sĩ…' : 'Loading creators…')
+                : isVie
+                  ? `${filtered.length} họa sĩ đã xác thực · trang ${safePage}/${totalPages}`
+                  : `${filtered.length} verified creators · page ${safePage}/${totalPages}`}
+            </p>
+          </div>
         </div>
 
         <div className="cr-grid" id="grid">
-          {filtered.length > 0 ? (
-            filtered.map((c) => {
+          {pageItems.length > 0 ? (
+            pageItems.map((c) => {
               const works = worksByCreator.get(c.id) ?? [];
               const mainImg = c.bannerUrl || works[0]?.thumbnailUrl || works[0]?.imageUrl || FALLBACK_ART;
               const fanImgs = works.slice(0, 3).map((w) => w.thumbnailUrl || w.imageUrl);
@@ -245,21 +326,13 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                     )}
                     <span className={`slot badge ${c.availableSlots > 0 ? 'ok' : 'dark'}`}>
                       {c.availableSlots > 0
-                        ? isEng
-                          ? `${c.availableSlots} slots open`
-                          : `Còn ${c.availableSlots} slot`
-                        : isEng
-                          ? 'Fully booked'
-                          : 'Đang kín lịch'}
+                        ? (isVie ? `Còn ${c.availableSlots} slot` : `${c.availableSlots} slots open`)
+                        : (isVie ? 'Đang kín lịch' : 'Waitlist full')}
                     </span>
                     <span className="cnt">
                       {works.length > 0
-                        ? isEng
-                          ? `${works.length} listed artworks`
-                          : `${works.length} tác phẩm trên sàn`
-                        : isEng
-                          ? 'Curated portfolio'
-                          : 'Portfolio tuyển chọn'}
+                        ? (isVie ? `${works.length} tác phẩm trên sàn` : `${works.length} artworks`)
+                        : (isVie ? 'Portfolio tuyển chọn' : 'Curated portfolio')}
                     </span>
                   </div>
 
@@ -281,7 +354,7 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                         <path d="m5 12 4.5 4.5L19 7" />
                       </svg>
-                      {isEng ? 'Verified' : 'Đã xác thực'}
+                      {isVie ? 'Đã xác thực' : 'Verified'}
                     </span>
                   </div>
 
@@ -300,21 +373,21 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
                             <path d="M12 2.8 14.6 8l5.7.8-4.1 4 1 5.7L12 15.8l-5.2 2.7 1-5.7-4.1-4L9.4 8z" opacity=".25" />
                             <path d="M12 5.6 13.7 9l3.8.6-2.7 2.7.6 3.7L12 14.2 8.6 16l.6-3.7-2.7-2.7 3.8-.6z" />
                           </svg>
-                          {c.ratingAverage > 0 ? c.ratingAverage.toFixed(1) : isEng ? 'New' : 'Mới'}
+                          {c.ratingAverage > 0 ? c.ratingAverage.toFixed(1) : (isVie ? 'Mới' : 'New')}
                         </b>
-                        <span>{isEng ? `${c.ratingCount} reviews` : `${c.ratingCount} đánh giá`}</span>
+                        <span>{c.ratingCount} {isVie ? 'đánh giá' : 'reviews'}</span>
                       </div>
                       <div>
                         <b>{c.followerCount}</b>
-                        <span>{isEng ? 'followers' : 'theo dõi'}</span>
+                        <span>{isVie ? 'theo dõi' : 'followers'}</span>
                       </div>
                       <div>
                         <b>{works.length}</b>
-                        <span>{isEng ? 'artworks' : 'tác phẩm'}</span>
+                        <span>{isVie ? 'tác phẩm' : 'artworks'}</span>
                       </div>
                     </div>
                     <span className="btn block">
-                      {isEng ? 'View profile & Commission' : 'Xem hồ sơ & Đặt vẽ'} <ArrowIcon />
+                      {isVie ? 'Xem hồ sơ & Đặt vẽ' : 'View Profile & Commission'} <ArrowIcon />
                     </span>
                   </div>
                 </Link>
@@ -323,40 +396,63 @@ export function CreatorsDirectory({ initialCategory = '' }: { initialCategory?: 
           ) : (
             !loading && (
               <div className="empty" style={{ gridColumn: '1/-1' }}>
-                <h3>{isEng ? 'No matching artists found' : 'Chưa có họa sĩ phù hợp'}</h3>
-                <p>{isEng ? 'Try clearing filters or choosing another category.' : 'Thử bỏ bộ lọc hoặc chọn danh mục khác.'}</p>
+                <h3>{isVie ? 'Chưa có họa sĩ phù hợp' : 'No matching creators'}</h3>
+                <p>{isVie ? 'Thử bỏ bộ lọc hoặc chọn danh mục khác.' : 'Try clearing the filter or choosing another category.'}</p>
               </div>
             )
           )}
         </div>
+
+        {totalPages > 1 && (
+          <div className="pager" id="pager" style={{ marginBottom: 32 }}>
+            <button type="button" disabled={safePage === 1} onClick={() => goPage(safePage - 1)}>
+              {isVie ? 'Trước' : 'Previous'}
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={p === safePage ? 'on' : undefined}
+                onClick={() => goPage(p)}
+              >
+                {p}
+              </button>
+            ))}
+            <button type="button" disabled={safePage === totalPages} onClick={() => goPage(safePage + 1)}>
+              {isVie ? 'Sau' : 'Next'}
+            </button>
+          </div>
+        )}
       </main>
 
       <section className="flow">
         <div className="container">
-          <span className="tag reveal">{isEng ? 'Commission process' : 'Quy trình đặt vẽ'}</span>
+          <span className="tag reveal">{isVie ? 'Quy trình đặt vẽ' : 'Commission workflow'}</span>
           <h2 className="reveal">
-            {isEng ? 'Three-stage escrow, released only when you approve' : 'Ký quỹ ba chặng, chỉ giải ngân khi bạn duyệt'}
+            {isVie
+              ? 'Ký quỹ theo từng cột mốc — chỉ giải ngân khi bạn duyệt'
+              : 'Milestone-based escrow — funds released only when you approve'}
           </h2>
           <div className="steps">
             <div className="reveal">
               <b>01</b>
-              <h4>{isEng ? 'Choose artist' : 'Chọn họa sĩ'}</h4>
-              <p>{isEng ? 'Compare styles, rate cards, and reviews.' : 'So sánh phong cách, bảng giá và đánh giá.'}</p>
+              <h4>{isVie ? 'Chọn họa sĩ' : 'Choose a creator'}</h4>
+              <p>{isVie ? 'So sánh phong cách, bảng giá và đánh giá.' : 'Compare styles, rate cards, and reviews.'}</p>
             </div>
             <div className="reveal">
-              <b>30%</b>
-              <h4>{isEng ? 'Sketch' : 'Phác thảo'}</h4>
-              <p>{isEng ? 'Approve the composition or request revisions.' : 'Duyệt bố cục, yêu cầu chỉnh sửa nếu cần.'}</p>
+              <b>02</b>
+              <h4>{isVie ? 'Ký quỹ theo bảng giá' : 'Escrow per rate card'}</h4>
+              <p>{isVie ? 'Nạp ký quỹ an toàn theo lộ trình mốc của họa sĩ.' : 'Deposit safely into escrow following the creator’s milestones.'}</p>
             </div>
             <div className="reveal">
-              <b>30%</b>
-              <h4>{isEng ? 'Lineart' : 'Nét viền'}</h4>
-              <p>{isEng ? 'Review clean linework before coloring begins.' : 'Kiểm tra nét viền sạch trước khi lên màu.'}</p>
+              <b>03</b>
+              <h4>{isVie ? 'Duyệt WIP từng mốc' : 'Approve milestone WIPs'}</h4>
+              <p>{isVie ? 'Kiểm tra tiến độ, yêu cầu chỉnh sửa nếu cần.' : 'Review progress and request revisions if needed.'}</p>
             </div>
             <div className="reveal">
-              <b>40%</b>
-              <h4>{isEng ? 'Coloring' : 'Lên màu'}</h4>
-              <p>{isEng ? 'Sign off and receive high-resolution original files.' : 'Nghiệm thu và nhận tệp gốc độ phân giải cao.'}</p>
+              <b>04</b>
+              <h4>{isVie ? 'Nghiệm thu tệp gốc' : 'Accept final source files'}</h4>
+              <p>{isVie ? 'Xác nhận hoàn tất và nhận tệp gốc độ phân giải cao.' : 'Confirm completion and receive high-resolution source files.'}</p>
             </div>
           </div>
         </div>

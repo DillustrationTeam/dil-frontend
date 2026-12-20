@@ -166,7 +166,9 @@ export function LiveHomeGallery() {
   const { lang } = useLanguage();
   const isEng = lang === 'ENG';
   const [artworks, setArtworks] = useState<MarketplaceArtwork[]>([]);
+  const [totalArtworkCount, setTotalArtworkCount] = useState<number>(0);
   const [creators, setCreators] = useState<RelatedCreatorDto[]>([]);
+  const [totalCreatorCount, setTotalCreatorCount] = useState<number>(0);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [events, setEvents] = useState<EventListItemDto[]>([]);
 
@@ -206,6 +208,7 @@ export function LiveHomeGallery() {
       .then((res) => {
         if (!active) return;
         const approved = res.items.filter((item) => item.moderationStatus === 'Approved' && item.imageUrl);
+        setTotalArtworkCount(res.totalCount || approved.length);
         setArtworks([...approved].sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0)));
       })
       .catch(() => undefined);
@@ -214,6 +217,7 @@ export function LiveHomeGallery() {
       .getCreators()
       .then((items) => {
         if (!active) return;
+        setTotalCreatorCount(items.length);
         setCreators(
           [...items]
             .sort((a, b) => b.ratingAverage - a.ratingAverage || b.followerCount - a.followerCount)
@@ -294,8 +298,8 @@ export function LiveHomeGallery() {
   const coverItems = useMemo(() => {
     if (categories.length > 0) {
       return categories.slice(0, 7).map((cat, idx) => {
-        const matchArt = artworks.find((a) => a.categoryName === cat.name);
-        const count = artworks.filter((a) => a.categoryName === cat.name).length || cat.artworkCount || 1;
+        const matchArt = artworks.find((a) => a.categoryId === cat.id);
+        const count = cat.artworkCount ?? artworks.filter((a) => a.categoryId === cat.id).length;
         return {
           id: cat.id,
           title: cat.name,
@@ -518,15 +522,15 @@ export function LiveHomeGallery() {
             <span className="intro l2" style={{ ['--d' as string]: 360, display: 'block' }}>
               {isEng ? (
                 <>
-                  souls in{' '}
-                  <span className="rot" id="rot">
-                    <SplitChars text="harmony" />
+                  kindred{' '}
+                  <span className="rot" id="rot" data-no-translate="true">
+                    <SplitChars text="souls" />
                   </span>
                 </>
               ) : (
                 <>
                   những tâm hồn{' '}
-                  <span className="rot" id="rot">
+                  <span className="rot" id="rot" data-no-translate="true">
                     <SplitChars text="đồng điệu" />
                   </span>
                 </>
@@ -664,7 +668,7 @@ export function LiveHomeGallery() {
                   }}
                   onClick={() => {
                     if (i === coverIndex) {
-                      router.push(`/explore?category=${encodeURIComponent(c.title)}`);
+                      router.push(`/explore?category=${encodeURIComponent(c.id)}`);
                     } else {
                       setCoverIndex(i);
                     }
@@ -694,7 +698,7 @@ export function LiveHomeGallery() {
                 </b>
                 <span>{coverItems[coverIndex]?.date}</span>
               </div>
-              <Link href={`/explore?category=${encodeURIComponent(coverItems[coverIndex]?.title || '')}`}>
+              <Link href={`/explore?category=${encodeURIComponent(coverItems[coverIndex]?.id || '')}`}>
                 <h3>{coverItems[coverIndex]?.title}</h3>
               </Link>
             </div>
@@ -719,7 +723,14 @@ export function LiveHomeGallery() {
             <span className="tag reveal">{isEng ? 'Our story' : 'Câu chuyện của chúng tôi'}</span>
             <Link className="pic reveal" href="/creators" style={{ display: 'block' }}>
               <div className="im">
-                <img src="https://i.pinimg.com/736x/3e/f9/f9/3ef9f958ab2a6734663f1df5944d682b.jpg" alt="dillustration" />
+                <img
+                  src={
+                    artworks[0]?.thumbnailUrl ||
+                    artworks[0]?.imageUrl ||
+                    'https://i.pinimg.com/736x/3e/f9/f9/3ef9f958ab2a6734663f1df5944d682b.jpg'
+                  }
+                  alt={artworks[0]?.title || 'dillustration'}
+                />
               </div>
               <div className="addr">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -767,7 +778,7 @@ export function LiveHomeGallery() {
               <div className="st reveal">
                 <span className="k">{isEng ? 'Artworks' : 'Tác phẩm'}</span>
                 <div className="n">
-                  <span>{artworks.length || 37}</span>
+                  <span>{totalArtworkCount || artworks.length || 37}</span>
                   <sup>+</sup>
                 </div>
                 <span className="l">{isEng ? 'cherished' : 'được nâng niu'}</span>
@@ -775,7 +786,7 @@ export function LiveHomeGallery() {
               <div className="st reveal">
                 <span className="k">{isEng ? 'Artists' : 'Họa sĩ'}</span>
                 <div className="n">
-                  <span>{creators.length || 8}</span>
+                  <span>{totalCreatorCount || creators.length || 8}</span>
                 </div>
                 <span className="l">{isEng ? 'creative souls' : 'tâm hồn sáng tạo'}</span>
               </div>

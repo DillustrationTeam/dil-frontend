@@ -259,8 +259,16 @@ export default function MyArtTradesPage() {
         <div className="pagehead">
           <h1>{isVi ? 'Trao đổi của tôi' : 'Art Trade Center'}</h1>
         </div>
-        <section className="card panel">
-          <div className="empty" style={{ padding: '42px 24px' }}>
+        <section
+          className="card panel"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: 'calc(100vh - 220px)',
+          }}
+        >
+          <div className="empty" style={{ padding: '42px 24px', width: '100%' }}>
             <div className="ico">
               <ArrowLeftRight className="w-6 h-6" />
             </div>
@@ -373,7 +381,7 @@ export default function MyArtTradesPage() {
       <section className="card tcard">
         <div className="thead">
           <div className="r">
-            <label className="search" style={{ flex: 1, minWidth: '220px' }}>
+            <label className="search" style={{ flex: 1, minWidth: '220px', width: 'auto' }}>
               <Search className="w-4 h-4" />
               <input
                 type="search"
@@ -389,6 +397,7 @@ export default function MyArtTradesPage() {
             <div className="tools">
               <select
                 className="inp"
+                style={{ width: '180px' }}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as FilterTab)}
                 aria-label={isVi ? 'Lọc trạng thái' : 'Filter status'}
@@ -401,6 +410,7 @@ export default function MyArtTradesPage() {
               </select>
               <select
                 className="inp"
+                style={{ width: '180px' }}
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 aria-label={isVi ? 'Sắp xếp' : 'Sort'}
